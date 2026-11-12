@@ -1,0 +1,87 @@
+# AGENTS.md: technical record for AI agents
+
+Read `PLAN.md` first, then this. `README.md` is the human guide; this file is
+the working record. State here is dated; re-verify before relying on it.
+
+## Current state (2026-11-12)
+
+- **Stage 1 is built and verified**, waiting for Tyler to play it. Do not
+  start Stage 2 without his go-ahead.
+- Works: data build (197 askable places), server with click log, map with
+  dots for tiny places, menu → round → end screen, replay misses, skip,
+  "not saving" warning with retry, `play.bat`. 32 browser tests pass.
+- Verified by script, not by eye: the session window wasn't visible, so no
+  screenshot of the map was ever taken. Tyler's first look is the first visual
+  check.
+- Next: Tyler plays it and gives feedback on the placeholders (see
+  `docs/decisions.md`, "Waiting on Tyler").
+
+## Working agreement
+
+Same as `personal-web`: Tyler owns look, feel, wording and naming; Claude owns
+the technical side. Anything creative not yet decided is a plain, visible
+placeholder listed under "Waiting on Tyler" in `docs/decisions.md`. Commit
+after each working step (see PLAN.md); never push or rewrite history unless
+asked. `log/clicks.jsonl` is Tyler's data: never commit it, never edit it.
+
+## Layout
+
+```
+index.html              the page: top bar, map, menu and end panels, saving warning
+play.bat                double-click: starts the server if needed, opens the browser
+src/main.js             boot, screens, wiring (map ↔ game ↔ store); ?set=<name> picks the map set
+src/map.js              draws a set with D3 (Equal Earth), dots + click areas, highlights. No questions.
+src/game.js             rounds: queue, attempts, skip, score, misses, log-event fields. SETTINGS lives here.
+src/questions.js        question types (only "locate")
+src/sets.js             loadSet(name), placesInScope(set, scope)
+src/store.js            the only code that talks to storage (POST/GET /api/log)
+src/app.css             placeholder look
+data/sets/world/        places.json (scopes + places), shapes.geo.json (built, don't edit by hand)
+tools/build_data.py     Natural Earth → data/sets/world/ (downloads into .cache/, gitignored)
+tools/serve.py          static server + /api/log + /api/ping, 127.0.0.1:5180
+tests/                  browser tests (index.html, tests.js, fixtures/sets/mini)
+vendor/d3.min.js        D3 7.9.0
+```
+
+Never load `shapes.geo.json` or `vendor/d3.min.js` into context; inspect them
+with a script.
+
+## Running it
+
+- Python 3.13 and git are installed; Node is not. No build step.
+- Server: `python tools/serve.py` (port 5180, or `PORT`), or the `geo-trainer`
+  config in `.claude/launch.json`. Game at http://127.0.0.1:5180/.
+- Tests: http://127.0.0.1:5180/tests/. Every line should say ok;
+  `window.testResults` is `{ passed, failed, failures }`.
+- Rebuild data: `python tools/build_data.py` (fails loudly unless 197 askable
+  places all have shapes).
+- Debugging: `window.geo` is `{ set, map, store, round, startRound, showMenu }`.
+- If the browser pane is hidden, screenshots time out and the map may measure
+  itself at the wrong size until it's shown; use `javascript_tool` instead.
+- `preview_start` reloads the tab. To test a server restart without a reload,
+  stop the preview server and run `serve.py` from Bash instead.
+
+## How it works
+
+- **Data.** `places.json` = `{set, name, scopes, places}`. A place:
+  `{id, kind, name, region, geometry: "area", anchor: [lon, lat], askable}`.
+  A scope: `{id, name, regions (null = all), center (projection longitude),
+  view [[w,s],[e,n]] (may cross the date line), zoom?}`. Countries use ISO
+  alpha-3; Kosovo is `XKX`; unnamed territories get `territory:<slug>`.
+  Somaliland, Northern Cyprus and Åland are folded into SOM, CYP, FIN.
+- **Map.** Each scope re-projects (Equal Earth rotated to `center`, fitted to
+  `view`). An askable area whose √(projected area) × zoom is under
+  `MAP_SETTINGS.dotBelowPx` gets a dot; dot click areas are circles cut by a
+  Voronoi diagram so neighbours split the space. Dots are drawn in screen
+  coordinates and redrawn on every zoom. Highlights are CSS classes
+  (`tint-1/2/3/miss`, `wrong`, `reveal`) applied to both shape and dot.
+- **Rounds.** Up to 3 tries; the 3rd miss or Skip reveals the answer, and
+  clicking it moves on (that click isn't logged). Score = first-try accuracy.
+  World rounds zoom/drag; region rounds don't (`SETTINGS.zoomInRegions`).
+- **Log.** One line per answer click (see PLAN.md for the format). Skip logs
+  `clicked: null`. `ms` counts from the prompt, or from the previous wrong
+  click. `first_today` uses the log read at boot plus this session's asks,
+  keyed by set|layer|qtype|target, local date.
+- **Saving.** The store POSTs each event; on failure it keeps events in
+  memory, shows the warning, retries every 3 s, and removes events only after
+  the server confirms. On page close it tries `sendBeacon`.
