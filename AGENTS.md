@@ -27,8 +27,10 @@ the working record. State here is dated; re-verify before relying on it.
   "Later stages"). Not started. It begins with a conversation with Tyler
   (Step 1, the brief), not with code.
 - 2026-11-12: **Style stage started.** Step 1 (brief) is done: see
-  `docs/decisions.md`, "Style brief". Step 2 under way: a reference board
-  (`docs/style/survey.md`) for Tyler to mark keep / not. No code yet.
+  `docs/decisions.md`, "Style brief". Step 2 done: Tyler's reactions to the
+  reference board (`docs/style/survey.md`) and the builder's read-back are in
+  `docs/style/inspiration.md` (Tyler to correct; open: how much depth). Step 3
+  (`docs/style/principles.md`) being researched. No code yet.
 
 ## Working agreement
 
