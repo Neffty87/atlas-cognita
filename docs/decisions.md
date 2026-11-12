@@ -21,6 +21,25 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   shapes. Could raise or lower the threshold (`MAP_SETTINGS.dotBelowPx`).
 - **Region rounds don't zoom** (as planned). `SETTINGS.zoomInRegions` turns it on.
 - **Name of the project folder** ("geo-trainer").
+- **Mouse box and guess button:** look and wording ("Chile was a guess (G)",
+  the yellow pressed state). A guess doesn't change the round's score.
+
+## Logging a guess (2026-11-12, advisor consulted)
+
+Question to the advisor (Fable 5.2): how should "the last one was a guess"
+reach the append-only log? Options: (A) a separate mark line; (B) hold each
+question's lines until the next question so `guess` goes on the click line;
+(C) a "guessing" toggle pressed before answering.
+
+Advice: **A.** B keeps clicks unsaved on purpose (data-loss risk, and the end
+screen has no natural moment to save). C asks at the wrong moment: you only
+know it was a guess after you see the result. Shape: add `"type"` to every
+line (`answer` / `mark`); a missing type means answer, and readers skip
+unknown types so new line kinds can be added later. Link a mark by
+session + round + target plus `of_ts`, because retries can deliver lines out
+of order. Allow un-marking with `value:false` (the latest wins). Don't bump
+`v`: it versions each line's own shape. Built as advised. This adds to the log
+format in PLAN.md.
 
 ## Made while building Stage 1 (2026-11-12)
 

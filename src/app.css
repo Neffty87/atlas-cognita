@@ -40,6 +40,7 @@ button {
 button:hover:not(:disabled) { background: #f0f0f0; }
 button:disabled { opacity: 0.45; cursor: default; }
 button.primary { background: #2b2b2b; color: #fff; border-color: #2b2b2b; }
+button.pressed { background: #fff4d6; border-color: #d9b44a; }
 .muted { color: var(--muted); }
 
 /* ----- top bar ----- */
@@ -78,21 +79,46 @@ svg.map { display: block; position: absolute; inset: 0; user-select: none; }
   cursor: pointer;
 }
 .place.other { fill: var(--other); }
-body[data-screen="game"] .place.askable:hover { fill: var(--land-hover); }
+/* Hover only lightens places not yet answered, so an answer's colour shows at once. */
+body[data-screen="game"] .place.askable:not(.tint-1, .tint-2, .tint-3, .tint-miss):hover { fill: var(--land-hover); }
 body[data-screen="menu"] .place, body[data-screen="end"] .place { cursor: default; }
 
 .dot .hit { fill: transparent; cursor: pointer; }
 .dot .mark { fill: #fff; stroke: #5b5444; stroke-width: 1.2px; pointer-events: none; }
-body[data-screen="game"] .dot:hover .mark { fill: var(--land-hover); stroke-width: 2px; }
+body[data-screen="game"] .dot:hover .mark { stroke-width: 2px; }
+body[data-screen="game"] .dot:not(.tint-1, .tint-2, .tint-3, .tint-miss):hover .mark { fill: var(--land-hover); }
 
 .place.tint-1, .dot.tint-1 .mark { fill: var(--tint-1); }
 .place.tint-2, .dot.tint-2 .mark { fill: var(--tint-2); }
 .place.tint-3, .dot.tint-3 .mark { fill: var(--tint-3); }
 .place.tint-miss, .dot.tint-miss .mark { fill: var(--tint-miss); }
 .place.wrong, .dot.wrong .mark { fill: var(--wrong) !important; }
-.place.reveal { fill: var(--reveal) !important; stroke: var(--reveal); stroke-width: 2px; animation: pulse 1s ease-in-out infinite; }
-.dot.reveal .mark { fill: var(--reveal) !important; stroke: var(--reveal); animation: pulse 1s ease-in-out infinite; }
-@keyframes pulse { 50% { opacity: 0.45; } }
+/* The answer after the last miss: a slow, soft pulse until it's clicked. */
+.place.reveal { fill: var(--reveal) !important; stroke: var(--reveal); stroke-width: 1.5px; animation: pulse 2s ease-in-out infinite; }
+.dot.reveal .mark { fill: var(--reveal) !important; stroke: var(--reveal); animation: pulse 2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.4; } }
+
+/* ----- the box that follows the mouse ----- */
+
+#cursor-box {
+  position: fixed;
+  left: 0; top: 0;
+  pointer-events: none;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  padding: 4px 9px;
+  font-size: 14px;
+  white-space: nowrap;
+  z-index: 10;
+}
+#cursor-box[hidden] { display: none; }
+#cursor-target { font-weight: 600; }
+#cursor-note { font-size: 13px; }
+#cursor-note:empty { display: none; }
+#cursor-note.wrong { color: var(--wrong); }
+#cursor-note.reveal { color: var(--reveal); }
 
 #hint {
   position: absolute; left: 12px; bottom: 10px;

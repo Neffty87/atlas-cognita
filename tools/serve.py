@@ -11,6 +11,7 @@ reload) and keeps the click log:
 Listens on 127.0.0.1 only, so nothing outside this PC can reach it.
 
 Usage: python tools/serve.py [port]   (default port 5180, or PORT)
+Testing: set GEO_TRAINER_LOG to a scratch file and use another port.
 """
 
 import http.server
@@ -20,7 +21,8 @@ import sys
 import threading
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-LOG_PATH = os.path.join(ROOT, "log", "clicks.jsonl")
+# GEO_TRAINER_LOG points the log somewhere else, so testing never touches Tyler's.
+LOG_PATH = os.environ.get("GEO_TRAINER_LOG") or os.path.join(ROOT, "log", "clicks.jsonl")
 MAX_BODY = 1_000_000
 _write_lock = threading.Lock()
 

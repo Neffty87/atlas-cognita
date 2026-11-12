@@ -10,6 +10,8 @@ the working record. State here is dated; re-verify before relying on it.
 - Works: data build (197 askable places), server with click log, map with
   dots for tiny places, menu → round → end screen, replay misses, skip,
   "not saving" warning with retry, `play.bat`. 32 browser tests pass.
+- Tyler's first fixes (2026-11-12): answer colour shows while hovering, a
+  name box follows the mouse, softer reveal pulse, "was a guess" mark.
 - Verified by script, not by eye: the session window wasn't visible, so no
   screenshot of the map was ever taken. Tyler's first look is the first visual
   check.
@@ -60,6 +62,9 @@ with a script.
   itself at the wrong size until it's shown; use `javascript_tool` instead.
 - `preview_start` reloads the tab. To test a server restart without a reload,
   stop the preview server and run `serve.py` from Bash instead.
+- **Tyler plays for real now, so never test against his log.** Run a test
+  server with a scratch log: `GEO_TRAINER_LOG=<scratch file> python
+  tools/serve.py 5181`, and use http://127.0.0.1:5181/.
 
 ## How it works
 
@@ -78,8 +83,15 @@ with a script.
 - **Rounds.** Up to 3 tries; the 3rd miss or Skip reveals the answer, and
   clicking it moves on (that click isn't logged). Score = first-try accuracy.
   World rounds zoom/drag; region rounds don't (`SETTINGS.zoomInRegions`).
-- **Log.** One line per answer click (see PLAN.md for the format). Skip logs
-  `clicked: null`. `ms` counts from the prompt, or from the previous wrong
+- **Log.** One line per answer click (see PLAN.md for the format), now with
+  `"type":"answer"`; lines from before 2026-11-12's fixes have no `type`.
+  **Reader rule: a missing `type` means `answer`; skip any unknown type.**
+  "Was a guess" (button or G) appends a `"type":"mark"` line:
+  `{..., target, mark: "guess", value: true|false, of_ts: <ts of that
+  question's last answer line>}`. It applies to the last question answered
+  correctly; pressing again writes `value: false`; the latest mark wins.
+  Match marks to answers by session + round + target (+ `of_ts`), not by file
+  order. Skip logs `clicked: null`. `ms` counts from the prompt, or from the previous wrong
   click. `first_today` uses the log read at boot plus this session's asks,
   keyed by set|layer|qtype|target, local date.
 - **Saving.** The store POSTs each event; on failure it keeps events in

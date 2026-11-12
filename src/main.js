@@ -36,6 +36,7 @@ function nowIso() {
 function show(screen) {
   for (const id of ['menu', 'end']) $('#' + id).hidden = id !== screen;
   $('#bar').hidden = screen !== 'game';
+  if (screen !== 'game') $('#cursor-box').hidden = true;
   document.body.dataset.screen = screen;
 }
 
@@ -80,6 +81,7 @@ function startRound(scopeId, targets = null) {
     seenToday,
   });
   map.clearMarks();
+  setLastRight(null);
   map.setView(scope);
   map.setZoomable(Boolean(scope.zoom) || SETTINGS.zoomInRegions);
   show('game');
@@ -88,28 +90,73 @@ function startRound(scopeId, targets = null) {
   startTimer();
 }
 
-function logEvent(ev) {
-  store.save({
-    v: 1, ts: nowIso(), session, round: round.id, set: round.set,
+// The fields every log line shares, for the current round.
+function lineBase(type) {
+  return {
+    v: 1, type, ts: nowIso(), session, round: round.id, set: round.set,
     layer: round.question.layer, qtype: round.question.id, scope: round.scope,
+  };
+}
+
+function logEvent(ev) {
+  const line = {
+    ...lineBase('answer'),
     target: ev.target, clicked: ev.clicked, correct: ev.correct,
     attempt: ev.attempt, ms: ev.ms, first_today: ev.first_today,
+  };
+  store.save(line);
+  return line;
+}
+
+// ----- "that was a guess" -----
+// Marks the last question answered correctly. The answer line is already
+// saved, so the mark is a line of its own pointing back at it (of_ts).
+// Pressing again un-marks it; the latest mark line wins.
+
+let lastRight = null;  // { line, name, marked } or null
+
+function setLastRight(line, name) {
+  lastRight = line ? { line, name, marked: false } : null;
+  updateGuessButtons();
+}
+
+function toggleGuess() {
+  if (!lastRight || !round) return;
+  lastRight.marked = !lastRight.marked;
+  const { line } = lastRight;
+  store.save({
+    ...lineBase('mark'), round: line.round, scope: line.scope,
+    target: line.target, mark: 'guess', value: lastRight.marked, of_ts: line.ts,
   });
+  updateGuessButtons();
+}
+
+function updateGuessButtons() {
+  for (const b of [$('#guess'), $('#end-guess')]) {
+    b.disabled = !lastRight;
+    b.classList.toggle('pressed', Boolean(lastRight?.marked));
+    b.setAttribute('aria-pressed', String(Boolean(lastRight?.marked)));
+    b.textContent = !lastRight ? 'Was a guess (G)'
+      : lastRight.marked ? `✓ ${lastRight.name} marked as a guess (G)`
+      : `${lastRight.name} was a guess (G)`;
+  }
+  $('#end-guess').hidden = !lastRight;
 }
 
 function onMapClick(id) {
   if (!round || round.phase === 'done') return;
   const res = click(round, id, performance.now());
   if (res.kind === 'ignored') return;
-  if (res.event) logEvent(res.event);
+  const line = res.event ? logEvent(res.event) : null;
 
   if (res.kind === 'correct') {
     map.mark(res.target.id, 'tint-' + round.results[res.target.id]);
+    setLastRight(line, res.target.name);
     feedback('');
   } else if (res.kind === 'wrong') {
     const clicked = set.byId.get(id);
     map.flash(id, 'wrong', SETTINGS.wrongFlashMs);
-    if (res.revealed) reveal(res.target, `That's ${clicked.name}.`);
+    if (res.revealed) { setLastRight(null); reveal(res.target, `That's ${clicked.name}.`); }
     else feedback(`That's ${clicked.name}.`, 'wrong');
   } else if (res.kind === 'next') {
     map.unmark(res.target.id, 'reveal');
@@ -124,6 +171,7 @@ function onSkip() {
   const res = skip(round, performance.now());
   if (res.kind === 'ignored') return;
   logEvent(res.event);
+  setLastRight(null);
   reveal(res.target, '');
   afterMove();
 }
@@ -139,17 +187,36 @@ function afterMove() {
   updateBar();
 }
 
+// Feedback shows in the top bar and in the box by the mouse.
 function feedback(text, kind = '', sticky = false) {
-  const el = $('#feedback');
   clearTimeout(feedbackTimer);
-  el.textContent = text;
-  el.className = kind;
-  if (text && !sticky) feedbackTimer = setTimeout(() => { el.textContent = ''; }, 2500);
+  for (const el of [$('#feedback'), $('#cursor-note')]) {
+    el.textContent = text;
+    el.className = kind;
+  }
+  if (text && !sticky) feedbackTimer = setTimeout(() => feedback(''), 2500);
+}
+
+// ----- the box that follows the mouse -----
+
+function moveCursorBox(e) {
+  const box = $('#cursor-box');
+  box.hidden = !(round && round.phase !== 'done');
+  if (box.hidden) return;
+  const gap = 16;
+  const w = box.offsetWidth, h = box.offsetHeight;
+  let x = e.clientX + gap, y = e.clientY + gap;
+  if (x + w > innerWidth - 4) x = e.clientX - gap - w;   // flip left near the right edge
+  if (y + h > innerHeight - 4) y = e.clientY - gap - h;  // flip up near the bottom
+  box.style.transform = `translate(${x}px, ${y}px)`;
 }
 
 function updateBar() {
   const target = current(round);
-  if (target) $('#prompt').innerHTML = round.question.prompt(target).replace(target.name, `<b>${target.name}</b>`);
+  if (target) {
+    $('#prompt').innerHTML = round.question.prompt(target).replace(target.name, `<b>${target.name}</b>`);
+    $('#cursor-target').textContent = target.name;
+  }
   const s = score(round);
   $('#progress').textContent = `${Math.min(round.index + 1, s.total)} / ${s.total}`;
   $('#attempts').textContent = round.phase === 'asking'
@@ -214,11 +281,17 @@ async function boot() {
   map.onClick(onMapClick);
   buildMenu();
 
+  $('#map').addEventListener('mousemove', moveCursorBox);
+  $('#map').addEventListener('mouseleave', () => { $('#cursor-box').hidden = true; });
   $('#skip').onclick = onSkip;
+  $('#guess').onclick = toggleGuess;
+  $('#end-guess').onclick = toggleGuess;
   $('#quit').onclick = showMenu;
   $('#to-menu').onclick = showMenu;
   document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Escape' && round && round.phase !== 'done') showMenu();
+    if (e.key.toLowerCase() === 'g') toggleGuess();
   });
   window.addEventListener('pagehide', () => store.flushOnExit());
   window.addEventListener('beforeunload', (e) => { if (store.pending) e.preventDefault(); });
@@ -229,7 +302,8 @@ async function boot() {
   try {
     const today = localDay(new Date());
     for (const ev of await store.loadEvents()) {
-      if (ev.ts && localDay(new Date(ev.ts)) === today) {
+      // A line without a type is an answer (older lines); other types are skipped.
+      if ((ev.type ?? 'answer') === 'answer' && ev.ts && localDay(new Date(ev.ts)) === today) {
         seenToday.add(askKey(ev.set, ev.layer, ev.qtype, ev.target));
       }
     }
