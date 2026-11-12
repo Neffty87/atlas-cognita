@@ -134,6 +134,25 @@ Three looks shown on `/style/`: A Natural, B Diagram, C Notebook.
   colours, pixel face), with three starting points: Round 1, In between,
   Laid back. Tyler says which elements get better or worse. Light only.
 
+## Style workshop, round 3 (Tyler, 2026-11-12)
+
+Tyler's preferred Notebook dial settings (light):
+
+| Element | Choice |
+|---|---|
+| Text face | the look's own (Segoe UI) |
+| Numbers and title | pixel, VT323 (both) |
+| Map lines | charcoal |
+| Map line weight | thin |
+| Interface lines | charcoal |
+| Paper | the placeholder's (warm off-white land, pale blue sea) |
+| Grid | round 1 (20 px, full strength) |
+| Hard edges | panels only |
+| Answer colours | the placeholder's |
+
+He also added his own references in `visual-inspiration/`; what they push
+toward is in `docs/style/inspiration.md`, "Tyler's own references".
+
 ## Notes for later (Stage 3 tracker)
 
 - **The shrinking pool (Tyler).** As a round goes on, fewer countries are

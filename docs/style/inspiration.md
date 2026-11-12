@@ -62,3 +62,48 @@ expected, so the board reads true.
 - *Game feel.* Mini Metro is liked but marked down for feeling like a game;
   Vignelli wins. Consistent with "mostly atlas": the game should feel like a
   well-made diagram you play on, not a game that uses a map.
+
+## Tyler's own references (2026-11-12, after round 3)
+
+Seven images in `visual-inspiration/` (Tyler: some liked more than others;
+which ones lead is still to say). Described by the builder, by file name.
+
+| File | What it is | What it offers |
+|---|---|---|
+| `073238ae…jpg` | A quiet world map: greige land, a few countries in cool blue-grey, white sea, faint latitude/longitude grid, thin light capitals, a small key | The grid is a *graticule* (lines of latitude and longitude), not graph paper. Land in two or three close neutrals; colour almost absent; a legend box. |
+| `42a04402…jpg` | A dark seat-picker: slate background, square tiles, greys for taken, one lavender for selected, a small white label with a pointer | A model for **dark mode**: low-colour slate, states as steps of grey, one accent for "this one". A label that points at its thing. |
+| `cee57b23…jpg` | A studio site in a monospace face: `[ ]` boxes, `[+]`, `[↗]`, wide letter-spacing, grey-white ground | Controls written as text in brackets, not drawn as buttons; monospace and generous spacing. |
+| `d602086c…jpg` | Line-drawn sea creatures, black and white bands, orange dots, thin outlined caps buttons | Monochrome plus **one warm accent**, used in small doses. Outlined rectangular buttons. |
+| `de8be6fa…jpg` | A retro greyscale site: thick outlines, cards with hard offset shadows, window title bars, a dotted background | Hard offset edges on cards (matches "hard edges: panels only"); window chrome as a frame. |
+| `f667520b…jpg` | An exhibition poster: warm grey paper, a dithered pixel image, thin green leader lines to small labelled boxes, big dot-matrix dates, code-like `{ } //` notes | Technical annotation: fine coloured lines pointing at things, labelled boxes, large pixel numerals (matches the VT323 pick). |
+| `Screenshot…png` | A designer's notebook site: peach paper, a lavender-grey grid, everything in one coral ink | Warm paper + grid + **one ink colour**. |
+
+**What they share (read-back; Tyler to correct).**
+- *Paper with a fine structure behind it*: a grid, a graticule or a dot
+  pattern, always faint (1, 5, 6, 7).
+- *Almost no colour*: one neutral family plus a single accent, used as a
+  signal (lavender, orange, green, coral). Colour means "look here".
+- *Technical labelling*: keys, labels with pointers, leader lines to boxed
+  labels (1, 2, 6). Information is annotated, not decorated.
+- *Square geometry and text-like controls*: tiles, boxes, square brackets,
+  monospace or pixel lettering (2, 3, 5, 6).
+
+**Where they pull against the current picks.**
+- *Answer colours.* The references use one accent; the game needs six or
+  seven states. The placeholder's green / yellow / orange / red is the
+  furthest thing from them. Options to show: the same four hues but much
+  quieter, or states as steps of one or two colours with a single accent
+  kept for the revealed answer (as the seat-picker does).
+- *The grid.* Image 1 suggests a graticule drawn by the map itself (it bends
+  with the projection and zooms with the map) instead of square graph paper
+  laid behind it.
+- *Dark mode* now has a model (the seat-picker), which round 1 lacked.
+- The two drawn images (4, 7) don't fit the earlier "too drawn" reaction, so
+  probably their colour use (one ink, one accent) is what appeals, not the
+  drawings. To check.
+
+**Ideas these suggest for the next workshop round** (to show, not decided):
+graticule instead of square grid; a monospace face for labels and keys
+(Cascadia Mono or Consolas, both on Windows); keys shown as `[S]`; the mouse
+box as a label with a pointer or a leader line; one accent colour; a small
+key on the map; quieter answer colours.
