@@ -79,7 +79,31 @@ on it, it's a guess; a hunch you'd have bet on counts as known.
   game feedback is understated.
 - **Motion:** a little feedback. Short cues on right, wrong and reveal only,
   never in the way of the next click.
-- **Mood words, and what it must not be:** still open.
+- **Words toward:** scholarly, friendly, refined, unpretentious, clean,
+  geometric, dimensional, structured, balanced, natural, screen-native,
+  pixel, field notebook, transit map, puzzle, flashcards.
+- **Words away:** grand, minimal, monochrome, pencil, metal, leather-bound,
+  antique, atlas, childish, cartoony, flashy, gamified, corporate, trendy,
+  clinical.
+- **What Tyler meant by three of them:**
+  - *Atlas (away)* means map-first, but not the printed-atlas look (no aged
+    paper, serif labels, hatching). "Mostly atlas" above means the map is
+    calm and leads.
+  - *Pixel* means a pixel-art touch: some deliberate pixel style (numbers or
+    titles in a pixel face, chunky pixel icons), not pixel art throughout.
+  - *Dimensional* means tiles you could pick up: countries and buttons with a
+    visible edge or thickness, pressing down when clicked.
+- **Read-back (builder, for Tyler to correct):** the "toward" words describe
+  designed information on a screen (transit map, flashcards, field notebook,
+  puzzle): ordered, geometric, approachable, with colour (away from
+  monochrome and minimal) and some physical depth. The "away" words reject
+  two things: the old-book look (antique, leather-bound, pencil, grand) and
+  the app-store look (gamified, flashy, cartoony, trendy, corporate). The
+  live tension is *pixel* and *tiles* (playful, game-like) against
+  *scholarly* and *refined*; the look has to be game-like through the
+  object itself (a tile, a puzzle piece), not through points and effects.
+- **Step 2:** Tyler has no strong references this time, so the builder
+  shows a board of example styles and Tyler marks keep / not on each.
 
 ## Notes for later (Stage 3 tracker)
 

@@ -28,7 +28,7 @@ the working record. State here is dated; re-verify before relying on it.
   (Step 1, the brief), not with code.
 - 2026-11-12: **Style stage started**, Step 1 (brief) under way. Answers so
   far are in `docs/decisions.md`, "Style brief". Still open: mood words,
-  must-not words (Tyler is picking from a word list). Theme picking is decided. No code yet.
+  The brief (Step 1) is done; Step 2 under way: a reference board (docs/style/survey.md) for Tyler to mark keep / not. No code yet.
 
 ## Working agreement
 
