@@ -47,6 +47,8 @@ focus ring shows when moving by keyboard.
 ```
 index.html              the page: top bar, map, menu and end panels, saving warning
 play.bat                double-click: starts the server if needed, opens the browser
+tools/make_shortcuts.ps1  makes the Desktop + Start menu "Geography trainer" shortcuts to play.bat
+                        (made 2026-11-12; rerun if the folder moves)
 src/main.js             boot, screens, wiring (map ↔ game ↔ store); ?set=<name> picks the map set
 src/map.js              draws a set with D3 (Equal Earth), dots + click areas, highlights. No questions.
 src/game.js             rounds: queue, attempts, skip, score, misses, log-event fields. SETTINGS lives here.
