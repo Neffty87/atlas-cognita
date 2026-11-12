@@ -23,8 +23,10 @@ Placeholders, chosen only so the game runs. Each is easy to change.
 - **Name of the project folder** ("geo-trainer").
 - **Mouse box and guess button:** look and wording ("Chile was a guess",
   the yellow pressed state).
-- **Which keys:** G, S, Esc in a round; R, P, M on the end screen; 1–7 in
-  the menu. Shown on each button.
+- **Which keys:** G, S, Esc in a round; R, P, M on the end screen; 1–7 and
+  H (mode) in the menu. Shown on each button.
+- **Mode names and the menu wording** ("Mode: Hard", the note under it, the
+  "Hard" tag in the top bar).
 
 ## Logging a guess (2026-11-12, advisor consulted)
 
@@ -49,6 +51,34 @@ turns red, is taken out of the first-try score, and goes into the misses (so
 mark line is what makes it a failure, so readers (Stage 2 stats, Stage 3
 tracker) count it as one. Rule of thumb for marking: if you wouldn't have bet
 on it, it's a guess; a hunch you'd have bet on counts as known.
+
+## Modes (Tyler, 2026-11-12)
+
+- **Normal:** 3 tries. Answered countries stay coloured for the whole round
+  and can't be clicked again.
+- **Hard:** 2 tries (one fewer wrong click). Answered countries stay clickable
+  (clicking one is a wrong answer) and stay coloured only until the next
+  answer, so you can't narrow it down by what's left. All colours come back
+  on the end screen.
+- Toggle in the menu (H); remembered in the browser. Replay and play again
+  keep the round's mode. The rules are `MODES` in `src/game.js`.
+- **Log:** answer and mark lines now carry `"mode"`; answer lines carry
+  `"left"` (places still to go in the round, this one included). Both are
+  additions, no version bump, as with `type`. Lines without `mode` are normal.
+
+## Notes for later (Stage 3 tracker)
+
+- **The shrinking pool (Tyler).** As a round goes on, fewer countries are
+  left, so a right answer says less about memory: with 3 left, you can get
+  it by elimination. In normal mode this is stronger, because answered
+  countries are coloured and locked. The tracker should trust an answer less
+  as `left` gets small (below some threshold, or smoothly), and trust hard
+  mode answers more, since nothing is locked and colours fade. The click is
+  still logged in full; only how much it counts changes. `left`, `mode` and
+  `scope` are in every answer line for this. The size of the scope (from
+  `places.json`) gives the starting pool. In a "replay misses" round, the pool
+  is the whole scope minus what's been answered that round, not just `left`.
+- **A guess is a failure** (see above).
 
 **Every action has a key** (Tyler, 2026-11-12). Clicking the map is the only
 thing done with the mouse alone.

@@ -11,7 +11,12 @@ the working record. State here is dated; re-verify before relying on it.
   dots for tiny places, menu → round → end screen, replay misses, skip,
   "not saving" warning with retry, `play.bat`. 32 browser tests pass.
 - Tyler's first fixes (2026-11-12): answer colour shows while hovering, a
-  name box follows the mouse, softer reveal pulse, "was a guess" mark.
+  name box follows the mouse, softer reveal pulse, "was a guess" mark (a
+  guess counts as a miss), keys for every button, normal/hard modes. 40
+  browser tests pass.
+- **Before building Stage 3, read "Notes for later" in `docs/decisions.md`**
+  (guesses are failures; answers count less as the pool of countries left
+  shrinks).
 - Verified by script, not by eye: the session window wasn't visible, so no
   screenshot of the map was ever taken. Tyler's first look is the first visual
   check.
@@ -29,7 +34,7 @@ asked. `log/clicks.jsonl` is Tyler's data: never commit it, never edit it.
 **Every action other than clicking the map has a key.** When adding a button,
 give it a `data-key` (see the top of `src/main.js`); the key shows on the
 button automatically and pressing it clicks the visible button that has it.
-Current keys: menu 1–7; in a round G (was a guess), S (skip), Esc (menu); end
+Current keys: menu 1–7, H (mode); in a round G (was a guess), S (skip), Esc (menu); end
 screen R (replay misses), P (play again), M/Esc (menu), G.
 
 ## Layout
@@ -86,11 +91,15 @@ with a script.
   Voronoi diagram so neighbours split the space. Dots are drawn in screen
   coordinates and redrawn on every zoom. Highlights are CSS classes
   (`tint-1/2/3/miss`, `wrong`, `reveal`) applied to both shape and dot.
-- **Rounds.** Up to 3 tries; the 3rd miss or Skip reveals the answer, and
-  clicking it moves on (that click isn't logged). Score = first-try accuracy.
+- **Rounds.** Two modes (`MODES` in game.js). Normal: 3 tries, answered
+  places locked (map class `off`, pointer-events none, and game.js ignores
+  the click) and coloured all round. Hard: 2 tries, answered places
+  clickable, only the latest coloured (`shownResults`). The last miss or Skip
+  reveals the answer, and clicking it moves on (that click isn't logged). Score = first-try accuracy.
   World rounds zoom/drag; region rounds don't (`SETTINGS.zoomInRegions`).
-- **Log.** One line per answer click (see PLAN.md for the format), now with
-  `"type":"answer"`; lines from before 2026-11-12's fixes have no `type`.
+- **Log.** One line per answer click (see PLAN.md for the format), plus
+  `"type":"answer"`, `"mode"` (normal/hard) and `"left"` (places still to go
+  in the round, this one included); missing `mode` means normal; lines from before 2026-11-12's fixes have no `type`.
   **Reader rule: a missing `type` means `answer`; skip any unknown type.**
   "Was a guess" (button or G) appends a `"type":"mark"` line:
   `{..., target, mark: "guess", value: true|false, of_ts: <ts of that

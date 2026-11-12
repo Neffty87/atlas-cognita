@@ -5,7 +5,7 @@
 // To add a check: test('what should be true', () => { eq(actual, expected); })
 // inside a group. A test can be async.
 
-import { SETTINGS, newRound, click, skip, current, score, misses, elapsed, shuffled, askKey,
+import { SETTINGS, MODES, shownResults, newRound, click, skip, current, score, misses, elapsed, shuffled, askKey,
          markGuess, outcome } from '../src/game.js';
 import { QUESTIONS } from '../src/questions.js';
 import { createStore, parseLog } from '../src/store.js';
@@ -65,7 +65,7 @@ group('game: queue and attempts', () => {
     const first = current(r);
     const res = click(r, first.id, 1500);
     eq(res.kind, 'correct');
-    eq(res.event, { target: first.id, clicked: first.id, correct: true, attempt: 1, ms: 1500, first_today: true });
+    eq(res.event, { target: first.id, clicked: first.id, correct: true, attempt: 1, ms: 1500, first_today: true, left: 4 });
     eq(r.results[first.id], 1);
     ok(current(r) !== first, 'still asking the same place');
   });
@@ -79,7 +79,7 @@ group('game: queue and attempts', () => {
     eq(r.attempt, 2);
     eq(current(r), t);
     // ms counts from the previous click, not from the prompt
-    eq(click(r, t.id, 1800).event, { target: t.id, clicked: t.id, correct: true, attempt: 2, ms: 800, first_today: true });
+    eq(click(r, t.id, 1800).event, { target: t.id, clicked: t.id, correct: true, attempt: 2, ms: 800, first_today: true, left: 4 });
     eq(r.results[t.id], 2);
   });
   test('after three misses the answer is shown; only clicking it moves on, and that is not logged', () => {
@@ -107,7 +107,7 @@ group('game: queue and attempts', () => {
     const t = current(r);
     click(r, 'X1', 100);
     const res = skip(r, 300);
-    eq(res.event, { target: t.id, clicked: null, correct: false, attempt: 2, ms: 200, first_today: true });
+    eq(res.event, { target: t.id, clicked: null, correct: false, attempt: 2, ms: 200, first_today: true, left: 4 });
     eq(r.phase, 'revealed');
     eq(skip(r, 400).kind, 'ignored');
     eq(click(r, t.id, 500).kind, 'next');
@@ -129,6 +129,51 @@ group('game: queue and attempts', () => {
   test('an empty round is done at once', () => {
     const r = newRound({ id: 'r', scope: 's', targets: [], question: QUESTIONS.locate, now: 5 });
     eq([r.phase, current(r)], ['done', null]);
+  });
+});
+
+group('game: modes', () => {
+  const inOrder = { ...SETTINGS, shuffle: false };
+  test("normal mode: a place answered this round can't be clicked again", () => {
+    const r = makeRound({ settings: inOrder });
+    click(r, 'AAA', 1);
+    eq(click(r, 'AAA', 2).kind, 'ignored');
+    eq(r.attempt, 1);
+    eq(click(r, 'CCC', 3).kind, 'wrong');
+  });
+  test('normal mode: the revealed answer can still be clicked to go on', () => {
+    const r = makeRound({ settings: { ...inOrder, maxAttempts: 1 } });
+    click(r, 'X', 1);
+    eq(click(r, 'AAA', 2).kind, 'next');
+  });
+  test('hard mode: two tries, and answered places can be clicked (as a wrong answer)', () => {
+    const r = makeRound({ mode: 'hard', settings: inOrder });
+    eq(r.settings.maxAttempts, MODES.hard.maxAttempts);
+    eq(MODES.hard.maxAttempts, MODES.normal.maxAttempts - 1);
+    click(r, 'AAA', 1);
+    const res = click(r, 'AAA', 2);
+    eq([res.kind, res.event.clicked, res.revealed], ['wrong', 'AAA', false]);
+    eq(click(r, 'DDD', 3).revealed, true);
+  });
+  test('hard mode colours only the latest answered place; normal colours all', () => {
+    const hard = makeRound({ mode: 'hard', settings: inOrder });
+    const normal = makeRound({ settings: inOrder });
+    for (const r of [hard, normal]) { click(r, 'AAA', 1); click(r, 'BBB', 2); }
+    eq(shownResults(hard), ['BBB']);
+    eq(shownResults(normal), ['AAA', 'BBB']);
+  });
+  test('answers record how many places were left, this one included', () => {
+    const r = makeRound({ settings: inOrder });
+    eq(click(r, 'AAA', 1).event.left, 4);
+    eq(click(r, 'X', 2).event.left, 3);
+    eq(click(r, 'BBB', 3).event.left, 3);
+    click(r, 'CCC', 4);
+    eq(click(r, 'DDD', 5).event.left, 1);
+  });
+  test('an unknown mode is an error', () => {
+    let msg = '';
+    try { makeRound({ mode: 'nope' }); } catch (err) { msg = err.message; }
+    ok(msg.includes('nope'), `got "${msg}"`);
   });
 });
 

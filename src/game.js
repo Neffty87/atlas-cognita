@@ -8,12 +8,21 @@
 //                    clicking it moves on
 //   phase 'done'     every place has been asked
 // results[id] is the attempt that got it right (1, 2, 3), or 0 for missed.
+// finished lists the places in the order they were decided.
 
 export const SETTINGS = {
-  maxAttempts: 3,        // clicks per place before the answer is shown
   shuffle: true,         // shuffle the queue (off: data order)
   wrongFlashMs: 900,     // how long a wrong click stays highlighted
   zoomInRegions: false,  // region rounds allow zooming too (world rounds always do)
+};
+
+// The rules that differ between modes.
+//   maxAttempts   clicks per place before the answer is shown
+//   lockAnswered  places already answered this round can't be clicked
+//   tintFor       how many answered places stay coloured (the latest ones)
+export const MODES = {
+  normal: { maxAttempts: 3, lockAnswered: true, tintFor: Infinity },
+  hard: { maxAttempts: 2, lockAnswered: false, tintFor: 1 },
 };
 
 export function shuffled(items, rng = Math.random) {
@@ -27,14 +36,18 @@ export function shuffled(items, rng = Math.random) {
 
 // targets: place records to ask (each needs at least an id).
 // seenToday: a Set of keys (see askKey) already asked today; updated as places are asked.
-export function newRound({ id, scope, targets, question, now, settings = SETTINGS,
+// mode: a key of MODES. settings: overrides for SETTINGS and the mode's rules.
+export function newRound({ id, scope, targets, question, now, mode = 'normal', settings = {},
                            rng = Math.random, seenToday = new Set(), set = 'world' }) {
+  if (!MODES[mode]) throw new Error(`no mode "${mode}"`);
+  settings = { ...SETTINGS, ...MODES[mode], ...settings };
   const queue = settings.shuffle ? shuffled(targets, rng) : targets.slice();
   const round = {
-    id, scope, set, question, settings, seenToday,
+    id, scope, set, question, settings, seenToday, mode,
     queue, index: 0, attempt: 1,
     phase: queue.length ? 'asking' : 'done',
     results: {},
+    finished: [],
     startedAt: now, endedAt: queue.length ? null : now,
     askedAt: now,       // when the current prompt (or the last wrong click) happened
     firstToday: false,  // the current place had not been asked yet today
@@ -69,12 +82,25 @@ function advance(round, now) {
   }
 }
 
+function finish(round, target, result) {
+  round.results[target.id] = result;
+  round.finished.push(target.id);
+}
+
+// Answered places whose colour should show now: all of them, or in hard mode
+// only the latest.
+export function shownResults(round) {
+  const n = round.settings.tintFor;
+  return n === Infinity ? round.finished.slice() : round.finished.slice(-n);
+}
+
 function answerEvent(round, target, clickedId, correct, now) {
   round.seenToday.add(askKey(round.set, round.question.layer, round.question.id, target.id));
   const ev = {
     target: target.id, clicked: clickedId, correct,
     attempt: round.attempt, ms: Math.round(now - round.askedAt),
     first_today: round.firstToday,
+    left: round.queue.length - round.index,  // places still to go, this one included
   };
   round.askedAt = now;
   return ev;
@@ -84,7 +110,8 @@ function answerEvent(round, target, clickedId, correct, now) {
 //   'correct' / 'wrong'  an answer (with `event` to log); `revealed: true` if
 //                        that was the last attempt
 //   'next'               clicked the shown answer, moving on (nothing to log)
-//   'ignored'            nothing happens (wrong place while revealed, or done)
+//   'ignored'            nothing happens (wrong place while revealed, an
+//                        answered place when those are locked, or done)
 export function click(round, clickedId, now) {
   const target = current(round);
   if (!target) return { kind: 'ignored' };
@@ -93,15 +120,17 @@ export function click(round, clickedId, now) {
     advance(round, now);
     return { kind: 'next', target };
   }
+  // In normal mode a place answered earlier in the round can't be picked again.
+  if (round.settings.lockAnswered && clickedId in round.results) return { kind: 'ignored', target };
   const correct = round.question.isCorrect(target, clickedId);
   const event = answerEvent(round, target, clickedId, correct, now);
   if (correct) {
-    round.results[target.id] = round.attempt;
+    finish(round, target, round.attempt);
     advance(round, now);
     return { kind: 'correct', target, event };
   }
   if (round.attempt >= round.settings.maxAttempts) {
-    round.results[target.id] = 0;
+    finish(round, target, 0);
     round.phase = 'revealed';
     return { kind: 'wrong', target, event, revealed: true };
   }
@@ -115,7 +144,7 @@ export function skip(round, now) {
   const target = current(round);
   if (!target || round.phase !== 'asking') return { kind: 'ignored' };
   const event = answerEvent(round, target, null, false, now);
-  round.results[target.id] = 0;
+  finish(round, target, 0);
   round.phase = 'revealed';
   return { kind: 'skipped', target, event, revealed: true };
 }

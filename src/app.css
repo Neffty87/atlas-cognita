@@ -88,6 +88,8 @@ svg.map { display: block; position: absolute; inset: 0; user-select: none; }
   cursor: pointer;
 }
 .place.other { fill: var(--other); }
+/* Answered and locked (normal mode): clicks pass through to the sea and are ignored. */
+.place.off, .dot.off { pointer-events: none; }
 /* Hover only lightens places not yet answered, so an answer's colour shows at once. */
 body[data-screen="game"] .place.askable:not(.tint-1, .tint-2, .tint-3, .tint-miss):hover { fill: var(--land-hover); }
 body[data-screen="menu"] .place, body[data-screen="end"] .place { cursor: default; }
@@ -155,6 +157,13 @@ body[data-screen="game"] .dot:not(.tint-1, .tint-2, .tint-3, .tint-miss):hover .
 #scopes { display: grid; gap: 8px; margin-top: 14px; }
 #scopes button { display: flex; justify-content: space-between; text-align: left; padding: 9px 14px; }
 #scopes .count { color: var(--muted); }
+#mode-row { margin-top: 14px; border-top: 1px solid #e3e3e3; padding-top: 12px; }
+#mode-note { margin: 6px 0 0; font-size: 13px; max-width: 320px; }
+#mode-tag {
+  background: #2b2b2b; color: #fff; font-size: 12px; font-weight: 600;
+  padding: 2px 8px; border-radius: 10px;
+}
+#mode-tag[hidden] { display: none; }
 .buttons { display: flex; gap: 8px; flex-wrap: wrap; }
 #misses { list-style: none; padding: 0; margin: 0; columns: 2; column-gap: 24px; }
 #misses li { padding: 2px 0; break-inside: avoid; }

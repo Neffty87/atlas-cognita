@@ -9,8 +9,8 @@
 // that has it. Keys are placeholders (Tyler's call).
 
 import { createMap } from './map.js';
-import { SETTINGS, newRound, click, skip, current, score, elapsed, misses, askKey,
-         markGuess, outcome } from './game.js';
+import { SETTINGS, MODES, newRound, click, skip, current, score, elapsed, misses, askKey,
+         markGuess, outcome, shownResults } from './game.js';
 import { QUESTIONS } from './questions.js';
 import { createStore } from './store.js';
 import { loadSet, scopeOf, placesInScope } from './sets.js';
@@ -26,6 +26,26 @@ let roundCount = 0;
 let set, map, round, timerId, feedbackTimer;
 let seenToday = new Set();
 let dayKey = localDay(new Date());
+let mode = loadMode();
+
+// The chosen mode is remembered in this browser (a convenience only).
+function loadMode() {
+  try { const m = localStorage.getItem('geo-trainer.mode'); return MODES[m] ? m : 'normal'; }
+  catch { return 'normal'; }
+}
+function setMode(m) {
+  mode = m;
+  try { localStorage.setItem('geo-trainer.mode', m); } catch { /* not remembered */ }
+  updateModeButton();
+}
+function updateModeButton() {
+  const b = $('#mode');
+  b.classList.toggle('pressed', mode === 'hard');
+  setLabel(b, mode === 'hard' ? 'Mode: Hard' : 'Mode: Normal');
+  $('#mode-note').textContent = mode === 'hard'
+    ? `${MODES.hard.maxAttempts} tries; answered countries stay clickable and stay coloured only until the next answer.`
+    : `${MODES.normal.maxAttempts} tries; answered countries stay coloured and can't be clicked again.`;
+}
 
 const store = createStore({ onStatus: showSaving });
 
@@ -101,7 +121,7 @@ function showMenu() {
 
 // ----- a round -----
 
-function startRound(scopeId, targets = null) {
+function startRound(scopeId, targets = null, roundMode = mode) {
   const scope = scopeOf(set, scopeId);
   const today = localDay(new Date());
   if (today !== dayKey) { dayKey = today; seenToday = new Set(); }
@@ -113,6 +133,7 @@ function startRound(scopeId, targets = null) {
     targets: targets || placesInScope(set, scopeId),
     question: QUESTIONS[QTYPE],
     now: performance.now(),
+    mode: roundMode,
     seenToday,
   });
   map.clearMarks();
@@ -122,6 +143,7 @@ function startRound(scopeId, targets = null) {
   map.setZoomable(Boolean(scope.zoom) || SETTINGS.zoomInRegions);
   show('game');
   $('#hint').hidden = !map.zoomable;
+  $('#mode-tag').hidden = round.mode !== 'hard';
   updateBar();
   startTimer();
 }
@@ -130,7 +152,7 @@ function startRound(scopeId, targets = null) {
 function lineBase(type) {
   return {
     v: 1, type, ts: nowIso(), session, round: round.id, set: round.set,
-    layer: round.question.layer, qtype: round.question.id, scope: round.scope,
+    layer: round.question.layer, qtype: round.question.id, scope: round.scope, mode: round.mode,
   };
 }
 
@@ -138,17 +160,25 @@ function logEvent(ev) {
   const line = {
     ...lineBase('answer'),
     target: ev.target, clicked: ev.clicked, correct: ev.correct,
-    attempt: ev.attempt, ms: ev.ms, first_today: ev.first_today,
+    attempt: ev.attempt, ms: ev.ms, first_today: ev.first_today, left: ev.left,
   };
   store.save(line);
   return line;
 }
 
-// Colour a finished place by how it came out (a guess shows as a miss).
-function paintResult(id) {
-  for (const t of TINTS) map.unmark(id, t);
-  const o = outcome(round, id);
-  if (o !== undefined) map.mark(id, o === 'guess' || o === 'miss' ? 'tint-miss' : 'tint-' + o);
+// Colour answered places by how they came out (a guess shows as a miss).
+// In normal mode they're all coloured and locked ('off': not clickable); in
+// hard mode only the latest is coloured and none are locked. `all` colours
+// every one (for the end of a round).
+function syncMarks(all = false) {
+  const shown = new Set(all ? round.finished : shownResults(round));
+  for (const id of round.finished) {
+    for (const t of TINTS) map.unmark(id, t);
+    const o = outcome(round, id);
+    if (shown.has(id)) map.mark(id, o === 'guess' || o === 'miss' ? 'tint-miss' : 'tint-' + o);
+    if (round.settings.lockAnswered && round.phase !== 'done') map.mark(id, 'off');
+    else map.unmark(id, 'off');
+  }
 }
 
 // ----- "that was a guess" -----
@@ -173,7 +203,7 @@ function toggleGuess() {
     ...lineBase('mark'), round: line.round, scope: line.scope,
     target: line.target, mark: 'guess', value: lastRight.marked, of_ts: line.ts,
   });
-  paintResult(line.target);
+  syncMarks(round.phase === 'done');
   updateGuessButtons();
   if (round.phase === 'done') renderEnd();
   else updateBar();
@@ -198,17 +228,17 @@ function onMapClick(id) {
   const line = res.event ? logEvent(res.event) : null;
 
   if (res.kind === 'correct') {
-    paintResult(res.target.id);
+    syncMarks();
     setLastRight(line, res.target.name);
     feedback('');
   } else if (res.kind === 'wrong') {
     const clicked = set.byId.get(id);
     map.flash(id, 'wrong', SETTINGS.wrongFlashMs);
-    if (res.revealed) { setLastRight(null); reveal(res.target, `That's ${clicked.name}.`); }
+    if (res.revealed) { setLastRight(null); syncMarks(); reveal(res.target, `That's ${clicked.name}.`); }
     else feedback(`That's ${clicked.name}.`, 'wrong');
   } else if (res.kind === 'next') {
     map.unmark(res.target.id, 'reveal');
-    paintResult(res.target.id);
+    syncMarks();
     feedback('');
   }
   afterMove();
@@ -220,6 +250,7 @@ function onSkip() {
   if (res.kind === 'ignored') return;
   logEvent(res.event);
   setLastRight(null);
+  syncMarks();
   reveal(res.target, '');
   afterMove();
 }
@@ -268,7 +299,7 @@ function updateBar() {
   const s = score(round);
   $('#progress').textContent = `${Math.min(round.index + 1, s.total)} / ${s.total}`;
   $('#attempts').textContent = round.phase === 'asking'
-    ? `try ${round.attempt} of ${SETTINGS.maxAttempts}` : '';
+    ? `try ${round.attempt} of ${round.settings.maxAttempts}` : '';
   $('#score').textContent = s.answered
     ? `${s.firstTry}/${s.answered} first try (${Math.round(s.accuracy * 100)}%)` : 'first try: –';
   $('#skip').disabled = round.phase !== 'asking';
@@ -289,6 +320,7 @@ function stopTimer() { clearInterval(timerId); }
 function endRound() {
   stopTimer();
   feedback('');
+  syncMarks(true);  // the whole round's colours, behind the end screen
   renderEnd();
   show('end');
 }
@@ -312,8 +344,8 @@ function renderEnd() {
   $('#misses-title').hidden = !missed.length;
   $('#replay').hidden = !missed.length;
   setLabel($('#replay'), `Replay misses (${missed.length})`);
-  $('#replay').onclick = () => startRound(round.scope, misses(round));
-  $('#again').onclick = () => startRound(round.scope);
+  $('#replay').onclick = () => startRound(round.scope, misses(round), round.mode);
+  $('#again').onclick = () => startRound(round.scope, null, round.mode);
 }
 
 // ----- saving status -----
@@ -346,6 +378,8 @@ async function boot() {
   $('#end-guess').onclick = toggleGuess;
   $('#quit').onclick = showMenu;
   $('#to-menu').onclick = showMenu;
+  $('#mode').onclick = () => setMode(mode === 'hard' ? 'normal' : 'hard');
+  updateModeButton();
   document.addEventListener('keydown', onKey);
   window.addEventListener('pagehide', () => store.flushOnExit());
   window.addEventListener('beforeunload', (e) => { if (store.pending) e.preventDefault(); });
