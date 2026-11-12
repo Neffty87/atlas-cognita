@@ -4,7 +4,8 @@
 
 Placeholders, chosen only so the game runs. Each is easy to change.
 
-- **Look:** all colours, fonts and layout (`src/app.css`). Tint colours for
+- **Look:** all colours, fonts and layout. Style stage under way: the
+  candidates are on `/style/`, their values in `src/tokens.css`. Tint colours for
   1st / 2nd / 3rd try / missed; wrong-click red; reveal blue (pulsing).
 - **Projection and views:** Equal Earth; each region's centre and box are in
   `SCOPES` in `tools/build_data.py`.
@@ -102,6 +103,9 @@ on it, it's a guess; a hunch you'd have bet on counts as known.
   live tension is *pixel* and *tiles* (playful, game-like) against
   *scholarly* and *refined*; the look has to be game-like through the
   object itself (a tile, a puzzle piece), not through points and effects.
+- **Depth (after Step 2):** buttons and panels only. The map stays flat; the
+  "tiles you could pick up" feel lives in the interface (a visible edge, a
+  press-down), not in the countries.
 - **Step 2:** Tyler has no strong references this time, so the builder
   shows a board of example styles and Tyler marks keep / not on each.
 

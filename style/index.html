@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Style workshop</title>
+  <link rel="stylesheet" href="../src/tokens.css">
+  <link rel="stylesheet" href="../src/app.css">
+  <link rel="stylesheet" href="workshop.css">
+  <script src="../vendor/d3.min.js"></script>
+</head>
+<body data-screen="workshop">
+  <!-- Colour-blind previews (Machado et al. 2009, full strength), applied to the page. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="cb-protan"><feColorMatrix type="matrix" values="0.152286 1.052583 -0.204868 0 0  0.114503 0.786281 0.099216 0 0  -0.003882 -0.048116 1.051998 0 0  0 0 0 1 0"/></filter>
+    <filter id="cb-deutan"><feColorMatrix type="matrix" values="0.367322 0.860646 -0.227968 0 0  0.280085 0.672501 0.047413 0 0  -0.011820 0.042940 0.968881 0 0  0 0 0 1 0"/></filter>
+    <filter id="cb-tritan"><feColorMatrix type="matrix" values="1.255528 -0.076749 -0.178779 0 0  -0.078411 0.930809 0.147602 0 0  0.004733 0.691367 0.303900 0 0  0 0 0 1 0"/></filter>
+    <filter id="cb-grey"><feColorMatrix type="saturate" values="0"/></filter>
+  </svg>
+
+  <header class="ws-controls">
+    <strong class="ws-title">Style workshop</strong>
+    <label>Look <select id="ws-look">
+      <option value="natural">A. Natural</option>
+      <option value="diagram">B. Diagram</option>
+      <option value="notebook">C. Notebook</option>
+      <option value="">Placeholder (today)</option>
+    </select></label>
+    <label>Theme <select id="ws-theme">
+      <option value="system">Follow Windows</option>
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+    </select></label>
+    <label>Text face <select id="ws-text">
+      <option value="">The look's own</option>
+      <option value='"Segoe UI", system-ui, sans-serif'>Segoe UI</option>
+      <option value='"Bahnschrift", "Segoe UI", sans-serif'>Bahnschrift</option>
+      <option value='"Corbel", "Segoe UI", sans-serif'>Corbel</option>
+      <option value='"Candara", "Segoe UI", sans-serif'>Candara</option>
+    </select></label>
+    <label>Numbers and title <select id="ws-num">
+      <option value="">The look's own</option>
+      <option value="text">Same as text</option>
+      <option value="silkscreen">Pixel: Silkscreen</option>
+      <option value="vt323">Pixel: VT323</option>
+    </select></label>
+    <label>Colour-blind view <select id="ws-cb">
+      <option value="">Off</option>
+      <option value="deutan">Deuteranopia (green-blind)</option>
+      <option value="protan">Protanopia (red-blind)</option>
+      <option value="tritan">Tritanopia (blue-blind)</option>
+      <option value="grey">Greyscale</option>
+    </select></label>
+    <button id="ws-flash" title="Play the wrong-click flash on Belgium">Flash a wrong click</button>
+  </header>
+
+  <main class="ws-main">
+    <section class="ws-section">
+      <h2 class="ws-h">The round</h2>
+      <p class="ws-note">Every map state at once, on shapes and on dots. Hungary holds the wrong-click colour (in play it flashes for 0.9 s); Austria is the revealed answer.</p>
+      <div class="ws-stage">
+        <div id="bar">
+          <div id="prompt-wrap">
+            <div id="prompt">Click on <b>Austria</b></div>
+            <div id="feedback" class="wrong">That's Hungary.</div>
+          </div>
+          <div id="stats">
+            <span id="mode-tag">Hard</span>
+            <span id="progress">12 / 49</span>
+            <span id="attempts">try 3 of 3</span>
+            <span id="score">9/11 first try (82%)</span>
+            <span id="timer">3:41</span>
+            <button id="guess" class="pressed" aria-pressed="true">Was a guess <kbd>G</kbd></button>
+            <button id="skip">Skip <kbd>S</kbd></button>
+            <button id="quit">Menu <kbd>Esc</kbd></button>
+          </div>
+        </div>
+        <div id="map" class="ws-map"></div>
+        <div id="cursor-box">
+          <div id="cursor-target">Austria</div>
+          <div id="cursor-note" class="wrong">That's Hungary.</div>
+        </div>
+        <div id="saving">Not saving: can't reach the server. 2 clicks held, retrying…</div>
+      </div>
+      <ul class="ws-legend" id="ws-legend"></ul>
+    </section>
+
+    <section class="ws-section">
+      <h2 class="ws-h">Buttons</h2>
+      <div class="ws-row">
+        <button>At rest <kbd>S</kbd></button>
+        <button class="is-hover">Hover</button>
+        <button class="is-active">Pressed down</button>
+        <button class="is-focus">Keyboard focus</button>
+        <button disabled>Can't press</button>
+        <button class="pressed" aria-pressed="true">Toggle on</button>
+        <button class="primary">Primary</button>
+        <button class="primary is-active">Primary, pressed</button>
+      </div>
+    </section>
+
+    <section class="ws-section">
+      <h2 class="ws-h">Panels</h2>
+      <div class="ws-panels">
+        <div id="menu" class="panel">
+          <h1>Geography trainer</h1>
+          <p class="muted">World · pick a region</p>
+          <div id="scopes">
+            <button>World <span class="count">197</span></button>
+            <button class="is-focus">Europe <span class="count">45</span></button>
+            <button>Africa <span class="count">54</span></button>
+          </div>
+          <div id="mode-row">
+            <button id="mode" aria-pressed="false">Mode: Normal</button>
+            <p id="mode-note" class="muted">3 tries. Answered countries stay coloured and can't be clicked again.</p>
+          </div>
+        </div>
+        <div id="end" class="panel">
+          <h2>Round done</h2>
+          <p id="end-score">38/45 first try (84%) in 6:12</p>
+          <div class="buttons">
+            <button id="replay" class="primary">Replay misses</button>
+            <button id="again">Play again</button>
+            <button id="to-menu">Menu</button>
+          </div>
+          <h3 id="misses-title">Not on the first try</h3>
+          <ul id="misses">
+            <li><span class="tint-swatch tint-2"></span>Spain <span class="muted">2 tries</span></li>
+            <li><span class="tint-swatch tint-3"></span>Italy <span class="muted">3 tries</span></li>
+            <li><span class="tint-swatch tint-miss"></span>Ukraine <span class="muted">missed</span></li>
+            <li><span class="tint-swatch tint-miss"></span>Serbia <span class="muted">guess</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="ws-section">
+      <h2 class="ws-h">Later layers (stand-ins)</h2>
+      <p class="ws-note">Not used yet; here to test that the base leaves room for them. Made-up amounts in a 7-step scale, and made-up sized points (battles, say).</p>
+      <div class="ws-stage ws-stage-small">
+        <div id="map2" class="ws-map"></div>
+        <svg id="points" class="ws-points"></svg>
+      </div>
+      <div class="ws-scale" id="ws-scale"></div>
+    </section>
+  </main>
+
+  <script type="module" src="workshop.js"></script>
+</body>
+</html>

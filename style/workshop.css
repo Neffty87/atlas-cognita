@@ -1,0 +1,63 @@
+/* The workshop page's own layout. Colours come from tokens.css only. */
+
+html, body { height: auto; }
+body { display: block; overflow: auto; }
+
+.ws-controls {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px;
+  padding: 10px 16px;
+  background: var(--bar-bg);
+  border-bottom: 1px solid var(--bar-line);
+  font-size: 13px;
+}
+.ws-title { font-size: 15px; margin-right: 6px; }
+.ws-controls label { display: flex; align-items: center; gap: 6px; color: var(--text-muted); }
+.ws-controls select {
+  font: inherit; color: var(--button-text); background: var(--button-bg);
+  border: 1px solid var(--button-line); border-radius: var(--radius); padding: 3px 6px;
+}
+.ws-controls button { padding: 3px 10px; }
+
+.ws-main { padding: 8px 16px 48px; max-width: 1280px; }
+.ws-section { margin-top: 22px; }
+.ws-h { font-size: 16px; margin: 0 0 4px; }
+.ws-note { margin: 0 0 10px; color: var(--text-muted); font-size: 13px; max-width: 70ch; }
+
+.ws-stage {
+  position: relative;
+  display: flex; flex-direction: column;
+  height: 640px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.ws-stage-small { height: 460px; }
+.ws-map { flex: 1; position: relative; min-height: 0; background: var(--map-grid); }
+/* Fixed in the game; held in place here. */
+.ws-stage #cursor-box { position: absolute; }
+.ws-stage #saving { position: absolute; }
+
+.ws-legend { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; }
+.ws-legend .tint-swatch { width: 12px; height: 12px; }
+.ws-swatch-land { background: var(--map-land); border: 1px solid var(--map-border); }
+.ws-swatch-hover { background: var(--map-land-hover); }
+.ws-swatch-other { background: var(--map-other); }
+.ws-swatch-wrong { background: var(--answer-wrong); }
+.ws-swatch-reveal { background: var(--answer-reveal); }
+.ws-swatch-miss { background: var(--answer-miss); outline: var(--answer-miss-w) solid var(--answer-miss-line); }
+
+.ws-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 6px 0; }
+
+.ws-panels { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; padding: 4px 0 8px; }
+.ws-panels .panel { position: static; transform: none; max-height: none; }
+
+/* Stand-ins for later layers. */
+.place.scale-1 { fill: var(--scale-1); } .place.scale-2 { fill: var(--scale-2); }
+.place.scale-3 { fill: var(--scale-3); } .place.scale-4 { fill: var(--scale-4); }
+.place.scale-5 { fill: var(--scale-5); } .place.scale-6 { fill: var(--scale-6); }
+.place.scale-7 { fill: var(--scale-7); }
+.ws-points { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ws-points circle { fill: var(--point); fill-opacity: 0.75; stroke: var(--point-line); stroke-width: 1px; }
+.ws-scale { display: flex; margin-top: 8px; font-size: 12px; color: var(--text-muted); align-items: center; gap: 8px; }
+.ws-scale span.step { width: 36px; height: 14px; display: inline-block; }
+.ws-scale .steps { display: flex; }

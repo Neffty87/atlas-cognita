@@ -1,0 +1,510 @@
+/* Named values for the whole look. app.css uses only these names.
+
+   Style stage, Step 4 (workshop, round 1, "wide"): besides the placeholder,
+   three candidate looks, each a block of values, picked with
+   <html data-look="natural|diagram|notebook" data-theme="light|dark">.
+   No data-look = the placeholder (light only). These are drafts for Tyler to
+   react to on /style/; nothing here is decided. Step 5 splits this into a
+   palette tier and a role tier and settles the role names. */
+
+@font-face { font-family: "Silkscreen"; src: url("../vendor/fonts/Silkscreen-Regular.ttf") format("truetype"); font-display: block; }
+@font-face { font-family: "VT323"; src: url("../vendor/fonts/VT323-Regular.ttf") format("truetype"); font-display: block; }
+
+/* ===== placeholder (what Stage 1 shipped with) ===== */
+:root {
+  --page-bg: #eef2f4;
+
+  --map-sea: #dfe8ee;
+  --map-grid: none;              /* a background image behind the sea, or none */
+  --map-land: #f4efe4;
+  --map-land-hover: #e6dcc6;
+  --map-other: #e9e6df;          /* drawn but never asked (territories) */
+  --map-border: #b9b2a3;
+  --map-border-w: 0.6px;
+  --map-dot: #ffffff;
+  --map-dot-ring: #5b5444;
+  --map-dot-ring-w: 1.2px;
+
+  --answer-1: #7cbf7a;
+  --answer-2: #e3cf5a;
+  --answer-3: #eaa04f;
+  --answer-miss: #d9665b;        /* also a marked guess */
+  --answer-miss-line: #b9b2a3;   /* outline on missed places, so it isn't hue alone */
+  --answer-miss-w: 0.6px;
+  --answer-wrong: #c0392b;       /* the flash on a wrong click */
+  --answer-reveal: #2f6fd6;
+
+  /* stand-ins for later layers (amounts, sized points) */
+  --scale-1: #f7fbff; --scale-2: #deebf7; --scale-3: #c6dbef; --scale-4: #9ecae1;
+  --scale-5: #6baed6; --scale-6: #3182bd; --scale-7: #08519c;
+  --point: #c0392b;
+  --point-line: #ffffff;
+
+  --text: #2b2b2b;
+  --text-muted: #777777;
+  --text-wrong: #c0392b;
+  --text-reveal: #2f6fd6;
+  --line: #e3e3e3;
+
+  --bar-bg: #ffffff;
+  --bar-line: #dddddd;
+
+  --panel-bg: rgba(255, 255, 255, 0.96);
+  --panel-line: transparent;
+  --panel-edge: transparent;
+  --panel-depth: 0px;
+  --panel-shadow: 0 6px 30px rgba(0, 0, 0, 0.15);
+
+  --button-bg: #ffffff;
+  --button-bg-hover: #f0f0f0;
+  --button-line: #bbbbbb;
+  --button-text: #2b2b2b;
+  --button-edge: transparent;
+  --button-depth: 0px;
+  --primary-bg: #2b2b2b;
+  --primary-text: #ffffff;
+  --primary-edge: transparent;
+  --pressed-bg: #fff4d6;          /* a toggle that is on (Hard mode, Was a guess) */
+  --pressed-line: #d9b44a;
+  --pressed-text: #2b2b2b;
+  --focus: #2f6fd6;
+
+  --tag-bg: #2b2b2b;
+  --tag-text: #ffffff;
+  --warn-bg: #b8413a;
+  --warn-text: #ffffff;
+
+  --tip-bg: rgba(255, 255, 255, 0.95);
+  --tip-line: #cccccc;
+  --tip-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+
+  --radius: 6px;
+  --radius-panel: 10px;
+
+  --font-text: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-num: var(--font-text);
+  --font-title: var(--font-text);
+  --num-size: 1em;
+  --title-size: 2em;
+  --title-weight: bold;
+
+  color-scheme: light;
+}
+
+/* ===== A. Natural: Natural Earth colour on the land, soft interface ===== */
+[data-look="natural"] {
+  --page-bg: #e7eae4;
+  --map-sea: #b8ccd4;
+  --map-grid: none;
+  --map-land: #dedfc6;
+  --map-land-hover: #cdd0ab;
+  --map-other: #e7e6d9;
+  --map-border: #a3a487;
+  --map-border-w: 0.6px;
+  --map-dot: #f6f5ea;
+  --map-dot-ring: #6d6c55;
+  --map-dot-ring-w: 1.2px;
+
+  --answer-1: #62ad7c;
+  --answer-2: #d9b64c;
+  --answer-3: #d9823b;
+  --answer-miss: #9e3a32;
+  --answer-miss-line: #5e1f1a;
+  --answer-miss-w: 1.4px;
+  --answer-wrong: #7d2a6f;
+  --answer-reveal: #2f6fae;
+
+  /* Flame (ColorBrewer YlOrRd, from colors.md) */
+  --scale-1: #ffeda0; --scale-2: #feb24c; --scale-3: #fd8d3c; --scale-4: #fc6d33;
+  --scale-5: #fc4e2a; --scale-6: #d00d21; --scale-7: #800026;
+  --point: #7d2a6f;
+  --point-line: #f6f5ea;
+
+  --text: #2e3a33;
+  --text-muted: #5c6555;
+  --text-wrong: #7d2a6f;
+  --text-reveal: #2f6fae;
+  --line: #d6d9cc;
+
+  --bar-bg: #f4f5ef;
+  --bar-line: #d3d6c9;
+
+  --panel-bg: #f7f7f1;
+  --panel-line: #d3d6c9;
+  --panel-edge: #c4c8b8;
+  --panel-depth: 4px;
+  --panel-shadow: 0 10px 28px rgba(40, 50, 40, 0.12);
+
+  --button-bg: #fbfbf6;
+  --button-bg-hover: #eef0e5;
+  --button-line: #b7bcab;
+  --button-text: #2e3a33;
+  --button-edge: #b7bcab;
+  --button-depth: 2px;
+  --primary-bg: #3d6b4f;
+  --primary-text: #f7f7f1;
+  --primary-edge: #274a35;
+  --pressed-bg: #f1e2ae;
+  --pressed-line: #c09a3a;
+  --pressed-text: #2e3a33;
+  --focus: #2f6fae;
+
+  --tag-bg: #3d6b4f;
+  --tag-text: #f7f7f1;
+  --warn-bg: #9e3a32;
+  --warn-text: #fff8f2;
+
+  --tip-bg: #fbfbf6;
+  --tip-line: #c4c8b8;
+  --tip-shadow: 0 3px 10px rgba(40, 50, 40, 0.14);
+
+  --radius: 7px;
+  --radius-panel: 12px;
+
+  --font-text: "Segoe UI", system-ui, sans-serif;
+  --font-num: var(--font-text);
+  --font-title: var(--font-text);
+  --num-size: 1em;
+  --title-size: 2em;
+  --title-weight: bold;
+  color-scheme: light;
+}
+[data-look="natural"][data-theme="dark"] {
+  --page-bg: #151a17;
+  --map-sea: #1c2a30;
+  --map-land: #3a3f31;
+  --map-land-hover: #4b513f;
+  --map-other: #2b2f28;
+  --map-border: #5b624d;
+  --map-dot: #3a3f31;
+  --map-dot-ring: #cfd3bd;
+
+  --answer-1: #7cc596;
+  --answer-2: #d8bd5e;
+  --answer-3: #dc9054;
+  --answer-miss: #c45a4f;
+  --answer-miss-line: #f2cdc6;
+  --answer-wrong: #b866a6;
+  --answer-reveal: #5f9bd6;
+
+  --scale-1: #3a2410; --scale-2: #5c3410; --scale-3: #864a12; --scale-4: #b36416;
+  --scale-5: #dc8526; --scale-6: #f2ac4c; --scale-7: #fbd88a;
+  --point: #b866a6;
+  --point-line: #151a17;
+
+  --text: #e2e6da;
+  --text-muted: #9aa292;
+  --text-wrong: #d68cc6;
+  --text-reveal: #8fbbe6;
+  --line: #333b34;
+
+  --bar-bg: #1d231f;
+  --bar-line: #313a33;
+  --panel-bg: #212823;
+  --panel-line: #374139;
+  --panel-edge: #0d110f;
+  --panel-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+
+  --button-bg: #2a322c;
+  --button-bg-hover: #343d36;
+  --button-line: #4a564d;
+  --button-text: #e2e6da;
+  --button-edge: #111513;
+  --primary-bg: #6db487;
+  --primary-text: #102016;
+  --primary-edge: #3c7a52;
+  --pressed-bg: #4b4224;
+  --pressed-line: #c9a443;
+  --pressed-text: #e2e6da;
+  --focus: #5f9bd6;
+
+  --tag-bg: #6db487;
+  --tag-text: #102016;
+  --warn-bg: #d0685c;
+  --warn-text: #1b0e0c;
+
+  --tip-bg: #2a322c;
+  --tip-line: #4a564d;
+  --tip-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+
+/* ===== B. Diagram: Vignelli's subway diagram, flat land, white gaps between countries ===== */
+[data-look="diagram"] {
+  --page-bg: #fafaf8;
+  --map-sea: #fafaf8;
+  --map-grid: none;
+  --map-land: #e2e2de;
+  --map-land-hover: #cfcfca;
+  --map-other: #eeeeeb;
+  --map-border: #fafaf8;
+  --map-border-w: 1.6px;
+  --map-dot: #ffffff;
+  --map-dot-ring: #1a1a1a;
+  --map-dot-ring-w: 1.6px;
+
+  /* transit line colours */
+  --answer-1: #00933c;
+  --answer-2: #fccc0a;
+  --answer-3: #ff6319;
+  --answer-miss: #c62a23;
+  --answer-miss-line: #1a1a1a;
+  --answer-miss-w: 2px;
+  --answer-wrong: #1a1a1a;
+  --answer-reveal: #0039a6;
+
+  /* ColorBrewer Blues */
+  --scale-1: #eff3ff; --scale-2: #c6dbef; --scale-3: #9ecae1; --scale-4: #6baed6;
+  --scale-5: #4292c6; --scale-6: #2171b5; --scale-7: #084594;
+  --point: #ee352e;
+  --point-line: #ffffff;
+
+  --text: #1a1a1a;
+  --text-muted: #6d6e71;
+  --text-wrong: #1a1a1a;
+  --text-reveal: #0039a6;
+  --line: #1a1a1a;
+
+  --bar-bg: #ffffff;
+  --bar-line: #1a1a1a;
+
+  --panel-bg: #ffffff;
+  --panel-line: #1a1a1a;
+  --panel-edge: #1a1a1a;
+  --panel-depth: 5px;
+  --panel-shadow: 0 0 0 transparent;
+
+  --button-bg: #ffffff;
+  --button-bg-hover: #ededea;
+  --button-line: #1a1a1a;
+  --button-text: #1a1a1a;
+  --button-edge: #1a1a1a;
+  --button-depth: 3px;
+  --primary-bg: #1a1a1a;
+  --primary-text: #ffffff;
+  --primary-edge: #6d6e71;
+  --pressed-bg: #fccc0a;
+  --pressed-line: #1a1a1a;
+  --pressed-text: #1a1a1a;
+  --focus: #0039a6;
+
+  --tag-bg: #1a1a1a;
+  --tag-text: #ffffff;
+  --warn-bg: #ee352e;
+  --warn-text: #000000;
+
+  --tip-bg: #ffffff;
+  --tip-line: #1a1a1a;
+  --tip-shadow: 3px 3px 0 #1a1a1a;
+
+  --radius: 3px;
+  --radius-panel: 4px;
+
+  --font-text: "Bahnschrift", "Segoe UI", system-ui, sans-serif;
+  --font-num: var(--font-text);
+  --font-title: var(--font-text);
+  --num-size: 1em;
+  --title-size: 2em;
+  --title-weight: bold;
+  color-scheme: light;
+}
+[data-look="diagram"][data-theme="dark"] {
+  --page-bg: #121315;
+  --map-sea: #121315;
+  --map-land: #2c2d31;
+  --map-land-hover: #3c3d42;
+  --map-other: #1f2023;
+  --map-border: #121315;
+  --map-dot: #121315;
+  --map-dot-ring: #f2f2f2;
+
+  --answer-1: #3cc274;
+  --answer-2: #f7cf3b;
+  --answer-3: #ff7a3d;
+  --answer-miss: #d9433c;
+  --answer-miss-line: #f2f2f2;
+  --answer-wrong: #f2f2f2;
+  --answer-reveal: #4f86e8;
+
+  --scale-1: #0b1f3a; --scale-2: #12325e; --scale-3: #1a4a85; --scale-4: #2668ad;
+  --scale-5: #3e8ad0; --scale-6: #6cabe6; --scale-7: #a9d0f5;
+  --point: #ef544d;
+  --point-line: #121315;
+
+  --text: #f2f2f2;
+  --text-muted: #a3a4a8;
+  --text-wrong: #f2f2f2;
+  --text-reveal: #8ab0f2;
+  --line: #5a5b60;
+
+  --bar-bg: #121315;
+  --bar-line: #5a5b60;
+  --panel-bg: #1b1c1f;
+  --panel-line: #6d6e73;
+  --panel-edge: #000000;
+
+  --button-bg: #1b1c1f;
+  --button-bg-hover: #27282c;
+  --button-line: #a3a4a8;
+  --button-text: #f2f2f2;
+  --button-edge: #000000;
+  --primary-bg: #f2f2f2;
+  --primary-text: #121315;
+  --primary-edge: #6d6e71;
+  --pressed-bg: #5c4a06;
+  --pressed-line: #fccc0a;
+  --pressed-text: #f2f2f2;
+  --focus: #4f86e8;
+
+  --tag-bg: #f2f2f2;
+  --tag-text: #121315;
+  --warn-bg: #ef544d;
+  --warn-text: #121315;
+
+  --tip-bg: #1b1c1f;
+  --tip-line: #a3a4a8;
+  --tip-shadow: 3px 3px 0 #000000;
+  color-scheme: dark;
+}
+
+/* ===== C. Notebook: a field notebook's grid and ink, a pixel face for numbers ===== */
+[data-look="notebook"] {
+  --page-bg: #f3f2ec;
+  --map-sea: rgba(203, 219, 222, 0.55);
+  --map-grid:
+    linear-gradient(#dfddd2 1px, transparent 1px) 0 0 / 20px 20px,
+    linear-gradient(90deg, #dfddd2 1px, transparent 1px) 0 0 / 20px 20px;
+  --map-land: #fbfaf6;
+  --map-land-hover: #ece9dc;
+  --map-other: #eceae2;
+  --map-border: #3b3a36;
+  --map-border-w: 0.8px;
+  --map-dot: #fbfaf6;
+  --map-dot-ring: #3b3a36;
+  --map-dot-ring-w: 1.4px;
+
+  --answer-1: #62ad8a;
+  --answer-2: #e6c35c;
+  --answer-3: #e08a4a;
+  --answer-miss: #a8402f;
+  --answer-miss-line: #3b3a36;
+  --answer-miss-w: 2px;
+  --answer-wrong: #3b3a36;
+  --answer-reveal: #3f6fb5;
+
+  /* Ice (Review Heatmap, from colors.md) */
+  --scale-1: #d4ebfb; --scale-2: #a8d5f6; --scale-3: #82bbf0; --scale-4: #5da2eb;
+  --scale-5: #3889e6; --scale-6: #126fe0; --scale-7: #0050b4;
+  --point: #c4513f;
+  --point-line: #fbfaf6;
+
+  --text: #2f2e2a;
+  --text-muted: #6f6d64;
+  --text-wrong: #2f2e2a;
+  --text-reveal: #3f6fb5;
+  --line: #3b3a36;
+
+  --bar-bg: #fbfaf6;
+  --bar-line: #3b3a36;
+
+  --panel-bg: #fbfaf6;
+  --panel-line: #3b3a36;
+  --panel-edge: #3b3a36;
+  --panel-depth: 4px;
+  --panel-shadow: 0 0 0 transparent;
+
+  --button-bg: #fbfaf6;
+  --button-bg-hover: #efede4;
+  --button-line: #3b3a36;
+  --button-text: #2f2e2a;
+  --button-edge: #3b3a36;
+  --button-depth: 2px;
+  --primary-bg: #3b3a36;
+  --primary-text: #fbfaf6;
+  --primary-edge: #8a877c;
+  --pressed-bg: #f2dd8f;
+  --pressed-line: #3b3a36;
+  --pressed-text: #2f2e2a;
+  --focus: #3f6fb5;
+
+  --tag-bg: #3b3a36;
+  --tag-text: #fbfaf6;
+  --warn-bg: #b04634;
+  --warn-text: #fbfaf6;
+
+  --tip-bg: #fbfaf6;
+  --tip-line: #3b3a36;
+  --tip-shadow: 2px 2px 0 #3b3a36;
+
+  --radius: 0px;
+  --radius-panel: 0px;
+
+  --font-text: "Segoe UI", system-ui, sans-serif;
+  --font-num: "Silkscreen", var(--font-text);
+  --font-title: "Silkscreen", var(--font-text);
+  --num-size: 16px;
+  --title-size: 32px;
+  --title-weight: normal;
+  color-scheme: light;
+}
+[data-look="notebook"][data-theme="dark"] {
+  --page-bg: #1c1d1f;
+  --map-sea: rgba(42, 56, 62, 0.6);
+  --map-grid:
+    linear-gradient(#2a2c2f 1px, transparent 1px) 0 0 / 20px 20px,
+    linear-gradient(90deg, #2a2c2f 1px, transparent 1px) 0 0 / 20px 20px;
+  --map-land: #2c2e31;
+  --map-land-hover: #393c40;
+  --map-other: #232528;
+  --map-border: #8d8a80;
+  --map-dot: #2c2e31;
+  --map-dot-ring: #d8d5ca;
+
+  --answer-1: #7cc4a0;
+  --answer-2: #e8c86a;
+  --answer-3: #e3955a;
+  --answer-miss: #d0604e;
+  --answer-miss-line: #ece9df;
+  --answer-wrong: #ece9df;
+  --answer-reveal: #6b9be0;
+
+  --scale-1: #0d2a4a; --scale-2: #12407a; --scale-3: #1a55a8; --scale-4: #2a6fd0;
+  --scale-5: #4a95e8; --scale-6: #82bbf0; --scale-7: #c4e2fa;
+  --point: #d0604e;
+  --point-line: #1c1d1f;
+
+  --text: #ece9df;
+  --text-muted: #a3a096;
+  --text-wrong: #ece9df;
+  --text-reveal: #94b8ee;
+  --line: #8d8a80;
+
+  --bar-bg: #232528;
+  --bar-line: #8d8a80;
+  --panel-bg: #26282b;
+  --panel-line: #8d8a80;
+  --panel-edge: #0d0e0f;
+
+  --button-bg: #26282b;
+  --button-bg-hover: #313337;
+  --button-line: #a3a096;
+  --button-text: #ece9df;
+  --button-edge: #0d0e0f;
+  --primary-bg: #ece9df;
+  --primary-text: #1c1d1f;
+  --primary-edge: #77756c;
+  --pressed-bg: #4f4320;
+  --pressed-line: #e8c86a;
+  --pressed-text: #ece9df;
+  --focus: #6b9be0;
+
+  --tag-bg: #ece9df;
+  --tag-text: #1c1d1f;
+  --warn-bg: #d96a58;
+  --warn-text: #1c1d1f;
+
+  --tip-bg: #26282b;
+  --tip-line: #a3a096;
+  --tip-shadow: 2px 2px 0 #0d0e0f;
+  color-scheme: dark;
+}

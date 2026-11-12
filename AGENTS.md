@@ -30,8 +30,13 @@ the working record. State here is dated; re-verify before relying on it.
   `docs/decisions.md`, "Style brief". Step 2 done: Tyler's reactions to the
   reference board (`docs/style/survey.md`) and the builder's read-back are in
   `docs/style/inspiration.md` (Tyler to correct; open: how much depth). Step 3
-  done: `docs/style/principles.md`. Next: Step 4, the workshop page, once
-  Tyler has answered on depth. No code yet.
+  done: `docs/style/principles.md`. Depth: buttons and panels only.
+  **Step 4 round 1 (wide) built**: `/style/` shows three candidate looks
+  (A Natural, B Diagram, C Notebook) plus the placeholder, light and dark,
+  on the real Europe map, with switches for text face, pixel numbers and a
+  colour-blind view. `app.css` now uses only names from `src/tokens.css`;
+  the game still shows the placeholder (no `data-look` on the game page).
+  Waiting on Tyler to pick a direction (or parts of several).
 
 ## Working agreement
 
@@ -64,12 +69,16 @@ src/game.js             rounds: queue, attempts, skip, score, misses, log-event 
 src/questions.js        question types (only "locate")
 src/sets.js             loadSet(name), placesInScope(set, scope)
 src/store.js            the only code that talks to storage (POST/GET /api/log)
-src/app.css             placeholder look
+src/tokens.css          named values: the placeholder (:root) and the candidate looks
+                        ([data-look][data-theme]); the only place raw colours live
+src/app.css             the game's styles, using token names only
+style/                  the style workshop page (/style/): every state at once, look switches
 data/sets/world/        places.json (scopes + places), shapes.geo.json (built, don't edit by hand)
 tools/build_data.py     Natural Earth → data/sets/world/ (downloads into .cache/, gitignored)
 tools/serve.py          static server + /api/log + /api/ping, 127.0.0.1:5180
 tests/                  browser tests (index.html, tests.js, fixtures/sets/mini)
 vendor/d3.min.js        D3 7.9.0
+vendor/fonts/           Silkscreen and VT323 pixel fonts (SIL OFL, licence files beside them)
 ```
 
 Never load `shapes.geo.json` or `vendor/d3.min.js` into context; inspect them

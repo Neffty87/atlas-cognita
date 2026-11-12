@@ -239,6 +239,13 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     return out;
   }
 
+  // A [lon, lat] point in screen pixels at the current view and zoom (for
+  // drawing points on top of the map), or null before the first view.
+  function project(lonLat) {
+    const xy = projection && projection(lonLat);
+    return xy ? transform.apply(xy) : null;
+  }
+
   const onResize = () => {
     const r = container.getBoundingClientRect();
     if (Math.round(r.width) !== width || Math.round(r.height) !== height) render();
@@ -251,7 +258,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     setView, setZoomable, resetZoom, ensureVisible, zoomAround,
     mark, unmark, clearMarks, flash,
     onClick: (fn) => listeners.push(fn),
-    clickTargets,
+    clickTargets, project,
     get zoomable() { return zoomable; },
   };
 }
