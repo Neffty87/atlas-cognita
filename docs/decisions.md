@@ -109,6 +109,20 @@ on it, it's a guess; a hunch you'd have bet on counts as known.
 - **Step 2:** Tyler has no strong references this time, so the builder
   shows a board of example styles and Tyler marks keep / not on each.
 
+## Style workshop, round 1 (Tyler, 2026-11-12)
+
+Three looks shown on `/style/`: A Natural, B Diagram, C Notebook.
+- **None of the dark modes worked**, mostly because the mix of colours
+  didn't. Dark gets its own pass once light is settled.
+- **Notebook is the favourite**, but it leaned too hard into its style.
+  Keep: square corners (no rounding), the grid wasn't a complaint.
+  Too much: the ink-dark lines (borders, rules, outlines). Hard dark edges
+  are good but only on a few important objects. Keep the pixel font, but
+  toned down.
+- **Direction:** move Notebook a little toward Natural or the placeholder;
+  light-mode colours need tweaking. Round 2 shows two variants, Notebook's
+  interface on Natural's map and on the placeholder's map.
+
 ## Notes for later (Stage 3 tracker)
 
 - **The shrinking pool (Tyler).** As a round goes on, fewer countries are

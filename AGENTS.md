@@ -36,7 +36,11 @@ the working record. State here is dated; re-verify before relying on it.
   on the real Europe map, with switches for text face, pixel numbers and a
   colour-blind view. `app.css` now uses only names from `src/tokens.css`;
   the game still shows the placeholder (no `data-look` on the game page).
-  Waiting on Tyler to pick a direction (or parts of several).
+  Round 1 verdict (in `docs/decisions.md`): Notebook, toned down; no dark
+  mode worked. **Round 2 (narrow)**: C1 and C2 on `/style/`, Notebook's
+  interface on Natural's map and on the placeholder's map, light only.
+  Waiting on Tyler to pick one. Then: answer colours, type, motion, and a
+  separate pass for dark.
 
 ## Working agreement
 

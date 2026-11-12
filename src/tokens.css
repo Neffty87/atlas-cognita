@@ -508,3 +508,117 @@
   --tip-shadow: 2px 2px 0 #0d0e0f;
   color-scheme: dark;
 }
+
+/* ===== Round 2 ("narrow"): Notebook toned down, on two map bases =====
+   Tyler, round 1: Notebook was the favourite but too strong. Lines go from
+   ink to mid-tone; the hard dark edge stays only on panels and the primary
+   button; the pixel face only on the score and timer numbers. Light only for
+   now: dark gets its own pass once light is settled. */
+[data-look="notebook-natural"], [data-look="notebook-plain"] {
+  --text: #2f2e2a;
+  --text-muted: #636158;
+  --text-wrong: #6e2a64;
+  --line: #d3d0c5;
+
+  --bar-bg: #fbfaf6;
+  --bar-line: #c9c6ba;
+
+  --panel-bg: #fbfaf6;
+  --panel-line: #8d8a80;
+  --panel-edge: #3b3a36;
+  --panel-depth: 4px;
+  --panel-shadow: 0 0 0 transparent;
+
+  --button-bg: #fbfaf6;
+  --button-bg-hover: #efede4;
+  --button-line: #aeab9f;
+  --button-text: #2f2e2a;
+  --button-edge: #d3d0c5;
+  --button-depth: 2px;
+  --primary-bg: #3b3a36;
+  --primary-text: #fbfaf6;
+  --primary-edge: #121210;
+  --pressed-bg: #f3e2a4;
+  --pressed-line: #b8973a;
+  --pressed-text: #2f2e2a;
+
+  --tag-bg: #3b3a36;
+  --tag-text: #fbfaf6;
+  --warn-bg: #9e3a32;
+  --warn-text: #fff8f2;
+
+  --tip-bg: #fbfaf6;
+  --tip-line: #aeab9f;
+  --tip-shadow: 0 2px 6px rgba(40, 38, 30, 0.12);
+
+  --radius: 0px;
+  --radius-panel: 0px;
+
+  --font-text: "Segoe UI", system-ui, sans-serif;
+  --font-num: "Silkscreen", var(--font-text);
+  --font-title: var(--font-text);
+  --num-size: 16px;
+  --title-size: 2em;
+  --title-weight: 600;
+
+  --map-border-w: 0.7px;
+  --map-dot-ring-w: 1.3px;
+  --answer-miss-w: 1.6px;
+  --answer-wrong: #6e2a64;
+  --point-line: #fbfaf6;
+  color-scheme: light;
+}
+/* C1: Natural's map */
+[data-look="notebook-natural"] {
+  --page-bg: #eceee7;
+  --map-grid:
+    linear-gradient(#e0e2d9 1px, transparent 1px) 0 0 / 20px 20px,
+    linear-gradient(90deg, #e0e2d9 1px, transparent 1px) 0 0 / 20px 20px;
+  --map-sea: rgba(184, 204, 212, 0.82);
+  --map-land: #dedfc6;
+  --map-land-hover: #cdd0ab;
+  --map-other: #e7e6d9;
+  --map-border: #a3a487;
+  --map-dot: #f6f5ea;
+  --map-dot-ring: #5e5d48;
+
+  --answer-1: #5fa877;
+  --answer-2: #d8b041;
+  --answer-3: #d9792f;
+  --answer-miss: #9e3a32;
+  --answer-miss-line: #4a1b16;
+  --answer-reveal: #2f6fae;
+  --text-reveal: #2f6fae;
+  --focus: #2f6fae;
+
+  --scale-1: #ffeda0; --scale-2: #feb24c; --scale-3: #fd8d3c; --scale-4: #fc6d33;
+  --scale-5: #fc4e2a; --scale-6: #d00d21; --scale-7: #800026;
+  --point: #6e2a64;
+}
+/* C2: the placeholder's map */
+[data-look="notebook-plain"] {
+  --page-bg: #f1f3f3;
+  --map-grid:
+    linear-gradient(#e4e8e9 1px, transparent 1px) 0 0 / 20px 20px,
+    linear-gradient(90deg, #e4e8e9 1px, transparent 1px) 0 0 / 20px 20px;
+  --map-sea: rgba(214, 226, 234, 0.82);
+  --map-land: #f4efe4;
+  --map-land-hover: #e6dcc6;
+  --map-other: #e9e6df;
+  --map-border: #b3ab9b;
+  --map-dot: #ffffff;
+  --map-dot-ring: #5b5444;
+
+  --answer-1: #66ad68;
+  --answer-2: #ddb83a;
+  --answer-3: #e0822d;
+  --answer-miss: #ad4136;
+  --answer-miss-line: #571d17;
+  --answer-reveal: #2f6fd6;
+  --text-reveal: #2a62bd;
+  --focus: #2f6fd6;
+
+  --scale-1: #d4ebfb; --scale-2: #a8d5f6; --scale-3: #82bbf0; --scale-4: #5da2eb;
+  --scale-5: #3889e6; --scale-6: #126fe0; --scale-7: #0050b4;
+  --point: #ad4136;
+}
