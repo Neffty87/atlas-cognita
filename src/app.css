@@ -15,6 +15,7 @@ body {
 }
 button {
   font: inherit;
+  font-family: var(--font-ui);
   color: var(--button-text);
   padding: 6px 14px;
   border: 1px solid var(--button-line);
@@ -48,8 +49,11 @@ kbd {
   opacity: 0.55;
   margin-left: 2px;
   vertical-align: 1px;
+  border-width: var(--kbd-line-w);
 }
-.muted { color: var(--text-muted); }
+kbd::before { content: var(--kbd-open); }
+kbd::after { content: var(--kbd-close); }
+.muted { color: var(--text-muted); font-family: var(--font-ui); }
 
 /* ----- top bar ----- */
 
@@ -65,7 +69,7 @@ kbd {
 }
 #bar[hidden] { display: none; }
 #prompt { font-size: 20px; }
-#feedback { min-height: 1.4em; color: var(--text-muted); }
+#feedback { min-height: 1.4em; color: var(--text-muted); font-family: var(--font-ui); }
 #feedback.wrong { color: var(--text-wrong); }
 #feedback.reveal { color: var(--text-reveal); }
 #stats { display: flex; align-items: center; gap: 14px; white-space: nowrap; }
@@ -75,13 +79,20 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 #timer { min-width: 3em; text-align: right; }
-#attempts { color: var(--text-muted); }
+#attempts { color: var(--text-muted); font-family: var(--font-ui); }
 
 /* ----- map ----- */
 
 #map { flex: 1; position: relative; min-height: 0; background: var(--map-grid); }
 svg.map { display: block; position: absolute; inset: 0; user-select: none; }
 .sphere { fill: var(--map-sea); }
+.graticule {
+  fill: none;
+  stroke: var(--map-graticule);
+  stroke-width: var(--map-graticule-w);
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
 .place {
   fill: var(--map-land);
   stroke: var(--map-border);
@@ -127,8 +138,21 @@ body[data-screen="game"] .dot:not(.tint-1, .tint-2, .tint-3, .tint-miss):hover .
   box-shadow: var(--tip-shadow);
   padding: 4px 9px;
   font-size: 14px;
+  font-family: var(--font-ui);
   white-space: nowrap;
   z-index: 10;
+}
+/* A small pointer at the top-left corner, towards the mouse (when the look turns it on). */
+#cursor-box::before {
+  content: "";
+  display: var(--tip-pointer);
+  position: absolute;
+  left: 8px; top: -6px;
+  width: 10px; height: 10px;
+  background: var(--tip-bg);
+  border-left: 1px solid var(--tip-line);
+  border-top: 1px solid var(--tip-line);
+  transform: rotate(45deg);
 }
 #cursor-box[hidden] { display: none; }
 #cursor-target { font-weight: 600; }
@@ -191,6 +215,7 @@ body[data-screen="game"] .dot:not(.tint-1, .tint-2, .tint-3, .tint-miss):hover .
   position: fixed; right: 12px; bottom: 12px;
   background: var(--warn-bg); color: var(--warn-text);
   padding: 8px 14px; border-radius: var(--radius);
+  font-family: var(--font-ui);
   box-shadow: var(--tip-shadow);
   font-weight: 600;
 }

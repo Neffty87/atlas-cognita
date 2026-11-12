@@ -84,9 +84,17 @@
   --font-text: system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-num: var(--font-text);
   --font-title: var(--font-text);
+  --font-ui: var(--font-text);   /* buttons, notes, the mouse box */
   --num-size: 1em;
   --title-size: 2em;
   --title-weight: bold;
+
+  --map-graticule: transparent;  /* latitude and longitude lines */
+  --map-graticule-w: 0.5px;
+  --kbd-open: "";                /* text around a key name, e.g. "[" "]" */
+  --kbd-close: "";
+  --kbd-line-w: 1px;
+  --tip-pointer: none;           /* block = the mouse box points at the mouse */
 
   color-scheme: light;
 }
@@ -368,39 +376,42 @@
 }
 
 /* ===== C. Notebook: a field notebook's grid and ink, a pixel face for numbers =====
+   Since round 4 this block holds Tyler's round-3 picks (docs/decisions.md).
    Built on a few intermediate values (--paper, --map-ink, --ui-ink, --edge-ink,
-   --grid-*) so the round-3 dials below can move one element at a time. */
+   --grid-*, --accent) so the dials below can move one element at a time. */
 [data-look="notebook"] {
   --paper: #fbfaf6;
-  --map-ink: #3b3a36;            /* country borders, dot rings, miss outline */
-  --ui-ink: #3b3a36;             /* bar rule, panel and button outlines */
+  --accent: #3f6fb5;             /* "look here": the revealed answer, focus */
+  --accent-text: color-mix(in srgb, var(--accent) 80%, black);
+  --map-ink: #6f6c63;            /* country borders, dot rings, miss outline */
+  --ui-ink: #6f6c63;             /* bar rule, panel and button outlines */
   --edge-ink: #3b3a36;           /* the hard offset edge under things */
-  --grid-ink: #dfddd2;
+  --grid-ink: #dfe3e3;
   --grid-strength: 100%;
   --grid-size: 20px;
 
-  --page-bg: #f3f2ec;
-  --map-sea: rgba(203, 219, 222, 0.55);
+  --page-bg: #eef0ee;
+  --map-sea: rgba(214, 226, 234, 0.8);
   --map-grid:
     linear-gradient(color-mix(in srgb, var(--grid-ink) var(--grid-strength), transparent) 1px, transparent 1px) 0 0 / var(--grid-size) var(--grid-size),
     linear-gradient(90deg, color-mix(in srgb, var(--grid-ink) var(--grid-strength), transparent) 1px, transparent 1px) 0 0 / var(--grid-size) var(--grid-size);
-  --map-land: var(--paper);
-  --map-land-hover: #ece9dc;
-  --map-other: #eceae2;
+  --map-land: #f4efe4;
+  --map-land-hover: #e6dcc6;
+  --map-other: #e9e6df;
   --map-border: var(--map-ink);
-  --map-border-w: 0.8px;
+  --map-border-w: 0.5px;
   --map-dot: var(--paper);
   --map-dot-ring: var(--map-ink);
-  --map-dot-ring-w: 1.4px;
+  --map-dot-ring-w: 1.1px;
 
-  --answer-1: #62ad8a;
-  --answer-2: #e6c35c;
-  --answer-3: #e08a4a;
-  --answer-miss: #a8402f;
+  --answer-1: #7cbf7a;
+  --answer-2: #e3cf5a;
+  --answer-3: #eaa04f;
+  --answer-miss: #d9665b;
   --answer-miss-line: var(--map-ink);
-  --answer-miss-w: 2px;
+  --answer-miss-w: 1.5px;
   --answer-wrong: #3b3a36;
-  --answer-reveal: #3f6fb5;
+  --answer-reveal: var(--accent);
 
   /* Ice (Review Heatmap, from colors.md) */
   --scale-1: #d4ebfb; --scale-2: #a8d5f6; --scale-3: #82bbf0; --scale-4: #5da2eb;
@@ -411,7 +422,7 @@
   --text: #2f2e2a;
   --text-muted: #6a685f;
   --text-wrong: #2f2e2a;
-  --text-reveal: #3f6fb5;
+  --text-reveal: var(--accent-text);
   --line: var(--ui-ink);
 
   --bar-bg: var(--paper);
@@ -427,7 +438,7 @@
   --button-bg-hover: #efede4;
   --button-line: var(--ui-ink);
   --button-text: #2f2e2a;
-  --button-edge: var(--edge-ink);
+  --button-edge: #d3d0c5;
   --button-depth: 2px;
   --primary-bg: #3b3a36;
   --primary-text: #fbfaf6;
@@ -435,7 +446,7 @@
   --pressed-bg: #f2dd8f;
   --pressed-line: var(--ui-ink);
   --pressed-text: #2f2e2a;
-  --focus: #3f6fb5;
+  --focus: var(--accent);
 
   --tag-bg: #3b3a36;
   --tag-text: #fbfaf6;
@@ -444,16 +455,16 @@
 
   --tip-bg: var(--paper);
   --tip-line: var(--ui-ink);
-  --tip-shadow: 2px 2px 0 var(--edge-ink);
+  --tip-shadow: 0 2px 6px rgba(40, 38, 30, 0.14);
 
   --radius: 0px;
   --radius-panel: 0px;
 
   --font-text: "Segoe UI", system-ui, sans-serif;
-  --font-num: "Silkscreen", var(--font-text);
-  --font-title: "Silkscreen", var(--font-text);
-  --num-size: 16px;
-  --title-size: 32px;
+  --font-num: "VT323", var(--font-text);
+  --font-title: "VT323", var(--font-text);
+  --num-size: 20px;
+  --title-size: 40px;
   --title-weight: normal;
   color-scheme: light;
 }
@@ -519,49 +530,60 @@
   color-scheme: dark;
 }
 
-/* ===== Round 3: Notebook dials (light only) =====
-   Tyler, round 2: keep Notebook's style but make it more laid back, and show
-   variations so he can say which elements get better or worse. Each dial is
-   an attribute on <html> (set by /style/), moving one element of Notebook.
-   The first value of each dial is round 1 and needs no block. */
-
-/* Map lines: ink (round 1) / charcoal / grey */
-[data-look="notebook"][data-theme="light"][data-map-lines="charcoal"] { --map-ink: #6f6c63; }
+/* ===== Round 4: Notebook dials (light only) =====
+   Each dial is an attribute on <html> set by /style/. The first value of each
+   dial is the base above (Tyler's round-3 pick) and needs no block. */
+[data-look="notebook"][data-theme="light"][data-map-lines="ink"] { --map-ink: #3b3a36; }
 [data-look="notebook"][data-theme="light"][data-map-lines="grey"] { --map-ink: #a8a499; }
-/* Map line weight: 0.8 px (round 1) / thin */
-[data-look="notebook"][data-theme="light"][data-map-weight="thin"] { --map-border-w: 0.5px; --map-dot-ring-w: 1.1px; --answer-miss-w: 1.5px; }
-/* Interface lines: ink (round 1) / charcoal / grey */
-[data-look="notebook"][data-theme="light"][data-ui-lines="charcoal"] { --ui-ink: #6f6c63; }
+[data-look="notebook"][data-theme="light"][data-map-weight="round1"] { --map-border-w: 0.8px; --map-dot-ring-w: 1.4px; --answer-miss-w: 2px; }
+[data-look="notebook"][data-theme="light"][data-ui-lines="ink"] { --ui-ink: #3b3a36; }
 [data-look="notebook"][data-theme="light"][data-ui-lines="grey"] { --ui-ink: #b3afa3; }
-/* Paper: cool white (round 1) / warm cream / placeholder's / natural */
+[data-look="notebook"][data-theme="light"][data-paper="cool"] {
+  --page-bg: #f3f2ec; --map-sea: rgba(203, 219, 222, 0.55); --map-land: var(--paper);
+  --map-land-hover: #ece9dc; --map-other: #eceae2; --grid-ink: #dfddd2;
+}
 [data-look="notebook"][data-theme="light"][data-paper="warm"] {
-  --paper: #fcf8ef; --page-bg: #f1ebdd; --map-sea: rgba(190, 210, 212, 0.6);
+  --paper: #fcf8ef; --page-bg: #f1ebdd; --map-sea: rgba(190, 210, 212, 0.6); --map-land: var(--paper);
   --map-land-hover: #efe6d0; --map-other: #e9e2d2; --grid-ink: #e2d9c6; --button-bg-hover: #f1eadb;
 }
-[data-look="notebook"][data-theme="light"][data-paper="placeholder"] {
-  --page-bg: #eef0ee; --map-sea: rgba(214, 226, 234, 0.8); --map-land: #f4efe4;
-  --map-land-hover: #e6dcc6; --map-other: #e9e6df; --grid-ink: #dfe3e3;
-}
-[data-look="notebook"][data-theme="light"][data-paper="natural"] {
-  --page-bg: #eceee6; --map-sea: rgba(184, 204, 212, 0.8); --map-land: #e3e4cd;
-  --map-land-hover: #d2d5b3; --map-other: #e7e6d9; --grid-ink: #dcdfd4;
-}
-/* Grid: round 1 / faint / wide and faint / none */
-[data-look="notebook"][data-theme="light"][data-grid="faint"] { --grid-strength: 45%; }
-[data-look="notebook"][data-theme="light"][data-grid="wide"] { --grid-strength: 45%; --grid-size: 40px; }
+/* Background: square grid / latitude-longitude lines drawn by the map / both / none */
+[data-look="notebook"][data-theme="light"][data-grid="graticule"] { --map-grid: none; --map-graticule: #a9b5bb; }
+[data-look="notebook"][data-theme="light"][data-grid="both"] { --map-graticule: #a9b5bb; }
 [data-look="notebook"][data-theme="light"][data-grid="none"] { --map-grid: none; }
-/* Hard edges: everywhere (round 1) / panels only / none (soft shadows) */
-[data-look="notebook"][data-theme="light"][data-edges="panels"] {
-  --button-edge: #d3d0c5; --tip-shadow: 0 2px 6px rgba(40, 38, 30, 0.14);
+[data-look="notebook"][data-theme="light"][data-edges="everywhere"] {
+  --button-edge: var(--edge-ink); --tip-shadow: 2px 2px 0 var(--edge-ink);
 }
 [data-look="notebook"][data-theme="light"][data-edges="none"] {
   --panel-edge: transparent; --panel-depth: 0px; --panel-shadow: 0 8px 24px rgba(40, 38, 30, 0.14);
-  --button-edge: #d3d0c5; --tip-shadow: 0 2px 6px rgba(40, 38, 30, 0.14);
 }
-/* Answer colours: round 1 / muted / the placeholder's */
+/* Answer colours: the placeholder's / one cohesive palette / a single colour / muted */
+[data-look="notebook"][data-theme="light"][data-answers="palette"] {
+  --answer-1: oklch(0.76 0.08 165);
+  --answer-2: oklch(0.86 0.09 92);
+  --answer-3: oklch(0.69 0.10 58);
+  --answer-miss: oklch(0.57 0.12 28);
+  --accent: oklch(0.55 0.11 255);
+}
+/* Single colour: tries are quiet steps of grey; the accent marks what you
+   didn't know (missed, and the revealed answer, which becomes a miss). */
+[data-look="notebook"][data-theme="light"][data-answers="single"] {
+  --answer-1: #d4cebf;
+  --answer-2: #b5ae9e;
+  --answer-3: #968f7f;
+  --answer-miss: var(--accent);
+}
 [data-look="notebook"][data-theme="light"][data-answers="muted"] {
   --answer-1: #78ad92; --answer-2: #dcc580; --answer-3: #d99c70; --answer-miss: #a85a4e;
 }
-[data-look="notebook"][data-theme="light"][data-answers="placeholder"] {
-  --answer-1: #7cbf7a; --answer-2: #e3cf5a; --answer-3: #eaa04f; --answer-miss: #d9665b;
-}
+/* Accent: blue / lavender / orange / green / coral (one each from Tyler's images) */
+[data-look="notebook"][data-theme="light"][data-accent="lavender"] { --accent: #7d74d6; }
+[data-look="notebook"][data-theme="light"][data-accent="orange"] { --accent: #e0662a; }
+[data-look="notebook"][data-theme="light"][data-accent="green"] { --accent: #3d8f6a; }
+[data-look="notebook"][data-theme="light"][data-accent="coral"] { --accent: #dd5a48; }
+/* Labels face (buttons, keys, notes, the mouse box) */
+[data-look="notebook"][data-theme="light"][data-labels="cascadia"] { --font-ui: "Cascadia Mono", Consolas, monospace; }
+[data-look="notebook"][data-theme="light"][data-labels="consolas"] { --font-ui: Consolas, monospace; }
+/* Keys: boxed / [S] */
+[data-look="notebook"][data-theme="light"][data-keys="brackets"] { --kbd-open: "["; --kbd-close: "]"; --kbd-line-w: 0px; }
+/* Mouse box: plain / with a pointer */
+[data-look="notebook"][data-theme="light"][data-tip="pointer"] { --tip-pointer: block; }

@@ -37,11 +37,16 @@ the working record. State here is dated; re-verify before relying on it.
   colour-blind view. `app.css` now uses only names from `src/tokens.css`;
   the game still shows the placeholder (no `data-look` on the game page).
   Round 1 verdict (in `docs/decisions.md`): Notebook, toned down; no dark
-  mode worked. Round 2 (C1, C2) rejected. **Round 3**: Notebook dials on
-  `/style/` (attributes on `<html>`, blocks at the end of `tokens.css`,
-  light only) with presets Round 1 / In between / Laid back. Waiting on
-  Tyler's per-element reactions. Then: answer colours, type, motion, and a
-  separate pass for dark.
+  mode worked. Round 2 (C1, C2) rejected. Round 3: Tyler's dial picks are
+  now the Notebook base in `tokens.css`. Tyler added his own references
+  (`visual-inspiration/`, uncommitted; read in `docs/style/inspiration.md`).
+  **Round 4**: new dials on `/style/` (answer colours: one palette / single
+  colour + accent; lat/long lines drawn by `map.js` (`.graticule`, hidden
+  unless `--map-graticule` has a colour); a monospace labels face
+  (`--font-ui`); keys as `[S]`; a pointer on the mouse box), presets Round 3
+  pick / Single colour / Palette. Light only. Waiting on Tyler's reactions.
+  Then: type, motion, and a separate pass for dark (model: the seat-picker
+  image).
 
 ## Working agreement
 

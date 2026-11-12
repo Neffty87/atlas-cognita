@@ -9,7 +9,7 @@ const $ = (s) => document.querySelector(s);
 
 // ----- switches -----
 
-const SAVE_KEY = 'geo-style-workshop';
+const SAVE_KEY = 'geo-style-workshop-r4'; // new key: dial values changed meaning in round 4
 const PIXEL = {
   silkscreen: { font: '"Silkscreen", var(--font-text)', num: '16px', title: '32px', weight: 'normal' },
   'silkscreen-num': { font: '"Silkscreen", var(--font-text)', num: '16px', titleText: true },
@@ -19,11 +19,9 @@ const controls = ['look', 'theme', 'text', 'num', 'cb'];
 const dials = [...document.querySelectorAll('[data-dial]')];
 // Starting points for the Notebook dials (missing = round 1). "num" is the pixel switch.
 const PRESETS = {
-  round1: { num: '' },
-  between: { 'map-lines': 'charcoal', 'ui-lines': 'charcoal', paper: 'warm', grid: 'faint',
-    edges: 'panels', num: 'silkscreen-num' },
-  laidback: { 'map-lines': 'grey', 'map-weight': 'thin', 'ui-lines': 'grey', paper: 'placeholder',
-    grid: 'wide', edges: 'none', answers: 'placeholder', num: 'silkscreen-num' },
+  pick: { num: '' },
+  single: { answers: 'single', accent: 'lavender', grid: 'graticule', labels: 'cascadia', keys: 'brackets', tip: 'pointer', num: '' },
+  palette: { answers: 'palette', grid: 'graticule', labels: 'cascadia', keys: 'brackets', tip: 'pointer', num: '' },
 };
 const darkQuery = matchMedia('(prefers-color-scheme: dark)');
 

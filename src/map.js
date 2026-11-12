@@ -29,6 +29,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
   const svg = d3.select(container).append('svg').attr('class', 'map');
   const zoomLayer = svg.append('g').attr('class', 'zoom-layer');
   const sphere = zoomLayer.append('path').attr('class', 'sphere');
+  const graticule = zoomLayer.append('path').attr('class', 'graticule'); // shown only if the look gives it a colour
   const areaLayer = zoomLayer.append('g').attr('class', 'areas');
   const dotLayer = svg.append('g').attr('class', 'dots');
 
@@ -99,6 +100,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
       .fitExtent([[pad, pad], [width - pad, height - pad]], boxOutline(view.view, view.center || 0));
     const path = d3.geoPath(projection);
     sphere.attr('d', path({ type: 'Sphere' }));
+    graticule.attr('d', path(d3.geoGraticule10()));
     areaPaths.attr('d', path);
     base = new Map();
     for (const f of features) {

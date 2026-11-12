@@ -153,6 +153,15 @@ Tyler's preferred Notebook dial settings (light):
 He also added his own references in `visual-inspiration/`; what they push
 toward is in `docs/style/inspiration.md`, "Tyler's own references".
 
+## Style workshop, round 4 (2026-11-12)
+
+Tyler on his references: the drawn images were for their page layout (kept
+for the later home-page redesign); the images aren't ranked, they serve
+different purposes; **no map key**. He wants to see both **a single colour**
+and **several colours in one cohesive palette**. Round 4 on `/style/` adds
+those, an accent colour, latitude/longitude lines, a monospace labels face,
+`[S]` keys and a pointer on the mouse box, all on top of his round-3 picks.
+
 ## Notes for later (Stage 3 tracker)
 
 - **The shrinking pool (Tyler).** As a round goes on, fewer countries are

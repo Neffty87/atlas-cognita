@@ -98,12 +98,18 @@ which ones lead is still to say). Described by the builder, by file name.
   with the projection and zooms with the map) instead of square graph paper
   laid behind it.
 - *Dark mode* now has a model (the seat-picker), which round 1 lacked.
-- The two drawn images (4, 7) don't fit the earlier "too drawn" reaction, so
-  probably their colour use (one ink, one accent) is what appeals, not the
-  drawings. To check.
+- The two drawn images (4, 7): **Tyler liked their page layout** (not the
+  drawings). He notes it contrasts with the layouts of some of the others.
+  Layout belongs to the later home-page redesign (out of scope here), so
+  this is kept for then.
+
+**Tyler's corrections (2026-11-12).** The images aren't ranked: they serve
+different purposes, not competing for the same thing. No key on the map.
+Show both a single-colour version and a version with several colours that
+feel like one cohesive palette.
 
 **Ideas these suggest for the next workshop round** (to show, not decided):
 graticule instead of square grid; a monospace face for labels and keys
 (Cascadia Mono or Consolas, both on Windows); keys shown as `[S]`; the mouse
-box as a label with a pointer or a leader line; one accent colour; a small
-key on the map; quieter answer colours.
+box as a label with a pointer or a leader line; one accent colour; quieter
+answer colours. (A map key: Tyler said no.)
