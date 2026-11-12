@@ -1,0 +1,13 @@
+{
+ "set": "mini",
+ "name": "Mini test set",
+ "scopes": [
+  {"id": "all", "name": "All", "regions": null, "center": 0, "view": [[-10, -10], [10, 10]], "zoom": true},
+  {"id": "west", "name": "West", "regions": ["west"], "center": 0, "view": [[-10, -10], [0, 10]]}
+ ],
+ "places": [
+  {"id": "test:a", "kind": "country", "name": "Squareland", "region": "west", "geometry": "area", "anchor": [-5, 0], "askable": true},
+  {"id": "test:b", "kind": "country", "name": "Boxonia", "region": "east", "geometry": "area", "anchor": [5, 0], "askable": true},
+  {"id": "test:c", "kind": "territory", "name": "Nowhere", "region": "east", "geometry": "area", "anchor": [5, 8], "askable": false}
+ ]
+}

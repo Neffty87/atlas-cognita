@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>geo-trainer tests</title>
+  <style>
+    body { font: 15px/1.5 monospace; margin: 24px; background: #faf7f2; color: #333; }
+    h1 { font-size: inherit; }
+    h2 { font-size: inherit; margin: 1.2em 0 0.2em; }
+    ul { list-style: none; margin: 0; padding: 0; }
+    .pass::before { content: "ok    "; color: #2f7d3a; }
+    .fail::before { content: "FAIL  "; color: #b8413a; }
+    .fail { color: #b8413a; white-space: pre-wrap; }
+    #summary.bad { color: #b8413a; font-weight: bold; }
+    /* the map is drawn here at a small laptop size, out of sight */
+    #stage { position: absolute; left: -5000px; top: 0; width: 1024px; height: 700px; }
+  </style>
+</head>
+<body>
+  <h1>geo-trainer tests</h1>
+  <p id="summary">running…</p>
+  <div id="results"></div>
+  <div id="stage"></div>
+  <script src="../vendor/d3.min.js"></script>
+  <script type="module" src="tests.js"></script>
+</body>
+</html>

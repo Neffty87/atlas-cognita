@@ -1,0 +1,5 @@
+{"type":"FeatureCollection","features":[
+ {"type":"Feature","id":"test:a","properties":{},"geometry":{"type":"Polygon","coordinates":[[[-9,-5],[-9,5],[-1,5],[-1,-5],[-9,-5]]]}},
+ {"type":"Feature","id":"test:b","properties":{},"geometry":{"type":"Polygon","coordinates":[[[1,-5],[1,5],[9,5],[9,-5],[1,-5]]]}},
+ {"type":"Feature","id":"test:c","properties":{},"geometry":{"type":"Polygon","coordinates":[[[4,7],[4,9],[6,9],[6,7],[4,7]]]}}
+]}

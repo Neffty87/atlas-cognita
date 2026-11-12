@@ -1,0 +1,141 @@
+// Round logic: the queue, attempts, timing and score. No drawing and no
+// storage: it takes clicks in and hands back what happened, including the
+// log event for each answer, for the caller to show and save.
+//
+// A round is a plain object; the functions below change it in place.
+//   phase 'asking'   waiting for an answer to queue[index]
+//   phase 'revealed' out of attempts (or skipped): the answer is shown and
+//                    clicking it moves on
+//   phase 'done'     every place has been asked
+// results[id] is the attempt that got it right (1, 2, 3), or 0 for missed.
+
+export const SETTINGS = {
+  maxAttempts: 3,        // clicks per place before the answer is shown
+  shuffle: true,         // shuffle the queue (off: data order)
+  wrongFlashMs: 900,     // how long a wrong click stays highlighted
+  zoomInRegions: false,  // region rounds allow zooming too (world rounds always do)
+};
+
+export function shuffled(items, rng = Math.random) {
+  const a = items.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// targets: place records to ask (each needs at least an id).
+// seenToday: a Set of keys (see askKey) already asked today; updated as places are asked.
+export function newRound({ id, scope, targets, question, now, settings = SETTINGS,
+                           rng = Math.random, seenToday = new Set(), set = 'world' }) {
+  const queue = settings.shuffle ? shuffled(targets, rng) : targets.slice();
+  const round = {
+    id, scope, set, question, settings, seenToday,
+    queue, index: 0, attempt: 1,
+    phase: queue.length ? 'asking' : 'done',
+    results: {},
+    startedAt: now, endedAt: queue.length ? null : now,
+    askedAt: now,       // when the current prompt (or the last wrong click) happened
+    firstToday: false,  // the current place had not been asked yet today
+  };
+  present(round, now);
+  return round;
+}
+
+export function askKey(set, layer, qtype, target) {
+  return `${set}|${layer}|${qtype}|${target}`;
+}
+
+function present(round, now) {
+  round.askedAt = now;
+  round.attempt = 1;
+  const t = current(round);
+  if (t) round.firstToday = !round.seenToday.has(askKey(round.set, round.question.layer, round.question.id, t.id));
+}
+
+export function current(round) {
+  return round.phase === 'done' ? null : round.queue[round.index];
+}
+
+function advance(round, now) {
+  round.index += 1;
+  if (round.index >= round.queue.length) {
+    round.phase = 'done';
+    round.endedAt = now;
+  } else {
+    round.phase = 'asking';
+    present(round, now);
+  }
+}
+
+function answerEvent(round, target, clickedId, correct, now) {
+  round.seenToday.add(askKey(round.set, round.question.layer, round.question.id, target.id));
+  const ev = {
+    target: target.id, clicked: clickedId, correct,
+    attempt: round.attempt, ms: Math.round(now - round.askedAt),
+    first_today: round.firstToday,
+  };
+  round.askedAt = now;
+  return ev;
+}
+
+// A click on a place. Returns { kind, target, event? }:
+//   'correct' / 'wrong'  an answer (with `event` to log); `revealed: true` if
+//                        that was the last attempt
+//   'next'               clicked the shown answer, moving on (nothing to log)
+//   'ignored'            nothing happens (wrong place while revealed, or done)
+export function click(round, clickedId, now) {
+  const target = current(round);
+  if (!target) return { kind: 'ignored' };
+  if (round.phase === 'revealed') {
+    if (clickedId !== target.id) return { kind: 'ignored', target };
+    advance(round, now);
+    return { kind: 'next', target };
+  }
+  const correct = round.question.isCorrect(target, clickedId);
+  const event = answerEvent(round, target, clickedId, correct, now);
+  if (correct) {
+    round.results[target.id] = round.attempt;
+    advance(round, now);
+    return { kind: 'correct', target, event };
+  }
+  if (round.attempt >= round.settings.maxAttempts) {
+    round.results[target.id] = 0;
+    round.phase = 'revealed';
+    return { kind: 'wrong', target, event, revealed: true };
+  }
+  round.attempt += 1;
+  return { kind: 'wrong', target, event, revealed: false };
+}
+
+// Give up on the current place: logged as an answer with clicked: null, then
+// the answer is shown like after the last miss.
+export function skip(round, now) {
+  const target = current(round);
+  if (!target || round.phase !== 'asking') return { kind: 'ignored' };
+  const event = answerEvent(round, target, null, false, now);
+  round.results[target.id] = 0;
+  round.phase = 'revealed';
+  return { kind: 'skipped', target, event, revealed: true };
+}
+
+export function score(round) {
+  const tries = Object.values(round.results);
+  const firstTry = tries.filter((t) => t === 1).length;
+  return {
+    firstTry,
+    answered: tries.length,
+    total: round.queue.length,
+    accuracy: tries.length ? firstTry / tries.length : 0,
+  };
+}
+
+export function elapsed(round, now) {
+  return (round.endedAt ?? now) - round.startedAt;
+}
+
+// Places not got on the first try, in the order they were asked.
+export function misses(round) {
+  return round.queue.filter((p) => p.id in round.results && round.results[p.id] !== 1);
+}
