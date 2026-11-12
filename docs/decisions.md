@@ -71,8 +71,9 @@ on it, it's a guess; a hunch you'd have bet on counts as known.
 
 - **Themes:** light and dark, and maybe one extra theme later. So the
   tokens need themes as blocks that re-point roles (as PLAN.md already
-  says), with room for a third. How a theme is picked (follow Windows, a
-  switch, or both): still open.
+  says), with room for a third. **Picking:** follows the Windows light/dark
+  setting by default; a switch in the game picks any theme by hand
+  (remembered) and can go back to following Windows.
 - **Family:** its own thing. personal-web's look is not a constraint.
 - **Atlas or game:** mostly atlas. It should look like a good map first;
   game feedback is understated.
