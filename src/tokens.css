@@ -587,3 +587,120 @@
 [data-look="notebook"][data-theme="light"][data-keys="brackets"] { --kbd-open: "["; --kbd-close: "]"; --kbd-line-w: 0px; }
 /* Mouse box: plain / with a pointer */
 [data-look="notebook"][data-theme="light"][data-tip="pointer"] { --tip-pointer: block; }
+
+/* ===== Round 5: three whole-screen sketches of the round (/style/sketches.html) =====
+   Each block sits on the sketch's own stage element, not on <html>, so the
+   three can share a page. Budget per sketch: two neutrals (paper, ink) and
+   one accent. --sk-* names are used only by style/sketches.css. Drafts. */
+[data-sketch] {
+  --sk-font-text: "Segoe UI", system-ui, sans-serif;
+  --sk-font-mono: "Cascadia Mono", Consolas, monospace;
+  --sk-font-big: "VT323", monospace;
+  --sk-grid: none;
+  --map-grid: none;
+  --button-depth: 0px;
+  --kbd-open: "["; --kbd-close: "]"; --kbd-line-w: 0px;
+}
+
+/* 1. Plate: white sea, greige land, greys for answered, orange for "look here" */
+[data-sketch="plate"] {
+  --sk-paper: #f7f6f2;
+  --sk-ink: #2f2e2a;
+  --sk-mid: #7d7a70;             /* ink at lower strength: labels, quiet text */
+  --sk-rule: #c9c6bb;
+  --sk-accent: #d9622b;
+  --sk-accent-text: #a8451a;
+  --sk-reveal-fill: #f6d6c4;
+
+  --map-sea: #f7f6f2;
+  --map-land: #e8e4d9;
+  --map-land-hover: #dbd6c8;
+  --map-other: #efede6;
+  --map-border: #a09c90;
+  --map-border-w: 0.5px;
+  --map-dot: #f7f6f2;
+  --map-dot-ring: #5f5c53;
+  --map-dot-ring-w: 1.1px;
+  --map-graticule: #dad7cd;
+
+  --answer-1: #cdc8b8;
+  --answer-2: #a9a392;
+  --answer-3: #807a6a;
+  --answer-miss: #d9622b;
+  --answer-miss-line: #a09c90;
+  --answer-miss-w: 0.5px;
+  --answer-wrong: #2f2e2a;
+  --answer-reveal: #d9622b;
+  --focus: #d9622b;
+  color-scheme: light;
+}
+
+/* 2. Page: peach paper, a grid, one coral ink; more ink = a worse answer */
+[data-sketch="page"] {
+  --sk-paper: #f8eadc;
+  --sk-ink: #4b2a24;
+  --sk-mid: #8f675d;
+  --sk-rule: #dccfd4;
+  --sk-accent: #d5523f;
+  --sk-accent-text: #ad3a29;
+  --sk-reveal-fill: #fdf5ec;
+  --sk-grid:
+    linear-gradient(var(--sk-rule) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, var(--sk-rule) 1px, transparent 1px) 0 0 / 24px 24px;
+
+  --map-sea: transparent;
+  --map-land: #fdf5ec;
+  --map-land-hover: #f8e0d2;
+  --map-other: #f6ebe0;
+  --map-border: #d5523f;
+  --map-border-w: 0.7px;
+  --map-dot: #fdf5ec;
+  --map-dot-ring: #d5523f;
+  --map-dot-ring-w: 1.2px;
+  --map-graticule: transparent;
+
+  --answer-1: color-mix(in srgb, #d5523f 20%, #fdf5ec);
+  --answer-2: color-mix(in srgb, #d5523f 45%, #fdf5ec);   /* dots and swatches; shapes use a dither */
+  --answer-3: color-mix(in srgb, #d5523f 70%, #fdf5ec);
+  --answer-miss: #d5523f;
+  --answer-miss-line: #d5523f;
+  --answer-miss-w: 0.7px;
+  --answer-wrong: #4b2a24;
+  --answer-reveal: #4b2a24;
+  --focus: #4b2a24;
+  color-scheme: light;
+}
+
+/* 3. Deck: slate, grey steps for answered, one lavender (after the seat-picker image) */
+[data-sketch="deck"] {
+  --sk-paper: #25272f;
+  --sk-ink: #e6e6ec;
+  --sk-mid: #9698a6;
+  --sk-rule: #4a4d5a;
+  --sk-accent: #a5a5f7;
+  --sk-accent-text: #bcbcfb;
+  --sk-reveal-fill: #f2f2f6;
+  --sk-font-text: var(--sk-font-mono);
+
+  --map-sea: #25272f;
+  --map-land: #3a3c47;
+  --map-land-hover: #4e515f;
+  --map-other: #2f313a;
+  --map-border: #25272f;
+  --map-border-w: 1px;
+  --map-dot: #3a3c47;
+  --map-dot-ring: #9698a6;
+  --map-dot-ring-w: 1.1px;
+  --map-graticule: #31333d;
+
+  --answer-1: #555865;
+  --answer-2: #747785;
+  --answer-3: #9799a6;
+  --answer-miss: #a5a5f7;
+  --answer-miss-line: #25272f;
+  --answer-miss-w: 1px;
+  --answer-wrong: #0f1014;
+  --answer-reveal: #f2f2f6;
+  --focus: #a5a5f7;
+  color-scheme: dark;
+}

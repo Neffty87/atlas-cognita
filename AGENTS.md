@@ -44,9 +44,16 @@ the working record. State here is dated; re-verify before relying on it.
   colour + accent; lat/long lines drawn by `map.js` (`.graticule`, hidden
   unless `--map-graticule` has a colour); a monospace labels face
   (`--font-ui`); keys as `[S]`; a pointer on the mouse box), presets Round 3
-  pick / Single colour / Palette. Light only. Waiting on Tyler's reactions.
-  Then: type, motion, and a separate pass for dark (model: the seat-picker
-  image).
+  pick / Single colour / Palette. Light only.
+  **Round 5** (Tyler: the look felt stuck): instead of more dials, three
+  whole-screen sketches of the round on `/style/sketches.html` (Plate, Page,
+  Deck; see `docs/decisions.md`). Their values are the `[data-sketch]`
+  blocks in `tokens.css`, set on each sketch's stage element, not on
+  `<html>`. `map.js` gained `unproject(xy)` for the lat/long readout.
+  Checked by script and by screenshot at 1360 px wide; narrower widths
+  were not tuned. 42 browser tests pass. Waiting on Tyler's
+  reactions. Then: menu and end screen in the chosen direction, type,
+  motion, and the other theme.
 
 ## Working agreement
 
@@ -82,7 +89,8 @@ src/store.js            the only code that talks to storage (POST/GET /api/log)
 src/tokens.css          named values: the placeholder (:root) and the candidate looks
                         ([data-look][data-theme]); the only place raw colours live
 src/app.css             the game's styles, using token names only
-style/                  the style workshop page (/style/): every state at once, look switches
+style/                  the style workshop page (/style/): every state at once, look switches;
+                        sketches.html/.css/.js = round 5's three whole-screen sketches
 data/sets/world/        places.json (scopes + places), shapes.geo.json (built, don't edit by hand)
 tools/build_data.py     Natural Earth → data/sets/world/ (downloads into .cache/, gitignored)
 tools/serve.py          static server + /api/log + /api/ping, 127.0.0.1:5180

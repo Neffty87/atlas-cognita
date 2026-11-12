@@ -248,6 +248,14 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     return xy ? transform.apply(xy) : null;
   }
 
+  // The [lon, lat] under a screen point, or null (before the first view, or
+  // off the globe).
+  function unproject(xy) {
+    if (!projection) return null;
+    const lonLat = projection.invert(transform.invert(xy));
+    return lonLat && Number.isFinite(lonLat[0]) && Number.isFinite(lonLat[1]) ? lonLat : null;
+  }
+
   const onResize = () => {
     const r = container.getBoundingClientRect();
     if (Math.round(r.width) !== width || Math.round(r.height) !== height) render();
@@ -260,7 +268,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     setView, setZoomable, resetZoom, ensureVisible, zoomAround,
     mark, unmark, clearMarks, flash,
     onClick: (fn) => listeners.push(fn),
-    clickTargets, project,
+    clickTargets, project, unproject,
     get zoomable() { return zoomable; },
   };
 }

@@ -162,6 +162,29 @@ and **several colours in one cohesive palette**. Round 4 on `/style/` adds
 those, an accent colour, latitude/longitude lines, a monospace labels face,
 `[S]` keys and a pointer on the mouse box, all on top of his round-3 picks.
 
+## Style workshop, round 5 (2026-11-12)
+
+Tyler: the theme is a digital notebook with a touch of TUI / cyberdeck /
+retro, but the design felt stuck. Builder's read: rounds 1 to 4 only changed
+values (colours, line weights, faces) on the Stage 1 placeholder layout, and
+the references get their character from layout, type scale and annotation.
+So round 5 is three whole-screen sketches of the round on
+`/style/sketches.html`, each with a budget of two neutrals and one accent:
+
+- **Plate:** framed map with degrees in the margin, no top bar, the question
+  as a title, progress as a big pixel number, one status line, controls as
+  text in brackets. Greys for answered, orange for missed / revealed.
+- **Page:** one gridded sheet; a margin column with the question, numbers
+  and a running log of answers; the map in one coral ink. First try a pale
+  wash, second and third try a pixel dither, missed solid. (Dither sits near
+  the "hatching" Tyler ruled out for the printed-atlas look: his to veto.)
+- **Deck:** dark, after the seat-picker. Slate tiles with gaps for borders,
+  grey steps, one lavender; a crosshair with latitude and longitude; the
+  name box points at the mouse; monospace throughout.
+
+All wording is the existing wording. Waiting on Tyler's reactions (which
+parts to keep from which sketch). Menu and end screen are not sketched yet.
+
 ## Notes for later (Stage 3 tracker)
 
 - **The shrinking pool (Tyler).** As a round goes on, fewer countries are
