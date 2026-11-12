@@ -26,6 +26,9 @@ the working record. State here is dated; re-verify before relying on it.
 - 2026-11-12: a **Style stage** was added to `PLAN.md` (between Stage 1 and
   "Later stages"). Not started. It begins with a conversation with Tyler
   (Step 1, the brief), not with code.
+- 2026-11-12: **Style stage started**, Step 1 (brief) under way. Answers so
+  far are in `docs/decisions.md`, "Style brief". Still open: mood words,
+  must-not words, how a theme is picked. No code yet.
 
 ## Working agreement
 

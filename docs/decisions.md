@@ -67,6 +67,19 @@ on it, it's a guess; a hunch you'd have bet on counts as known.
   `"left"` (places still to go in the round, this one included). Both are
   additions, no version bump, as with `type`. Lines without `mode` are normal.
 
+## Style brief (Tyler, 2026-11-12; Style stage, Step 1)
+
+- **Themes:** light and dark, and maybe one extra theme later. So the
+  tokens need themes as blocks that re-point roles (as PLAN.md already
+  says), with room for a third. How a theme is picked (follow Windows, a
+  switch, or both): still open.
+- **Family:** its own thing. personal-web's look is not a constraint.
+- **Atlas or game:** mostly atlas. It should look like a good map first;
+  game feedback is understated.
+- **Motion:** a little feedback. Short cues on right, wrong and reveal only,
+  never in the way of the next click.
+- **Mood words, and what it must not be:** still open.
+
 ## Notes for later (Stage 3 tracker)
 
 - **The shrinking pool (Tyler).** As a round goes on, fewer countries are
