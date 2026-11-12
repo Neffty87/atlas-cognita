@@ -1,0 +1,3001 @@
+{
+ "set": "world",
+ "name": "World",
+ "scopes": [
+  {
+   "id": "world",
+   "name": "World",
+   "regions": null,
+   "center": 10,
+   "view": [
+    [
+     -180,
+     -58
+    ],
+    [
+     180,
+     84
+    ]
+   ],
+   "zoom": true
+  },
+  {
+   "id": "africa",
+   "name": "Africa",
+   "regions": [
+    "africa"
+   ],
+   "center": 15,
+   "view": [
+    [
+     -26,
+     -36
+    ],
+    [
+     60,
+     38
+    ]
+   ]
+  },
+  {
+   "id": "asia",
+   "name": "Asia",
+   "regions": [
+    "asia"
+   ],
+   "center": 90,
+   "view": [
+    [
+     25,
+     -11
+    ],
+    [
+     150,
+     56
+    ]
+   ]
+  },
+  {
+   "id": "europe",
+   "name": "Europe",
+   "regions": [
+    "europe"
+   ],
+   "center": 15,
+   "view": [
+    [
+     -25,
+     34
+    ],
+    [
+     45,
+     71
+    ]
+   ]
+  },
+  {
+   "id": "north-america",
+   "name": "North America",
+   "regions": [
+    "north-america"
+   ],
+   "center": -95,
+   "view": [
+    [
+     -170,
+     6
+    ],
+    [
+     -52,
+     75
+    ]
+   ]
+  },
+  {
+   "id": "south-america",
+   "name": "South America",
+   "regions": [
+    "south-america"
+   ],
+   "center": -60,
+   "view": [
+    [
+     -92,
+     -56
+    ],
+    [
+     -34,
+     13
+    ]
+   ]
+  },
+  {
+   "id": "oceania",
+   "name": "Oceania",
+   "regions": [
+    "oceania"
+   ],
+   "center": 165,
+   "view": [
+    [
+     110,
+     -48
+    ],
+    [
+     -168,
+     15
+    ]
+   ]
+  }
+ ],
+ "places": [
+  {
+   "id": "AFG",
+   "kind": "country",
+   "name": "Afghanistan",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    66.497,
+    34.164
+   ],
+   "askable": true
+  },
+  {
+   "id": "ALB",
+   "kind": "country",
+   "name": "Albania",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    20.114,
+    40.655
+   ],
+   "askable": true
+  },
+  {
+   "id": "DZA",
+   "kind": "country",
+   "name": "Algeria",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    2.808,
+    27.397
+   ],
+   "askable": true
+  },
+  {
+   "id": "AND",
+   "kind": "country",
+   "name": "Andorra",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    1.539,
+    42.548
+   ],
+   "askable": true
+  },
+  {
+   "id": "AGO",
+   "kind": "country",
+   "name": "Angola",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    17.984,
+    -12.183
+   ],
+   "askable": true
+  },
+  {
+   "id": "ATG",
+   "kind": "country",
+   "name": "Antigua and Barbuda",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -61.791,
+    17.352
+   ],
+   "askable": true
+  },
+  {
+   "id": "ARG",
+   "kind": "country",
+   "name": "Argentina",
+   "region": "south-america",
+   "geometry": "area",
+   "anchor": [
+    -64.173,
+    -33.501
+   ],
+   "askable": true
+  },
+  {
+   "id": "ARM",
+   "kind": "country",
+   "name": "Armenia",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    44.801,
+    40.459
+   ],
+   "askable": true
+  },
+  {
+   "id": "AUS",
+   "kind": "country",
+   "name": "Australia",
+   "region": "oceania",
+   "geometry": "area",
+   "anchor": [
+    134.05,
+    -24.13
+   ],
+   "askable": true
+  },
+  {
+   "id": "AUT",
+   "kind": "country",
+   "name": "Austria",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    14.131,
+    47.519
+   ],
+   "askable": true
+  },
+  {
+   "id": "AZE",
+   "kind": "country",
+   "name": "Azerbaijan",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    47.211,
+    40.402
+   ],
+   "askable": true
+  },
+  {
+   "id": "BHS",
+   "kind": "country",
+   "name": "Bahamas",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -77.147,
+    26.402
+   ],
+   "askable": true
+  },
+  {
+   "id": "BHR",
+   "kind": "country",
+   "name": "Bahrain",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    50.555,
+    26.056
+   ],
+   "askable": true
+  },
+  {
+   "id": "BGD",
+   "kind": "country",
+   "name": "Bangladesh",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    89.685,
+    24.215
+   ],
+   "askable": true
+  },
+  {
+   "id": "BRB",
+   "kind": "country",
+   "name": "Barbados",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -59.569,
+    13.164
+   ],
+   "askable": true
+  },
+  {
+   "id": "BLR",
+   "kind": "country",
+   "name": "Belarus",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    28.418,
+    53.822
+   ],
+   "askable": true
+  },
+  {
+   "id": "BEL",
+   "kind": "country",
+   "name": "Belgium",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    4.8,
+    50.785
+   ],
+   "askable": true
+  },
+  {
+   "id": "BLZ",
+   "kind": "country",
+   "name": "Belize",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -88.713,
+    17.202
+   ],
+   "askable": true
+  },
+  {
+   "id": "BEN",
+   "kind": "country",
+   "name": "Benin",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    2.352,
+    10.325
+   ],
+   "askable": true
+  },
+  {
+   "id": "BTN",
+   "kind": "country",
+   "name": "Bhutan",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    90.04,
+    27.537
+   ],
+   "askable": true
+  },
+  {
+   "id": "BOL",
+   "kind": "country",
+   "name": "Bolivia",
+   "region": "south-america",
+   "geometry": "area",
+   "anchor": [
+    -64.593,
+    -16.666
+   ],
+   "askable": true
+  },
+  {
+   "id": "BIH",
+   "kind": "country",
+   "name": "Bosnia and Herzegovina",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    18.068,
+    44.091
+   ],
+   "askable": true
+  },
+  {
+   "id": "BWA",
+   "kind": "country",
+   "name": "Botswana",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    24.179,
+    -22.103
+   ],
+   "askable": true
+  },
+  {
+   "id": "BRA",
+   "kind": "country",
+   "name": "Brazil",
+   "region": "south-america",
+   "geometry": "area",
+   "anchor": [
+    -49.559,
+    -12.099
+   ],
+   "askable": true
+  },
+  {
+   "id": "BRN",
+   "kind": "country",
+   "name": "Brunei",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    114.552,
+    4.448
+   ],
+   "askable": true
+  },
+  {
+   "id": "BGR",
+   "kind": "country",
+   "name": "Bulgaria",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    25.157,
+    42.509
+   ],
+   "askable": true
+  },
+  {
+   "id": "BFA",
+   "kind": "country",
+   "name": "Burkina Faso",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    -1.364,
+    12.673
+   ],
+   "askable": true
+  },
+  {
+   "id": "BDI",
+   "kind": "country",
+   "name": "Burundi",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    29.917,
+    -3.333
+   ],
+   "askable": true
+  },
+  {
+   "id": "CPV",
+   "kind": "country",
+   "name": "Cabo Verde",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    -23.639,
+    15.075
+   ],
+   "askable": true
+  },
+  {
+   "id": "KHM",
+   "kind": "country",
+   "name": "Cambodia",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    104.505,
+    12.648
+   ],
+   "askable": true
+  },
+  {
+   "id": "CMR",
+   "kind": "country",
+   "name": "Cameroon",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    12.473,
+    4.585
+   ],
+   "askable": true
+  },
+  {
+   "id": "CAN",
+   "kind": "country",
+   "name": "Canada",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -101.911,
+    60.324
+   ],
+   "askable": true
+  },
+  {
+   "id": "CAF",
+   "kind": "country",
+   "name": "Central African Republic",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    20.907,
+    6.99
+   ],
+   "askable": true
+  },
+  {
+   "id": "TCD",
+   "kind": "country",
+   "name": "Chad",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    18.645,
+    15.143
+   ],
+   "askable": true
+  },
+  {
+   "id": "CHL",
+   "kind": "country",
+   "name": "Chile",
+   "region": "south-america",
+   "geometry": "area",
+   "anchor": [
+    -72.319,
+    -38.152
+   ],
+   "askable": true
+  },
+  {
+   "id": "CHN",
+   "kind": "country",
+   "name": "China",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    106.337,
+    32.498
+   ],
+   "askable": true
+  },
+  {
+   "id": "COL",
+   "kind": "country",
+   "name": "Colombia",
+   "region": "south-america",
+   "geometry": "area",
+   "anchor": [
+    -73.174,
+    3.373
+   ],
+   "askable": true
+  },
+  {
+   "id": "COM",
+   "kind": "country",
+   "name": "Comoros",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    43.318,
+    -11.728
+   ],
+   "askable": true
+  },
+  {
+   "id": "CRI",
+   "kind": "country",
+   "name": "Costa Rica",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -84.078,
+    10.065
+   ],
+   "askable": true
+  },
+  {
+   "id": "HRV",
+   "kind": "country",
+   "name": "Croatia",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    16.372,
+    45.806
+   ],
+   "askable": true
+  },
+  {
+   "id": "CUB",
+   "kind": "country",
+   "name": "Cuba",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -77.976,
+    21.334
+   ],
+   "askable": true
+  },
+  {
+   "id": "CYP",
+   "kind": "country",
+   "name": "Cyprus",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    33.084,
+    34.913
+   ],
+   "askable": true
+  },
+  {
+   "id": "CZE",
+   "kind": "country",
+   "name": "Czechia",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    15.378,
+    49.882
+   ],
+   "askable": true
+  },
+  {
+   "id": "CIV",
+   "kind": "country",
+   "name": "Côte d'Ivoire",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    -5.569,
+    7.491
+   ],
+   "askable": true
+  },
+  {
+   "id": "COD",
+   "kind": "country",
+   "name": "Democratic Republic of the Congo",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    23.459,
+    -1.858
+   ],
+   "askable": true
+  },
+  {
+   "id": "DNK",
+   "kind": "country",
+   "name": "Denmark",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    9.018,
+    55.967
+   ],
+   "askable": true
+  },
+  {
+   "id": "DJI",
+   "kind": "country",
+   "name": "Djibouti",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    42.499,
+    11.976
+   ],
+   "askable": true
+  },
+  {
+   "id": "DMA",
+   "kind": "country",
+   "name": "Dominica",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -61.345,
+    15.459
+   ],
+   "askable": true
+  },
+  {
+   "id": "DOM",
+   "kind": "country",
+   "name": "Dominican Republic",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -70.654,
+    19.104
+   ],
+   "askable": true
+  },
+  {
+   "id": "ECU",
+   "kind": "country",
+   "name": "Ecuador",
+   "region": "south-america",
+   "geometry": "area",
+   "anchor": [
+    -78.188,
+    -1.259
+   ],
+   "askable": true
+  },
+  {
+   "id": "EGY",
+   "kind": "country",
+   "name": "Egypt",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    29.446,
+    26.186
+   ],
+   "askable": true
+  },
+  {
+   "id": "SLV",
+   "kind": "country",
+   "name": "El Salvador",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -88.89,
+    13.685
+   ],
+   "askable": true
+  },
+  {
+   "id": "GNQ",
+   "kind": "country",
+   "name": "Equatorial Guinea",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    8.99,
+    2.333
+   ],
+   "askable": true
+  },
+  {
+   "id": "ERI",
+   "kind": "country",
+   "name": "Eritrea",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    38.286,
+    15.787
+   ],
+   "askable": true
+  },
+  {
+   "id": "EST",
+   "kind": "country",
+   "name": "Estonia",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    25.867,
+    58.725
+   ],
+   "askable": true
+  },
+  {
+   "id": "SWZ",
+   "kind": "country",
+   "name": "Eswatini",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    31.467,
+    -26.534
+   ],
+   "askable": true
+  },
+  {
+   "id": "ETH",
+   "kind": "country",
+   "name": "Ethiopia",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    39.089,
+    8.033
+   ],
+   "askable": true
+  },
+  {
+   "id": "FJI",
+   "kind": "country",
+   "name": "Fiji",
+   "region": "oceania",
+   "geometry": "area",
+   "anchor": [
+    177.975,
+    -17.826
+   ],
+   "askable": true
+  },
+  {
+   "id": "FIN",
+   "kind": "country",
+   "name": "Finland",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    27.276,
+    63.252
+   ],
+   "askable": true
+  },
+  {
+   "id": "FRA",
+   "kind": "country",
+   "name": "France",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    2.552,
+    46.696
+   ],
+   "askable": true
+  },
+  {
+   "id": "GAB",
+   "kind": "country",
+   "name": "Gabon",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    11.836,
+    -0.438
+   ],
+   "askable": true
+  },
+  {
+   "id": "GEO",
+   "kind": "country",
+   "name": "Georgia",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    43.736,
+    41.87
+   ],
+   "askable": true
+  },
+  {
+   "id": "DEU",
+   "kind": "country",
+   "name": "Germany",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    9.678,
+    50.962
+   ],
+   "askable": true
+  },
+  {
+   "id": "GHA",
+   "kind": "country",
+   "name": "Ghana",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    -1.037,
+    7.718
+   ],
+   "askable": true
+  },
+  {
+   "id": "GRC",
+   "kind": "country",
+   "name": "Greece",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    21.726,
+    39.493
+   ],
+   "askable": true
+  },
+  {
+   "id": "GRD",
+   "kind": "country",
+   "name": "Grenada",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -61.68,
+    12.113
+   ],
+   "askable": true
+  },
+  {
+   "id": "GTM",
+   "kind": "country",
+   "name": "Guatemala",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -90.497,
+    14.982
+   ],
+   "askable": true
+  },
+  {
+   "id": "GIN",
+   "kind": "country",
+   "name": "Guinea",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    -10.016,
+    10.619
+   ],
+   "askable": true
+  },
+  {
+   "id": "GNB",
+   "kind": "country",
+   "name": "Guinea-Bissau",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    -14.524,
+    12.164
+   ],
+   "askable": true
+  },
+  {
+   "id": "GUY",
+   "kind": "country",
+   "name": "Guyana",
+   "region": "south-america",
+   "geometry": "area",
+   "anchor": [
+    -58.943,
+    5.124
+   ],
+   "askable": true
+  },
+  {
+   "id": "HTI",
+   "kind": "country",
+   "name": "Haiti",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -72.224,
+    19.264
+   ],
+   "askable": true
+  },
+  {
+   "id": "HND",
+   "kind": "country",
+   "name": "Honduras",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -86.888,
+    14.795
+   ],
+   "askable": true
+  },
+  {
+   "id": "HUN",
+   "kind": "country",
+   "name": "Hungary",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    19.448,
+    47.087
+   ],
+   "askable": true
+  },
+  {
+   "id": "ISL",
+   "kind": "country",
+   "name": "Iceland",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    -18.674,
+    64.779
+   ],
+   "askable": true
+  },
+  {
+   "id": "IND",
+   "kind": "country",
+   "name": "India",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    79.358,
+    22.687
+   ],
+   "askable": true
+  },
+  {
+   "id": "IDN",
+   "kind": "country",
+   "name": "Indonesia",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    101.893,
+    -0.954
+   ],
+   "askable": true
+  },
+  {
+   "id": "IRN",
+   "kind": "country",
+   "name": "Iran",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    54.931,
+    32.166
+   ],
+   "askable": true
+  },
+  {
+   "id": "IRQ",
+   "kind": "country",
+   "name": "Iraq",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    43.262,
+    33.094
+   ],
+   "askable": true
+  },
+  {
+   "id": "IRL",
+   "kind": "country",
+   "name": "Ireland",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    -7.799,
+    53.079
+   ],
+   "askable": true
+  },
+  {
+   "id": "ISR",
+   "kind": "country",
+   "name": "Israel",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    34.848,
+    30.911
+   ],
+   "askable": true
+  },
+  {
+   "id": "ITA",
+   "kind": "country",
+   "name": "Italy",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    11.077,
+    44.732
+   ],
+   "askable": true
+  },
+  {
+   "id": "JAM",
+   "kind": "country",
+   "name": "Jamaica",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -77.319,
+    18.137
+   ],
+   "askable": true
+  },
+  {
+   "id": "JPN",
+   "kind": "country",
+   "name": "Japan",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    138.442,
+    36.143
+   ],
+   "askable": true
+  },
+  {
+   "id": "JOR",
+   "kind": "country",
+   "name": "Jordan",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    36.376,
+    30.805
+   ],
+   "askable": true
+  },
+  {
+   "id": "KAZ",
+   "kind": "country",
+   "name": "Kazakhstan",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    68.686,
+    49.054
+   ],
+   "askable": true
+  },
+  {
+   "id": "KEN",
+   "kind": "country",
+   "name": "Kenya",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    37.908,
+    0.549
+   ],
+   "askable": true
+  },
+  {
+   "id": "KIR",
+   "kind": "country",
+   "name": "Kiribati",
+   "region": "oceania",
+   "geometry": "area",
+   "anchor": [
+    -157.385,
+    1.82
+   ],
+   "askable": true
+  },
+  {
+   "id": "XKX",
+   "kind": "country",
+   "name": "Kosovo",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    20.861,
+    42.594
+   ],
+   "askable": true
+  },
+  {
+   "id": "KWT",
+   "kind": "country",
+   "name": "Kuwait",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    47.314,
+    29.414
+   ],
+   "askable": true
+  },
+  {
+   "id": "KGZ",
+   "kind": "country",
+   "name": "Kyrgyzstan",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    74.533,
+    41.669
+   ],
+   "askable": true
+  },
+  {
+   "id": "LAO",
+   "kind": "country",
+   "name": "Laos",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    102.534,
+    19.432
+   ],
+   "askable": true
+  },
+  {
+   "id": "LVA",
+   "kind": "country",
+   "name": "Latvia",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    25.459,
+    57.067
+   ],
+   "askable": true
+  },
+  {
+   "id": "LBN",
+   "kind": "country",
+   "name": "Lebanon",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    35.993,
+    34.133
+   ],
+   "askable": true
+  },
+  {
+   "id": "LSO",
+   "kind": "country",
+   "name": "Lesotho",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    28.247,
+    -29.48
+   ],
+   "askable": true
+  },
+  {
+   "id": "LBR",
+   "kind": "country",
+   "name": "Liberia",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    -9.46,
+    6.447
+   ],
+   "askable": true
+  },
+  {
+   "id": "LBY",
+   "kind": "country",
+   "name": "Libya",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    18.011,
+    26.639
+   ],
+   "askable": true
+  },
+  {
+   "id": "LIE",
+   "kind": "country",
+   "name": "Liechtenstein",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    9.559,
+    47.111
+   ],
+   "askable": true
+  },
+  {
+   "id": "LTU",
+   "kind": "country",
+   "name": "Lithuania",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    24.09,
+    55.104
+   ],
+   "askable": true
+  },
+  {
+   "id": "LUX",
+   "kind": "country",
+   "name": "Luxembourg",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    6.078,
+    49.734
+   ],
+   "askable": true
+  },
+  {
+   "id": "MDG",
+   "kind": "country",
+   "name": "Madagascar",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    46.704,
+    -18.628
+   ],
+   "askable": true
+  },
+  {
+   "id": "MWI",
+   "kind": "country",
+   "name": "Malawi",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    33.608,
+    -13.387
+   ],
+   "askable": true
+  },
+  {
+   "id": "MYS",
+   "kind": "country",
+   "name": "Malaysia",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    113.837,
+    2.529
+   ],
+   "askable": true
+  },
+  {
+   "id": "MDV",
+   "kind": "country",
+   "name": "Maldives",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    73.508,
+    4.174
+   ],
+   "askable": true
+  },
+  {
+   "id": "MLI",
+   "kind": "country",
+   "name": "Mali",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    -2.038,
+    18.693
+   ],
+   "askable": true
+  },
+  {
+   "id": "MLT",
+   "kind": "country",
+   "name": "Malta",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    14.433,
+    35.893
+   ],
+   "askable": true
+  },
+  {
+   "id": "MHL",
+   "kind": "country",
+   "name": "Marshall Islands",
+   "region": "oceania",
+   "geometry": "area",
+   "anchor": [
+    171.194,
+    7.083
+   ],
+   "askable": true
+  },
+  {
+   "id": "MRT",
+   "kind": "country",
+   "name": "Mauritania",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    -9.74,
+    19.587
+   ],
+   "askable": true
+  },
+  {
+   "id": "MUS",
+   "kind": "country",
+   "name": "Mauritius",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    57.566,
+    -20.3
+   ],
+   "askable": true
+  },
+  {
+   "id": "MEX",
+   "kind": "country",
+   "name": "Mexico",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -102.289,
+    23.92
+   ],
+   "askable": true
+  },
+  {
+   "id": "FSM",
+   "kind": "country",
+   "name": "Micronesia",
+   "region": "oceania",
+   "geometry": "area",
+   "anchor": [
+    158.234,
+    6.888
+   ],
+   "askable": true
+  },
+  {
+   "id": "MDA",
+   "kind": "country",
+   "name": "Moldova",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    28.488,
+    47.435
+   ],
+   "askable": true
+  },
+  {
+   "id": "MCO",
+   "kind": "country",
+   "name": "Monaco",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    7.398,
+    43.74
+   ],
+   "askable": true
+  },
+  {
+   "id": "MNG",
+   "kind": "country",
+   "name": "Mongolia",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    104.15,
+    45.997
+   ],
+   "askable": true
+  },
+  {
+   "id": "MNE",
+   "kind": "country",
+   "name": "Montenegro",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    19.144,
+    42.803
+   ],
+   "askable": true
+  },
+  {
+   "id": "MAR",
+   "kind": "country",
+   "name": "Morocco",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    -7.187,
+    31.651
+   ],
+   "askable": true
+  },
+  {
+   "id": "MOZ",
+   "kind": "country",
+   "name": "Mozambique",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    37.838,
+    -13.943
+   ],
+   "askable": true
+  },
+  {
+   "id": "MMR",
+   "kind": "country",
+   "name": "Myanmar",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    95.804,
+    21.574
+   ],
+   "askable": true
+  },
+  {
+   "id": "NAM",
+   "kind": "country",
+   "name": "Namibia",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    17.108,
+    -20.575
+   ],
+   "askable": true
+  },
+  {
+   "id": "NRU",
+   "kind": "country",
+   "name": "Nauru",
+   "region": "oceania",
+   "geometry": "area",
+   "anchor": [
+    166.933,
+    -0.52
+   ],
+   "askable": true
+  },
+  {
+   "id": "NPL",
+   "kind": "country",
+   "name": "Nepal",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    83.64,
+    28.298
+   ],
+   "askable": true
+  },
+  {
+   "id": "NLD",
+   "kind": "country",
+   "name": "Netherlands",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    5.611,
+    52.422
+   ],
+   "askable": true
+  },
+  {
+   "id": "NZL",
+   "kind": "country",
+   "name": "New Zealand",
+   "region": "oceania",
+   "geometry": "area",
+   "anchor": [
+    172.787,
+    -39.759
+   ],
+   "askable": true
+  },
+  {
+   "id": "NIC",
+   "kind": "country",
+   "name": "Nicaragua",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -85.069,
+    12.671
+   ],
+   "askable": true
+  },
+  {
+   "id": "NER",
+   "kind": "country",
+   "name": "Niger",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    9.504,
+    17.446
+   ],
+   "askable": true
+  },
+  {
+   "id": "NGA",
+   "kind": "country",
+   "name": "Nigeria",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    7.503,
+    9.44
+   ],
+   "askable": true
+  },
+  {
+   "id": "PRK",
+   "kind": "country",
+   "name": "North Korea",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    126.445,
+    39.885
+   ],
+   "askable": true
+  },
+  {
+   "id": "MKD",
+   "kind": "country",
+   "name": "North Macedonia",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    21.556,
+    41.558
+   ],
+   "askable": true
+  },
+  {
+   "id": "NOR",
+   "kind": "country",
+   "name": "Norway",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    9.68,
+    61.357
+   ],
+   "askable": true
+  },
+  {
+   "id": "OMN",
+   "kind": "country",
+   "name": "Oman",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    57.337,
+    22.12
+   ],
+   "askable": true
+  },
+  {
+   "id": "PAK",
+   "kind": "country",
+   "name": "Pakistan",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    68.546,
+    29.328
+   ],
+   "askable": true
+  },
+  {
+   "id": "PLW",
+   "kind": "country",
+   "name": "Palau",
+   "region": "oceania",
+   "geometry": "area",
+   "anchor": [
+    134.58,
+    7.518
+   ],
+   "askable": true
+  },
+  {
+   "id": "PSE",
+   "kind": "country",
+   "name": "Palestine",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    35.291,
+    32.047
+   ],
+   "askable": true
+  },
+  {
+   "id": "PAN",
+   "kind": "country",
+   "name": "Panama",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -80.352,
+    8.722
+   ],
+   "askable": true
+  },
+  {
+   "id": "PNG",
+   "kind": "country",
+   "name": "Papua New Guinea",
+   "region": "oceania",
+   "geometry": "area",
+   "anchor": [
+    143.91,
+    -5.695
+   ],
+   "askable": true
+  },
+  {
+   "id": "PRY",
+   "kind": "country",
+   "name": "Paraguay",
+   "region": "south-america",
+   "geometry": "area",
+   "anchor": [
+    -60.146,
+    -21.675
+   ],
+   "askable": true
+  },
+  {
+   "id": "PER",
+   "kind": "country",
+   "name": "Peru",
+   "region": "south-america",
+   "geometry": "area",
+   "anchor": [
+    -72.9,
+    -12.977
+   ],
+   "askable": true
+  },
+  {
+   "id": "PHL",
+   "kind": "country",
+   "name": "Philippines",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    122.465,
+    11.198
+   ],
+   "askable": true
+  },
+  {
+   "id": "POL",
+   "kind": "country",
+   "name": "Poland",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    19.49,
+    51.99
+   ],
+   "askable": true
+  },
+  {
+   "id": "PRT",
+   "kind": "country",
+   "name": "Portugal",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    -8.272,
+    39.607
+   ],
+   "askable": true
+  },
+  {
+   "id": "QAT",
+   "kind": "country",
+   "name": "Qatar",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    51.144,
+    25.237
+   ],
+   "askable": true
+  },
+  {
+   "id": "COG",
+   "kind": "country",
+   "name": "Republic of the Congo",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    15.9,
+    0.142
+   ],
+   "askable": true
+  },
+  {
+   "id": "ROU",
+   "kind": "country",
+   "name": "Romania",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    24.973,
+    45.733
+   ],
+   "askable": true
+  },
+  {
+   "id": "RUS",
+   "kind": "country",
+   "name": "Russia",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    44.686,
+    58.249
+   ],
+   "askable": true
+  },
+  {
+   "id": "RWA",
+   "kind": "country",
+   "name": "Rwanda",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    30.104,
+    -1.897
+   ],
+   "askable": true
+  },
+  {
+   "id": "KNA",
+   "kind": "country",
+   "name": "Saint Kitts and Nevis",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -62.758,
+    17.337
+   ],
+   "askable": true
+  },
+  {
+   "id": "LCA",
+   "kind": "country",
+   "name": "Saint Lucia",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -60.98,
+    13.892
+   ],
+   "askable": true
+  },
+  {
+   "id": "VCT",
+   "kind": "country",
+   "name": "Saint Vincent and the Grenadines",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -61.336,
+    13.088
+   ],
+   "askable": true
+  },
+  {
+   "id": "WSM",
+   "kind": "country",
+   "name": "Samoa",
+   "region": "oceania",
+   "geometry": "area",
+   "anchor": [
+    -172.438,
+    -13.639
+   ],
+   "askable": true
+  },
+  {
+   "id": "SMR",
+   "kind": "country",
+   "name": "San Marino",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    12.441,
+    43.934
+   ],
+   "askable": true
+  },
+  {
+   "id": "SAU",
+   "kind": "country",
+   "name": "Saudi Arabia",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    44.7,
+    23.807
+   ],
+   "askable": true
+  },
+  {
+   "id": "SEN",
+   "kind": "country",
+   "name": "Senegal",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    -14.779,
+    15.138
+   ],
+   "askable": true
+  },
+  {
+   "id": "SRB",
+   "kind": "country",
+   "name": "Serbia",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    20.788,
+    44.19
+   ],
+   "askable": true
+  },
+  {
+   "id": "SYC",
+   "kind": "country",
+   "name": "Seychelles",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    55.48,
+    -4.677
+   ],
+   "askable": true
+  },
+  {
+   "id": "SLE",
+   "kind": "country",
+   "name": "Sierra Leone",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    -11.764,
+    8.617
+   ],
+   "askable": true
+  },
+  {
+   "id": "SGP",
+   "kind": "country",
+   "name": "Singapore",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    103.817,
+    1.367
+   ],
+   "askable": true
+  },
+  {
+   "id": "SVK",
+   "kind": "country",
+   "name": "Slovakia",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    19.05,
+    48.734
+   ],
+   "askable": true
+  },
+  {
+   "id": "SVN",
+   "kind": "country",
+   "name": "Slovenia",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    14.915,
+    46.061
+   ],
+   "askable": true
+  },
+  {
+   "id": "SLB",
+   "kind": "country",
+   "name": "Solomon Islands",
+   "region": "oceania",
+   "geometry": "area",
+   "anchor": [
+    159.17,
+    -8.03
+   ],
+   "askable": true
+  },
+  {
+   "id": "SOM",
+   "kind": "country",
+   "name": "Somalia",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    45.192,
+    3.569
+   ],
+   "askable": true
+  },
+  {
+   "id": "ZAF",
+   "kind": "country",
+   "name": "South Africa",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    23.666,
+    -29.709
+   ],
+   "askable": true
+  },
+  {
+   "id": "KOR",
+   "kind": "country",
+   "name": "South Korea",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    128.13,
+    36.385
+   ],
+   "askable": true
+  },
+  {
+   "id": "SSD",
+   "kind": "country",
+   "name": "South Sudan",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    30.39,
+    7.23
+   ],
+   "askable": true
+  },
+  {
+   "id": "ESP",
+   "kind": "country",
+   "name": "Spain",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    -3.465,
+    40.091
+   ],
+   "askable": true
+  },
+  {
+   "id": "LKA",
+   "kind": "country",
+   "name": "Sri Lanka",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    80.705,
+    7.581
+   ],
+   "askable": true
+  },
+  {
+   "id": "SDN",
+   "kind": "country",
+   "name": "Sudan",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    29.261,
+    16.331
+   ],
+   "askable": true
+  },
+  {
+   "id": "SUR",
+   "kind": "country",
+   "name": "Suriname",
+   "region": "south-america",
+   "geometry": "area",
+   "anchor": [
+    -55.911,
+    4.144
+   ],
+   "askable": true
+  },
+  {
+   "id": "SWE",
+   "kind": "country",
+   "name": "Sweden",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    19.017,
+    65.859
+   ],
+   "askable": true
+  },
+  {
+   "id": "CHE",
+   "kind": "country",
+   "name": "Switzerland",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    7.464,
+    46.719
+   ],
+   "askable": true
+  },
+  {
+   "id": "SYR",
+   "kind": "country",
+   "name": "Syria",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    38.278,
+    35.007
+   ],
+   "askable": true
+  },
+  {
+   "id": "STP",
+   "kind": "country",
+   "name": "São Tomé and Principe",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    7.021,
+    0.971
+   ],
+   "askable": true
+  },
+  {
+   "id": "TWN",
+   "kind": "country",
+   "name": "Taiwan",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    120.868,
+    23.652
+   ],
+   "askable": true
+  },
+  {
+   "id": "TJK",
+   "kind": "country",
+   "name": "Tajikistan",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    72.587,
+    38.2
+   ],
+   "askable": true
+  },
+  {
+   "id": "TZA",
+   "kind": "country",
+   "name": "Tanzania",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    34.959,
+    -6.052
+   ],
+   "askable": true
+  },
+  {
+   "id": "THA",
+   "kind": "country",
+   "name": "Thailand",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    101.073,
+    15.46
+   ],
+   "askable": true
+  },
+  {
+   "id": "GMB",
+   "kind": "country",
+   "name": "The Gambia",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    -14.998,
+    13.642
+   ],
+   "askable": true
+  },
+  {
+   "id": "TLS",
+   "kind": "country",
+   "name": "Timor-Leste",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    125.855,
+    -8.804
+   ],
+   "askable": true
+  },
+  {
+   "id": "TGO",
+   "kind": "country",
+   "name": "Togo",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    1.058,
+    8.807
+   ],
+   "askable": true
+  },
+  {
+   "id": "TON",
+   "kind": "country",
+   "name": "Tonga",
+   "region": "oceania",
+   "geometry": "area",
+   "anchor": [
+    -175.163,
+    -21.21
+   ],
+   "askable": true
+  },
+  {
+   "id": "TTO",
+   "kind": "country",
+   "name": "Trinidad and Tobago",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -60.918,
+    10.999
+   ],
+   "askable": true
+  },
+  {
+   "id": "TUN",
+   "kind": "country",
+   "name": "Tunisia",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    9.008,
+    33.687
+   ],
+   "askable": true
+  },
+  {
+   "id": "TUR",
+   "kind": "country",
+   "name": "Turkey",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    34.508,
+    39.345
+   ],
+   "askable": true
+  },
+  {
+   "id": "TKM",
+   "kind": "country",
+   "name": "Turkmenistan",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    58.677,
+    39.855
+   ],
+   "askable": true
+  },
+  {
+   "id": "TUV",
+   "kind": "country",
+   "name": "Tuvalu",
+   "region": "oceania",
+   "geometry": "area",
+   "anchor": [
+    179.21,
+    -8.514
+   ],
+   "askable": true
+  },
+  {
+   "id": "UGA",
+   "kind": "country",
+   "name": "Uganda",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    32.949,
+    1.973
+   ],
+   "askable": true
+  },
+  {
+   "id": "UKR",
+   "kind": "country",
+   "name": "Ukraine",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    32.141,
+    49.725
+   ],
+   "askable": true
+  },
+  {
+   "id": "ARE",
+   "kind": "country",
+   "name": "United Arab Emirates",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    54.547,
+    23.466
+   ],
+   "askable": true
+  },
+  {
+   "id": "GBR",
+   "kind": "country",
+   "name": "United Kingdom",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    -2.116,
+    54.403
+   ],
+   "askable": true
+  },
+  {
+   "id": "USA",
+   "kind": "country",
+   "name": "United States",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -97.483,
+    39.538
+   ],
+   "askable": true
+  },
+  {
+   "id": "URY",
+   "kind": "country",
+   "name": "Uruguay",
+   "region": "south-america",
+   "geometry": "area",
+   "anchor": [
+    -55.967,
+    -32.961
+   ],
+   "askable": true
+  },
+  {
+   "id": "UZB",
+   "kind": "country",
+   "name": "Uzbekistan",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    64.005,
+    41.694
+   ],
+   "askable": true
+  },
+  {
+   "id": "VUT",
+   "kind": "country",
+   "name": "Vanuatu",
+   "region": "oceania",
+   "geometry": "area",
+   "anchor": [
+    166.909,
+    -15.372
+   ],
+   "askable": true
+  },
+  {
+   "id": "VAT",
+   "kind": "country",
+   "name": "Vatican City",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    12.453,
+    41.903
+   ],
+   "askable": true
+  },
+  {
+   "id": "VEN",
+   "kind": "country",
+   "name": "Venezuela",
+   "region": "south-america",
+   "geometry": "area",
+   "anchor": [
+    -64.599,
+    7.182
+   ],
+   "askable": true
+  },
+  {
+   "id": "VNM",
+   "kind": "country",
+   "name": "Vietnam",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    105.387,
+    21.715
+   ],
+   "askable": true
+  },
+  {
+   "id": "YEM",
+   "kind": "country",
+   "name": "Yemen",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    45.874,
+    15.328
+   ],
+   "askable": true
+  },
+  {
+   "id": "ZMB",
+   "kind": "country",
+   "name": "Zambia",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    26.395,
+    -14.661
+   ],
+   "askable": true
+  },
+  {
+   "id": "ZWE",
+   "kind": "country",
+   "name": "Zimbabwe",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    29.925,
+    -18.912
+   ],
+   "askable": true
+  },
+  {
+   "id": "ASM",
+   "kind": "territory",
+   "name": "American Samoa",
+   "region": "oceania",
+   "geometry": "area",
+   "anchor": [
+    -170.747,
+    -14.327
+   ],
+   "askable": false
+  },
+  {
+   "id": "AIA",
+   "kind": "territory",
+   "name": "Anguilla",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -63.026,
+    18.243
+   ],
+   "askable": false
+  },
+  {
+   "id": "ATA",
+   "kind": "territory",
+   "name": "Antarctica",
+   "region": "antarctica",
+   "geometry": "area",
+   "anchor": [
+    35.885,
+    -79.843
+   ],
+   "askable": false
+  },
+  {
+   "id": "ABW",
+   "kind": "territory",
+   "name": "Aruba",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -69.973,
+    12.517
+   ],
+   "askable": false
+  },
+  {
+   "id": "territory:ashmore-and-cartier-islands",
+   "kind": "territory",
+   "name": "Ashmore and Cartier Islands",
+   "region": "oceania",
+   "geometry": "area",
+   "anchor": [
+    123.586,
+    -12.433
+   ],
+   "askable": false
+  },
+  {
+   "id": "BMU",
+   "kind": "territory",
+   "name": "Bermuda",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -64.764,
+    32.297
+   ],
+   "askable": false
+  },
+  {
+   "id": "IOT",
+   "kind": "territory",
+   "name": "British Indian Ocean Territory",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    71.348,
+    -6.191
+   ],
+   "askable": false
+  },
+  {
+   "id": "VGB",
+   "kind": "territory",
+   "name": "British Virgin Islands",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -64.637,
+    18.427
+   ],
+   "askable": false
+  },
+  {
+   "id": "CYM",
+   "kind": "territory",
+   "name": "Cayman Islands",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -81.241,
+    19.32
+   ],
+   "askable": false
+  },
+  {
+   "id": "COK",
+   "kind": "territory",
+   "name": "Cook Islands",
+   "region": "oceania",
+   "geometry": "area",
+   "anchor": [
+    -159.786,
+    -21.216
+   ],
+   "askable": false
+  },
+  {
+   "id": "CUW",
+   "kind": "territory",
+   "name": "Curaçao",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -68.921,
+    12.145
+   ],
+   "askable": false
+  },
+  {
+   "id": "FRO",
+   "kind": "territory",
+   "name": "Faeroe Islands",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    -7.058,
+    62.186
+   ],
+   "askable": false
+  },
+  {
+   "id": "FLK",
+   "kind": "territory",
+   "name": "Falkland Islands",
+   "region": "south-america",
+   "geometry": "area",
+   "anchor": [
+    -58.739,
+    -51.609
+   ],
+   "askable": false
+  },
+  {
+   "id": "PYF",
+   "kind": "territory",
+   "name": "French Polynesia",
+   "region": "oceania",
+   "geometry": "area",
+   "anchor": [
+    -149.462,
+    -17.628
+   ],
+   "askable": false
+  },
+  {
+   "id": "ATF",
+   "kind": "territory",
+   "name": "French Southern and Antarctic Lands",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    69.122,
+    -49.304
+   ],
+   "askable": false
+  },
+  {
+   "id": "GRL",
+   "kind": "territory",
+   "name": "Greenland",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -39.335,
+    74.319
+   ],
+   "askable": false
+  },
+  {
+   "id": "GUM",
+   "kind": "territory",
+   "name": "Guam",
+   "region": "oceania",
+   "geometry": "area",
+   "anchor": [
+    144.704,
+    13.354
+   ],
+   "askable": false
+  },
+  {
+   "id": "GGY",
+   "kind": "territory",
+   "name": "Guernsey",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    -2.562,
+    49.464
+   ],
+   "askable": false
+  },
+  {
+   "id": "HMD",
+   "kind": "territory",
+   "name": "Heard I. and McDonald Islands",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    73.505,
+    -53.103
+   ],
+   "askable": false
+  },
+  {
+   "id": "HKG",
+   "kind": "territory",
+   "name": "Hong Kong",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    114.098,
+    22.449
+   ],
+   "askable": false
+  },
+  {
+   "id": "territory:indian-ocean-territories",
+   "kind": "territory",
+   "name": "Indian Ocean Territories",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    105.673,
+    -10.491
+   ],
+   "askable": false
+  },
+  {
+   "id": "IMN",
+   "kind": "territory",
+   "name": "Isle of Man",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    -4.53,
+    54.221
+   ],
+   "askable": false
+  },
+  {
+   "id": "JEY",
+   "kind": "territory",
+   "name": "Jersey",
+   "region": "europe",
+   "geometry": "area",
+   "anchor": [
+    -2.09,
+    49.221
+   ],
+   "askable": false
+  },
+  {
+   "id": "MAC",
+   "kind": "territory",
+   "name": "Macao",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    113.556,
+    22.13
+   ],
+   "askable": false
+  },
+  {
+   "id": "MSR",
+   "kind": "territory",
+   "name": "Montserrat",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -62.188,
+    16.737
+   ],
+   "askable": false
+  },
+  {
+   "id": "NCL",
+   "kind": "territory",
+   "name": "New Caledonia",
+   "region": "oceania",
+   "geometry": "area",
+   "anchor": [
+    165.084,
+    -21.065
+   ],
+   "askable": false
+  },
+  {
+   "id": "NIU",
+   "kind": "territory",
+   "name": "Niue",
+   "region": "oceania",
+   "geometry": "area",
+   "anchor": [
+    -169.863,
+    -19.046
+   ],
+   "askable": false
+  },
+  {
+   "id": "NFK",
+   "kind": "territory",
+   "name": "Norfolk Island",
+   "region": "oceania",
+   "geometry": "area",
+   "anchor": [
+    167.955,
+    -29.033
+   ],
+   "askable": false
+  },
+  {
+   "id": "MNP",
+   "kind": "territory",
+   "name": "Northern Mariana Islands",
+   "region": "oceania",
+   "geometry": "area",
+   "anchor": [
+    145.734,
+    15.188
+   ],
+   "askable": false
+  },
+  {
+   "id": "PCN",
+   "kind": "territory",
+   "name": "Pitcairn Islands",
+   "region": "oceania",
+   "geometry": "area",
+   "anchor": [
+    -128.318,
+    -24.365
+   ],
+   "askable": false
+  },
+  {
+   "id": "PRI",
+   "kind": "territory",
+   "name": "Puerto Rico",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -66.481,
+    18.235
+   ],
+   "askable": false
+  },
+  {
+   "id": "SHN",
+   "kind": "territory",
+   "name": "Saint Helena",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    -5.713,
+    -15.95
+   ],
+   "askable": false
+  },
+  {
+   "id": "SPM",
+   "kind": "territory",
+   "name": "Saint Pierre and Miquelon",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -56.332,
+    47.04
+   ],
+   "askable": false
+  },
+  {
+   "id": "BLM",
+   "kind": "territory",
+   "name": "Saint-Barthélemy",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -62.833,
+    17.902
+   ],
+   "askable": false
+  },
+  {
+   "id": "MAF",
+   "kind": "territory",
+   "name": "Saint-Martin",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -63.049,
+    18.081
+   ],
+   "askable": false
+  },
+  {
+   "id": "territory:siachen-glacier",
+   "kind": "territory",
+   "name": "Siachen Glacier",
+   "region": "asia",
+   "geometry": "area",
+   "anchor": [
+    77.13,
+    35.341
+   ],
+   "askable": false
+  },
+  {
+   "id": "SXM",
+   "kind": "territory",
+   "name": "Sint Maarten",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -63.07,
+    18.041
+   ],
+   "askable": false
+  },
+  {
+   "id": "SGS",
+   "kind": "territory",
+   "name": "South Georgia and the Islands",
+   "region": "open-ocean",
+   "geometry": "area",
+   "anchor": [
+    -31.063,
+    -55.683
+   ],
+   "askable": false
+  },
+  {
+   "id": "TCA",
+   "kind": "territory",
+   "name": "Turks and Caicos Islands",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -71.753,
+    21.817
+   ],
+   "askable": false
+  },
+  {
+   "id": "VIR",
+   "kind": "territory",
+   "name": "United States Virgin Islands",
+   "region": "north-america",
+   "geometry": "area",
+   "anchor": [
+    -64.779,
+    17.747
+   ],
+   "askable": false
+  },
+  {
+   "id": "WLF",
+   "kind": "territory",
+   "name": "Wallis and Futuna Islands",
+   "region": "oceania",
+   "geometry": "area",
+   "anchor": [
+    -178.137,
+    -14.286
+   ],
+   "askable": false
+  },
+  {
+   "id": "ESH",
+   "kind": "territory",
+   "name": "Western Sahara",
+   "region": "africa",
+   "geometry": "area",
+   "anchor": [
+    -12.63,
+    23.968
+   ],
+   "askable": false
+  }
+ ]
+}

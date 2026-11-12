@@ -1,0 +1,5 @@
+# Tyler's click history: data, not code.
+log/clicks.jsonl
+# Downloaded Natural Earth source files (tools/build_data.py fetches them again).
+.cache/
+__pycache__/
