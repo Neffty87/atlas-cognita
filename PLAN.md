@@ -249,6 +249,163 @@ than repeats.
 
 Then stop so Tyler can play it before anything else is built.
 
+## Style stage: a look and a guide to build on
+
+Can run any time after Stage 1; it doesn't depend on Stages 2 to 4, and they
+don't depend on it. Added 2026-11-12 at Tyler's request.
+
+**Goal.** Replace the placeholder look with a style Tyler has chosen on
+purpose, and write it down as a short guide plus a set of named values, so
+every later screen starts from the same base. It is a base to modify, not a
+rulebook for every future case.
+
+**What it produces**
+- `docs/style/inspiration.md` and `docs/style/refs/`: what Tyler likes and why.
+- `docs/style/principles.md`: one page of design principles that apply here.
+- `style/` (a workshop page at `/style/`): every element in every state,
+  with switches between candidate looks.
+- `src/tokens.css`: the named values. `src/app.css` uses only these.
+- `docs/style-guide.md`: the guide.
+- The game screen restyled. Menu and end screen take the new values but keep
+  their layout (the home page is redesigned later, after the tracker).
+
+**Out of scope:** reorganising the menu or home page, wording, new features.
+
+### How the work is shared
+
+- Tyler owns every taste decision. The builder never picks a look; it shows
+  options side by side (at least two, never one) and explains the trade-offs.
+- Show, don't describe. Any proposal is something Tyler can see in the
+  workshop page, on the real map.
+- Tyler reacts with keep / change / not sure, and says what he's reacting to.
+  The builder records each decision and its reason in `docs/decisions.md`.
+- One decision at a time, in this order, because each constrains the next:
+  mood → map base colours → answer and state colours → type → shape
+  (corners, borders, shadows) → motion.
+
+### Step 1: brief (a conversation, no code)
+
+Settle these with Tyler before anything is collected or built:
+- Light, dark, or both. (Both doubles the colour work but long sessions may
+  want dark.)
+- Whether this should feel related to `personal-web` or be its own thing.
+- Three to five words for the mood, and two or three for what it must not be.
+- Where it sits between "atlas" and "game".
+- How much movement: none, a little feedback, or lively.
+
+Starting material already in the vault: `../colors.md` (Tyler's collected
+palettes: Tokyo Night, the soft grey and off-white scratchpad themes, and the
+Review Heatmap scales) and `../personal-web/docs/design-language.md`. Worth
+knowing: the Review Heatmap scales Tyler likes come from ColorBrewer, which
+was made for colouring maps.
+
+### Step 2: inspiration (Tyler leads)
+
+- Tyler collects 8 to 15 references and 2 or 3 things he dislikes. Screenshots
+  go in `docs/style/refs/`; each gets a line in `inspiration.md` saying what
+  exactly he likes (the colours, the line weight, the lettering, the mood).
+- Look beyond map quizzes: printed atlases and wall maps, transit maps, game
+  menus and interfaces, apps he enjoys using, data graphics.
+- The builder adds a short survey of map styles Tyler may not have seen
+  (described and linked, a few each of quiet, bold, vintage, technical), for
+  him to react to.
+- References are for qualities to borrow (a palette's warmth, a border
+  weight), not a product's look to reproduce.
+- End of step: the builder writes back, in a few lines, what the references
+  have in common and where they pull apart. Tyler corrects it.
+
+### Step 3: principles (builder researches, one page)
+
+Only principles that lead to a decision in this project, each with the
+decision it implies. Cover:
+- **Maps:** the base map stays quiet so the things that carry meaning stand
+  out; land against sea; border weight; which colour scales suit which data
+  (stepped light-to-dark for amounts, two-ended for above/below, distinct
+  hues for categories).
+- **Colour carrying meaning:** the map already uses seven states (untouched,
+  hover, first / second / third try, missed, wrong, revealed, locked). Later
+  it must also carry amounts (population, GDP), sized dots (battles) and the
+  tracker's strong-to-slipping scale. The base has to leave room for all of
+  them.
+- **Readability:** contrast between text and background; states that are
+  still distinguishable to colour-blind eyes (today's first-try green and
+  missed red is the classic failure), so never hue alone.
+- **Game feedback:** right and wrong must read instantly and differently;
+  feedback shouldn't slow the next click.
+- **Type:** one or two faces; numbers that don't jump as they change.
+- **Motion:** purposeful, short, and off when the system asks for reduced
+  motion.
+
+### Step 4: workshop (the main loop)
+
+Build `/style/`, a page that shows on a real region of the map:
+- every map state at once, shapes and dots;
+- the top bar, a panel, buttons in each state, the mouse box, the warning;
+- stand-ins for what's coming: a stepped colour scale across countries and a
+  few sized dots, so the base is tested against them now;
+- switches for candidate looks, light/dark, typeface, and a colour-blind
+  preview.
+
+Each candidate look is one block of values in `tokens.css`, so switching is
+instant and nothing else changes.
+
+Three rounds:
+1. **Wide.** Three clearly different directions drawn from Steps 1 to 3.
+   Tyler picks one, or parts of several.
+2. **Narrow.** Tune the chosen direction, one decision at a time in the order
+   above.
+3. **Real.** Apply it to the game and have Tyler play a full round. Things
+   that looked right on the workshop page often feel wrong in play; fix those.
+
+### Step 5: tokens and guide
+
+`src/tokens.css`, in two tiers:
+- **Palette:** the raw colours, sizes and fonts, named for what they are.
+- **Roles:** named for what they do (`--map-land`, `--answer-first`,
+  `--text-muted`, `--surface-panel`), each pointing at a palette value.
+
+Rules:
+- `app.css` and any future stylesheet use role names only, never a raw
+  colour. A test enforces this.
+- A theme (dark, or a future variant) is a block that re-points roles.
+- No web fonts loaded from the internet, no CSS framework. System fonts, or
+  open-licence font files saved in `vendor/fonts/`, so it works offline and
+  keeps working.
+
+`docs/style-guide.md`, two pages at most:
+- the few rules that define the look (in the spirit of personal-web's "the
+  accent colour means you can interact with this");
+- the role tables with their values, type, spacing, shape, motion;
+- **how to extend it:** how to add a colour scale for a new layer, a new
+  state, a new screen, without breaking the rules above;
+- what was tried and rejected, briefly, so it isn't tried again.
+
+When the palette is final, draft an entry for the vault's `../colors.md`
+under `#app/geo-trainer`, following that file's template, and show it to
+Tyler. That file is outside this folder, so he adds it or approves the write.
+
+### Step 6: check
+
+- All browser tests pass, plus the new one (no raw colours outside
+  `tokens.css`).
+- A contrast check on every text-and-background pair in the role tables.
+- With the colour-blind preview on, all map states are still told apart.
+- A screenshot of the game in each state, light and dark if both exist.
+- Tyler plays a round in each mode and signs off.
+- Remove the settled items from "Waiting on Tyler" in `docs/decisions.md`.
+
+### Models for this stage
+
+- **Tyler:** all taste decisions; collecting references.
+- **Opus:** the workshop page, `tokens.css`, applying it to the game.
+- **Sonnet:** the principles page and the map-style survey (web research),
+  the contrast check, the screenshots, the guide's first draft.
+- **Advisor (Fable 5.2), one call:** before Step 5 is applied, review the
+  role list. It is the part later stages build on, so it should have room
+  for amounts, sized dots and tracker strength without being renamed.
+  Steps 1 and 2 are conversations; Tyler can have them with the advisor
+  directly if he prefers.
+
 ## Later stages (outline only; each gets its own go-ahead)
 
 - **Stage 2, stats screen.** Read the log and show per-country accuracy and

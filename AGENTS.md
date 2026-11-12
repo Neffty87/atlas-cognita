@@ -23,6 +23,9 @@ the working record. State here is dated; re-verify before relying on it.
   check.
 - Next: Tyler plays it and gives feedback on the placeholders (see
   `docs/decisions.md`, "Waiting on Tyler").
+- 2026-11-12: a **Style stage** was added to `PLAN.md` (between Stage 1 and
+  "Later stages"). Not started. It begins with a conversation with Tyler
+  (Step 1, the brief), not with code.
 
 ## Working agreement
 
