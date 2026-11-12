@@ -94,6 +94,14 @@ export function shownResults(round) {
   return n === Infinity ? round.finished.slice() : round.finished.slice(-n);
 }
 
+// Places that can't be clicked right now: in normal mode, those answered
+// this round, except the one waiting to be clicked after being revealed.
+export function lockedPlaces(round) {
+  if (!round.settings.lockAnswered || round.phase === 'done') return [];
+  const waiting = round.phase === 'revealed' ? current(round).id : null;
+  return round.finished.filter((id) => id !== waiting);
+}
+
 function answerEvent(round, target, clickedId, correct, now) {
   round.seenToday.add(askKey(round.set, round.question.layer, round.question.id, target.id));
   const ev = {

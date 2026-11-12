@@ -81,6 +81,12 @@ with a script.
 - **Tyler plays for real now, so never test against his log.** Run a test
   server with a scratch log: `GEO_TRAINER_LOG=<scratch file> python
   tools/serve.py 5181`, and use http://127.0.0.1:5181/.
+- **Test clicks through real hit-testing.** `el.dispatchEvent(click)` goes
+  straight to an element and ignores `pointer-events` and whatever is on
+  top, which hid a bug where revealed countries couldn't be clicked. Find
+  the element with `document.elementFromPoint(x, y)` over the place's
+  on-screen area and dispatch the click on what it returns. Keep each
+  `javascript_tool` call short (one region per call); a hidden pane is slow.
 
 ## How it works
 
@@ -97,8 +103,9 @@ with a script.
   coordinates and redrawn on every zoom. Highlights are CSS classes
   (`tint-1/2/3/miss`, `wrong`, `reveal`) applied to both shape and dot.
 - **Rounds.** Two modes (`MODES` in game.js). Normal: 3 tries, answered
-  places locked (map class `off`, pointer-events none, and game.js ignores
-  the click) and coloured all round. Hard: 2 tries, answered places
+  places locked (`lockedPlaces` in game.js → map class `off`,
+  pointer-events none; game.js also ignores the click) and coloured all
+  round. A revealed country waiting to be clicked is never locked. Hard: 2 tries, answered places
   clickable, only the latest coloured (`shownResults`). The last miss or Skip
   reveals the answer, and clicking it moves on (that click isn't logged). Score = first-try accuracy.
   World rounds zoom/drag; region rounds don't (`SETTINGS.zoomInRegions`).

@@ -13,7 +13,7 @@
 
 import { createMap } from './map.js';
 import { SETTINGS, MODES, newRound, click, skip, current, score, elapsed, misses, askKey,
-         markGuess, outcome, shownResults } from './game.js';
+         markGuess, outcome, shownResults, lockedPlaces } from './game.js';
 import { QUESTIONS } from './questions.js';
 import { createStore } from './store.js';
 import { loadSet, scopeOf, placesInScope } from './sets.js';
@@ -132,9 +132,9 @@ function showMenu() {
   stopTimer();
   round = null;
   map.clearMarks();
+  show('menu');
   map.setView(set.scopes[0]);
   map.setZoomable(false);
-  show('menu');
   ($(`#scopes [data-scope="${lastScopeId}"]`) || $('#scopes button')).focus();
 }
 
@@ -159,9 +159,9 @@ function startRound(scopeId, targets = null, roundMode = mode) {
   map.clearMarks();
   setLastRight(null);
   feedback('');
+  show('game');  // first, so the map is fitted to the space left under the bar
   map.setView(scope);
   map.setZoomable(Boolean(scope.zoom) || SETTINGS.zoomInRegions);
-  show('game');
   $('#hint').hidden = !map.zoomable;
   $('#mode-tag').hidden = round.mode !== 'hard';
   updateBar();
@@ -192,11 +192,12 @@ function logEvent(ev) {
 // every one (for the end of a round).
 function syncMarks(all = false) {
   const shown = new Set(all ? round.finished : shownResults(round));
+  const locked = new Set(lockedPlaces(round));
   for (const id of round.finished) {
     for (const t of TINTS) map.unmark(id, t);
     const o = outcome(round, id);
     if (shown.has(id)) map.mark(id, o === 'guess' || o === 'miss' ? 'tint-miss' : 'tint-' + o);
-    if (round.settings.lockAnswered && round.phase !== 'done') map.mark(id, 'off');
+    if (locked.has(id)) map.mark(id, 'off');
     else map.unmark(id, 'off');
   }
 }

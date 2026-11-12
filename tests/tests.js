@@ -5,7 +5,7 @@
 // To add a check: test('what should be true', () => { eq(actual, expected); })
 // inside a group. A test can be async.
 
-import { SETTINGS, MODES, shownResults, newRound, click, skip, current, score, misses, elapsed, shuffled, askKey,
+import { SETTINGS, MODES, shownResults, lockedPlaces, newRound, click, skip, current, score, misses, elapsed, shuffled, askKey,
          markGuess, outcome } from '../src/game.js';
 import { QUESTIONS } from '../src/questions.js';
 import { createStore, parseLog } from '../src/store.js';
@@ -145,6 +145,20 @@ group('game: modes', () => {
     const r = makeRound({ settings: { ...inOrder, maxAttempts: 1 } });
     click(r, 'X', 1);
     eq(click(r, 'AAA', 2).kind, 'next');
+  });
+  test('normal mode: answered places are locked, but not a revealed one waiting to be clicked', () => {
+    const r = makeRound({ settings: inOrder });
+    click(r, 'AAA', 1);
+    eq(lockedPlaces(r), ['AAA']);
+    skip(r, 2);                       // BBB is revealed
+    eq(lockedPlaces(r), ['AAA']);
+    click(r, 'BBB', 3);               // go on
+    eq(lockedPlaces(r), ['AAA', 'BBB']);
+  });
+  test('hard mode locks nothing', () => {
+    const r = makeRound({ mode: 'hard', settings: inOrder });
+    click(r, 'AAA', 1); skip(r, 2);
+    eq(lockedPlaces(r), []);
   });
   test('hard mode: two tries, and answered places can be clicked (as a wrong answer)', () => {
     const r = makeRound({ mode: 'hard', settings: inOrder });
