@@ -12,7 +12,8 @@ the working record. State here is dated; re-verify before relying on it.
   "not saving" warning with retry, `play.bat`. 32 browser tests pass.
 - Tyler's first fixes (2026-11-12): answer colour shows while hovering, a
   name box follows the mouse, softer reveal pulse, "was a guess" mark (a
-  guess counts as a miss), keys for every button, normal/hard modes. 40
+  guess counts as a miss; marked only during the round, not from the end
+  screen), keys for in-round buttons, Tab order for menus, normal/hard modes. 40
   browser tests pass.
 - **Before building Stage 3, read "Notes for later" in `docs/decisions.md`**
   (guesses are failures; answers count less as the pool of countries left
@@ -31,11 +32,15 @@ placeholder listed under "Waiting on Tyler" in `docs/decisions.md`. Commit
 after each working step (see PLAN.md); never push or rewrite history unless
 asked. `log/clicks.jsonl` is Tyler's data: never commit it, never edit it.
 
-**Every action other than clicking the map has a key.** When adding a button,
-give it a `data-key` (see the top of `src/main.js`); the key shows on the
-button automatically and pressing it clicks the visible button that has it.
-Current keys: menu 1–7, H (mode); in a round G (was a guess), S (skip), Esc (menu); end
-screen R (replay misses), P (play again), M/Esc (menu), G.
+**In a round, every action other than clicking the map has a key.** When
+adding a button to the round, give it a `data-key` (see the top of
+`src/main.js`); the key shows on the button and pressing it clicks the
+visible button that has it. Current keys: G (was a guess), S (skip), Esc
+(menu). **The menu and end screen have no keys** (Tyler doesn't want them);
+they must work well with Tab / Shift+Tab instead: buttons in visual order,
+Tab wraps inside the open panel, each screen focuses its likely button
+(menu: the region last played; end: Replay misses, else Play again), and a
+focus ring shows when moving by keyboard.
 
 ## Layout
 

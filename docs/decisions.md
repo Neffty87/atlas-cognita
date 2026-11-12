@@ -23,8 +23,9 @@ Placeholders, chosen only so the game runs. Each is easy to change.
 - **Name of the project folder** ("geo-trainer").
 - **Mouse box and guess button:** look and wording ("Chile was a guess",
   the yellow pressed state).
-- **Which keys:** G, S, Esc in a round; R, P, M on the end screen; 1–7 and
-  H (mode) in the menu. Shown on each button.
+- **Which keys:** G, S, Esc in a round, shown on each button. The menu and
+  end screen use Tab / Shift+Tab, Enter or Space (Tyler: no menu hotkeys).
+- **Focus ring colour** (blue outline).
 - **Mode names and the menu wording** ("Mode: Hard", the note under it, the
   "Hard" tag in the top bar).
 
@@ -80,8 +81,10 @@ on it, it's a guess; a hunch you'd have bet on counts as known.
   is the whole scope minus what's been answered that round, not just `left`.
 - **A guess is a failure** (see above).
 
-**Every action has a key** (Tyler, 2026-11-12). Clicking the map is the only
-thing done with the mouse alone.
+**Every in-round action has a key** (Tyler, 2026-11-12). Clicking the map
+is the only thing done with the mouse alone. Menus use Tab instead of keys.
+The "was a guess" button is not on the end screen, so the round's last
+country can't be marked.
 
 ## Made while building Stage 1 (2026-11-12)
 

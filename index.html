@@ -33,7 +33,7 @@
     <p class="muted"><span id="set-name"></span> · pick a region</p>
     <div id="scopes"></div>
     <div id="mode-row">
-      <button id="mode" data-key="h">Mode: Normal</button>
+      <button id="mode" aria-pressed="false">Mode: Normal</button>
       <p id="mode-note" class="muted"></p>
     </div>
   </div>
@@ -42,11 +42,10 @@
     <h2>Round done</h2>
     <p id="end-score"></p>
     <div class="buttons">
-      <button id="replay" class="primary" data-key="r">Replay misses</button>
-      <button id="again" data-key="p">Play again</button>
-      <button id="to-menu" data-key="m Escape">Menu</button>
+      <button id="replay" class="primary">Replay misses</button>
+      <button id="again">Play again</button>
+      <button id="to-menu">Menu</button>
     </div>
-    <p><button id="end-guess" data-key="g" hidden>Was a guess</button></p>
     <h3 id="misses-title">Not on the first try</h3>
     <ul id="misses"></ul>
   </div>

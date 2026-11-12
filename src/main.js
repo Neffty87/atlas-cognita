@@ -3,10 +3,13 @@
 //
 // The map set comes from the address: index.html?set=world (the default).
 //
-// Every action other than clicking the map has a key. A button's key is in
-// its data-key attribute (several keys separated by spaces); the first one
-// is shown on the button. Pressing a key clicks the visible, enabled button
-// that has it. Keys are placeholders (Tyler's call).
+// In a round, every action other than clicking the map has a key. A
+// button's key is in its data-key attribute (several keys separated by
+// spaces); the first one is shown on the button. Pressing a key clicks the
+// visible, enabled button that has it. Keys are placeholders (Tyler's call).
+// The menu and end screen have no keys: Tab / Shift+Tab move between their
+// buttons (wrapping around inside the panel), and Enter or Space presses one.
+// Each screen puts focus on its most likely button when it opens.
 
 import { createMap } from './map.js';
 import { SETTINGS, MODES, newRound, click, skip, current, score, elapsed, misses, askKey,
@@ -27,6 +30,7 @@ let set, map, round, timerId, feedbackTimer;
 let seenToday = new Set();
 let dayKey = localDay(new Date());
 let mode = loadMode();
+let lastScopeId = null;  // the menu focuses this region's button when it opens
 
 // The chosen mode is remembered in this browser (a convenience only).
 function loadMode() {
@@ -41,6 +45,7 @@ function setMode(m) {
 function updateModeButton() {
   const b = $('#mode');
   b.classList.toggle('pressed', mode === 'hard');
+  b.setAttribute('aria-pressed', String(mode === 'hard'));
   setLabel(b, mode === 'hard' ? 'Mode: Hard' : 'Mode: Normal');
   $('#mode-note').textContent = mode === 'hard'
     ? `${MODES.hard.maxAttempts} tries; answered countries stay clickable and stay coloured only until the next answer.`
@@ -73,7 +78,21 @@ function setLabel(button, text) {
   }
 }
 
+// Tab inside an open panel cycles through its buttons instead of leaving it.
+function wrapTab(e) {
+  const panel = document.querySelector('.panel:not([hidden])');
+  if (!panel) return;
+  const items = [...panel.querySelectorAll('button')].filter((b) => !b.disabled && b.offsetParent !== null);
+  if (!items.length) return;
+  const first = items[0], last = items[items.length - 1];
+  const at = document.activeElement;
+  if (!panel.contains(at)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+  else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
+  else if (e.shiftKey && at === first) { e.preventDefault(); last.focus(); }
+}
+
 function onKey(e) {
+  if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey) return wrapTab(e);
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   for (const b of document.querySelectorAll('button[data-key]')) {
@@ -99,12 +118,11 @@ function buildMenu() {
   $('#set-name').textContent = set.name;
   const list = $('#scopes');
   list.innerHTML = '';
-  set.scopes.forEach((scope, i) => {
+  set.scopes.forEach((scope) => {
     const n = placesInScope(set, scope.id).length;
     const b = document.createElement('button');
-    if (i < 9) b.dataset.key = String(i + 1);
+    b.dataset.scope = scope.id;
     b.innerHTML = `<span>${scope.name}</span><span class="count">${n}</span>`;
-    if (b.dataset.key) b.querySelector('.count').insertAdjacentHTML('beforeend', ` <kbd>${i + 1}</kbd>`);
     b.onclick = () => startRound(scope.id);
     list.appendChild(b);
   });
@@ -117,6 +135,7 @@ function showMenu() {
   map.setView(set.scopes[0]);
   map.setZoomable(false);
   show('menu');
+  ($(`#scopes [data-scope="${lastScopeId}"]`) || $('#scopes button')).focus();
 }
 
 // ----- a round -----
@@ -126,6 +145,7 @@ function startRound(scopeId, targets = null, roundMode = mode) {
   const today = localDay(new Date());
   if (today !== dayKey) { dayKey = today; seenToday = new Set(); }
   roundCount += 1;
+  lastScopeId = scopeId;
   round = newRound({
     id: 'r-' + roundCount,
     scope: scopeId,
@@ -195,7 +215,7 @@ function setLastRight(line, name) {
 }
 
 function toggleGuess() {
-  if (!lastRight || !round) return;
+  if (!lastRight || !round || round.phase === 'done') return;
   lastRight.marked = !lastRight.marked;
   const { line } = lastRight;
   markGuess(round, line.target, lastRight.marked);
@@ -203,22 +223,19 @@ function toggleGuess() {
     ...lineBase('mark'), round: line.round, scope: line.scope,
     target: line.target, mark: 'guess', value: lastRight.marked, of_ts: line.ts,
   });
-  syncMarks(round.phase === 'done');
+  syncMarks();
   updateGuessButtons();
-  if (round.phase === 'done') renderEnd();
-  else updateBar();
+  updateBar();
 }
 
 function updateGuessButtons() {
-  for (const b of [$('#guess'), $('#end-guess')]) {
-    b.disabled = !lastRight;
-    b.classList.toggle('pressed', Boolean(lastRight?.marked));
-    b.setAttribute('aria-pressed', String(Boolean(lastRight?.marked)));
-    setLabel(b, !lastRight ? 'Was a guess'
-      : lastRight.marked ? `✓ ${lastRight.name} marked as a guess`
-      : `${lastRight.name} was a guess`);
-  }
-  $('#end-guess').hidden = !lastRight;
+  const b = $('#guess');
+  b.disabled = !lastRight;
+  b.classList.toggle('pressed', Boolean(lastRight?.marked));
+  b.setAttribute('aria-pressed', String(Boolean(lastRight?.marked)));
+  setLabel(b, !lastRight ? 'Was a guess'
+    : lastRight.marked ? `✓ ${lastRight.name} marked as a guess`
+    : `${lastRight.name} was a guess`);
 }
 
 function onMapClick(id) {
@@ -323,9 +340,9 @@ function endRound() {
   syncMarks(true);  // the whole round's colours, behind the end screen
   renderEnd();
   show('end');
+  ($('#replay').hidden ? $('#again') : $('#replay')).focus();
 }
 
-// The end screen; drawn again if the last answer is marked as a guess.
 function renderEnd() {
   const s = score(round);
   const missed = misses(round);
@@ -375,7 +392,6 @@ async function boot() {
   $('#map').addEventListener('mouseleave', () => { $('#cursor-box').hidden = true; });
   $('#skip').onclick = onSkip;
   $('#guess').onclick = toggleGuess;
-  $('#end-guess').onclick = toggleGuess;
   $('#quit').onclick = showMenu;
   $('#to-menu').onclick = showMenu;
   $('#mode').onclick = () => setMode(mode === 'hard' ? 'normal' : 'hard');
