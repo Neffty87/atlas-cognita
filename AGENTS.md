@@ -30,7 +30,8 @@ the working record. State here is dated; re-verify before relying on it.
   `docs/decisions.md`, "Style brief". Step 2 done: Tyler's reactions to the
   reference board (`docs/style/survey.md`) and the builder's read-back are in
   `docs/style/inspiration.md` (Tyler to correct; open: how much depth). Step 3
-  (`docs/style/principles.md`) being researched. No code yet.
+  done: `docs/style/principles.md`. Next: Step 4, the workshop page, once
+  Tyler has answered on depth. No code yet.
 
 ## Working agreement
 
