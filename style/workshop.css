@@ -18,6 +18,9 @@ body { display: block; overflow: auto; }
   border: 1px solid var(--button-line); border-radius: var(--radius); padding: 3px 6px;
 }
 .ws-controls button { padding: 3px 10px; }
+.ws-dials { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; flex-basis: 100%;
+  padding-top: 8px; border-top: 1px solid var(--line); }
+.ws-dials[hidden] { display: none; }
 
 .ws-main { padding: 8px 16px 48px; max-width: 1280px; }
 .ws-section { margin-top: 22px; }

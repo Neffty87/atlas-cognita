@@ -123,6 +123,17 @@ Three looks shown on `/style/`: A Natural, B Diagram, C Notebook.
   light-mode colours need tweaking. Round 2 shows two variants, Notebook's
   interface on Natural's map and on the placeholder's map.
 
+## Style workshop, round 2 (Tyler, 2026-11-12)
+
+- **C1 and C2 rejected** (Notebook's interface on Natural's / the
+  placeholder's map). What he meant in round 1: he likes Notebook's *style*,
+  and liked that Natural and the placeholder were *more laid back*. So keep
+  Notebook and relax it, rather than swap its map for another look's.
+- **Round 3** turns Notebook into dials on `/style/`, one per element (map
+  lines, map line weight, interface lines, paper, grid, hard edges, answer
+  colours, pixel face), with three starting points: Round 1, In between,
+  Laid back. Tyler says which elements get better or worse. Light only.
+
 ## Notes for later (Stage 3 tracker)
 
 - **The shrinking pool (Tyler).** As a round goes on, fewer countries are

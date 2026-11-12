@@ -21,11 +21,9 @@
   <header class="ws-controls">
     <strong class="ws-title">Style workshop</strong>
     <label>Look <select id="ws-look">
-      <option value="notebook-natural">C1. Notebook, Natural's map</option>
-      <option value="notebook-plain">C2. Notebook, placeholder's map</option>
+      <option value="notebook">C. Notebook</option>
       <option value="natural">A. Natural</option>
       <option value="diagram">B. Diagram</option>
-      <option value="notebook">C. Notebook (round 1)</option>
       <option value="">Placeholder (today)</option>
     </select></label>
     <label>Theme <select id="ws-theme">
@@ -44,6 +42,7 @@
       <option value="">The look's own</option>
       <option value="text">Same as text</option>
       <option value="silkscreen">Pixel: Silkscreen</option>
+      <option value="silkscreen-num">Pixel: Silkscreen, numbers only</option>
       <option value="vt323">Pixel: VT323</option>
     </select></label>
     <label>Colour-blind view <select id="ws-cb">
@@ -53,6 +52,22 @@
       <option value="tritan">Tritanopia (blue-blind)</option>
       <option value="grey">Greyscale</option>
     </select></label>
+    <div class="ws-dials" id="ws-dials">
+      <strong>Notebook dials</strong> <span class="muted">(light theme only)</span>
+      <label>Start from <select id="ws-preset">
+        <option value="">(choose)</option>
+        <option value="round1">Round 1</option>
+        <option value="between">In between</option>
+        <option value="laidback">Laid back</option>
+      </select></label>
+      <label>Map lines <select data-dial="map-lines"><option value="">Ink</option><option value="charcoal">Charcoal</option><option value="grey">Grey</option></select></label>
+      <label>Map line weight <select data-dial="map-weight"><option value="">Round 1</option><option value="thin">Thin</option></select></label>
+      <label>Interface lines <select data-dial="ui-lines"><option value="">Ink</option><option value="charcoal">Charcoal</option><option value="grey">Grey</option></select></label>
+      <label>Paper <select data-dial="paper"><option value="">Cool white</option><option value="warm">Warm cream</option><option value="placeholder">Placeholder's</option><option value="natural">Natural's</option></select></label>
+      <label>Grid <select data-dial="grid"><option value="">Round 1</option><option value="faint">Faint</option><option value="wide">Wide, faint</option><option value="none">None</option></select></label>
+      <label>Hard edges <select data-dial="edges"><option value="">Everywhere</option><option value="panels">Panels only</option><option value="none">None (soft shadows)</option></select></label>
+      <label>Answer colours <select data-dial="answers"><option value="">Round 1</option><option value="muted">Muted</option><option value="placeholder">Placeholder's</option></select></label>
+    </div>
     <button id="ws-flash" title="Play the wrong-click flash on Belgium">Flash a wrong click</button>
   </header>
 

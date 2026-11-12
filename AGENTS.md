@@ -37,9 +37,10 @@ the working record. State here is dated; re-verify before relying on it.
   colour-blind view. `app.css` now uses only names from `src/tokens.css`;
   the game still shows the placeholder (no `data-look` on the game page).
   Round 1 verdict (in `docs/decisions.md`): Notebook, toned down; no dark
-  mode worked. **Round 2 (narrow)**: C1 and C2 on `/style/`, Notebook's
-  interface on Natural's map and on the placeholder's map, light only.
-  Waiting on Tyler to pick one. Then: answer colours, type, motion, and a
+  mode worked. Round 2 (C1, C2) rejected. **Round 3**: Notebook dials on
+  `/style/` (attributes on `<html>`, blocks at the end of `tokens.css`,
+  light only) with presets Round 1 / In between / Laid back. Waiting on
+  Tyler's per-element reactions. Then: answer colours, type, motion, and a
   separate pass for dark.
 
 ## Working agreement

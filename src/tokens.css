@@ -367,27 +367,37 @@
   color-scheme: dark;
 }
 
-/* ===== C. Notebook: a field notebook's grid and ink, a pixel face for numbers ===== */
+/* ===== C. Notebook: a field notebook's grid and ink, a pixel face for numbers =====
+   Built on a few intermediate values (--paper, --map-ink, --ui-ink, --edge-ink,
+   --grid-*) so the round-3 dials below can move one element at a time. */
 [data-look="notebook"] {
+  --paper: #fbfaf6;
+  --map-ink: #3b3a36;            /* country borders, dot rings, miss outline */
+  --ui-ink: #3b3a36;             /* bar rule, panel and button outlines */
+  --edge-ink: #3b3a36;           /* the hard offset edge under things */
+  --grid-ink: #dfddd2;
+  --grid-strength: 100%;
+  --grid-size: 20px;
+
   --page-bg: #f3f2ec;
   --map-sea: rgba(203, 219, 222, 0.55);
   --map-grid:
-    linear-gradient(#dfddd2 1px, transparent 1px) 0 0 / 20px 20px,
-    linear-gradient(90deg, #dfddd2 1px, transparent 1px) 0 0 / 20px 20px;
-  --map-land: #fbfaf6;
+    linear-gradient(color-mix(in srgb, var(--grid-ink) var(--grid-strength), transparent) 1px, transparent 1px) 0 0 / var(--grid-size) var(--grid-size),
+    linear-gradient(90deg, color-mix(in srgb, var(--grid-ink) var(--grid-strength), transparent) 1px, transparent 1px) 0 0 / var(--grid-size) var(--grid-size);
+  --map-land: var(--paper);
   --map-land-hover: #ece9dc;
   --map-other: #eceae2;
-  --map-border: #3b3a36;
+  --map-border: var(--map-ink);
   --map-border-w: 0.8px;
-  --map-dot: #fbfaf6;
-  --map-dot-ring: #3b3a36;
+  --map-dot: var(--paper);
+  --map-dot-ring: var(--map-ink);
   --map-dot-ring-w: 1.4px;
 
   --answer-1: #62ad8a;
   --answer-2: #e6c35c;
   --answer-3: #e08a4a;
   --answer-miss: #a8402f;
-  --answer-miss-line: #3b3a36;
+  --answer-miss-line: var(--map-ink);
   --answer-miss-w: 2px;
   --answer-wrong: #3b3a36;
   --answer-reveal: #3f6fb5;
@@ -396,34 +406,34 @@
   --scale-1: #d4ebfb; --scale-2: #a8d5f6; --scale-3: #82bbf0; --scale-4: #5da2eb;
   --scale-5: #3889e6; --scale-6: #126fe0; --scale-7: #0050b4;
   --point: #c4513f;
-  --point-line: #fbfaf6;
+  --point-line: var(--paper);
 
   --text: #2f2e2a;
-  --text-muted: #6f6d64;
+  --text-muted: #6a685f;
   --text-wrong: #2f2e2a;
   --text-reveal: #3f6fb5;
-  --line: #3b3a36;
+  --line: var(--ui-ink);
 
-  --bar-bg: #fbfaf6;
-  --bar-line: #3b3a36;
+  --bar-bg: var(--paper);
+  --bar-line: var(--ui-ink);
 
-  --panel-bg: #fbfaf6;
-  --panel-line: #3b3a36;
-  --panel-edge: #3b3a36;
+  --panel-bg: var(--paper);
+  --panel-line: var(--ui-ink);
+  --panel-edge: var(--edge-ink);
   --panel-depth: 4px;
   --panel-shadow: 0 0 0 transparent;
 
-  --button-bg: #fbfaf6;
+  --button-bg: var(--paper);
   --button-bg-hover: #efede4;
-  --button-line: #3b3a36;
+  --button-line: var(--ui-ink);
   --button-text: #2f2e2a;
-  --button-edge: #3b3a36;
+  --button-edge: var(--edge-ink);
   --button-depth: 2px;
   --primary-bg: #3b3a36;
   --primary-text: #fbfaf6;
   --primary-edge: #8a877c;
   --pressed-bg: #f2dd8f;
-  --pressed-line: #3b3a36;
+  --pressed-line: var(--ui-ink);
   --pressed-text: #2f2e2a;
   --focus: #3f6fb5;
 
@@ -432,9 +442,9 @@
   --warn-bg: #b04634;
   --warn-text: #fbfaf6;
 
-  --tip-bg: #fbfaf6;
-  --tip-line: #3b3a36;
-  --tip-shadow: 2px 2px 0 #3b3a36;
+  --tip-bg: var(--paper);
+  --tip-line: var(--ui-ink);
+  --tip-shadow: 2px 2px 0 var(--edge-ink);
 
   --radius: 0px;
   --radius-panel: 0px;
@@ -509,116 +519,49 @@
   color-scheme: dark;
 }
 
-/* ===== Round 2 ("narrow"): Notebook toned down, on two map bases =====
-   Tyler, round 1: Notebook was the favourite but too strong. Lines go from
-   ink to mid-tone; the hard dark edge stays only on panels and the primary
-   button; the pixel face only on the score and timer numbers. Light only for
-   now: dark gets its own pass once light is settled. */
-[data-look="notebook-natural"], [data-look="notebook-plain"] {
-  --text: #2f2e2a;
-  --text-muted: #636158;
-  --text-wrong: #6e2a64;
-  --line: #d3d0c5;
+/* ===== Round 3: Notebook dials (light only) =====
+   Tyler, round 2: keep Notebook's style but make it more laid back, and show
+   variations so he can say which elements get better or worse. Each dial is
+   an attribute on <html> (set by /style/), moving one element of Notebook.
+   The first value of each dial is round 1 and needs no block. */
 
-  --bar-bg: #fbfaf6;
-  --bar-line: #c9c6ba;
-
-  --panel-bg: #fbfaf6;
-  --panel-line: #8d8a80;
-  --panel-edge: #3b3a36;
-  --panel-depth: 4px;
-  --panel-shadow: 0 0 0 transparent;
-
-  --button-bg: #fbfaf6;
-  --button-bg-hover: #efede4;
-  --button-line: #aeab9f;
-  --button-text: #2f2e2a;
-  --button-edge: #d3d0c5;
-  --button-depth: 2px;
-  --primary-bg: #3b3a36;
-  --primary-text: #fbfaf6;
-  --primary-edge: #121210;
-  --pressed-bg: #f3e2a4;
-  --pressed-line: #b8973a;
-  --pressed-text: #2f2e2a;
-
-  --tag-bg: #3b3a36;
-  --tag-text: #fbfaf6;
-  --warn-bg: #9e3a32;
-  --warn-text: #fff8f2;
-
-  --tip-bg: #fbfaf6;
-  --tip-line: #aeab9f;
-  --tip-shadow: 0 2px 6px rgba(40, 38, 30, 0.12);
-
-  --radius: 0px;
-  --radius-panel: 0px;
-
-  --font-text: "Segoe UI", system-ui, sans-serif;
-  --font-num: "Silkscreen", var(--font-text);
-  --font-title: var(--font-text);
-  --num-size: 16px;
-  --title-size: 2em;
-  --title-weight: 600;
-
-  --map-border-w: 0.7px;
-  --map-dot-ring-w: 1.3px;
-  --answer-miss-w: 1.6px;
-  --answer-wrong: #6e2a64;
-  --point-line: #fbfaf6;
-  color-scheme: light;
+/* Map lines: ink (round 1) / charcoal / grey */
+[data-look="notebook"][data-theme="light"][data-map-lines="charcoal"] { --map-ink: #6f6c63; }
+[data-look="notebook"][data-theme="light"][data-map-lines="grey"] { --map-ink: #a8a499; }
+/* Map line weight: 0.8 px (round 1) / thin */
+[data-look="notebook"][data-theme="light"][data-map-weight="thin"] { --map-border-w: 0.5px; --map-dot-ring-w: 1.1px; --answer-miss-w: 1.5px; }
+/* Interface lines: ink (round 1) / charcoal / grey */
+[data-look="notebook"][data-theme="light"][data-ui-lines="charcoal"] { --ui-ink: #6f6c63; }
+[data-look="notebook"][data-theme="light"][data-ui-lines="grey"] { --ui-ink: #b3afa3; }
+/* Paper: cool white (round 1) / warm cream / placeholder's / natural */
+[data-look="notebook"][data-theme="light"][data-paper="warm"] {
+  --paper: #fcf8ef; --page-bg: #f1ebdd; --map-sea: rgba(190, 210, 212, 0.6);
+  --map-land-hover: #efe6d0; --map-other: #e9e2d2; --grid-ink: #e2d9c6; --button-bg-hover: #f1eadb;
 }
-/* C1: Natural's map */
-[data-look="notebook-natural"] {
-  --page-bg: #eceee7;
-  --map-grid:
-    linear-gradient(#e0e2d9 1px, transparent 1px) 0 0 / 20px 20px,
-    linear-gradient(90deg, #e0e2d9 1px, transparent 1px) 0 0 / 20px 20px;
-  --map-sea: rgba(184, 204, 212, 0.82);
-  --map-land: #dedfc6;
-  --map-land-hover: #cdd0ab;
-  --map-other: #e7e6d9;
-  --map-border: #a3a487;
-  --map-dot: #f6f5ea;
-  --map-dot-ring: #5e5d48;
-
-  --answer-1: #5fa877;
-  --answer-2: #d8b041;
-  --answer-3: #d9792f;
-  --answer-miss: #9e3a32;
-  --answer-miss-line: #4a1b16;
-  --answer-reveal: #2f6fae;
-  --text-reveal: #2f6fae;
-  --focus: #2f6fae;
-
-  --scale-1: #ffeda0; --scale-2: #feb24c; --scale-3: #fd8d3c; --scale-4: #fc6d33;
-  --scale-5: #fc4e2a; --scale-6: #d00d21; --scale-7: #800026;
-  --point: #6e2a64;
+[data-look="notebook"][data-theme="light"][data-paper="placeholder"] {
+  --page-bg: #eef0ee; --map-sea: rgba(214, 226, 234, 0.8); --map-land: #f4efe4;
+  --map-land-hover: #e6dcc6; --map-other: #e9e6df; --grid-ink: #dfe3e3;
 }
-/* C2: the placeholder's map */
-[data-look="notebook-plain"] {
-  --page-bg: #f1f3f3;
-  --map-grid:
-    linear-gradient(#e4e8e9 1px, transparent 1px) 0 0 / 20px 20px,
-    linear-gradient(90deg, #e4e8e9 1px, transparent 1px) 0 0 / 20px 20px;
-  --map-sea: rgba(214, 226, 234, 0.82);
-  --map-land: #f4efe4;
-  --map-land-hover: #e6dcc6;
-  --map-other: #e9e6df;
-  --map-border: #b3ab9b;
-  --map-dot: #ffffff;
-  --map-dot-ring: #5b5444;
-
-  --answer-1: #66ad68;
-  --answer-2: #ddb83a;
-  --answer-3: #e0822d;
-  --answer-miss: #ad4136;
-  --answer-miss-line: #571d17;
-  --answer-reveal: #2f6fd6;
-  --text-reveal: #2a62bd;
-  --focus: #2f6fd6;
-
-  --scale-1: #d4ebfb; --scale-2: #a8d5f6; --scale-3: #82bbf0; --scale-4: #5da2eb;
-  --scale-5: #3889e6; --scale-6: #126fe0; --scale-7: #0050b4;
-  --point: #ad4136;
+[data-look="notebook"][data-theme="light"][data-paper="natural"] {
+  --page-bg: #eceee6; --map-sea: rgba(184, 204, 212, 0.8); --map-land: #e3e4cd;
+  --map-land-hover: #d2d5b3; --map-other: #e7e6d9; --grid-ink: #dcdfd4;
+}
+/* Grid: round 1 / faint / wide and faint / none */
+[data-look="notebook"][data-theme="light"][data-grid="faint"] { --grid-strength: 45%; }
+[data-look="notebook"][data-theme="light"][data-grid="wide"] { --grid-strength: 45%; --grid-size: 40px; }
+[data-look="notebook"][data-theme="light"][data-grid="none"] { --map-grid: none; }
+/* Hard edges: everywhere (round 1) / panels only / none (soft shadows) */
+[data-look="notebook"][data-theme="light"][data-edges="panels"] {
+  --button-edge: #d3d0c5; --tip-shadow: 0 2px 6px rgba(40, 38, 30, 0.14);
+}
+[data-look="notebook"][data-theme="light"][data-edges="none"] {
+  --panel-edge: transparent; --panel-depth: 0px; --panel-shadow: 0 8px 24px rgba(40, 38, 30, 0.14);
+  --button-edge: #d3d0c5; --tip-shadow: 0 2px 6px rgba(40, 38, 30, 0.14);
+}
+/* Answer colours: round 1 / muted / the placeholder's */
+[data-look="notebook"][data-theme="light"][data-answers="muted"] {
+  --answer-1: #78ad92; --answer-2: #dcc580; --answer-3: #d99c70; --answer-miss: #a85a4e;
+}
+[data-look="notebook"][data-theme="light"][data-answers="placeholder"] {
+  --answer-1: #7cbf7a; --answer-2: #e3cf5a; --answer-3: #eaa04f; --answer-miss: #d9665b;
 }

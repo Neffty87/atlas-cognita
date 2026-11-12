@@ -12,9 +12,19 @@ const $ = (s) => document.querySelector(s);
 const SAVE_KEY = 'geo-style-workshop';
 const PIXEL = {
   silkscreen: { font: '"Silkscreen", var(--font-text)', num: '16px', title: '32px', weight: 'normal' },
+  'silkscreen-num': { font: '"Silkscreen", var(--font-text)', num: '16px', titleText: true },
   vt323: { font: '"VT323", var(--font-text)', num: '20px', title: '40px', weight: 'normal' },
 };
 const controls = ['look', 'theme', 'text', 'num', 'cb'];
+const dials = [...document.querySelectorAll('[data-dial]')];
+// Starting points for the Notebook dials (missing = round 1). "num" is the pixel switch.
+const PRESETS = {
+  round1: { num: '' },
+  between: { 'map-lines': 'charcoal', 'ui-lines': 'charcoal', paper: 'warm', grid: 'faint',
+    edges: 'panels', num: 'silkscreen-num' },
+  laidback: { 'map-lines': 'grey', 'map-weight': 'thin', 'ui-lines': 'grey', paper: 'placeholder',
+    grid: 'wide', edges: 'none', answers: 'placeholder', num: 'silkscreen-num' },
+};
 const darkQuery = matchMedia('(prefers-color-scheme: dark)');
 
 function read() {
@@ -26,28 +36,49 @@ function save(state) {
 
 function apply() {
   const v = Object.fromEntries(controls.map((c) => [c, $('#ws-' + c).value]));
+  for (const d of dials) v['dial:' + d.dataset.dial] = d.value;
   save(v);
   if (v.look) root.dataset.look = v.look; else delete root.dataset.look;
   root.dataset.theme = v.theme === 'system' ? (darkQuery.matches ? 'dark' : 'light') : v.theme;
+  $('#ws-dials').hidden = v.look !== 'notebook';
+  for (const d of dials) {
+    const attr = 'data-' + d.dataset.dial;
+    if (d.value) root.setAttribute(attr, d.value); else root.removeAttribute(attr);
+  }
 
   const set = (name, value) => (value ? root.style.setProperty(name, value) : root.style.removeProperty(name));
   set('--font-text', v.text);
   const px = PIXEL[v.num];
   const same = v.num === 'text';
+  const titleText = same || px?.titleText;
   set('--font-num', px ? px.font : same ? 'var(--font-text)' : '');
-  set('--font-title', px ? px.font : same ? 'var(--font-text)' : '');
   set('--num-size', px ? px.num : same ? '1em' : '');
-  set('--title-size', px ? px.title : same ? '2em' : '');
-  set('--title-weight', px ? px.weight : same ? 'bold' : '');
+  set('--font-title', titleText ? 'var(--font-text)' : px ? px.font : '');
+  set('--title-size', titleText ? '2em' : px ? px.title : '');
+  set('--title-weight', titleText ? '600' : px ? px.weight : '');
   document.body.style.filter = v.cb ? `url(#cb-${v.cb})` : '';
   setTimeout(placeOverlays, 30);
 }
+
+$('#ws-preset').addEventListener('change', (e) => {
+  const p = PRESETS[e.target.value];
+  if (!p) return;
+  for (const d of dials) d.value = p[d.dataset.dial] || '';
+  $('#ws-num').value = p.num;
+  e.target.value = '';
+  apply();
+});
 
 const saved = read();
 for (const c of controls) {
   const el = $('#ws-' + c);
   if (saved[c] !== undefined && [...el.options].some((o) => o.value === saved[c])) el.value = saved[c];
   el.addEventListener('change', apply);
+}
+for (const d of dials) {
+  const val = saved['dial:' + d.dataset.dial];
+  if (val !== undefined && [...d.options].some((o) => o.value === val)) d.value = val;
+  d.addEventListener('change', apply);
 }
 darkQuery.addEventListener('change', apply);
 
