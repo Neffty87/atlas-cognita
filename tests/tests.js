@@ -5,7 +5,8 @@
 // To add a check: test('what should be true', () => { eq(actual, expected); })
 // inside a group. A test can be async.
 
-import { SETTINGS, newRound, click, skip, current, score, misses, elapsed, shuffled, askKey } from '../src/game.js';
+import { SETTINGS, newRound, click, skip, current, score, misses, elapsed, shuffled, askKey,
+         markGuess, outcome } from '../src/game.js';
 import { QUESTIONS } from '../src/questions.js';
 import { createStore, parseLog } from '../src/store.js';
 import { loadSet, placesInScope } from '../src/sets.js';
@@ -128,6 +129,29 @@ group('game: queue and attempts', () => {
   test('an empty round is done at once', () => {
     const r = newRound({ id: 'r', scope: 's', targets: [], question: QUESTIONS.locate, now: 5 });
     eq([r.phase, current(r)], ['done', null]);
+  });
+});
+
+group('game: guesses', () => {
+  test('a right answer marked as a guess counts as a miss, and un-marking restores it', () => {
+    const r = makeRound({ settings: { ...SETTINGS, shuffle: false } });
+    click(r, 'AAA', 1);                     // first try
+    click(r, 'X', 2); click(r, 'BBB', 3);   // second try
+    eq([outcome(r, 'AAA'), outcome(r, 'BBB'), outcome(r, 'CCC')], [1, 2, undefined]);
+    markGuess(r, 'AAA', true);
+    markGuess(r, 'BBB', true);
+    eq([outcome(r, 'AAA'), outcome(r, 'BBB')], ['guess', 'guess']);
+    eq(score(r).firstTry, 0);
+    eq(misses(r).map((p) => p.id), ['AAA', 'BBB']);
+    markGuess(r, 'AAA', false);
+    eq(outcome(r, 'AAA'), 1);
+    eq(score(r).firstTry, 1);
+    eq(misses(r).map((p) => p.id), ['BBB']);
+  });
+  test('a missed place reads as miss', () => {
+    const r = makeRound({ settings: { ...SETTINGS, shuffle: false } });
+    skip(r, 1);
+    eq(outcome(r, 'AAA'), 'miss');
   });
 });
 

@@ -26,6 +26,12 @@ placeholder listed under "Waiting on Tyler" in `docs/decisions.md`. Commit
 after each working step (see PLAN.md); never push or rewrite history unless
 asked. `log/clicks.jsonl` is Tyler's data: never commit it, never edit it.
 
+**Every action other than clicking the map has a key.** When adding a button,
+give it a `data-key` (see the top of `src/main.js`); the key shows on the
+button automatically and pressing it clicks the visible button that has it.
+Current keys: menu 1–7; in a round G (was a guess), S (skip), Esc (menu); end
+screen R (replay misses), P (play again), M/Esc (menu), G.
+
 ## Layout
 
 ```
@@ -90,6 +96,9 @@ with a script.
   `{..., target, mark: "guess", value: true|false, of_ts: <ts of that
   question's last answer line>}`. It applies to the last question answered
   correctly; pressing again writes `value: false`; the latest mark wins.
+  **A guess counts as a failure** (Tyler, 2026-11-12): in a round it turns
+  red, leaves the first-try score and joins the misses (`markGuess`,
+  `outcome` in game.js); the Stage 3 tracker must treat it as a failure too.
   Match marks to answers by session + round + target (+ `of_ts`), not by file
   order. Skip logs `clicked: null`. `ms` counts from the prompt, or from the previous wrong
   click. `first_today` uses the log read at boot plus this session's asks,

@@ -18,9 +18,9 @@
       <span id="attempts"></span>
       <span id="score"></span>
       <span id="timer">0:00</span>
-      <button id="guess" title="Mark the last one you got right as a lucky guess (press again to undo)" disabled>Was a guess (G)</button>
-      <button id="skip" title="Show me where it is">Skip</button>
-      <button id="quit" title="Back to the menu (Esc)">Menu</button>
+      <button id="guess" data-key="g" title="Mark the last one you got right as a guess: it counts as a miss (press again to undo)" disabled>Was a guess</button>
+      <button id="skip" data-key="s" title="Show me where it is">Skip</button>
+      <button id="quit" data-key="Escape" title="Back to the menu">Menu</button>
     </div>
   </div>
 
@@ -37,11 +37,11 @@
     <h2>Round done</h2>
     <p id="end-score"></p>
     <div class="buttons">
-      <button id="replay" class="primary">Replay misses</button>
-      <button id="again">Play again</button>
-      <button id="to-menu">Menu</button>
+      <button id="replay" class="primary" data-key="r">Replay misses</button>
+      <button id="again" data-key="p">Play again</button>
+      <button id="to-menu" data-key="m Escape">Menu</button>
     </div>
-    <p><button id="end-guess" hidden>Was a guess (G)</button></p>
+    <p><button id="end-guess" data-key="g" hidden>Was a guess</button></p>
     <h3 id="misses-title">Not on the first try</h3>
     <ul id="misses"></ul>
   </div>

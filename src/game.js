@@ -120,14 +120,34 @@ export function skip(round, now) {
   return { kind: 'skipped', target, event, revealed: true };
 }
 
+// "That was a guess": a right answer you marked as a guess counts as a miss
+// (out of the score, into the misses). Marking again with false undoes it.
+export function markGuess(round, targetId, value) {
+  if (!round.guesses) round.guesses = new Set();
+  if (value) round.guesses.add(targetId);
+  else round.guesses.delete(targetId);
+}
+
+export function isGuess(round, targetId) {
+  return Boolean(round.guesses?.has(targetId));
+}
+
+// How a place came out: 1, 2, 3 (tries it took), 'miss', 'guess', or undefined (not yet).
+export function outcome(round, targetId) {
+  const r = round.results[targetId];
+  if (r === undefined) return undefined;
+  if (isGuess(round, targetId)) return 'guess';
+  return r === 0 ? 'miss' : r;
+}
+
 export function score(round) {
-  const tries = Object.values(round.results);
-  const firstTry = tries.filter((t) => t === 1).length;
+  const ids = Object.keys(round.results);
+  const firstTry = ids.filter((id) => outcome(round, id) === 1).length;
   return {
     firstTry,
-    answered: tries.length,
+    answered: ids.length,
     total: round.queue.length,
-    accuracy: tries.length ? firstTry / tries.length : 0,
+    accuracy: ids.length ? firstTry / ids.length : 0,
   };
 }
 
@@ -135,7 +155,7 @@ export function elapsed(round, now) {
   return (round.endedAt ?? now) - round.startedAt;
 }
 
-// Places not got on the first try, in the order they were asked.
+// Places not got on the first try (guesses included), in the order they were asked.
 export function misses(round) {
-  return round.queue.filter((p) => p.id in round.results && round.results[p.id] !== 1);
+  return round.queue.filter((p) => p.id in round.results && outcome(round, p.id) !== 1);
 }

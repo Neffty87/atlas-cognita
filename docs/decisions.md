@@ -21,8 +21,10 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   shapes. Could raise or lower the threshold (`MAP_SETTINGS.dotBelowPx`).
 - **Region rounds don't zoom** (as planned). `SETTINGS.zoomInRegions` turns it on.
 - **Name of the project folder** ("geo-trainer").
-- **Mouse box and guess button:** look and wording ("Chile was a guess (G)",
-  the yellow pressed state). A guess doesn't change the round's score.
+- **Mouse box and guess button:** look and wording ("Chile was a guess",
+  the yellow pressed state).
+- **Which keys:** G, S, Esc in a round; R, P, M on the end screen; 1–7 in
+  the menu. Shown on each button.
 
 ## Logging a guess (2026-11-12, advisor consulted)
 
@@ -40,6 +42,16 @@ session + round + target plus `of_ts`, because retries can deliver lines out
 of order. Allow un-marking with `value:false` (the latest wins). Don't bump
 `v`: it versions each line's own shape. Built as advised. This adds to the log
 format in PLAN.md.
+
+**Tyler's call: a guess is a failure.** A right answer marked as a guess
+turns red, is taken out of the first-try score, and goes into the misses (so
+"Replay misses" includes it). The log still says the click was correct; the
+mark line is what makes it a failure, so readers (Stage 2 stats, Stage 3
+tracker) count it as one. Rule of thumb for marking: if you wouldn't have bet
+on it, it's a guess; a hunch you'd have bet on counts as known.
+
+**Every action has a key** (Tyler, 2026-11-12). Clicking the map is the only
+thing done with the mouse alone.
 
 ## Made while building Stage 1 (2026-11-12)
 

@@ -2,9 +2,15 @@
 // Ties the map (drawing), the game (rules) and the store (saving) together.
 //
 // The map set comes from the address: index.html?set=world (the default).
+//
+// Every action other than clicking the map has a key. A button's key is in
+// its data-key attribute (several keys separated by spaces); the first one
+// is shown on the button. Pressing a key clicks the visible, enabled button
+// that has it. Keys are placeholders (Tyler's call).
 
 import { createMap } from './map.js';
-import { SETTINGS, newRound, click, skip, current, score, elapsed, misses, askKey } from './game.js';
+import { SETTINGS, newRound, click, skip, current, score, elapsed, misses, askKey,
+         markGuess, outcome } from './game.js';
 import { QUESTIONS } from './questions.js';
 import { createStore } from './store.js';
 import { loadSet, scopeOf, placesInScope } from './sets.js';
@@ -13,11 +19,11 @@ const $ = (sel) => document.querySelector(sel);
 const params = new URLSearchParams(location.search);
 const SET_NAME = params.get('set') || 'world';
 const QTYPE = 'locate';
+const TINTS = ['tint-1', 'tint-2', 'tint-3', 'tint-miss'];
 
 const session = 's-' + Math.random().toString(36).slice(2, 8);
 let roundCount = 0;
 let set, map, round, timerId, feedbackTimer;
-let lastScope = null;
 let seenToday = new Set();
 let dayKey = localDay(new Date());
 
@@ -29,6 +35,35 @@ function localDay(d) {
 
 function nowIso() {
   return new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+}
+
+// ----- buttons and keys -----
+
+const KEY_NAMES = { Escape: 'Esc', ' ': 'Space' };
+
+// Set a button's text, followed by its key.
+function setLabel(button, text) {
+  const key = (button.dataset.key || '').split(' ')[0];
+  button.innerHTML = '';
+  button.append(text);
+  if (key) {
+    const kbd = document.createElement('kbd');
+    kbd.textContent = KEY_NAMES[key] || key.toUpperCase();
+    button.append(' ', kbd);
+  }
+}
+
+function onKey(e) {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  for (const b of document.querySelectorAll('button[data-key]')) {
+    if (b.disabled || b.offsetParent === null) continue;  // hidden or unusable
+    if (b.dataset.key.split(' ').includes(key)) {
+      e.preventDefault();
+      b.click();
+      return;
+    }
+  }
 }
 
 // ----- screens -----
@@ -44,21 +79,22 @@ function buildMenu() {
   $('#set-name').textContent = set.name;
   const list = $('#scopes');
   list.innerHTML = '';
-  for (const scope of set.scopes) {
+  set.scopes.forEach((scope, i) => {
     const n = placesInScope(set, scope.id).length;
     const b = document.createElement('button');
-    b.innerHTML = `${scope.name} <span class="count">${n}</span>`;
+    if (i < 9) b.dataset.key = String(i + 1);
+    b.innerHTML = `<span>${scope.name}</span><span class="count">${n}</span>`;
+    if (b.dataset.key) b.querySelector('.count').insertAdjacentHTML('beforeend', ` <kbd>${i + 1}</kbd>`);
     b.onclick = () => startRound(scope.id);
     list.appendChild(b);
-  }
+  });
 }
 
 function showMenu() {
   stopTimer();
   round = null;
   map.clearMarks();
-  const world = set.scopes[0];
-  map.setView(world);
+  map.setView(set.scopes[0]);
   map.setZoomable(false);
   show('menu');
 }
@@ -69,7 +105,6 @@ function startRound(scopeId, targets = null) {
   const scope = scopeOf(set, scopeId);
   const today = localDay(new Date());
   if (today !== dayKey) { dayKey = today; seenToday = new Set(); }
-  lastScope = scopeId;
   roundCount += 1;
   round = newRound({
     id: 'r-' + roundCount,
@@ -82,6 +117,7 @@ function startRound(scopeId, targets = null) {
   });
   map.clearMarks();
   setLastRight(null);
+  feedback('');
   map.setView(scope);
   map.setZoomable(Boolean(scope.zoom) || SETTINGS.zoomInRegions);
   show('game');
@@ -108,8 +144,16 @@ function logEvent(ev) {
   return line;
 }
 
+// Colour a finished place by how it came out (a guess shows as a miss).
+function paintResult(id) {
+  for (const t of TINTS) map.unmark(id, t);
+  const o = outcome(round, id);
+  if (o !== undefined) map.mark(id, o === 'guess' || o === 'miss' ? 'tint-miss' : 'tint-' + o);
+}
+
 // ----- "that was a guess" -----
-// Marks the last question answered correctly. The answer line is already
+// Marks the last question answered correctly. It then counts as a miss:
+// red, out of the score, and in the misses. The answer line is already
 // saved, so the mark is a line of its own pointing back at it (of_ts).
 // Pressing again un-marks it; the latest mark line wins.
 
@@ -124,11 +168,15 @@ function toggleGuess() {
   if (!lastRight || !round) return;
   lastRight.marked = !lastRight.marked;
   const { line } = lastRight;
+  markGuess(round, line.target, lastRight.marked);
   store.save({
     ...lineBase('mark'), round: line.round, scope: line.scope,
     target: line.target, mark: 'guess', value: lastRight.marked, of_ts: line.ts,
   });
+  paintResult(line.target);
   updateGuessButtons();
+  if (round.phase === 'done') renderEnd();
+  else updateBar();
 }
 
 function updateGuessButtons() {
@@ -136,9 +184,9 @@ function updateGuessButtons() {
     b.disabled = !lastRight;
     b.classList.toggle('pressed', Boolean(lastRight?.marked));
     b.setAttribute('aria-pressed', String(Boolean(lastRight?.marked)));
-    b.textContent = !lastRight ? 'Was a guess (G)'
-      : lastRight.marked ? `✓ ${lastRight.name} marked as a guess (G)`
-      : `${lastRight.name} was a guess (G)`;
+    setLabel(b, !lastRight ? 'Was a guess'
+      : lastRight.marked ? `✓ ${lastRight.name} marked as a guess`
+      : `${lastRight.name} was a guess`);
   }
   $('#end-guess').hidden = !lastRight;
 }
@@ -150,7 +198,7 @@ function onMapClick(id) {
   const line = res.event ? logEvent(res.event) : null;
 
   if (res.kind === 'correct') {
-    map.mark(res.target.id, 'tint-' + round.results[res.target.id]);
+    paintResult(res.target.id);
     setLastRight(line, res.target.name);
     feedback('');
   } else if (res.kind === 'wrong') {
@@ -160,7 +208,7 @@ function onMapClick(id) {
     else feedback(`That's ${clicked.name}.`, 'wrong');
   } else if (res.kind === 'next') {
     map.unmark(res.target.id, 'reveal');
-    map.mark(res.target.id, 'tint-miss');
+    paintResult(res.target.id);
     feedback('');
   }
   afterMove();
@@ -240,6 +288,13 @@ function stopTimer() { clearInterval(timerId); }
 
 function endRound() {
   stopTimer();
+  feedback('');
+  renderEnd();
+  show('end');
+}
+
+// The end screen; drawn again if the last answer is marked as a guess.
+function renderEnd() {
   const s = score(round);
   const missed = misses(round);
   $('#end-score').textContent =
@@ -247,17 +302,18 @@ function endRound() {
   const list = $('#misses');
   list.innerHTML = '';
   for (const p of missed) {
-    const tries = round.results[p.id];
+    const o = outcome(round, p.id);
+    const swatch = typeof o === 'number' ? o : 'miss';
+    const note = o === 'guess' ? 'guess' : o === 'miss' ? 'missed' : `${o} tries`;
     const li = document.createElement('li');
-    li.innerHTML = `<span class="tint-swatch tint-${tries || 'miss'}"></span>${p.name} <span class="muted">${tries ? `${tries} tries` : 'missed'}</span>`;
+    li.innerHTML = `<span class="tint-swatch tint-${swatch}"></span>${p.name} <span class="muted">${note}</span>`;
     list.appendChild(li);
   }
   $('#misses-title').hidden = !missed.length;
   $('#replay').hidden = !missed.length;
-  $('#replay').textContent = `Replay misses (${missed.length})`;
-  $('#replay').onclick = () => startRound(round.scope, missed);
+  setLabel($('#replay'), `Replay misses (${missed.length})`);
+  $('#replay').onclick = () => startRound(round.scope, misses(round));
   $('#again').onclick = () => startRound(round.scope);
-  show('end');
 }
 
 // ----- saving status -----
@@ -279,6 +335,8 @@ async function boot() {
   }
   map = createMap($('#map'), { places: set.places, shapes: set.shapes });
   map.onClick(onMapClick);
+  // Key hints on the page's own buttons (the menu adds its own below).
+  for (const b of document.querySelectorAll('button[data-key]')) setLabel(b, b.textContent.trim());
   buildMenu();
 
   $('#map').addEventListener('mousemove', moveCursorBox);
@@ -288,11 +346,7 @@ async function boot() {
   $('#end-guess').onclick = toggleGuess;
   $('#quit').onclick = showMenu;
   $('#to-menu').onclick = showMenu;
-  document.addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === 'Escape' && round && round.phase !== 'done') showMenu();
-    if (e.key.toLowerCase() === 'g') toggleGuess();
-  });
+  document.addEventListener('keydown', onKey);
   window.addEventListener('pagehide', () => store.flushOnExit());
   window.addEventListener('beforeunload', (e) => { if (store.pending) e.preventDefault(); });
 
