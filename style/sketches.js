@@ -1,6 +1,6 @@
-// Rounds 5 and 6 of the style workshop: whole-screen sketches of the round on
-// the real Europe map. Round 6 is the Deck layout four ways (light / dark,
-// with and without notebook elements), with Plate kept for comparison.
+// Round 7 of the style workshop: whole-screen sketches of the round on the
+// real Europe map. The Deck layout four ways (light / dark, with and without
+// notebook elements) and a switch between published answer-colour palettes.
 // Nothing here is the game: the states are fixed, and only the mouse box and
 // the lat/long readout are live.
 
@@ -8,14 +8,14 @@ import { loadSet, scopeOf } from '../src/sets.js';
 import { createMap } from '../src/map.js';
 
 const DECKS = [
-  { tone: 'dark', nb: false, title: 'A. Dark, plain',
-    note: 'Round 5\'s Deck, lighter. Slate tiles with gaps for borders, nothing behind the map.' },
   { tone: 'dark', nb: true, title: 'B. Dark, with notebook',
-    note: 'The same layout on warm charcoal paper: thin drawn borders instead of gaps, latitude and longitude lines, degrees along the left and bottom edges.' },
-  { tone: 'light', nb: false, title: 'C. Light, plain',
-    note: 'A as a light mode: cool grey tiles with gaps.' },
+    note: 'Neutral grey, between round 5 and round 6 in darkness. Thin drawn borders, latitude and longitude lines, degrees along the left and bottom edges.' },
   { tone: 'light', nb: true, title: 'D. Light, with notebook',
-    note: 'Plate\'s paper, lines and degrees, in the Deck layout: full-screen map, title on top, bar below.' },
+    note: 'The same in neutral light grey.' },
+  { tone: 'dark', nb: false, title: 'A. Dark, plain',
+    note: 'For comparison: gaps instead of drawn borders, nothing behind the map.' },
+  { tone: 'light', nb: false, title: 'C. Light, plain',
+    note: 'For comparison.' },
 ];
 
 // Which place shows which state. In Hard mode only the last answer keeps its
@@ -57,50 +57,28 @@ function crossing(pts, axis, value) {
   return null;
 }
 
-// Ticks where each 10° line meets the map's edge.
-// Plate: outside the frame, numbers along the top and left.
-// Deck: inside the edge, numbers along the bottom and left, keeping clear of the title.
+// Ticks and numbers where each 10° line meets the map's edge: longitude along
+// the bottom, latitude down the left, keeping clear of the title.
 function drawTicks(stage, map) {
   const svg = stage.querySelector('.sk-ticks');
   const wrap = stage.querySelector('.sk-mapwrap');
-  const inside = stage.dataset.sketch === 'deck';
-  const sr = svg.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
-  const ox = wr.left - sr.left + wrap.clientLeft, oy = wr.top - sr.top + wrap.clientTop;
   const w = wrap.clientWidth, h = wrap.clientHeight;
   const out = [];
-  const line = (x1, y1, x2, y2) => out.push(`<line x1="${r1(ox + x1)}" y1="${r1(oy + y1)}" x2="${r1(ox + x2)}" y2="${r1(oy + y2)}"/>`);
-  const text = (x, y, anchor, s) => out.push(`<text x="${r1(ox + x)}" y="${r1(oy + y)}" text-anchor="${anchor}">${s}</text>`);
-
   for (let lon = -180; lon < 180; lon += 10) {
     const pts = [];
     for (let lat = -85; lat <= 85; lat++) pts.push(map.project([lon, lat]));
-    const top = crossing(pts, 1, 0), bottom = crossing(pts, 1, h);
-    if (top && top[0] >= 0 && top[0] <= w && !inside) {
-      line(top[0], -6, top[0], 0);
-      text(top[0], -10, 'middle', lonText(lon, 0));
-    }
-    if (bottom && bottom[0] >= 0 && bottom[0] <= w) {
-      if (!inside) line(bottom[0], h, bottom[0], h + 6);
-      else if (bottom[0] > 50 && bottom[0] < w - 24) {
-        line(bottom[0], h - 6, bottom[0], h);
-        text(bottom[0], h - 10, 'middle', lonText(lon, 0));
-      }
-    }
+    const p = crossing(pts, 1, h);
+    if (!p || p[0] < 50 || p[0] > w - 24) continue;
+    const x = r1(p[0]);
+    out.push(`<line x1="${x}" y1="${h - 5}" x2="${x}" y2="${h}"/><text x="${x}" y="${h - 9}" text-anchor="middle">${lonText(lon, 0)}</text>`);
   }
   for (let lat = -80; lat <= 80; lat += 10) {
     const pts = [];
     for (let lon = -180; lon <= 180; lon++) pts.push(map.project([lon, lat]));
-    const left = crossing(pts, 0, 0), right = crossing(pts, 0, w);
-    if (left && left[1] >= 0 && left[1] <= h) {
-      if (!inside) {
-        line(-6, left[1], 0, left[1]);
-        text(-10, left[1] + 3.5, 'end', latText(lat, 0));
-      } else if (left[1] > 96 && left[1] < h - 24) {
-        line(0, left[1], 6, left[1]);
-        text(10, left[1] + 3.5, 'start', latText(lat, 0));
-      }
-    }
-    if (right && right[1] >= 0 && right[1] <= h && !inside) line(w, right[1], w + 6, right[1]);
+    const p = crossing(pts, 0, 0);
+    if (!p || p[1] < 96 || p[1] > h - 24) continue;
+    const y = r1(p[1]);
+    out.push(`<line x1="0" y1="${y}" x2="5" y2="${y}"/><text x="9" y="${r1(y + 3.5)}">${latText(lat, 0)}</text>`);
   }
   svg.innerHTML = out.join('');
 }
@@ -111,7 +89,7 @@ function setup(stage, set, view) {
   const wrap = stage.querySelector('.sk-mapwrap');
   const label = stage.querySelector('.sk-label');
   const coords = stage.querySelector('.sk-coords');
-  const hasTicks = stage.dataset.sketch === 'plate' || 'nb' in stage.dataset;
+  const hasTicks = 'nb' in stage.dataset;
   const map = createMap(stage.querySelector('.sk-map'), { places: set.places, shapes: set.shapes });
   map.setView(view);
 
@@ -169,8 +147,19 @@ async function boot() {
   window.sketches = stages;
 
   const pick = document.querySelector('#sk-show');
-  const apply = () => stages.forEach((s) => s.show(pick.value));
+  const palette = document.querySelector('#sk-palette');
+  const SAVE_KEY = 'geo-style-sketches-palette';
+  try {
+    const saved = localStorage.getItem(SAVE_KEY);
+    if ([...palette.options].some((o) => o.value === saved)) palette.value = saved;
+  } catch { /* fine */ }
+  const apply = () => {
+    stages.forEach((s) => s.show(pick.value));
+    for (const stage of document.querySelectorAll('.sk-stage')) stage.dataset.palette = palette.value;
+    try { localStorage.setItem(SAVE_KEY, palette.value); } catch { /* fine */ }
+  };
   pick.addEventListener('change', apply);
+  palette.addEventListener('change', apply);
   apply();
 }
 

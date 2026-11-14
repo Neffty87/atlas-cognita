@@ -51,18 +51,20 @@ the working record. State here is dated; re-verify before relying on it.
   blocks in `tokens.css`, set on each sketch's stage element, not on
   `<html>`. `map.js` gained `unproject(xy)` for the lat/long readout.
   42 browser tests pass.
-  **Round 6** (2026-11-14, after Tyler's round 5 verdict in
-  `docs/decisions.md`): the same page now shows the Deck layout four ways
-  (A dark plain, B dark + notebook, C light plain, D light + notebook;
-  `data-tone` and `data-nb` on the stage), with several answer colours, a
-  mouse box that shows only the name, a "Show" switch for the Hard-mode
-  view, and Plate kept for comparison. Page was removed; round 5 as it
-  was is kept at `/style/round5/` (a frozen copy with its own
-  `tokens.css`; don't maintain it). Checked by
-  screenshot at 1360 px wide; narrower widths not tuned; tests not rerun
-  (no game code changed). Waiting on Tyler's reactions. Then: menu and end
-  screen in the chosen direction (the end screen may get a review column,
-  from Page), type, motion.
+  **Rounds 6 and 7** (2026-11-14; verdicts in `docs/decisions.md`): the
+  sketches page is now the Deck layout only (full-screen map, title on it,
+  one bar below), four ways: `data-tone="light|dark"`, with or without
+  `data-nb` (notebook: drawn borders, lat/long lines, edge degrees). Tyler
+  leans notebook. Round 7: neutral greys, a dark between rounds 5 and 6,
+  bar text in full ink, and answer colours from published palettes
+  (`data-palette`, switch at the top; Nord is first). The mouse box shows
+  only the name. A "Show" switch gives the Hard-mode view (Hard will
+  probably be the default). Earlier rounds are frozen at `/style/round5/`
+  and `/style/round6/`, each with its own `tokens.css` copy: don't maintain
+  them. Checked by screenshot at 1360 px wide; tests not rerun (no game
+  code changed). Waiting on Tyler's palette pick and reactions. Then: menu
+  and end screen in this direction (the end screen may get a review
+  column), type, motion.
 
 ## Working agreement
 
@@ -99,7 +101,8 @@ src/tokens.css          named values: the placeholder (:root) and the candidate 
                         ([data-look][data-theme]); the only place raw colours live
 src/app.css             the game's styles, using token names only
 style/                  the style workshop page (/style/): every state at once, look switches;
-                        sketches.html/.css/.js = round 5's three whole-screen sketches
+                        sketches.html/.css/.js = whole-screen sketches of the round;
+                        round5/, round6/ = frozen earlier rounds
 data/sets/world/        places.json (scopes + places), shapes.geo.json (built, don't edit by hand)
 tools/build_data.py     Natural Earth → data/sets/world/ (downloads into .cache/, gitignored)
 tools/serve.py          static server + /api/log + /api/ping, 127.0.0.1:5180

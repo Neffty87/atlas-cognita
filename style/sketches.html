@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Style workshop: round 6 sketches</title>
+  <title>Style workshop: round 7 sketches</title>
   <link rel="stylesheet" href="../src/tokens.css">
   <link rel="stylesheet" href="../src/app.css">
   <link rel="stylesheet" href="workshop.css">
@@ -12,53 +12,28 @@
 </head>
 <body data-screen="workshop">
   <header class="ws-controls">
-    <strong class="ws-title">Style workshop · round 6</strong>
+    <strong class="ws-title">Style workshop · round 7</strong>
     <label>Show <select id="sk-show">
       <option value="all">Every state at once</option>
       <option value="hard">As in Hard mode (only the last answer coloured)</option>
     </select></label>
-    <span class="muted">The Deck layout four ways. Move the mouse over a map.</span>
+    <label>Answer colours <select id="sk-palette">
+      <option value="nord">Nord</option>
+      <option value="catppuccin">Catppuccin</option>
+      <option value="gruvbox">Gruvbox</option>
+      <option value="solarized">Solarized</option>
+      <option value="tableau">Tableau 10</option>
+      <option value="brewer">ColorBrewer red-yellow-green</option>
+      <option value="okabe">Okabe-Ito</option>
+    </select></label>
+    <a href="round6/">Round 6</a>
+    <a href="round5/">Round 5</a>
     <a href="./">Back to the dials</a>
   </header>
 
   <main class="ws-main sk-main">
     <!-- The four Deck variants are built here from the template below. -->
     <div id="decks"></div>
-
-    <section class="ws-section">
-      <h2 class="ws-h">From round 5, for comparison: Plate</h2>
-      <p class="ws-note">Unchanged in layout. It now has the simple mouse box and the same answer colours as D.</p>
-      <div class="sk-stage" data-sketch="plate">
-        <div class="sk-head">
-          <div>
-            <div class="sk-caption">Geography trainer · Europe</div>
-            <div class="sk-ask">Click on <b>Austria</b></div>
-            <div class="sk-feedback">That's Hungary.</div>
-          </div>
-          <div class="sk-big"><span class="sk-big-n">12</span><span class="sk-big-of">/49</span></div>
-        </div>
-        <div class="sk-plate">
-          <div class="sk-mapwrap">
-            <div class="sk-map"></div>
-            <div class="sk-label">Austria</div>
-            <div class="sk-saving">Not saving: can't reach the server. 2 clicks held, retrying…</div>
-          </div>
-          <svg class="sk-ticks"></svg>
-        </div>
-        <div class="sk-strip">
-          <span class="sk-tag">Hard</span>
-          <span>try 3 of 3</span>
-          <span>9/11 first try (82%)</span>
-          <span class="sk-on">3:41</span>
-          <span class="sk-coords"></span>
-          <span class="sk-keys">
-            <button class="sk-key pressed" aria-pressed="true"><kbd>G</kbd>Was a guess</button>
-            <button class="sk-key"><kbd>S</kbd>Skip</button>
-            <button class="sk-key"><kbd>Esc</kbd>Menu</button>
-          </span>
-        </div>
-      </div>
-    </section>
   </main>
 
   <template id="deck-template">

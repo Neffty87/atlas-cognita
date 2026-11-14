@@ -205,6 +205,23 @@ parts to keep from which sketch). Menu and end screen are not sketched yet.
   each with and without notebook elements added back (four variants),
   several answer colours, the simple mouse box.
 
+### Round 6 verdict (Tyler, 2026-11-14)
+
+Moving in the right direction.
+- **Full-screen layout beats Plate.** Plate is dropped.
+- **Leaning toward notebook** (outlines on the countries, the longitude
+  lines), not fully set on it.
+- **Dark:** a little darker than round 6, not as dark as round 5.
+- **Greys should be neutral**, not yellow-grey or blue-grey.
+- The line along the bottom was too thick, and the softer dark cost the
+  bottom bar its contrast.
+- **Answer colours still not right: use a premade, well-liked palette.**
+- **Round 7:** neutral greys, the in-between dark, a thin quiet rule above
+  the bar, bar text in full ink, and a switch between published palettes
+  (Nord, Catppuccin, Gruvbox, Solarized, Tableau 10, ColorBrewer RdYlGn,
+  Okabe-Ito). Rounds 5 and 6 stay viewable at `/style/round5/` and
+  `/style/round6/`.
+
 ## Notes for later (Stage 3 tracker)
 
 - **The shrinking pool (Tyler).** As a round goes on, fewer countries are
