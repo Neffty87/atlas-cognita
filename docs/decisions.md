@@ -185,6 +185,26 @@ So round 5 is three whole-screen sketches of the round on
 All wording is the existing wording. Waiting on Tyler's reactions (which
 parts to keep from which sketch). Menu and end screen are not sketched yet.
 
+### Round 5 verdict (Tyler, 2026-11-14)
+
+- **Plate:** a good execution of the notebook style. Likes the latitude and
+  longitude. Not a fan of single colour as built; prefers several colours if
+  they can be done well in the style. The case for single colour is
+  simplicity and modes where colour is mostly not needed.
+- **Hard mode will probably be the default** (colour fades after each
+  answer), so few answer colours are on screen at once.
+- **The mouse box: as simple as possible.** It shows only the name to click.
+  No leader line, no crosshair, no second line.
+- **Page:** rejected (too visually stimulating; no to the yellow paper).
+  One thing to keep in mind: its side column could become a **review panel
+  on the end screen**.
+- **Deck:** likes the vibe a lot: the full-screen map, the title sitting on
+  top of it, the bar along the bottom. But too dark, even for a dark mode,
+  and it doesn't feel connected to the notebook.
+- **Round 6:** the Deck layout in a lighter dark and in a light version,
+  each with and without notebook elements added back (four variants),
+  several answer colours, the simple mouse box.
+
 ## Notes for later (Stage 3 tracker)
 
 - **The shrinking pool (Tyler).** As a round goes on, fewer countries are

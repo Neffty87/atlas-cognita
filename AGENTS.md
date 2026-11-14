@@ -50,10 +50,17 @@ the working record. State here is dated; re-verify before relying on it.
   Deck; see `docs/decisions.md`). Their values are the `[data-sketch]`
   blocks in `tokens.css`, set on each sketch's stage element, not on
   `<html>`. `map.js` gained `unproject(xy)` for the lat/long readout.
-  Checked by script and by screenshot at 1360 px wide; narrower widths
-  were not tuned. 42 browser tests pass. Waiting on Tyler's
-  reactions. Then: menu and end screen in the chosen direction, type,
-  motion, and the other theme.
+  42 browser tests pass.
+  **Round 6** (2026-11-14, after Tyler's round 5 verdict in
+  `docs/decisions.md`): the same page now shows the Deck layout four ways
+  (A dark plain, B dark + notebook, C light plain, D light + notebook;
+  `data-tone` and `data-nb` on the stage), with several answer colours, a
+  mouse box that shows only the name, a "Show" switch for the Hard-mode
+  view, and Plate kept for comparison. Page was removed. Checked by
+  screenshot at 1360 px wide; narrower widths not tuned; tests not rerun
+  (no game code changed). Waiting on Tyler's reactions. Then: menu and end
+  screen in the chosen direction (the end screen may get a review column,
+  from Page), type, motion.
 
 ## Working agreement
 
