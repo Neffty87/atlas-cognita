@@ -56,7 +56,9 @@ the working record. State here is dated; re-verify before relying on it.
   (A dark plain, B dark + notebook, C light plain, D light + notebook;
   `data-tone` and `data-nb` on the stage), with several answer colours, a
   mouse box that shows only the name, a "Show" switch for the Hard-mode
-  view, and Plate kept for comparison. Page was removed. Checked by
+  view, and Plate kept for comparison. Page was removed; round 5 as it
+  was is kept at `/style/round5/` (a frozen copy with its own
+  `tokens.css`; don't maintain it). Checked by
   screenshot at 1360 px wide; narrower widths not tuned; tests not rerun
   (no game code changed). Waiting on Tyler's reactions. Then: menu and end
   screen in the chosen direction (the end screen may get a review column,
