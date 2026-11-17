@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Style workshop: round 7 sketches</title>
+  <title>Style workshop: round 8 sketches</title>
   <link rel="stylesheet" href="../src/tokens.css">
   <link rel="stylesheet" href="../src/app.css">
   <link rel="stylesheet" href="workshop.css">
@@ -11,21 +11,33 @@
   <script src="../vendor/d3.min.js"></script>
 </head>
 <body data-screen="workshop">
+  <!-- Colour-blind previews (Machado et al. 2009, full strength), as on the dials page. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="cb-protan"><feColorMatrix type="matrix" values="0.152286 1.052583 -0.204868 0 0  0.114503 0.786281 0.099216 0 0  -0.003882 -0.048116 1.051998 0 0  0 0 0 1 0"/></filter>
+    <filter id="cb-deutan"><feColorMatrix type="matrix" values="0.367322 0.860646 -0.227968 0 0  0.280085 0.672501 0.047413 0 0  -0.011820 0.042940 0.968881 0 0  0 0 0 1 0"/></filter>
+    <filter id="cb-tritan"><feColorMatrix type="matrix" values="1.255528 -0.076749 -0.178779 0 0  -0.078411 0.930809 0.147602 0 0  0.004733 0.691367 0.303900 0 0  0 0 0 1 0"/></filter>
+    <filter id="cb-grey"><feColorMatrix type="saturate" values="0"/></filter>
+  </svg>
   <header class="ws-controls">
-    <strong class="ws-title">Style workshop · round 7</strong>
+    <strong class="ws-title">Style workshop · round 8</strong>
     <label>Show <select id="sk-show">
       <option value="all">Every state at once</option>
       <option value="hard">As in Hard mode (only the last answer coloured)</option>
     </select></label>
-    <label>Answer colours <select id="sk-palette">
-      <option value="nord">Nord</option>
-      <option value="catppuccin">Catppuccin</option>
-      <option value="gruvbox">Gruvbox</option>
-      <option value="solarized">Solarized</option>
-      <option value="tableau">Tableau 10</option>
-      <option value="brewer">ColorBrewer red-yellow-green</option>
-      <option value="okabe">Okabe-Ito</option>
+    <label>Colours <select id="sk-palette">
+      <option value="field">Field (balanced)</option>
+      <option value="soft">Soft (quieter, near Nord)</option>
+      <option value="clear">Clear (stronger, near Okabe-Ito)</option>
+      <option value="teal">Teal (most colour-blind separation)</option>
     </select></label>
+    <label>Colour-blind view <select id="sk-cb">
+      <option value="">Off</option>
+      <option value="deutan">Deuteranopia (green-blind)</option>
+      <option value="protan">Protanopia (red-blind)</option>
+      <option value="tritan">Tritanopia (blue-blind)</option>
+      <option value="grey">Greyscale</option>
+    </select></label>
+    <a href="round7/">Round 7</a>
     <a href="round6/">Round 6</a>
     <a href="round5/">Round 5</a>
     <a href="./">Back to the dials</a>
@@ -68,6 +80,14 @@
           </span>
         </div>
       </div>
+      <ul class="sk-legend">
+        <li><span class="tint-swatch tint-1"></span>1st try</li>
+        <li><span class="tint-swatch tint-2"></span>2nd try</li>
+        <li><span class="tint-swatch tint-3"></span>3rd try</li>
+        <li><span class="tint-swatch tint-miss"></span>missed or a guess</li>
+        <li><span class="tint-swatch sk-sw-reveal"></span>revealed answer, focus, pressed toggle</li>
+        <li><span class="tint-swatch sk-sw-wrong"></span>wrong click (flash)</li>
+      </ul>
     </section>
   </template>
 

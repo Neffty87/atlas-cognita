@@ -62,9 +62,20 @@ the working record. State here is dated; re-verify before relying on it.
   probably be the default). Earlier rounds are frozen at `/style/round5/`
   and `/style/round6/`, each with its own `tokens.css` copy: don't maintain
   them. Checked by screenshot at 1360 px wide; tests not rerun (no game
-  code changed). Waiting on Tyler's palette pick and reactions. Then: menu
-  and end screen in this direction (the end screen may get a review
-  column), type, motion.
+  code changed).
+  **Round 8** (2026-11-17): Tyler chose **Notebook dark and light as the
+  base looks**; colours are green (1st try only), three reds by lightness
+  (2nd try, 3rd try, missed/guess) and blue for "look here" (revealed
+  answer, focus ring, pressed toggles). The sketches page now shows only
+  the two base looks with four tuned colour sets (`data-palette` field /
+  soft / clear / teal) and a colour-blind view; round 7 is frozen at
+  `/style/round7/`. Checked by script only (the app window was hidden).
+  Waiting on Tyler's colour pick. **Then, decided:** restyle the real game
+  in this look, with a settings section on the menu (remembered in the
+  browser): light / dark / follow Windows, and toggles for country
+  outlines, lat/long lines, latitude labels, longitude labels. Menu and
+  end screen need designing in this direction (the end screen may get a
+  review column). See `docs/decisions.md`, "Round 7 verdict".
 
 ## Working agreement
 
@@ -102,7 +113,7 @@ src/tokens.css          named values: the placeholder (:root) and the candidate 
 src/app.css             the game's styles, using token names only
 style/                  the style workshop page (/style/): every state at once, look switches;
                         sketches.html/.css/.js = whole-screen sketches of the round;
-                        round5/, round6/ = frozen earlier rounds
+                        round5/, round6/, round7/ = frozen earlier rounds
 data/sets/world/        places.json (scopes + places), shapes.geo.json (built, don't edit by hand)
 tools/build_data.py     Natural Earth → data/sets/world/ (downloads into .cache/, gitignored)
 tools/serve.py          static server + /api/log + /api/ping, 127.0.0.1:5180

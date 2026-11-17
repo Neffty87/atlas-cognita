@@ -1,0 +1,695 @@
+/* FROZEN COPY of src/tokens.css as of round 7, only for style/round7/. Not used by the game. */
+/* Named values for the whole look. app.css uses only these names.
+
+   Style stage, Step 4 (workshop, round 1, "wide"): besides the placeholder,
+   three candidate looks, each a block of values, picked with
+   <html data-look="natural|diagram|notebook" data-theme="light|dark">.
+   No data-look = the placeholder (light only). These are drafts for Tyler to
+   react to on /style/; nothing here is decided. Step 5 splits this into a
+   palette tier and a role tier and settles the role names. */
+
+@font-face { font-family: "Silkscreen"; src: url("../../vendor/fonts/Silkscreen-Regular.ttf") format("truetype"); font-display: block; }
+@font-face { font-family: "VT323"; src: url("../../vendor/fonts/VT323-Regular.ttf") format("truetype"); font-display: block; }
+
+/* ===== placeholder (what Stage 1 shipped with) ===== */
+:root {
+  --page-bg: #eef2f4;
+
+  --map-sea: #dfe8ee;
+  --map-grid: none;              /* a background image behind the sea, or none */
+  --map-land: #f4efe4;
+  --map-land-hover: #e6dcc6;
+  --map-other: #e9e6df;          /* drawn but never asked (territories) */
+  --map-border: #b9b2a3;
+  --map-border-w: 0.6px;
+  --map-dot: #ffffff;
+  --map-dot-ring: #5b5444;
+  --map-dot-ring-w: 1.2px;
+
+  --answer-1: #7cbf7a;
+  --answer-2: #e3cf5a;
+  --answer-3: #eaa04f;
+  --answer-miss: #d9665b;        /* also a marked guess */
+  --answer-miss-line: #b9b2a3;   /* outline on missed places, so it isn't hue alone */
+  --answer-miss-w: 0.6px;
+  --answer-wrong: #c0392b;       /* the flash on a wrong click */
+  --answer-reveal: #2f6fd6;
+
+  /* stand-ins for later layers (amounts, sized points) */
+  --scale-1: #f7fbff; --scale-2: #deebf7; --scale-3: #c6dbef; --scale-4: #9ecae1;
+  --scale-5: #6baed6; --scale-6: #3182bd; --scale-7: #08519c;
+  --point: #c0392b;
+  --point-line: #ffffff;
+
+  --text: #2b2b2b;
+  --text-muted: #777777;
+  --text-wrong: #c0392b;
+  --text-reveal: #2f6fd6;
+  --line: #e3e3e3;
+
+  --bar-bg: #ffffff;
+  --bar-line: #dddddd;
+
+  --panel-bg: rgba(255, 255, 255, 0.96);
+  --panel-line: transparent;
+  --panel-edge: transparent;
+  --panel-depth: 0px;
+  --panel-shadow: 0 6px 30px rgba(0, 0, 0, 0.15);
+
+  --button-bg: #ffffff;
+  --button-bg-hover: #f0f0f0;
+  --button-line: #bbbbbb;
+  --button-text: #2b2b2b;
+  --button-edge: transparent;
+  --button-depth: 0px;
+  --primary-bg: #2b2b2b;
+  --primary-text: #ffffff;
+  --primary-edge: transparent;
+  --pressed-bg: #fff4d6;          /* a toggle that is on (Hard mode, Was a guess) */
+  --pressed-line: #d9b44a;
+  --pressed-text: #2b2b2b;
+  --focus: #2f6fd6;
+
+  --tag-bg: #2b2b2b;
+  --tag-text: #ffffff;
+  --warn-bg: #b8413a;
+  --warn-text: #ffffff;
+
+  --tip-bg: rgba(255, 255, 255, 0.95);
+  --tip-line: #cccccc;
+  --tip-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+
+  --radius: 6px;
+  --radius-panel: 10px;
+
+  --font-text: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-num: var(--font-text);
+  --font-title: var(--font-text);
+  --font-ui: var(--font-text);   /* buttons, notes, the mouse box */
+  --num-size: 1em;
+  --title-size: 2em;
+  --title-weight: bold;
+
+  --map-graticule: transparent;  /* latitude and longitude lines */
+  --map-graticule-w: 0.5px;
+  --kbd-open: "";                /* text around a key name, e.g. "[" "]" */
+  --kbd-close: "";
+  --kbd-line-w: 1px;
+  --tip-pointer: none;           /* block = the mouse box points at the mouse */
+
+  color-scheme: light;
+}
+
+/* ===== A. Natural: Natural Earth colour on the land, soft interface ===== */
+[data-look="natural"] {
+  --page-bg: #e7eae4;
+  --map-sea: #b8ccd4;
+  --map-grid: none;
+  --map-land: #dedfc6;
+  --map-land-hover: #cdd0ab;
+  --map-other: #e7e6d9;
+  --map-border: #a3a487;
+  --map-border-w: 0.6px;
+  --map-dot: #f6f5ea;
+  --map-dot-ring: #6d6c55;
+  --map-dot-ring-w: 1.2px;
+
+  --answer-1: #62ad7c;
+  --answer-2: #d9b64c;
+  --answer-3: #d9823b;
+  --answer-miss: #9e3a32;
+  --answer-miss-line: #5e1f1a;
+  --answer-miss-w: 1.4px;
+  --answer-wrong: #7d2a6f;
+  --answer-reveal: #2f6fae;
+
+  /* Flame (ColorBrewer YlOrRd, from colors.md) */
+  --scale-1: #ffeda0; --scale-2: #feb24c; --scale-3: #fd8d3c; --scale-4: #fc6d33;
+  --scale-5: #fc4e2a; --scale-6: #d00d21; --scale-7: #800026;
+  --point: #7d2a6f;
+  --point-line: #f6f5ea;
+
+  --text: #2e3a33;
+  --text-muted: #5c6555;
+  --text-wrong: #7d2a6f;
+  --text-reveal: #2f6fae;
+  --line: #d6d9cc;
+
+  --bar-bg: #f4f5ef;
+  --bar-line: #d3d6c9;
+
+  --panel-bg: #f7f7f1;
+  --panel-line: #d3d6c9;
+  --panel-edge: #c4c8b8;
+  --panel-depth: 4px;
+  --panel-shadow: 0 10px 28px rgba(40, 50, 40, 0.12);
+
+  --button-bg: #fbfbf6;
+  --button-bg-hover: #eef0e5;
+  --button-line: #b7bcab;
+  --button-text: #2e3a33;
+  --button-edge: #b7bcab;
+  --button-depth: 2px;
+  --primary-bg: #3d6b4f;
+  --primary-text: #f7f7f1;
+  --primary-edge: #274a35;
+  --pressed-bg: #f1e2ae;
+  --pressed-line: #c09a3a;
+  --pressed-text: #2e3a33;
+  --focus: #2f6fae;
+
+  --tag-bg: #3d6b4f;
+  --tag-text: #f7f7f1;
+  --warn-bg: #9e3a32;
+  --warn-text: #fff8f2;
+
+  --tip-bg: #fbfbf6;
+  --tip-line: #c4c8b8;
+  --tip-shadow: 0 3px 10px rgba(40, 50, 40, 0.14);
+
+  --radius: 7px;
+  --radius-panel: 12px;
+
+  --font-text: "Segoe UI", system-ui, sans-serif;
+  --font-num: var(--font-text);
+  --font-title: var(--font-text);
+  --num-size: 1em;
+  --title-size: 2em;
+  --title-weight: bold;
+  color-scheme: light;
+}
+[data-look="natural"][data-theme="dark"] {
+  --page-bg: #151a17;
+  --map-sea: #1c2a30;
+  --map-land: #3a3f31;
+  --map-land-hover: #4b513f;
+  --map-other: #2b2f28;
+  --map-border: #5b624d;
+  --map-dot: #3a3f31;
+  --map-dot-ring: #cfd3bd;
+
+  --answer-1: #7cc596;
+  --answer-2: #d8bd5e;
+  --answer-3: #dc9054;
+  --answer-miss: #c45a4f;
+  --answer-miss-line: #f2cdc6;
+  --answer-wrong: #b866a6;
+  --answer-reveal: #5f9bd6;
+
+  --scale-1: #3a2410; --scale-2: #5c3410; --scale-3: #864a12; --scale-4: #b36416;
+  --scale-5: #dc8526; --scale-6: #f2ac4c; --scale-7: #fbd88a;
+  --point: #b866a6;
+  --point-line: #151a17;
+
+  --text: #e2e6da;
+  --text-muted: #9aa292;
+  --text-wrong: #d68cc6;
+  --text-reveal: #8fbbe6;
+  --line: #333b34;
+
+  --bar-bg: #1d231f;
+  --bar-line: #313a33;
+  --panel-bg: #212823;
+  --panel-line: #374139;
+  --panel-edge: #0d110f;
+  --panel-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+
+  --button-bg: #2a322c;
+  --button-bg-hover: #343d36;
+  --button-line: #4a564d;
+  --button-text: #e2e6da;
+  --button-edge: #111513;
+  --primary-bg: #6db487;
+  --primary-text: #102016;
+  --primary-edge: #3c7a52;
+  --pressed-bg: #4b4224;
+  --pressed-line: #c9a443;
+  --pressed-text: #e2e6da;
+  --focus: #5f9bd6;
+
+  --tag-bg: #6db487;
+  --tag-text: #102016;
+  --warn-bg: #d0685c;
+  --warn-text: #1b0e0c;
+
+  --tip-bg: #2a322c;
+  --tip-line: #4a564d;
+  --tip-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+
+/* ===== B. Diagram: Vignelli's subway diagram, flat land, white gaps between countries ===== */
+[data-look="diagram"] {
+  --page-bg: #fafaf8;
+  --map-sea: #fafaf8;
+  --map-grid: none;
+  --map-land: #e2e2de;
+  --map-land-hover: #cfcfca;
+  --map-other: #eeeeeb;
+  --map-border: #fafaf8;
+  --map-border-w: 1.6px;
+  --map-dot: #ffffff;
+  --map-dot-ring: #1a1a1a;
+  --map-dot-ring-w: 1.6px;
+
+  /* transit line colours */
+  --answer-1: #00933c;
+  --answer-2: #fccc0a;
+  --answer-3: #ff6319;
+  --answer-miss: #c62a23;
+  --answer-miss-line: #1a1a1a;
+  --answer-miss-w: 2px;
+  --answer-wrong: #1a1a1a;
+  --answer-reveal: #0039a6;
+
+  /* ColorBrewer Blues */
+  --scale-1: #eff3ff; --scale-2: #c6dbef; --scale-3: #9ecae1; --scale-4: #6baed6;
+  --scale-5: #4292c6; --scale-6: #2171b5; --scale-7: #084594;
+  --point: #ee352e;
+  --point-line: #ffffff;
+
+  --text: #1a1a1a;
+  --text-muted: #6d6e71;
+  --text-wrong: #1a1a1a;
+  --text-reveal: #0039a6;
+  --line: #1a1a1a;
+
+  --bar-bg: #ffffff;
+  --bar-line: #1a1a1a;
+
+  --panel-bg: #ffffff;
+  --panel-line: #1a1a1a;
+  --panel-edge: #1a1a1a;
+  --panel-depth: 5px;
+  --panel-shadow: 0 0 0 transparent;
+
+  --button-bg: #ffffff;
+  --button-bg-hover: #ededea;
+  --button-line: #1a1a1a;
+  --button-text: #1a1a1a;
+  --button-edge: #1a1a1a;
+  --button-depth: 3px;
+  --primary-bg: #1a1a1a;
+  --primary-text: #ffffff;
+  --primary-edge: #6d6e71;
+  --pressed-bg: #fccc0a;
+  --pressed-line: #1a1a1a;
+  --pressed-text: #1a1a1a;
+  --focus: #0039a6;
+
+  --tag-bg: #1a1a1a;
+  --tag-text: #ffffff;
+  --warn-bg: #ee352e;
+  --warn-text: #000000;
+
+  --tip-bg: #ffffff;
+  --tip-line: #1a1a1a;
+  --tip-shadow: 3px 3px 0 #1a1a1a;
+
+  --radius: 3px;
+  --radius-panel: 4px;
+
+  --font-text: "Bahnschrift", "Segoe UI", system-ui, sans-serif;
+  --font-num: var(--font-text);
+  --font-title: var(--font-text);
+  --num-size: 1em;
+  --title-size: 2em;
+  --title-weight: bold;
+  color-scheme: light;
+}
+[data-look="diagram"][data-theme="dark"] {
+  --page-bg: #121315;
+  --map-sea: #121315;
+  --map-land: #2c2d31;
+  --map-land-hover: #3c3d42;
+  --map-other: #1f2023;
+  --map-border: #121315;
+  --map-dot: #121315;
+  --map-dot-ring: #f2f2f2;
+
+  --answer-1: #3cc274;
+  --answer-2: #f7cf3b;
+  --answer-3: #ff7a3d;
+  --answer-miss: #d9433c;
+  --answer-miss-line: #f2f2f2;
+  --answer-wrong: #f2f2f2;
+  --answer-reveal: #4f86e8;
+
+  --scale-1: #0b1f3a; --scale-2: #12325e; --scale-3: #1a4a85; --scale-4: #2668ad;
+  --scale-5: #3e8ad0; --scale-6: #6cabe6; --scale-7: #a9d0f5;
+  --point: #ef544d;
+  --point-line: #121315;
+
+  --text: #f2f2f2;
+  --text-muted: #a3a4a8;
+  --text-wrong: #f2f2f2;
+  --text-reveal: #8ab0f2;
+  --line: #5a5b60;
+
+  --bar-bg: #121315;
+  --bar-line: #5a5b60;
+  --panel-bg: #1b1c1f;
+  --panel-line: #6d6e73;
+  --panel-edge: #000000;
+
+  --button-bg: #1b1c1f;
+  --button-bg-hover: #27282c;
+  --button-line: #a3a4a8;
+  --button-text: #f2f2f2;
+  --button-edge: #000000;
+  --primary-bg: #f2f2f2;
+  --primary-text: #121315;
+  --primary-edge: #6d6e71;
+  --pressed-bg: #5c4a06;
+  --pressed-line: #fccc0a;
+  --pressed-text: #f2f2f2;
+  --focus: #4f86e8;
+
+  --tag-bg: #f2f2f2;
+  --tag-text: #121315;
+  --warn-bg: #ef544d;
+  --warn-text: #121315;
+
+  --tip-bg: #1b1c1f;
+  --tip-line: #a3a4a8;
+  --tip-shadow: 3px 3px 0 #000000;
+  color-scheme: dark;
+}
+
+/* ===== C. Notebook: a field notebook's grid and ink, a pixel face for numbers =====
+   Since round 4 this block holds Tyler's round-3 picks (docs/decisions.md).
+   Built on a few intermediate values (--paper, --map-ink, --ui-ink, --edge-ink,
+   --grid-*, --accent) so the dials below can move one element at a time. */
+[data-look="notebook"] {
+  --paper: #fbfaf6;
+  --accent: #3f6fb5;             /* "look here": the revealed answer, focus */
+  --accent-text: color-mix(in srgb, var(--accent) 80%, black);
+  --map-ink: #6f6c63;            /* country borders, dot rings, miss outline */
+  --ui-ink: #6f6c63;             /* bar rule, panel and button outlines */
+  --edge-ink: #3b3a36;           /* the hard offset edge under things */
+  --grid-ink: #dfe3e3;
+  --grid-strength: 100%;
+  --grid-size: 20px;
+
+  --page-bg: #eef0ee;
+  --map-sea: rgba(214, 226, 234, 0.8);
+  --map-grid:
+    linear-gradient(color-mix(in srgb, var(--grid-ink) var(--grid-strength), transparent) 1px, transparent 1px) 0 0 / var(--grid-size) var(--grid-size),
+    linear-gradient(90deg, color-mix(in srgb, var(--grid-ink) var(--grid-strength), transparent) 1px, transparent 1px) 0 0 / var(--grid-size) var(--grid-size);
+  --map-land: #f4efe4;
+  --map-land-hover: #e6dcc6;
+  --map-other: #e9e6df;
+  --map-border: var(--map-ink);
+  --map-border-w: 0.5px;
+  --map-dot: var(--paper);
+  --map-dot-ring: var(--map-ink);
+  --map-dot-ring-w: 1.1px;
+
+  --answer-1: #7cbf7a;
+  --answer-2: #e3cf5a;
+  --answer-3: #eaa04f;
+  --answer-miss: #d9665b;
+  --answer-miss-line: var(--map-ink);
+  --answer-miss-w: 1.5px;
+  --answer-wrong: #3b3a36;
+  --answer-reveal: var(--accent);
+
+  /* Ice (Review Heatmap, from colors.md) */
+  --scale-1: #d4ebfb; --scale-2: #a8d5f6; --scale-3: #82bbf0; --scale-4: #5da2eb;
+  --scale-5: #3889e6; --scale-6: #126fe0; --scale-7: #0050b4;
+  --point: #c4513f;
+  --point-line: var(--paper);
+
+  --text: #2f2e2a;
+  --text-muted: #6a685f;
+  --text-wrong: #2f2e2a;
+  --text-reveal: var(--accent-text);
+  --line: var(--ui-ink);
+
+  --bar-bg: var(--paper);
+  --bar-line: var(--ui-ink);
+
+  --panel-bg: var(--paper);
+  --panel-line: var(--ui-ink);
+  --panel-edge: var(--edge-ink);
+  --panel-depth: 4px;
+  --panel-shadow: 0 0 0 transparent;
+
+  --button-bg: var(--paper);
+  --button-bg-hover: #efede4;
+  --button-line: var(--ui-ink);
+  --button-text: #2f2e2a;
+  --button-edge: #d3d0c5;
+  --button-depth: 2px;
+  --primary-bg: #3b3a36;
+  --primary-text: #fbfaf6;
+  --primary-edge: #8a877c;
+  --pressed-bg: #f2dd8f;
+  --pressed-line: var(--ui-ink);
+  --pressed-text: #2f2e2a;
+  --focus: var(--accent);
+
+  --tag-bg: #3b3a36;
+  --tag-text: #fbfaf6;
+  --warn-bg: #b04634;
+  --warn-text: #fbfaf6;
+
+  --tip-bg: var(--paper);
+  --tip-line: var(--ui-ink);
+  --tip-shadow: 0 2px 6px rgba(40, 38, 30, 0.14);
+
+  --radius: 0px;
+  --radius-panel: 0px;
+
+  --font-text: "Segoe UI", system-ui, sans-serif;
+  --font-num: "VT323", var(--font-text);
+  --font-title: "VT323", var(--font-text);
+  --num-size: 20px;
+  --title-size: 40px;
+  --title-weight: normal;
+  color-scheme: light;
+}
+[data-look="notebook"][data-theme="dark"] {
+  --page-bg: #1c1d1f;
+  --map-sea: rgba(42, 56, 62, 0.6);
+  --map-grid:
+    linear-gradient(#2a2c2f 1px, transparent 1px) 0 0 / 20px 20px,
+    linear-gradient(90deg, #2a2c2f 1px, transparent 1px) 0 0 / 20px 20px;
+  --map-land: #2c2e31;
+  --map-land-hover: #393c40;
+  --map-other: #232528;
+  --map-border: #8d8a80;
+  --map-dot: #2c2e31;
+  --map-dot-ring: #d8d5ca;
+
+  --answer-1: #7cc4a0;
+  --answer-2: #e8c86a;
+  --answer-3: #e3955a;
+  --answer-miss: #d0604e;
+  --answer-miss-line: #ece9df;
+  --answer-wrong: #ece9df;
+  --answer-reveal: #6b9be0;
+
+  --scale-1: #0d2a4a; --scale-2: #12407a; --scale-3: #1a55a8; --scale-4: #2a6fd0;
+  --scale-5: #4a95e8; --scale-6: #82bbf0; --scale-7: #c4e2fa;
+  --point: #d0604e;
+  --point-line: #1c1d1f;
+
+  --text: #ece9df;
+  --text-muted: #a3a096;
+  --text-wrong: #ece9df;
+  --text-reveal: #94b8ee;
+  --line: #8d8a80;
+
+  --bar-bg: #232528;
+  --bar-line: #8d8a80;
+  --panel-bg: #26282b;
+  --panel-line: #8d8a80;
+  --panel-edge: #0d0e0f;
+
+  --button-bg: #26282b;
+  --button-bg-hover: #313337;
+  --button-line: #a3a096;
+  --button-text: #ece9df;
+  --button-edge: #0d0e0f;
+  --primary-bg: #ece9df;
+  --primary-text: #1c1d1f;
+  --primary-edge: #77756c;
+  --pressed-bg: #4f4320;
+  --pressed-line: #e8c86a;
+  --pressed-text: #ece9df;
+  --focus: #6b9be0;
+
+  --tag-bg: #ece9df;
+  --tag-text: #1c1d1f;
+  --warn-bg: #d96a58;
+  --warn-text: #1c1d1f;
+
+  --tip-bg: #26282b;
+  --tip-line: #a3a096;
+  --tip-shadow: 2px 2px 0 #0d0e0f;
+  color-scheme: dark;
+}
+
+/* ===== Round 4: Notebook dials (light only) =====
+   Each dial is an attribute on <html> set by /style/. The first value of each
+   dial is the base above (Tyler's round-3 pick) and needs no block. */
+[data-look="notebook"][data-theme="light"][data-map-lines="ink"] { --map-ink: #3b3a36; }
+[data-look="notebook"][data-theme="light"][data-map-lines="grey"] { --map-ink: #a8a499; }
+[data-look="notebook"][data-theme="light"][data-map-weight="round1"] { --map-border-w: 0.8px; --map-dot-ring-w: 1.4px; --answer-miss-w: 2px; }
+[data-look="notebook"][data-theme="light"][data-ui-lines="ink"] { --ui-ink: #3b3a36; }
+[data-look="notebook"][data-theme="light"][data-ui-lines="grey"] { --ui-ink: #b3afa3; }
+[data-look="notebook"][data-theme="light"][data-paper="cool"] {
+  --page-bg: #f3f2ec; --map-sea: rgba(203, 219, 222, 0.55); --map-land: var(--paper);
+  --map-land-hover: #ece9dc; --map-other: #eceae2; --grid-ink: #dfddd2;
+}
+[data-look="notebook"][data-theme="light"][data-paper="warm"] {
+  --paper: #fcf8ef; --page-bg: #f1ebdd; --map-sea: rgba(190, 210, 212, 0.6); --map-land: var(--paper);
+  --map-land-hover: #efe6d0; --map-other: #e9e2d2; --grid-ink: #e2d9c6; --button-bg-hover: #f1eadb;
+}
+/* Background: square grid / latitude-longitude lines drawn by the map / both / none */
+[data-look="notebook"][data-theme="light"][data-grid="graticule"] { --map-grid: none; --map-graticule: #a9b5bb; }
+[data-look="notebook"][data-theme="light"][data-grid="both"] { --map-graticule: #a9b5bb; }
+[data-look="notebook"][data-theme="light"][data-grid="none"] { --map-grid: none; }
+[data-look="notebook"][data-theme="light"][data-edges="everywhere"] {
+  --button-edge: var(--edge-ink); --tip-shadow: 2px 2px 0 var(--edge-ink);
+}
+[data-look="notebook"][data-theme="light"][data-edges="none"] {
+  --panel-edge: transparent; --panel-depth: 0px; --panel-shadow: 0 8px 24px rgba(40, 38, 30, 0.14);
+}
+/* Answer colours: the placeholder's / one cohesive palette / a single colour / muted */
+[data-look="notebook"][data-theme="light"][data-answers="palette"] {
+  --answer-1: oklch(0.76 0.08 165);
+  --answer-2: oklch(0.86 0.09 92);
+  --answer-3: oklch(0.69 0.10 58);
+  --answer-miss: oklch(0.57 0.12 28);
+  --accent: oklch(0.55 0.11 255);
+}
+/* Single colour: tries are quiet steps of grey; the accent marks what you
+   didn't know (missed, and the revealed answer, which becomes a miss). */
+[data-look="notebook"][data-theme="light"][data-answers="single"] {
+  --answer-1: #d4cebf;
+  --answer-2: #b5ae9e;
+  --answer-3: #968f7f;
+  --answer-miss: var(--accent);
+}
+[data-look="notebook"][data-theme="light"][data-answers="muted"] {
+  --answer-1: #78ad92; --answer-2: #dcc580; --answer-3: #d99c70; --answer-miss: #a85a4e;
+}
+/* Accent: blue / lavender / orange / green / coral (one each from Tyler's images) */
+[data-look="notebook"][data-theme="light"][data-accent="lavender"] { --accent: #7d74d6; }
+[data-look="notebook"][data-theme="light"][data-accent="orange"] { --accent: #e0662a; }
+[data-look="notebook"][data-theme="light"][data-accent="green"] { --accent: #3d8f6a; }
+[data-look="notebook"][data-theme="light"][data-accent="coral"] { --accent: #dd5a48; }
+/* Labels face (buttons, keys, notes, the mouse box) */
+[data-look="notebook"][data-theme="light"][data-labels="cascadia"] { --font-ui: "Cascadia Mono", Consolas, monospace; }
+[data-look="notebook"][data-theme="light"][data-labels="consolas"] { --font-ui: Consolas, monospace; }
+/* Keys: boxed / [S] */
+[data-look="notebook"][data-theme="light"][data-keys="brackets"] { --kbd-open: "["; --kbd-close: "]"; --kbd-line-w: 0px; }
+/* Mouse box: plain / with a pointer */
+[data-look="notebook"][data-theme="light"][data-tip="pointer"] { --tip-pointer: block; }
+
+/* ===== Round 7: whole-screen sketches of the round (/style/sketches.html) =====
+   Each block sits on the sketch's own stage element, not on <html>, so
+   several can share a page. --sk-* names are used only by
+   style/sketches.css. Drafts. (Rounds 5 and 6 are frozen in style/round5/
+   and style/round6/ with their own copies of this file.)
+   The Deck layout: data-tone="light|dark", with or without data-nb
+   (notebook: drawn borders, latitude and longitude). Greys are neutral, no
+   tint. Answer colours come from a published palette, data-palette. */
+[data-sketch] {
+  --sk-font-text: "Cascadia Mono", Consolas, monospace;
+  --sk-font-mono: "Cascadia Mono", Consolas, monospace;
+  --sk-font-big: "VT323", monospace;
+  --map-grid: none;
+  --button-depth: 0px;
+  --kbd-open: "["; --kbd-close: "]"; --kbd-line-w: 0px;
+  --map-dot-ring-w: 1.1px;
+}
+
+/* ----- grounds ----- */
+[data-sketch][data-tone="light"] {
+  --sk-paper: #f6f6f6;
+  --sk-ink: #2b2b2b;
+  --sk-mid: #6e6e6e;             /* ink at lower strength: labels, quiet text */
+  --sk-rule: #c8c8c8;
+  --map-sea: #f6f6f6;
+  --map-land: #e4e4e4;
+  --map-land-hover: #d5d5d5;
+  --map-other: #ededed;
+  --map-dot: #f6f6f6;
+  --map-dot-ring: #5c5c5c;
+  --answer-wrong: #2b2b2b;
+  --answer-reveal: #2b2b2b;      /* the outline on the revealed answer */
+  --focus: #2b2b2b;
+  color-scheme: light;
+}
+/* Darker than round 6 (#40434e), lighter than round 5 (#25272f). */
+[data-sketch][data-tone="dark"] {
+  --sk-paper: #333333;
+  --sk-ink: #f2f2f2;
+  --sk-mid: #bdbdbd;
+  --sk-rule: #6b6b6b;
+  --map-sea: #333333;
+  --map-land: #4b4b4b;
+  --map-land-hover: #5d5d5d;
+  --map-other: #3e3e3e;
+  --map-dot: #4b4b4b;
+  --map-dot-ring: #d6d6d6;
+  --answer-wrong: #141414;
+  --answer-reveal: #f2f2f2;
+  --focus: #f2f2f2;
+  color-scheme: dark;
+}
+/* plain: gaps between countries, nothing behind the map */
+[data-sketch]:not([data-nb]) {
+  --map-border: var(--map-sea);
+  --map-border-w: 1px;
+  --map-graticule: transparent;
+  --answer-miss-line: var(--map-sea);
+  --answer-miss-w: 1px;
+}
+/* notebook: thin drawn borders, latitude and longitude lines */
+[data-sketch][data-nb] { --map-border-w: 0.5px; --answer-miss-w: 0.5px; }
+[data-sketch][data-nb][data-tone="light"] { --map-border: #9a9a9a; --answer-miss-line: #9a9a9a; --map-graticule: #dadada; }
+[data-sketch][data-nb][data-tone="dark"] { --map-border: #8e8e8e; --answer-miss-line: #8e8e8e; --map-graticule: #424242; }
+
+/* ----- answer colours: published palettes -----
+   1st try green, 2nd yellow, 3rd orange, missed red; the revealed answer
+   takes the palette's blue. Where a palette publishes separate light and
+   dark sets, each tone uses its own. */
+/* Nord (Aurora + Frost), nordtheme.com */
+[data-sketch][data-palette="nord"] {
+  --answer-1: #a3be8c; --answer-2: #ebcb8b; --answer-3: #d08770; --answer-miss: #bf616a; --sk-reveal-fill: #88c0d0;
+}
+/* Catppuccin: Latte on light, Mocha on dark */
+[data-sketch][data-palette="catppuccin"] {
+  --answer-1: #40a02b; --answer-2: #df8e1d; --answer-3: #fe640b; --answer-miss: #d20f39; --sk-reveal-fill: #1e66f5;
+}
+[data-sketch][data-palette="catppuccin"][data-tone="dark"] {
+  --answer-1: #a6e3a1; --answer-2: #f9e2af; --answer-3: #fab387; --answer-miss: #f38ba8; --sk-reveal-fill: #89b4fa;
+}
+/* Gruvbox: the neutral set on light, the bright set on dark */
+[data-sketch][data-palette="gruvbox"] {
+  --answer-1: #98971a; --answer-2: #d79921; --answer-3: #d65d0e; --answer-miss: #cc241d; --sk-reveal-fill: #458588;
+}
+[data-sketch][data-palette="gruvbox"][data-tone="dark"] {
+  --answer-1: #b8bb26; --answer-2: #fabd2f; --answer-3: #fe8019; --answer-miss: #fb4934; --sk-reveal-fill: #83a598;
+}
+/* Solarized accents (the same on light and dark) */
+[data-sketch][data-palette="solarized"] {
+  --answer-1: #859900; --answer-2: #b58900; --answer-3: #cb4b16; --answer-miss: #dc322f; --sk-reveal-fill: #268bd2;
+}
+/* Tableau 10 */
+[data-sketch][data-palette="tableau"] {
+  --answer-1: #59a14f; --answer-2: #edc948; --answer-3: #f28e2b; --answer-miss: #e15759; --sk-reveal-fill: #4e79a7;
+}
+/* ColorBrewer RdYlGn, 4 classes (an ordered good-to-bad scale); blue from Spectral */
+[data-sketch][data-palette="brewer"] {
+  --answer-1: #1a9641; --answer-2: #a6d96a; --answer-3: #fdae61; --answer-miss: #d7191c; --sk-reveal-fill: #2b83ba;
+}
+/* Okabe-Ito (made to be told apart with colour-blindness) */
+[data-sketch][data-palette="okabe"] {
+  --answer-1: #009e73; --answer-2: #f0e442; --answer-3: #e69f00; --answer-miss: #d55e00; --sk-reveal-fill: #0072b2;
+}
+[data-sketch][data-palette="okabe"][data-tone="dark"] { --sk-reveal-fill: #56b4e9; }

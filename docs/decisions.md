@@ -222,6 +222,35 @@ Moving in the right direction.
   Okabe-Ito). Rounds 5 and 6 stay viewable at `/style/round5/` and
   `/style/round6/`.
 
+### Round 7 verdict: the base look (Tyler, 2026-11-17)
+
+"Essentially there" for the current game.
+- **Base versions: Notebook dark and Notebook light** from round 7 (Deck
+  layout: full-screen map, title on it, one bar below; neutral greys; thin
+  drawn borders; latitude/longitude lines and edge degrees).
+- **Colours: a simple scheme of green, red and blue.** Red may vary
+  slightly in tone in the game to show different levels of error.
+- **Visual toggles in the final design:** the player can turn individual
+  elements on and off, e.g. country outlines, the grid, latitude labels,
+  longitude labels.
+- **Later, once the site has more structure:** more customisation,
+  including extra colour profiles / themes.
+
+Follow-ups (Tyler's answers, 2026-11-17):
+- **Green = first try only.** Second try light red, third try mid red,
+  missed (and a guess) deep red. Matches the score, which counts first tries.
+- **Blue = "look here" everywhere:** the revealed answer, the keyboard focus
+  ring, and pressed toggles (e.g. "Was a guess").
+- **Hues: tuned for this game,** not taken whole from a published palette.
+  The builder shows a few green / red-step / blue sets on the sketches page
+  (round 8) to compare. Red and green must stay apart for red-green
+  colour-blindness (lightness and a blue-ward green help).
+- **Visual toggles are built now, with the restyle,** in a small settings
+  section on the menu, remembered in the browser, next to the light/dark
+  switch. First list: country outlines, latitude/longitude lines, latitude
+  labels, longitude labels. (Builder's reading: "grid" means the
+  latitude/longitude lines; the old square grid is gone.)
+
 ## Notes for later (Stage 3 tracker)
 
 - **The shrinking pool (Tyler).** As a round goes on, fewer countries are

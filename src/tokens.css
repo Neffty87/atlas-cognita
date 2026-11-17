@@ -588,14 +588,14 @@
 /* Mouse box: plain / with a pointer */
 [data-look="notebook"][data-theme="light"][data-tip="pointer"] { --tip-pointer: block; }
 
-/* ===== Round 7: whole-screen sketches of the round (/style/sketches.html) =====
+/* ===== Round 8: whole-screen sketches of the round (/style/sketches.html) =====
    Each block sits on the sketch's own stage element, not on <html>, so
    several can share a page. --sk-* names are used only by
-   style/sketches.css. Drafts. (Rounds 5 and 6 are frozen in style/round5/
-   and style/round6/ with their own copies of this file.)
+   style/sketches.css. Drafts. (Rounds 5 to 7 are frozen in style/round5/,
+   round6/ and round7/ with their own copies of this file.)
    The Deck layout: data-tone="light|dark", with or without data-nb
    (notebook: drawn borders, latitude and longitude). Greys are neutral, no
-   tint. Answer colours come from a published palette, data-palette. */
+   tint. Answer colours: green, red steps, blue, data-palette (see below). */
 [data-sketch] {
   --sk-font-text: "Cascadia Mono", Consolas, monospace;
   --sk-font-mono: "Cascadia Mono", Consolas, monospace;
@@ -653,42 +653,79 @@
 [data-sketch][data-nb][data-tone="light"] { --map-border: #9a9a9a; --answer-miss-line: #9a9a9a; --map-graticule: #dadada; }
 [data-sketch][data-nb][data-tone="dark"] { --map-border: #8e8e8e; --answer-miss-line: #8e8e8e; --map-graticule: #424242; }
 
-/* ----- answer colours: published palettes -----
-   1st try green, 2nd yellow, 3rd orange, missed red; the revealed answer
-   takes the palette's blue. Where a palette publishes separate light and
-   dark sets, each tone uses its own. */
-/* Nord (Aurora + Frost), nordtheme.com */
-[data-sketch][data-palette="nord"] {
-  --answer-1: #a3be8c; --answer-2: #ebcb8b; --answer-3: #d08770; --answer-miss: #bf616a; --sk-reveal-fill: #88c0d0;
+/* ----- answer colours (round 8): green, red steps, blue -----
+   Tyler, 2026-11-17: green = first try only; second try, third try and
+   missed (or a guess) are reds, lighter = less wrong; blue = "look here"
+   (revealed answer, focus ring, pressed toggles). Four tuned sets to
+   compare, data-palette. The red steps differ in lightness, and the green
+   leans blue-ward, so green and red stay apart for red-green
+   colour-blindness. On dark the reds keep their order but sit higher. */
+[data-sketch][data-palette="field"] {
+  --answer-1: oklch(0.68 0.12 158);
+  --answer-2: oklch(0.85 0.06 28);
+  --answer-3: oklch(0.72 0.11 28);
+  --answer-miss: oklch(0.57 0.17 27);
+  --sk-blue: oklch(0.58 0.14 255);
+  --sk-on-blue: #ffffff;
 }
-/* Catppuccin: Latte on light, Mocha on dark */
-[data-sketch][data-palette="catppuccin"] {
-  --answer-1: #40a02b; --answer-2: #df8e1d; --answer-3: #fe640b; --answer-miss: #d20f39; --sk-reveal-fill: #1e66f5;
+[data-sketch][data-palette="field"][data-tone="dark"] {
+  --answer-1: oklch(0.72 0.12 158);
+  --answer-2: oklch(0.86 0.06 28);
+  --answer-3: oklch(0.75 0.11 28);
+  --answer-miss: oklch(0.64 0.17 27);
+  --sk-blue: oklch(0.72 0.12 255);
+  --sk-on-blue: #1b1b1b;
 }
-[data-sketch][data-palette="catppuccin"][data-tone="dark"] {
-  --answer-1: #a6e3a1; --answer-2: #f9e2af; --answer-3: #fab387; --answer-miss: #f38ba8; --sk-reveal-fill: #89b4fa;
+/* Soft: quieter, closer to Nord */
+[data-sketch][data-palette="soft"] {
+  --answer-1: oklch(0.74 0.08 155);
+  --answer-2: oklch(0.87 0.045 25);
+  --answer-3: oklch(0.76 0.08 25);
+  --answer-miss: oklch(0.63 0.12 25);
+  --sk-blue: oklch(0.64 0.09 245);
+  --sk-on-blue: #ffffff;
 }
-/* Gruvbox: the neutral set on light, the bright set on dark */
-[data-sketch][data-palette="gruvbox"] {
-  --answer-1: #98971a; --answer-2: #d79921; --answer-3: #d65d0e; --answer-miss: #cc241d; --sk-reveal-fill: #458588;
+[data-sketch][data-palette="soft"][data-tone="dark"] {
+  --answer-1: oklch(0.76 0.08 155);
+  --answer-2: oklch(0.86 0.045 25);
+  --answer-3: oklch(0.76 0.08 25);
+  --answer-miss: oklch(0.66 0.12 25);
+  --sk-blue: oklch(0.74 0.09 245);
+  --sk-on-blue: #1b1b1b;
 }
-[data-sketch][data-palette="gruvbox"][data-tone="dark"] {
-  --answer-1: #b8bb26; --answer-2: #fabd2f; --answer-3: #fe8019; --answer-miss: #fb4934; --sk-reveal-fill: #83a598;
+/* Clear: stronger, after Okabe-Ito (bluish green, vermilion reds, blue) */
+[data-sketch][data-palette="clear"] {
+  --answer-1: oklch(0.62 0.13 168);
+  --answer-2: oklch(0.84 0.08 45);
+  --answer-3: oklch(0.70 0.14 42);
+  --answer-miss: oklch(0.56 0.18 36);
+  --sk-blue: oklch(0.52 0.14 245);
+  --sk-on-blue: #ffffff;
 }
-/* Solarized accents (the same on light and dark) */
-[data-sketch][data-palette="solarized"] {
-  --answer-1: #859900; --answer-2: #b58900; --answer-3: #cb4b16; --answer-miss: #dc322f; --sk-reveal-fill: #268bd2;
+[data-sketch][data-palette="clear"][data-tone="dark"] {
+  --answer-1: oklch(0.68 0.13 168);
+  --answer-2: oklch(0.85 0.08 45);
+  --answer-3: oklch(0.73 0.14 42);
+  --answer-miss: oklch(0.63 0.18 36);
+  --sk-blue: oklch(0.72 0.12 240);
+  --sk-on-blue: #1b1b1b;
 }
-/* Tableau 10 */
-[data-sketch][data-palette="tableau"] {
-  --answer-1: #59a14f; --answer-2: #edc948; --answer-3: #f28e2b; --answer-miss: #e15759; --sk-reveal-fill: #4e79a7;
+/* Teal: green toward teal and blue toward violet, for the most
+   colour-blind separation */
+[data-sketch][data-palette="teal"] {
+  --answer-1: oklch(0.68 0.10 185);
+  --answer-2: oklch(0.85 0.06 35);
+  --answer-3: oklch(0.71 0.12 32);
+  --answer-miss: oklch(0.55 0.17 27);
+  --sk-blue: oklch(0.55 0.15 270);
+  --sk-on-blue: #ffffff;
 }
-/* ColorBrewer RdYlGn, 4 classes (an ordered good-to-bad scale); blue from Spectral */
-[data-sketch][data-palette="brewer"] {
-  --answer-1: #1a9641; --answer-2: #a6d96a; --answer-3: #fdae61; --answer-miss: #d7191c; --sk-reveal-fill: #2b83ba;
+[data-sketch][data-palette="teal"][data-tone="dark"] {
+  --answer-1: oklch(0.73 0.10 185);
+  --answer-2: oklch(0.86 0.06 35);
+  --answer-3: oklch(0.74 0.12 32);
+  --answer-miss: oklch(0.63 0.17 27);
+  --sk-blue: oklch(0.72 0.12 270);
+  --sk-on-blue: #1b1b1b;
 }
-/* Okabe-Ito (made to be told apart with colour-blindness) */
-[data-sketch][data-palette="okabe"] {
-  --answer-1: #009e73; --answer-2: #f0e442; --answer-3: #e69f00; --answer-miss: #d55e00; --sk-reveal-fill: #0072b2;
-}
-[data-sketch][data-palette="okabe"][data-tone="dark"] { --sk-reveal-fill: #56b4e9; }
+[data-sketch][data-palette] { --sk-reveal-fill: var(--sk-blue); --focus: var(--sk-blue); }

@@ -1,6 +1,6 @@
-// Round 7 of the style workshop: whole-screen sketches of the round on the
-// real Europe map. The Deck layout four ways (light / dark, with and without
-// notebook elements) and a switch between published answer-colour palettes.
+// Round 8 of the style workshop: the base look (notebook, dark and light) on
+// the real Europe map, with a switch between tuned green / red / blue sets
+// and a colour-blind view.
 // Nothing here is the game: the states are fixed, and only the mouse box and
 // the lat/long readout are live.
 
@@ -8,14 +8,10 @@ import { loadSet, scopeOf } from '../src/sets.js';
 import { createMap } from '../src/map.js';
 
 const DECKS = [
-  { tone: 'dark', nb: true, title: 'B. Dark, with notebook',
-    note: 'Neutral grey, between round 5 and round 6 in darkness. Thin drawn borders, latitude and longitude lines, degrees along the left and bottom edges.' },
-  { tone: 'light', nb: true, title: 'D. Light, with notebook',
-    note: 'The same in neutral light grey.' },
-  { tone: 'dark', nb: false, title: 'A. Dark, plain',
-    note: 'For comparison: gaps instead of drawn borders, nothing behind the map.' },
-  { tone: 'light', nb: false, title: 'C. Light, plain',
-    note: 'For comparison.' },
+  { tone: 'dark', nb: true, title: 'Dark',
+    note: 'The base dark look (round 7\'s notebook dark).' },
+  { tone: 'light', nb: true, title: 'Light',
+    note: 'The base light look (round 7\'s notebook light).' },
 ];
 
 // Which place shows which state. In Hard mode only the last answer keeps its
@@ -148,18 +144,24 @@ async function boot() {
 
   const pick = document.querySelector('#sk-show');
   const palette = document.querySelector('#sk-palette');
-  const SAVE_KEY = 'geo-style-sketches-palette';
+  const SAVE_KEY = 'geo-style-sketches-palette-r8';
+  const cb = document.querySelector('#sk-cb');
   try {
     const saved = localStorage.getItem(SAVE_KEY);
     if ([...palette.options].some((o) => o.value === saved)) palette.value = saved;
   } catch { /* fine */ }
   const apply = () => {
     stages.forEach((s) => s.show(pick.value));
-    for (const stage of document.querySelectorAll('.sk-stage')) stage.dataset.palette = palette.value;
+    for (const stage of document.querySelectorAll('.sk-stage')) {
+      stage.dataset.palette = palette.value;
+      const legend = stage.parentElement.querySelector('.sk-legend');
+      if (legend) Object.assign(legend.dataset, { sketch: stage.dataset.sketch, tone: stage.dataset.tone, nb: '', palette: palette.value });
+    }
     try { localStorage.setItem(SAVE_KEY, palette.value); } catch { /* fine */ }
   };
   pick.addEventListener('change', apply);
   palette.addEventListener('change', apply);
+  cb.addEventListener('change', () => { document.querySelector('.sk-main').style.filter = cb.value ? `url(#cb-${cb.value})` : ''; });
   apply();
 }
 
