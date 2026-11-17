@@ -17,6 +17,8 @@ import { SETTINGS, MODES, newRound, click, skip, current, score, elapsed, misses
 import { QUESTIONS } from './questions.js';
 import { createStore } from './store.js';
 import { loadSet, scopeOf, placesInScope } from './sets.js';
+import { THEMES, TOGGLES, loadSettings, saveSettings, applySettings } from './settings.js';
+import { drawTicks, latText, lonText } from './ticks.js';
 
 const $ = (sel) => document.querySelector(sel);
 const params = new URLSearchParams(location.search);
@@ -31,6 +33,7 @@ let seenToday = new Set();
 let dayKey = localDay(new Date());
 let mode = loadMode();
 let lastScopeId = null;  // the menu focuses this region's button when it opens
+let view = applySettings(loadSettings());  // theme and map elements (menu, "Settings")
 
 // The chosen mode is remembered in this browser (a convenience only).
 function loadMode() {
@@ -66,16 +69,16 @@ function nowIso() {
 
 const KEY_NAMES = { Escape: 'Esc', ' ': 'Space' };
 
-// Set a button's text, followed by its key.
+// Set a button's text, after its key: [G] Was a guess.
 function setLabel(button, text) {
   const key = (button.dataset.key || '').split(' ')[0];
   button.innerHTML = '';
-  button.append(text);
   if (key) {
     const kbd = document.createElement('kbd');
     kbd.textContent = KEY_NAMES[key] || key.toUpperCase();
-    button.append(' ', kbd);
+    button.append(kbd);
   }
+  button.append(text);
 }
 
 // Tab inside an open panel cycles through its buttons instead of leaving it.
@@ -110,8 +113,54 @@ function onKey(e) {
 function show(screen) {
   for (const id of ['menu', 'end']) $('#' + id).hidden = id !== screen;
   $('#bar').hidden = screen !== 'game';
+  $('#hud').hidden = screen !== 'game';
   if (screen !== 'game') $('#cursor-box').hidden = true;
   document.body.dataset.screen = screen;
+}
+
+// ----- settings (on the menu) -----
+
+function updateSettingsButtons() {
+  for (const b of document.querySelectorAll('[data-theme-pick]')) {
+    const on = b.dataset.themePick === view.theme;
+    b.classList.toggle('pressed', on);
+    b.setAttribute('aria-pressed', String(on));
+  }
+  for (const b of document.querySelectorAll('[data-toggle]')) {
+    b.setAttribute('aria-pressed', String(view[b.dataset.toggle]));
+  }
+}
+
+function changeSettings(change) {
+  view = applySettings({ ...view, ...change });
+  saveSettings(view);
+  updateSettingsButtons();
+}
+
+function setupSettings() {
+  for (const b of document.querySelectorAll('[data-theme-pick]')) {
+    if (THEMES.includes(b.dataset.themePick)) b.onclick = () => changeSettings({ theme: b.dataset.themePick });
+  }
+  for (const b of document.querySelectorAll('[data-toggle]')) {
+    if (TOGGLES.some((t) => t.id === b.dataset.toggle)) {
+      b.onclick = () => changeSettings({ [b.dataset.toggle]: !view[b.dataset.toggle] });
+    }
+  }
+  updateSettingsButtons();
+}
+
+// ----- degrees along the edges, and the lat/long under the mouse -----
+
+function redrawTicks() {
+  const hud = $('#hud-tl');
+  const top = $('#hud').hidden ? 14 : hud.offsetTop + hud.offsetHeight + 6;
+  drawTicks($('#ticks'), map, { top });
+}
+
+function showCoords(e) {
+  const r = $('#map').getBoundingClientRect();
+  const lonLat = map.unproject([e.clientX - r.left, e.clientY - r.top]);
+  $('#coords').textContent = lonLat ? `${latText(lonLat[1], 1)}  ${lonText(lonLat[0], 1)}` : '';
 }
 
 function buildMenu() {
@@ -159,7 +208,8 @@ function startRound(scopeId, targets = null, roundMode = mode) {
   map.clearMarks();
   setLastRight(null);
   feedback('');
-  show('game');  // first, so the map is fitted to the space left under the bar
+  $('#caption').textContent = $('#end-caption').textContent = `Geography trainer · ${scope.name}`;
+  show('game');  // first, so the map is fitted to the space left above the bar
   map.setView(scope);
   map.setZoomable(Boolean(scope.zoom) || SETTINGS.zoomInRegions);
   $('#hint').hidden = !map.zoomable;
@@ -284,13 +334,12 @@ function afterMove() {
   updateBar();
 }
 
-// Feedback shows in the top bar and in the box by the mouse.
+// Feedback shows in the line under the question.
 function feedback(text, kind = '', sticky = false) {
   clearTimeout(feedbackTimer);
-  for (const el of [$('#feedback'), $('#cursor-note')]) {
-    el.textContent = text;
-    el.className = kind;
-  }
+  const el = $('#feedback');
+  el.textContent = text;
+  el.className = kind;
   if (text && !sticky) feedbackTimer = setTimeout(() => feedback(''), 2500);
 }
 
@@ -315,7 +364,7 @@ function updateBar() {
     $('#cursor-target').textContent = target.name;
   }
   const s = score(round);
-  $('#progress').textContent = `${Math.min(round.index + 1, s.total)} / ${s.total}`;
+  $('#progress').innerHTML = `<span class="n">${Math.min(round.index + 1, s.total)}</span><span class="of">/${s.total}</span>`;
   $('#attempts').textContent = round.phase === 'asking'
     ? `try ${round.attempt} of ${round.settings.maxAttempts}` : '';
   $('#score').textContent = s.answered
@@ -381,16 +430,21 @@ async function boot() {
     set = await loadSet(SET_NAME);
   } catch (err) {
     $('#menu').innerHTML = `<p class="error">${err.message}</p>`;
+    $('#menu').hidden = false;
     return;
   }
   map = createMap($('#map'), { places: set.places, shapes: set.shapes });
   map.onClick(onMapClick);
+  map.onZoom(redrawTicks);
+  new ResizeObserver(redrawTicks).observe($('#hud-tl'));  // the question grew or shrank
+  setupSettings();
   // Key hints on the page's own buttons (the menu adds its own below).
   for (const b of document.querySelectorAll('button[data-key]')) setLabel(b, b.textContent.trim());
   buildMenu();
 
   $('#map').addEventListener('mousemove', moveCursorBox);
-  $('#map').addEventListener('mouseleave', () => { $('#cursor-box').hidden = true; });
+  $('#map').addEventListener('mousemove', showCoords);
+  $('#map').addEventListener('mouseleave', () => { $('#cursor-box').hidden = true; $('#coords').textContent = ''; });
   $('#skip').onclick = onSkip;
   $('#guess').onclick = toggleGuess;
   $('#quit').onclick = showMenu;

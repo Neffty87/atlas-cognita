@@ -1,45 +1,88 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="system">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Geography trainer</title>
   <link rel="stylesheet" href="src/tokens.css">
   <link rel="stylesheet" href="src/app.css">
+  <script>
+    // Before the first paint, so the page doesn't flash the wrong theme.
+    // (main.js applies all the settings through src/settings.js.)
+    try {
+      const t = JSON.parse(localStorage.getItem('geo-trainer.settings')).theme;
+      if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+    } catch { /* follow Windows */ }
+  </script>
   <script src="vendor/d3.min.js"></script>
 </head>
 <body data-screen="loading">
-  <div id="bar" hidden>
-    <div id="prompt-wrap">
-      <div id="prompt"></div>
-      <div id="feedback"></div>
+  <div id="play">
+    <div id="mapwrap">
+      <div id="map"></div>
+      <svg id="ticks" aria-hidden="true"></svg>
+
+      <div id="hud" hidden>
+        <div id="hud-tl">
+          <div id="caption" class="caption"></div>
+          <div id="prompt"></div>
+          <div id="feedback"></div>
+        </div>
+        <div id="hud-tr">
+          <div id="progress"></div>
+          <div id="hint" hidden>Scroll to zoom, drag to move.</div>
+        </div>
+      </div>
+
+      <div id="menu" class="panel" hidden>
+        <section class="menu-play">
+          <h1>Geography trainer</h1>
+          <p class="muted"><span id="set-name"></span> · pick a region</p>
+          <div id="scopes"></div>
+          <div id="mode-row">
+            <button id="mode" aria-pressed="false">Mode: Normal</button>
+            <p id="mode-note" class="muted"></p>
+          </div>
+        </section>
+        <section id="settings" class="menu-settings">
+          <h2 class="caption">Settings</h2>
+          <div class="setting" role="group" aria-labelledby="theme-label">
+            <div id="theme-label" class="muted">Theme</div>
+            <div class="seg">
+              <button data-theme-pick="system" aria-pressed="false">Follow Windows</button>
+              <button data-theme-pick="light" aria-pressed="false">Light</button>
+              <button data-theme-pick="dark" aria-pressed="false">Dark</button>
+            </div>
+          </div>
+          <div class="setting" role="group" aria-labelledby="map-label">
+            <div id="map-label" class="muted">Map</div>
+            <button class="check" data-toggle="outlines" aria-pressed="true">Country outlines</button>
+            <button class="check" data-toggle="graticule" aria-pressed="true">Latitude/longitude lines</button>
+            <button class="check" data-toggle="latLabels" aria-pressed="true">Latitude labels</button>
+            <button class="check" data-toggle="lonLabels" aria-pressed="true">Longitude labels</button>
+          </div>
+        </section>
+      </div>
+
+      <div id="saving" hidden></div>
     </div>
-    <div id="stats">
+
+    <div id="bar" hidden>
       <span id="mode-tag" hidden>Hard</span>
-      <span id="progress"></span>
       <span id="attempts"></span>
       <span id="score"></span>
       <span id="timer">0:00</span>
-      <button id="guess" data-key="g" title="Mark the last one you got right as a guess: it counts as a miss (press again to undo)" disabled>Was a guess</button>
-      <button id="skip" data-key="s" title="Show me where it is">Skip</button>
-      <button id="quit" data-key="Escape" title="Back to the menu">Menu</button>
+      <span id="coords"></span>
+      <span id="keys">
+        <button id="guess" data-key="g" title="Mark the last one you got right as a guess: it counts as a miss (press again to undo)" disabled>Was a guess</button>
+        <button id="skip" data-key="s" title="Show me where it is">Skip</button>
+        <button id="quit" data-key="Escape" title="Back to the menu">Menu</button>
+      </span>
     </div>
   </div>
 
-  <div id="map"></div>
-  <div id="hint" hidden>Scroll to zoom, drag to move.</div>
-
-  <div id="menu" class="panel" hidden>
-    <h1>Geography trainer</h1>
-    <p class="muted"><span id="set-name"></span> · pick a region</p>
-    <div id="scopes"></div>
-    <div id="mode-row">
-      <button id="mode" aria-pressed="false">Mode: Normal</button>
-      <p id="mode-note" class="muted"></p>
-    </div>
-  </div>
-
-  <div id="end" class="panel" hidden>
+  <aside id="end" class="panel" hidden>
+    <div id="end-caption" class="caption"></div>
     <h2>Round done</h2>
     <p id="end-score"></p>
     <div class="buttons">
@@ -49,14 +92,9 @@
     </div>
     <h3 id="misses-title">Not on the first try</h3>
     <ul id="misses"></ul>
-  </div>
+  </aside>
 
-  <div id="cursor-box" hidden>
-    <div id="cursor-target"></div>
-    <div id="cursor-note"></div>
-  </div>
-
-  <div id="saving" hidden></div>
+  <div id="cursor-box" hidden><div id="cursor-target"></div></div>
 
   <script type="module" src="src/main.js"></script>
 </body>

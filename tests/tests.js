@@ -11,6 +11,8 @@ import { QUESTIONS } from '../src/questions.js';
 import { createStore, parseLog } from '../src/store.js';
 import { loadSet, placesInScope } from '../src/sets.js';
 import { createMap, MAP_SETTINGS, clipConvex, hitCells } from '../src/map.js';
+import { DEFAULT_SETTINGS, SETTINGS_KEY, TOGGLES, cleanSettings, loadSettings, saveSettings, applySettings } from '../src/settings.js';
+import { edgeTicks } from '../src/ticks.js';
 
 // ----- a very small test runner -----
 
@@ -400,6 +402,150 @@ group('map: dot click areas', () => {
     const cells = hitCells([{ x: 100, y: 100 }, { x: 106, y: 100 }], 10, [0, 0, 300, 300]);
     ok(Math.max(...cells[0].map((p) => p[0])) <= 103.001, 'the left cell reaches past the midpoint');
     ok(Math.min(...cells[1].map((p) => p[0])) >= 102.999, 'the right cell reaches past the midpoint');
+  });
+});
+
+group('map: degrees along the edges', () => {
+  const europe = world.scopes.find((s) => s.id === 'europe');
+  const size = () => [stage.clientWidth, stage.clientHeight];
+  test('a region view has latitudes down the left and longitudes along the bottom, in order', () => {
+    worldMap.setView(europe);
+    const { lat, lon } = edgeTicks(worldMap, ...size());
+    ok(lat.some((t) => t.text === '50°N'), `latitudes: ${lat.map((t) => t.text)}`);
+    ok(lon.some((t) => t.text === '0°'), `longitudes: ${lon.map((t) => t.text)}`);
+    ok(lat.every((t, i) => i === 0 || t.y < lat[i - 1].y), 'latitudes are not top to bottom by degree');
+    ok(lon.every((t, i) => i === 0 || t.x > lon[i - 1].x), 'longitudes are not left to right');
+  });
+  test('each latitude label sits at the height where the map draws that parallel', () => {
+    const { lat } = edgeTicks(worldMap, ...size());
+    for (const t of lat) ok(Math.abs(worldMap.project([10, t.value])[1] - t.y) < 0.2, `${t.text} is off its line`);
+  });
+  test('labels follow a zoom, and onZoom reports it', () => {
+    const before = edgeTicks(worldMap, ...size());
+    let calls = 0;
+    worldMap.onZoom(() => { calls++; });
+    worldMap.zoomAround('DEU', 4);
+    const after = edgeTicks(worldMap, ...size());
+    const fifty = after.lat.find((t) => t.value === 50);
+    const onLine = fifty && Math.abs(worldMap.project([10, 50])[1] - fifty.y) < 0.2;
+    worldMap.resetZoom();
+    ok(calls >= 1, 'onZoom was not called');
+    ok(show(before) !== show(after), 'the labels did not change when zoomed');
+    ok(onLine, '50°N is not on its line after zooming');
+  });
+  test('the whole world, zoomed out, keeps labels apart (every 20° or more if needed)', () => {
+    worldMap.setView(world.scopes.find((s) => s.id === 'world'));
+    const { lat, lon } = edgeTicks(worldMap, ...size());
+    ok(lat.length >= 3 && lon.length >= 3, `too few: ${lat.length} / ${lon.length}`);
+    lon.forEach((t, i) => ok(i === 0 || t.x - lon[i - 1].x >= 44, `${t.text} crowds the one before`));
+  });
+});
+
+// ----- settings -----
+
+function fakeStorage(start = {}) {
+  const data = { ...start };
+  return { getItem: (k) => (k in data ? data[k] : null), setItem: (k, v) => { data[k] = String(v); }, data };
+}
+
+group('settings', () => {
+  test('defaults: follow Windows, everything shown', () => {
+    eq(loadSettings(fakeStorage()), { theme: 'system', outlines: true, graticule: true, latLabels: true, lonLabels: true });
+  });
+  test('settings are saved and read back', () => {
+    const st = fakeStorage();
+    const mine = { ...DEFAULT_SETTINGS, theme: 'dark', outlines: false, lonLabels: false };
+    ok(saveSettings(mine, st));
+    eq(loadSettings(st), mine);
+  });
+  test('damaged, unknown or blocked storage falls back to the defaults', () => {
+    eq(loadSettings(fakeStorage({ [SETTINGS_KEY]: '{not json' })), DEFAULT_SETTINGS);
+    eq(cleanSettings({ theme: 'purple', outlines: 'no', graticule: false }), { ...DEFAULT_SETTINGS, graticule: false });
+    const blocked = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };
+    eq(loadSettings(blocked), DEFAULT_SETTINGS);
+    eq(saveSettings(DEFAULT_SETTINGS, blocked), false);
+  });
+  test('applied as attributes: data-theme, and data-…="off" for each hidden element', () => {
+    const el = document.createElement('div');
+    applySettings({ ...DEFAULT_SETTINGS, theme: 'light', graticule: false, latLabels: false }, el);
+    eq(el.getAttribute('data-theme'), 'light');
+    eq([el.getAttribute('data-graticule'), el.getAttribute('data-lat-labels')], ['off', 'off']);
+    eq([el.hasAttribute('data-outlines'), el.hasAttribute('data-lon-labels')], [false, false]);
+    applySettings(DEFAULT_SETTINGS, el);
+    eq(TOGGLES.filter((t) => el.hasAttribute(t.attr)), []);
+  });
+});
+
+// The game page in a frame: the menu's settings change the page, and come back after a reload.
+group('settings on the game page', () => {
+  const saved = localStorage.getItem(SETTINGS_KEY);
+  let frame;
+  const doc = () => frame.contentDocument;
+  const $f = (sel) => doc().querySelector(sel);
+  const css = (sel, prop) => frame.contentWindow.getComputedStyle($f(sel)).getPropertyValue(prop);
+  const pressed = () => [...doc().querySelectorAll('[data-toggle]')].map((b) => b.getAttribute('aria-pressed'));
+  async function openGame() {
+    frame?.remove();
+    frame = document.createElement('iframe');
+    frame.style.cssText = 'position:absolute;left:-5000px;top:0;width:1024px;height:700px';
+    frame.src = '../index.html';
+    document.body.appendChild(frame);
+    for (let i = 0; i < 100 && !(frame.contentWindow?.geo && $f('#ticks .lat text')); i++) await wait(50);
+    ok(frame.contentWindow.geo, 'the game did not start');
+  }
+  function restore() {
+    frame?.remove();
+    if (saved === null) localStorage.removeItem(SETTINGS_KEY); else localStorage.setItem(SETTINGS_KEY, saved);
+  }
+
+  test('each toggle hides its element; the theme sets data-theme and the colours', async () => {
+    localStorage.removeItem(SETTINGS_KEY);
+    await openGame();
+    eq(doc().documentElement.getAttribute('data-theme'), 'system');
+    ok(doc().querySelectorAll('#ticks .lat text').length > 0, 'no latitude labels to start with');
+    ok(doc().querySelectorAll('#ticks .lon text').length > 0, 'no longitude labels to start with');
+    const sea = css('.sphere', 'fill');
+    ok(css('.place.askable', 'stroke') !== sea, 'outlines should differ from the sea');
+    ok(css('.graticule', 'stroke') !== 'rgba(0, 0, 0, 0)', 'lat/long lines should show');
+
+    $f('[data-toggle="outlines"]').click();
+    eq(css('.place.askable', 'stroke'), sea);        // gaps in the sea's colour, not borders
+    $f('[data-toggle="graticule"]').click();
+    eq(css('.graticule', 'stroke'), 'rgba(0, 0, 0, 0)');
+    $f('[data-toggle="latLabels"]').click();
+    eq([css('#ticks .lat', 'display'), css('#ticks .lon', 'display')], ['none', 'inline']);
+    $f('[data-toggle="lonLabels"]').click();
+    eq(css('#ticks .lon', 'display'), 'none');
+    eq(pressed(), ['false', 'false', 'false', 'false']);
+
+    $f('[data-theme-pick="dark"]').click();
+    eq(doc().documentElement.getAttribute('data-theme'), 'dark');
+    eq(css('body', 'background-color'), 'rgb(51, 51, 51)');
+    $f('[data-theme-pick="light"]').click();
+    eq(css('body', 'background-color'), 'rgb(246, 246, 246)');
+    eq($f('[data-theme-pick="light"]').getAttribute('aria-pressed'), 'true');
+  });
+  test('the settings are remembered after a reload', async () => {
+    try {
+      await openGame();
+      const root = doc().documentElement;
+      eq(root.getAttribute('data-theme'), 'light');
+      eq(TOGGLES.map((t) => root.getAttribute(t.attr)), ['off', 'off', 'off', 'off']);
+      eq(pressed(), ['false', 'false', 'false', 'false']);
+      ok($f('[data-theme-pick="light"]').classList.contains('pressed'), 'the Light button is not shown as picked');
+      $f('[data-toggle="outlines"]').click();
+      eq(JSON.parse(localStorage.getItem(SETTINGS_KEY)).outlines, true);
+    } finally {
+      restore();
+    }
+  });
+});
+
+group('look', () => {
+  test('app.css uses named values only: no raw colours', async () => {
+    const text = (await (await fetch('../src/app.css')).text()).replace(/\/\*[\s\S]*?\*\//g, '');
+    const raw = text.match(/#[0-9a-f]{3,8}\b(?=[^{}]*;)|\b(rgba?|hsla?|oklch|oklab|lab|lch|color)\(/gi) || [];
+    eq(raw, []);
   });
 });
 
