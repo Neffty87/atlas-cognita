@@ -147,9 +147,15 @@ with a script.
 ## Running it
 
 - Python 3.13 and git are installed; Node is not. No build step.
-- Server: `python tools/serve.py` (port 5180, or `PORT`), or the `geo-trainer`
-  config in `.claude/launch.json`. Game at http://127.0.0.1:5180/.
-- Tests: http://127.0.0.1:5180/tests/. Every line should say ok;
+- **Port 5180 is Tyler's** (play.bat, real log). Claude's `geo-trainer`
+  config in `.claude/launch.json` runs on **5181 with a scratch log**
+  (`--log .cache/preview-log.jsonl`). Never point a Claude-run server at
+  5180: play.bat sees it answering, doesn't start its own, and when the
+  session stops its server Tyler's clicks pile up unsaved (2026-11-17: 62
+  held clicks).
+- Server by hand: `python tools/serve.py [port] [--log path]` (default 5180,
+  or `PORT`; `--log` is relative to the project, same as `GEO_TRAINER_LOG`).
+- Tests: http://127.0.0.1:5181/tests/ (preview config). Every line should say ok;
   `window.testResults` is `{ passed, failed, failures }`.
 - Rebuild data: `python tools/build_data.py` (fails loudly unless 197 askable
   places all have shapes).
@@ -158,9 +164,9 @@ with a script.
   itself at the wrong size until it's shown; use `javascript_tool` instead.
 - `preview_start` reloads the tab. To test a server restart without a reload,
   stop the preview server and run `serve.py` from Bash instead.
-- **Tyler plays for real now, so never test against his log.** Run a test
-  server with a scratch log: `GEO_TRAINER_LOG=<scratch file> python
-  tools/serve.py 5181`, and use http://127.0.0.1:5181/.
+- **Tyler plays for real now, so never test against his log.** The preview
+  config already uses a scratch log on 5181; from Bash use another port,
+  e.g. `python tools/serve.py 5182 --log .cache/test-log.jsonl`.
 - **Test clicks through real hit-testing.** `el.dispatchEvent(click)` goes
   straight to an element and ignores `pointer-events` and whatever is on
   top, which hid a bug where revealed countries couldn't be clicked. Find

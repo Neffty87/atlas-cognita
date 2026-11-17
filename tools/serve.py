@@ -95,8 +95,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    # The preview pane may pick another port (in PORT) when 5180 is taken.
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else int(os.environ.get("PORT", 5180))
+    args = sys.argv[1:]
+    # --log PATH (relative to the project) is the same as GEO_TRAINER_LOG; the
+    # Claude preview config uses it so its server never holds Tyler's log.
+    if "--log" in args:
+        i = args.index("--log")
+        LOG_PATH = os.path.join(ROOT, args[i + 1])
+        del args[i:i + 2]
+    # The preview pane may pick another port (in PORT) when the asked one is taken.
+    port = int(args[0]) if args else int(os.environ.get("PORT", 5180))
     with http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
         print(f"Geography trainer at http://127.0.0.1:{port}/  (close this window to stop)")
         server.serve_forever()

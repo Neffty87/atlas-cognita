@@ -4,9 +4,9 @@
     {
       "name": "geo-trainer",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["tools/serve.py"],
-      "port": 5180,
-      "url": "http://127.0.0.1:5180"
+      "runtimeArgs": ["tools/serve.py", "5181", "--log", ".cache/preview-log.jsonl"],
+      "port": 5181,
+      "url": "http://127.0.0.1:5181"
     }
   ]
 }
