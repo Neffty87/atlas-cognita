@@ -654,29 +654,22 @@
 [data-sketch][data-nb][data-tone="dark"] { --map-border: #8e8e8e; --answer-miss-line: #8e8e8e; --map-graticule: #424242; }
 
 /* ----- answer colours (round 8): green, red steps, blue -----
-   Tyler's colours, 2026-11-17. Green = first try only; second try, third
-   try and missed (or a guess) are reds of one hue, lighter = less wrong,
-   with Tyler's red as the most wrong; blue = "look here" (revealed answer,
-   focus ring, pressed toggles). The two lighter reds are the builder's,
-   derived from Tyler's red (same hue, oklch 29). */
+   Radix Colors (MIT): grass9, red9, blue9; Radix uses the same step-9
+   values in its light and dark scales. Tyler, 2026-11-17. Green = first
+   try only; second try, third try and missed (or a guess) are reds, with
+   red9 as the most wrong and the lesser reds only slightly lighter (the
+   builder's, same hue and chroma); blue = "look here" (revealed answer,
+   focus ring, pressed toggles). */
 [data-sketch] {
-  --green: #23993b;              /* oklch(0.600 0.168 146) */
-  --red:   #f23f32;              /* oklch(0.635 0.216 29) */
-  --blue:  #7955f8;              /* oklch(0.581 0.230 287) */
+  --green: #46a758;              /* Radix grass9 */
+  --red:   #e5484d;              /* Radix red9 */
+  --blue:  #0090ff;              /* Radix blue9 */
   --answer-1: var(--green);
-  --answer-2: oklch(0.86 0.07 29);
-  --answer-3: oklch(0.75 0.14 29);
+  --answer-2: oklch(from var(--red) calc(l + 0.10) c h);
+  --answer-3: oklch(from var(--red) calc(l + 0.05) c h);
   --answer-miss: var(--red);
   --sk-blue: var(--blue);
   --sk-on-blue: #ffffff;
   --sk-reveal-fill: var(--sk-blue);
   --focus: var(--sk-blue);
-}
-[data-sketch][data-tone="dark"] {
-  --green: #6ec275;              /* oklch(0.742 0.137 146) */
-  --red:   #f54f40;              /* oklch(0.656 0.205 29) */
-  --blue:  #8d7bf8;              /* oklch(0.659 0.179 287) */
-  --answer-2: oklch(0.86 0.07 29);
-  --answer-3: oklch(0.76 0.13 29);
-  --sk-on-blue: #1b1b1b;
 }

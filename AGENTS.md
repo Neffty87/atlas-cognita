@@ -67,8 +67,8 @@ the working record. State here is dated; re-verify before relying on it.
   base looks**; colours are green (1st try only), three reds by lightness
   (2nd try, 3rd try, missed/guess) and blue for "look here" (revealed
   answer, focus ring, pressed toggles). The sketches page now shows only
-  the two base looks in **Tyler's own colours** (in `tokens.css`, round 8
-  block; see `docs/decisions.md`); round 7 is frozen at `/style/round7/`.
+  the two base looks in **Radix colours** (grass9 / red9 / blue9, in
+  `tokens.css`, round 8 block; see `docs/decisions.md`); round 7 is frozen at `/style/round7/`.
   Accessibility is not a goal (personal site). **Next, decided:** restyle the real game
   in this look, with a settings section on the menu (remembered in the
   browser): light / dark / follow Windows, and toggles for country
