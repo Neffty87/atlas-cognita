@@ -1,6 +1,5 @@
 // Round 8 of the style workshop: the base look (notebook, dark and light) on
-// the real Europe map, with a switch between tuned green / red / blue sets
-// and a colour-blind view.
+// the real Europe map, in Tyler's green / red / blue.
 // Nothing here is the game: the states are fixed, and only the mouse box and
 // the lat/long readout are live.
 
@@ -143,25 +142,15 @@ async function boot() {
   window.sketches = stages;
 
   const pick = document.querySelector('#sk-show');
-  const palette = document.querySelector('#sk-palette');
-  const SAVE_KEY = 'geo-style-sketches-palette-r8';
-  const cb = document.querySelector('#sk-cb');
-  try {
-    const saved = localStorage.getItem(SAVE_KEY);
-    if ([...palette.options].some((o) => o.value === saved)) palette.value = saved;
-  } catch { /* fine */ }
   const apply = () => {
     stages.forEach((s) => s.show(pick.value));
     for (const stage of document.querySelectorAll('.sk-stage')) {
-      stage.dataset.palette = palette.value;
+      // The legend sits outside the stage: give it the same attributes so it reads the same colours.
       const legend = stage.parentElement.querySelector('.sk-legend');
-      if (legend) Object.assign(legend.dataset, { sketch: stage.dataset.sketch, tone: stage.dataset.tone, nb: '', palette: palette.value });
+      if (legend) Object.assign(legend.dataset, { sketch: stage.dataset.sketch, tone: stage.dataset.tone, nb: '' });
     }
-    try { localStorage.setItem(SAVE_KEY, palette.value); } catch { /* fine */ }
   };
   pick.addEventListener('change', apply);
-  palette.addEventListener('change', apply);
-  cb.addEventListener('change', () => { document.querySelector('.sk-main').style.filter = cb.value ? `url(#cb-${cb.value})` : ''; });
   apply();
 }
 

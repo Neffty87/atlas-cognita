@@ -241,10 +241,14 @@ Follow-ups (Tyler's answers, 2026-11-17):
   missed (and a guess) deep red. Matches the score, which counts first tries.
 - **Blue = "look here" everywhere:** the revealed answer, the keyboard focus
   ring, and pressed toggles (e.g. "Was a guess").
-- **Hues: tuned for this game,** not taken whole from a published palette.
-  The builder shows a few green / red-step / blue sets on the sketches page
-  (round 8) to compare. Red and green must stay apart for red-green
-  colour-blindness (lightness and a blue-ward green help).
+- **Hues: Tyler's own set (2026-11-17), "for now".** Light grounds: red
+  `#f23f32`, green `#23993b`, blue `#7955f8`. Dark grounds: red `#f54f40`,
+  green `#6ec275`, blue `#8d7bf8`. Neutrals `#333333` (dark) and `#f6f6f6`
+  (light). His red is the most-wrong red (missed / guess); the 2nd- and
+  3rd-try reds are lighter steps of the same hue, made by the builder.
+- **Accessibility is not a goal** (Tyler: a personal website). Colour-blind
+  separation and contrast targets in `docs/style/principles.md` no longer
+  bind; the builder's tuned sets and the colour-blind view were removed.
 - **Visual toggles are built now, with the restyle,** in a small settings
   section on the menu, remembered in the browser, next to the light/dark
   switch. First list: country outlines, latitude/longitude lines, latitude
