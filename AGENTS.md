@@ -3,7 +3,7 @@
 Read `PLAN.md` first, then this. `README.md` is the human guide; this file is
 the working record. State here is dated; re-verify before relying on it.
 
-## Current state (2026-11-12)
+## Current state (2026-11-17)
 
 - **Stage 1 is built and verified**, waiting for Tyler to play it. Do not
   start Stage 2 without his go-ahead.
@@ -75,6 +75,22 @@ the working record. State here is dated; re-verify before relying on it.
   outlines, lat/long lines, latitude labels, longitude labels. Menu and
   end screen need designing in this direction (the end screen may get a
   review column). See `docs/decisions.md`, "Round 7 verdict".
+- **2026-11-17: the game is restyled in the round 8 look** (Notebook light
+  and dark). Map fills the window; caption, question and feedback on its
+  top-left, progress (VT323) top-right; one bar below (mode tag, try,
+  score, timer, lat/long under the mouse, `[G]` `[S]` `[Esc]`). Degrees
+  along the left and bottom edges follow zoom (`src/ticks.js`, redrawn from
+  `map.onZoom`). Menu has a Settings section (theme Follow Windows / Light /
+  Dark; toggles for outlines, lat/long lines, lat labels, lon labels),
+  remembered in localStorage (`geo-trainer.settings`, `src/settings.js`),
+  applied as attributes on `<html>`. End screen is a column on the right,
+  so the round's colours stay visible. Menu and end screen layout are plain
+  placeholders ("Waiting on Tyler"). The workshop pages (`/style/`,
+  `/style/sketches.html`, `/style/roundN/`) are frozen on
+  `style/stage1-app.css` and `style/workshop-tokens.css`: don't maintain
+  them. 53 browser tests pass. Screenshots checked at 1360 and 760 px,
+  both themes, toggles off, World zoomed. **Next:** Tyler plays it and
+  reacts; then Style Step 5 (`docs/style-guide.md`) per PLAN.md.
 
 ## Working agreement
 
@@ -97,22 +113,26 @@ focus ring shows when moving by keyboard.
 ## Layout
 
 ```
-index.html              the page: top bar, map, menu and end panels, saving warning
+index.html              the page: map (+ #ticks, #hud), bottom #bar, menu panel, #end column, saving warning
 play.bat                double-click: starts the server if needed, opens the browser
 tools/make_shortcuts.ps1  makes the Desktop + Start menu "Geography trainer" shortcuts to play.bat
                         (made 2026-11-12; rerun if the folder moves)
-src/main.js             boot, screens, wiring (map ↔ game ↔ store); ?set=<name> picks the map set
+src/main.js             boot, screens, wiring (map ↔ game ↔ store), menu settings; ?set=<name> picks the map set
 src/map.js              draws a set with D3 (Equal Earth), dots + click areas, highlights. No questions.
+                        onZoom(fn) fires after every redraw; project/unproject; center
+src/ticks.js            degrees along the map's left and bottom edges (thinned when crowded)
+src/settings.js         theme + map toggles: load/save (localStorage, wrapped) and apply as <html> attributes
 src/game.js             rounds: queue, attempts, skip, score, misses, log-event fields. SETTINGS lives here.
 src/questions.js        question types (only "locate")
 src/sets.js             loadSet(name), placesInScope(set, scope)
 src/store.js            the only code that talks to storage (POST/GET /api/log)
-src/tokens.css          named values: the placeholder (:root) and the candidate looks
-                        ([data-look][data-theme]); the only place raw colours live
-src/app.css             the game's styles, using token names only
-style/                  the style workshop page (/style/): every state at once, look switches;
-                        sketches.html/.css/.js = whole-screen sketches of the round;
-                        round5/, round6/, round7/ = frozen earlier rounds
+src/tokens.css          named values: palette, then roles for Notebook light (:root) and dark
+                        (prefers-color-scheme unless data-theme="light", and data-theme="dark"),
+                        then the settings (data-outlines / data-graticule = off). Only raw colours here.
+src/app.css             the game's styles, using token names only (a test checks)
+style/                  FROZEN style workshop (don't maintain): /style/ dials, sketches.html (round 8),
+                        round5/ to round7/; they load stage1-app.css + workshop-tokens.css
+                        (copies of the game's CSS from before the restyle)
 data/sets/world/        places.json (scopes + places), shapes.geo.json (built, don't edit by hand)
 tools/build_data.py     Natural Earth → data/sets/world/ (downloads into .cache/, gitignored)
 tools/serve.py          static server + /api/log + /api/ping, 127.0.0.1:5180

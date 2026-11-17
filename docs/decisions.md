@@ -4,9 +4,24 @@
 
 Placeholders, chosen only so the game runs. Each is easy to change.
 
-- **Look:** all colours, fonts and layout. Style stage under way: the
-  candidates are on `/style/`, their values in `src/tokens.css`. Tint colours for
-  1st / 2nd / 3rd try / missed; wrong-click red; reveal blue (pulsing).
+- **Look:** the round is in the chosen round 8 look (see "Restyle"
+  below). Still the builder's, not designed by Tyler yet:
+  - **Menu layout:** a panel over the map, regions and mode on the left,
+    Settings on the right (stacked when narrow). Plain text rows, square
+    corners, hover = ink, pressed = blue.
+  - **Settings wording and form:** "Settings", "Theme", "Follow Windows /
+    Light / Dark" (three buttons, the picked one blue), "Map", and the
+    toggles "Country outlines", "Latitude/longitude lines", "Latitude
+    labels", "Longitude labels" drawn as `[x]` / `[ ]` (the x in blue).
+  - **End screen as a column** on the right (the map refits beside it, so
+    the round's colours stay visible); full screen when the window is
+    narrow. Caption, "Round done", score, buttons, the list of misses. A
+    first step towards round 5's review-column idea; not a design.
+  - **Small choices:** the hint "Scroll to zoom, drag to move." under the
+    progress; the "Not saving" box low in the middle of the map; wrong-click
+    feedback text in ink, the reveal text in blue; edge degrees thinned to
+    every 20° / 30° / … when zoomed out; at under 900 px the lat/long readout
+    is hidden and a long "was a guess" label is cut with "…".
 - **Projection and views:** Equal Earth; each region's centre and box are in
   `SCOPES` in `tools/build_data.py`.
 - **Wording:** "Click on X", "That's Y.", "Here it is: click it to go on.",
@@ -22,11 +37,10 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   shapes. Could raise or lower the threshold (`MAP_SETTINGS.dotBelowPx`).
 - **Region rounds don't zoom** (as planned). `SETTINGS.zoomInRegions` turns it on.
 - **Name of the project folder** ("geo-trainer").
-- **Mouse box and guess button:** look and wording ("Chile was a guess",
-  the yellow pressed state).
+- **Guess button wording** ("Chile was a guess", "✓ Chile marked as a
+  guess"); its pressed state is now blue.
 - **Which keys:** G, S, Esc in a round, shown on each button. The menu and
   end screen use Tab / Shift+Tab, Enter or Space (Tyler: no menu hotkeys).
-- **Focus ring colour** (blue outline).
 - **Mode names and the menu wording** ("Mode: Hard", the note under it, the
   "Hard" tag in the top bar).
 
@@ -254,6 +268,35 @@ Follow-ups (Tyler's answers, 2026-11-17):
   switch. First list: country outlines, latitude/longitude lines, latitude
   labels, longitude labels. (Builder's reading: "grid" means the
   latitude/longitude lines; the old square grid is gone.)
+
+## Restyle in the round 8 look (2026-11-17)
+
+The game itself now uses the round 8 sketch (Deck layout, notebook):
+Notebook light and dark from `src/tokens.css`, the map filling the window,
+caption / question / feedback on the map's top-left, progress top-right in
+VT323, one bar below with the controls as `[G] Was a guess`, `[S] Skip`,
+`[Esc] Menu`, the lat/long under the mouse in the bar, and degrees along
+the left and bottom edges that follow zoom and drag. The mouse box shows
+only the name (its second line is gone; the message stays in the feedback
+line). Wording, rules, keys and the log are unchanged; the progress reads
+"12/49" instead of "12 / 49".
+
+Builder's calls:
+- **Settings** live on the menu, remembered in this browser
+  (`geo-trainer.settings`); defaults: follow Windows, everything shown.
+  "No outlines" is the sketch's plain variant (gaps in the sea's colour).
+- **Edge degrees:** latitudes at the left edge at the parallel's height
+  (parallels are straight in Equal Earth), longitudes where each meridian
+  meets the bottom edge, or below its southern end when the globe stops
+  short of the edge (World, zoomed out). Thinned to 20° / 30° / … steps
+  when 10° labels would touch. Latitudes keep clear of the question.
+- **Workshop pages frozen:** `/style/`, `/style/sketches.html` and the
+  round copies now load `style/stage1-app.css` and
+  `style/workshop-tokens.css`, copies of the game's CSS from just before
+  the restyle, so they still show what Tyler judged. They aren't
+  maintained.
+- The bar has a fixed height, so a longer label never resizes the map
+  (a resize would reset the zoom).
 
 ## Notes for later (Stage 3 tracker)
 
