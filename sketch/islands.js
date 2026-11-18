@@ -126,9 +126,10 @@ const PANELS = {
   // Oceania in three (Tyler, round 7). enlargeById: × for one country.
   oceania: [
     // Palau and Micronesia: a long strip, bottom-left.
-    { box: [[133.2, 3.8], [164, 10.6]], at: { left: 16, bottom: 16 }, width: [300, 30, 500], enlarge: 3 },
+    // (round 8: a little less tall, less enlarged)
+    { box: [[133.2, 4.5], [164, 10.2]], at: { left: 16, bottom: 16 }, width: [300, 30, 500], enlarge: 2.4 },
     // Marshall Islands, Nauru, Kiribati's Gilbert Islands: above the strip, a little less enlarged.
-    { box: [[159.8, -3.6], [177.8, 15.2]], at: { left: 16 }, above: 0, width: [190, 15, 260], enlarge: 2.4 },
+    { box: [[159.8, -3.6], [177.8, 15.2]], at: { left: 16 }, above: 0, width: [190, 15, 260], enlarge: 1.9 },
     // Vanuatu, Fiji, Tuvalu, Tonga, Samoa, bottom-right: 1.2 × the area in a
     // 1.2 × bigger panel (same zoom, more sea round them). Tuvalu enlarged
     // more; Vanuatu and Samoa less than before.
@@ -159,6 +160,7 @@ const TUNE_DEFAULTS = {
   enlargeTo: 6,      // G: px: a small island is enlarged towards this size...
   enlargeMax: 2,     // G: ... but never more than this many times (1 = not at all)
   panelBuffer: 14,   // G: px: a click this close to an island in a panel counts
+  panelEdges: false, // G: a line round each panel (round 8: off)
   naZoom: 1.15,      // G: North America's main map, zoomed this much more than Now...
   naShiftX: -5,      // ... moved this % of the width (minus: left)...
   naShiftY: -6,      // ... and this % of the height (minus: up), so Panama stays
@@ -274,6 +276,7 @@ let currentView = null;
 
 function applyLook() {
   document.documentElement.dataset.theme = state.dark ? 'dark' : 'light';
+  document.documentElement.toggleAttribute('data-panel-edges', Boolean(state.tune.panelEdges));
   if (state.hard) document.documentElement.dataset.map = 'plain';
   else delete document.documentElement.dataset.map;
 }
@@ -1054,6 +1057,7 @@ const TUNES = [
   ['enlargeMax', 'enlarge small islands up to (×, 1 = off)', 1, 6, 0.25],
   ['enlargeTo', '... towards this size (px)', 2, 20, 1],
   ['panelBuffer', 'click counts within (px)', 0, 30, 1],
+  ['panelEdges', 'a line round each panel'],
   ['naZoom', 'North America map: zoom (×)', 1, 1.6, 0.05],
   ['naShiftX', 'North America map: move left/right (%)', -20, 20, 1],
   ['naShiftY', 'North America map: move up/down (%)', -20, 20, 1],
@@ -1067,7 +1071,7 @@ function buildTune() {
     row.className = 'tune-row';
     if (min === undefined) {
       row.innerHTML = `<input type="checkbox" ${state.tune[key] ? 'checked' : ''}> ${label}`;
-      row.querySelector('input').onchange = (e) => { state.tune[key] = e.target.checked; save(); overlay(); };
+      row.querySelector('input').onchange = (e) => { state.tune[key] = e.target.checked; save(); overlay(); applyLook(); };
     } else {
       row.innerHTML = `<span>${label}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${state.tune[key]}"><output>${state.tune[key]}</output>`;
       const input = row.querySelector('input');

@@ -97,10 +97,12 @@
 #overlay .panel-box { fill: none; stroke: var(--panel-line); stroke-width: 1.5px; stroke-dasharray: 4 4; }
 .gpanel {
   position: absolute;
-  border: 1.5px solid var(--panel-line);
+  border: 1.5px solid var(--none);
   background: var(--map-sea);
   z-index: 3;
 }
+/* The line round each panel is off since round 8 (Tune can turn it on). */
+:root[data-panel-edges] .gpanel { border-color: var(--panel-line); }
 .gpanel .inset-map { position: absolute; inset: 0; overflow: hidden; }
 .gpanel .enlarged { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
 .gpanel .enlarged path { pointer-events: all; stroke-width: 0.6px; }

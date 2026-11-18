@@ -607,3 +607,12 @@ Tyler: pretty good; thoughts on the magnification itself later. Changes:
 - **Clicks in panels:** counted within 14 px of an island (was 10), and the
   mouse becomes a hand wherever a click would count.
 
+### Round 8 (Tyler, 2026-11-18)
+
+- The Palau and Micronesia strip a little less tall (latitudes 4.5 to
+  10.2: 95 px tall at 1280 px, was 114).
+- Panel edges off (read as the solid line round each panel; Tune has a
+  switch to bring it back). The dashed areas on the main map stay.
+- Less enlargement in the two northern panels: the strip ×2.4 and the
+  Marshall Islands panel ×1.9 per Tune unit (were ×3 and ×2.4).
+
