@@ -18,6 +18,13 @@
 //                   one frame, a spread-out country gets its own
 //            dots   as the game
 //   E = boxes + key + marks.   F = tight + scroll + frames.
+// Round 4: G = panels, after a version Tyler got elsewhere (Island Preview):
+//   Now's fit; region views only (North America: Eastern Caribbean;
+//   Oceania: South Pacific and Equatorial Pacific, both at once); no dots,
+//   title, degree labels or frame inside a panel, only a dashed edge that
+//   matches the dashed box marking its area on the main map; small islands
+//   enlarged in place a little (capped); the main map keeps its dots; a
+//   button (I) hides the panels.
 // The Tune panel changes the zoom rule, the marks and the frames.
 //
 // A tiny quiz runs on top so each can be tried: "Click on X".
@@ -104,6 +111,20 @@ const FRAME_GROUPS = [
   ['PLW'], ['FSM'], ['MHL'], ['NRU'], ['KIR'], ['FJI', 'TON', 'WSM', 'TUV'], ['VUT'], ['SLB'],
 ].map((ids) => ({ ids }));
 
+// G: panels per region. box: the area that must show (the panel shows a
+// little more where its shape is wider); at: which corner. Placed on open
+// sea (or Australia's west edge and Hawaii, which Tyler doesn't mind),
+// measured at 1280 and 1900 px wide.
+const PANELS = {
+  'north-america': [
+    { box: [[-68, 9.3], [-57.4, 19.8]], at: { left: 16, bottom: 16 } },    // Eastern Caribbean: Puerto Rico and east
+  ],
+  oceania: [
+    { box: [[153, -6], [-176, 14]], at: { left: 16, bottom: 16 } },        // Equatorial Pacific
+    { box: [[165, -24], [-166, -4]], at: { right: 16, bottom: 16 } },      // South Pacific
+  ],
+};
+
 const PRESETS = {
   e: { fit: 'boxes', zoom: 'key', islands: 'marks' },
   f: { fit: 'tight', zoom: 'scroll', islands: 'frames' },
@@ -121,6 +142,11 @@ const TUNE_DEFAULTS = {
   frameTarget: 20,   // px: magnify a frame until its countries reach this
   frameMax: 170,     // px: largest side of a frame
   frameMin: 56,      // px: smallest side
+  panelWidth: 28,    // G: % of the window's width (between 300 and 465 px)
+  panelZoom: 1,      // G: 1 = the preview's areas; 2 = half as wide (twice the zoom)
+  enlargeTo: 6,      // G: px: a small island is enlarged towards this size...
+  enlargeMax: 2,     // G: ... but never more than this many times (1 = not at all)
+  panelBuffer: 10,   // G: px: a click this close to an island in a panel counts
 };
 
 const FIT_PAD = { top: 100, right: 16, bottom: 16, left: 16 };  // A–D: clear of the question
@@ -131,7 +157,7 @@ const LENS = { r: 95, mag: 5 };
 // ----- state (remembered in this browser) -----
 
 const KEY = 'geo-trainer.sketch-islands';
-let state = { sketch: 'e', scope: 'world', seam: false, hard: false, islandsOnly: true, dark: false,
+let state = { sketch: 'e', scope: 'world', seam: false, hard: false, islandsOnly: true, dark: false, panels: true,
               ...PRESETS.e, tune: { ...TUNE_DEFAULTS } };
 try {
   const saved = JSON.parse(localStorage.getItem(KEY));
@@ -161,12 +187,13 @@ function near([[w, s], [e, n]], margin = 4) {
   return { places: set.places.filter((p) => ids.has(p.id)), shapes: { type: 'FeatureCollection', features: keep } };
 }
 
-function smallMap(container, box, padding = 6) {
-  const m = createMap(container, { ...near(box), settings: { ...MAP_SETTINGS, padding } });
+function smallMap(container, box, padding = 6, { dots = true, bufferPx = 0 } = {}) {
+  const settings = { ...MAP_SETTINGS, padding, ...(dots ? {} : { dotBelowPx: 0 }) };
+  const m = createMap(container, { ...near(box, 12), settings });
   let [[w], [e]] = box;
   if (e < w) e += 360;
   m.setView({ center: (w + e) / 2, view: box });
-  m.onClick((id) => picked(id));
+  m.onClick((under, ev, xy) => picked(bufferPx ? m.resolveClick(under, xy, { bufferPx }).id : under));
   return m;
 }
 
@@ -231,7 +258,8 @@ function draw() {
   for (const b of document.querySelectorAll('[data-flag]')) b.classList.toggle('pressed', Boolean(state[b.dataset.flag]));
   for (const b of document.querySelectorAll('[data-dim]')) b.classList.toggle('pressed', state[b.dataset.dim] === b.dataset.val);
   $('#dims').hidden = !isEF();
-  $('[data-flag="seam"]').hidden = isEF();
+  $('[data-flag="seam"]').hidden = isEF() || state.sketch === 'g';
+  $('[data-flag="panels"]').hidden = state.sketch !== 'g';
 
   const scope = scopeOf(set, state.scope);
   currentView = viewFor(scope);
@@ -242,6 +270,7 @@ function draw() {
   main.setZoomable(Boolean(scope.zoom) || dim('zoom') === 'scroll');
   if (state.sketch === 'b') buildInsets(scope);
   if (state.sketch === 'd') buildLens();
+  if (state.sketch === 'g' && state.panels) buildPanels(scope);
   if (dim('islands') === 'frames') buildFrames();
   $('#caption').textContent = captionFor() + ` · ${scope.name}`;
   $('#hint').textContent = dim('zoom') === 'key' ? 'Space: zoom to this area (again: back).'
@@ -256,6 +285,7 @@ const CAPTIONS = {
   b: 'B · A + inset panels',
   c: 'C · A + zoom circles',
   d: 'D · A + magnifier (hold Shift)',
+  g: 'G · panels (I: hide or show)',
 };
 function captionFor() {
   if (!isEF()) return CAPTIONS[state.sketch];
@@ -269,6 +299,8 @@ function clearExtras() {
   $('#callouts').innerHTML = '';
   $('#frames').innerHTML = '';
   $('#marks').innerHTML = '';
+  $('#panels').innerHTML = '';
+  panels = [];
   callouts.clear();
   frames = [];
   extraMaps = [];
@@ -559,6 +591,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (e.key === 'Shift' && state.sketch === 'd') { lensOn = true; moveLens(); }
   if (e.key.toLowerCase() === 'n' && !e.repeat) showMe();
+  if (e.key.toLowerCase() === 'i' && !e.repeat && state.sketch === 'g') $('[data-flag="panels"]').click();
 });
 document.addEventListener('keyup', (e) => { if (e.key === 'Shift') { lensOn = false; moveLens(); } });
 
@@ -629,6 +662,7 @@ function marksFor(m, svg, only = null) {
 }
 
 function drawMarks() {
+  for (const p of panels) drawEnlarged(p);
   if (dim('islands') === 'marks') marksFor(main, $('#marks'));
   for (const f of frames) if (f.svg && !f.el.hidden) marksFor(f.map, f.svg, f.ids);
 }
@@ -737,6 +771,85 @@ function layoutFrames() {
   frames.k = main.k;
 }
 
+// ----- G: panels -----
+
+let panels = [];   // { el, map, svg }
+
+function buildPanels(scope) {
+  for (const def of PANELS[scope.id] || []) {
+    const el = document.createElement('div');
+    el.className = 'gpanel';
+    Object.assign(el.style, Object.fromEntries(Object.entries(def.at).map(([k, v]) => [k, v + 'px'])));
+    el.style.width = `clamp(300px, ${state.tune.panelWidth}vw, 465px)`;
+    el.innerHTML = '<div class="inset-map"></div><svg class="enlarged"></svg>';
+    $('#panels').appendChild(el);
+    const map = smallMap(el.querySelector('.inset-map'), zoomedBox(def.box, state.tune.panelZoom), 8,
+                         { dots: false, bufferPx: state.tune.panelBuffer });
+    extraMaps.push(map);
+    reapplyMarks(map);
+    const p = { el, map, svg: el.querySelector('.enlarged'), def };
+    p.svg.addEventListener('click', (e) => {
+      const g = e.target.closest('[data-id]');
+      if (g) { e.stopPropagation(); picked(g.getAttribute('data-id')); }
+    });
+    panels.push(p);
+    drawEnlarged(p);
+  }
+}
+
+// A box shrunk round its middle by zoom (2: half as wide and tall).
+function zoomedBox([[w, s], [e, n]], zoom) {
+  if (e < w) e += 360;
+  const cx = (w + e) / 2, cy = (s + n) / 2, hw = (e - w) / 2 / zoom, hh = (n - s) / 2 / zoom;
+  const wrap = (x) => ((x + 540) % 360) - 180;
+  return [[wrap(cx - hw), cy - hh], [wrap(cx + hw), cy + hh]];
+}
+
+// Small islands drawn again a little bigger, in place (about their own
+// middle), over the panel's map: up to enlargeMax times, towards enlargeTo px.
+function drawEnlarged(p) {
+  const t = state.tune;
+  const sel = d3.select(p.svg);
+  sel.selectAll('*').remove();
+  if (t.enlargeMax <= 1) return;
+  const [W, H] = p.map.size;
+  for (const f of near(p.def.box, 12).shapes.features) {
+    const place = set.byId.get(f.id);
+    const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+    let d = '';
+    for (const poly of polys) {
+      const rings = poly.map((ring) => ring.map((pt) => p.map.baseXY(pt)).filter(Boolean));
+      const outer = rings[0];
+      if (!outer || outer.length < 3) continue;
+      const xs = outer.map((q) => q[0]), ys = outer.map((q) => q[1]);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      if (x1 < 0 || x0 > W || y1 < 0 || y0 > H) continue;
+      const size = Math.max(x1 - x0, y1 - y0);
+      const k = Math.min(t.enlargeMax, t.enlargeTo / Math.max(size, 0.01));
+      if (k <= 1.05) continue;
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      for (const ring of rings) d += 'M' + ring.map(([x, y]) => `${cx + k * (x - cx)},${cy + k * (y - cy)}`).join('L') + 'Z';
+    }
+    if (!d) continue;
+    const cls = ['place', place?.askable ? 'askable' : 'other', classesOf(f.id)].join(' ');
+    sel.append('path').attr('class', cls).attr('data-id', f.id).attr('d', d);
+  }
+}
+
+// The panel's edge, drawn on the main map: exactly what the panel shows.
+function panelOutline(svg, p) {
+  const [W, H] = p.map.size;
+  const edge = [];
+  for (let i = 0; i <= 16; i++) edge.push([W * i / 16, 0]);
+  for (let i = 0; i <= 16; i++) edge.push([W, H * i / 16]);
+  for (let i = 0; i <= 16; i++) edge.push([W * (1 - i / 16), H]);
+  for (let i = 0; i <= 16; i++) edge.push([0, H * (1 - i / 16)]);
+  const xy = edge.map((q) => p.map.unproject(q)).filter(Boolean).map((ll) => main.project(ll)).filter(Boolean);
+  let d = '';
+  xy.forEach((q, i) => { d += (i && Math.abs(q[0] - xy[i - 1][0]) < 200 ? 'L' : 'M') + q.join(','); });
+  svg.append('path').attr('class', 'box').attr('d', d + 'Z');
+}
+
 // ----- the overlay: inset boxes (B), leader lines (C, F), zoom areas (E) -----
 
 function boxPath(svg, box, cls) {
@@ -781,6 +894,7 @@ function overlay() {
       leader(svg, f.x0, f.y0, f);
     }
   }
+  for (const p of panels) panelOutline(svg, p);
   if (dim('zoom') === 'key' && state.tune.showAreas) for (const a of ZOOM_AREAS) boxPath(svg, a.box, 'area');
 }
 
@@ -883,6 +997,12 @@ const TUNES = [
   ['frameTarget', 'countries at least (px)', 6, 60, 1],
   ['frameMax', 'largest frame side (px)', 80, 320, 10],
   ['frameMin', 'smallest frame side (px)', 30, 120, 2],
+  ['Panels (G)'],
+  ['panelWidth', 'panel width (% of window)', 18, 40, 1],
+  ['panelZoom', 'panel zoom (× the preview areas)', 1, 3, 0.1],
+  ['enlargeMax', 'enlarge small islands up to (×, 1 = off)', 1, 6, 0.25],
+  ['enlargeTo', '... towards this size (px)', 2, 20, 1],
+  ['panelBuffer', 'click counts within (px)', 0, 24, 1],
 ];
 function buildTune() {
   const panel = $('#tune-body');
@@ -902,6 +1022,8 @@ function buildTune() {
         row.querySelector('output').textContent = input.value;
         save();
         if (key.startsWith('frame')) { buildFrames(); drawMarks(); overlay(); }
+        if (key === 'panelWidth' || key === 'panelBuffer' || key === 'panelZoom') draw();
+        if (key.startsWith('enlarge')) drawMarks();
         if (key === 'hullPad' || key === 'markR') drawMarks();
       };
     }

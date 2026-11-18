@@ -511,3 +511,44 @@ Three parts, each switchable on the sketch page; E and F are presets:
   redrawn once it stops (new `map.onZoomEnd`). The map is a little soft
   during the 250 ms slide and sharp at the end.
 
+### Round 3 verdict (Tyler, 2026-11-18)
+
+- **Shading: less liked once seen**: too dark, or more splotchy and
+  disorganised than a dot to click. An outline round Polynesia's spread-out
+  countries looks odd; in the Caribbean everything is too close to tell
+  what you're clicking without zooming. Builder: drop it, back to dots.
+- **Zoom: the faster animation didn't help much.** Rather than animate,
+  jump straight to the area (Tune: animation 0) unless real optimisations
+  are found. Builder's read: the cost is the browser redrawing the whole
+  detailed map (not measured yet); fixes if it still lags after a jump:
+  coarser shapes when zoomed out, borders without non-scaling strokes,
+  or a canvas map.
+
+### Round 4: G, panels (2026-11-18)
+
+Tyler got a version from another assistant ("Island Preview", a copy of
+this game with an island chart). He liked: the rough look of the panel and
+its level of zoom, in North America and Oceania only (not World); no dots
+inside it; Australia and Hawaii partly covered is fine; a switch to hide
+it; the main map's dots stay. Didn't like: World; paging between two
+charts in Oceania (show both at once); a Cuba and Haiti zone in North
+America; the enlargement of small landmasses (that version enlarges each
+small island in place, up to about 24×: a little is fine, that much isn't);
+the panel's degree labels, title and white frame. The dashed line marking
+the area on the main map is good.
+
+Sketch G, built from that:
+- Now's fit; panels only in North America (Eastern Caribbean, Puerto Rico
+  and east) and Oceania (Equatorial and South Pacific, both at once), using
+  the preview's areas. No dots, title, labels or frame: just the map, edged
+  with the same dashed line that marks its area on the main map (the
+  dashed box there is exactly what the panel shows).
+- Small islands enlarged in place by at most ×2 (Tune: 1 = off, up to ×6).
+  A click within 10 px of an island in a panel counts. I (or the Panels
+  button) hides them.
+- **Finding:** the preview's areas are wide, so its panels barely magnify
+  (about ×1 in Oceania and ×1.6 in North America at a 1024 px window);
+  its islands looked big mainly because of the strong enlargement. With
+  enlargement capped, Tune's "panel zoom" (1 = the preview's areas, 2 =
+  half as wide) trades area covered for size.
+

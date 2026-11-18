@@ -86,3 +86,16 @@
 .tune-row:has(input[type="checkbox"]) { display: flex; }
 .tune-row output { text-align: right; font-variant-numeric: tabular-nums; }
 #tune-reset { margin-top: 10px; font-size: 12px; }
+
+/* G: panels. Just the map, edged with the same dashed line that marks its
+   area on the main map. */
+.gpanel {
+  position: absolute;
+  aspect-ratio: 600 / 396;
+  border: 1px dashed var(--ink-mid);
+  background: var(--map-sea);
+  z-index: 3;
+}
+.gpanel .inset-map { position: absolute; inset: 0; overflow: hidden; }
+.gpanel .enlarged { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
+.gpanel .enlarged path { pointer-events: all; }

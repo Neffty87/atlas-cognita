@@ -119,6 +119,11 @@ the working record. State here is dated; re-verify before relying on it.
   cut apart by nearest islands); Space zoom animates `#stage` with a CSS
   transform and redraws once at the end; overlays follow during moves and
   redraw on `map.onZoomEnd`. Frames on hold (Tyler: not for World).
+  **Round 4:** sketch **G** (panels in North America and Oceania only,
+  after Tyler's "Island Preview" from another assistant): dashed-edged
+  panels with no dots, small islands enlarged in place up to ×2, Tune for
+  panel width, panel zoom, enlargement and click buffer; I hides them.
+  First real screenshots (pane visible at 1024 px).
 
 ## Working agreement
 
