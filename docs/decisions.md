@@ -383,9 +383,9 @@ Builder's calls:
   Lat/long lines stay (they're not a country's shape).
 - **Mix-ups** count whichever order they happen in (in Normal and Hard you
   can click an answered country by mistake later). Only countries in the
-  round are tracked. A mixed-up country still counts as a first try in the
-  score; it's only coloured and reviewed. Tell me if it should leave the
-  score too, as a guess did.
+  round are tracked. **Tyler: a mixed-up country leaves the first-try
+  score** too (as a guess did). During the round it keeps its green; the
+  bar's score drops when the mix-up is known.
 - **Undo** steps back one action at a time, including the click that moves
   on after a reveal. The log is append-only, so an undo writes an `undo`
   line pointing at the answer it takes back (`of_seq`); every line now has

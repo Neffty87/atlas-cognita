@@ -211,7 +211,7 @@ group('game: mix-ups', () => {
     click(r, 'BBB', 3);                       // BBB right on its first try
     eq([outcome(r, 'BBB'), endOutcome(r, 'BBB')], [1, 'mixed']);
     eq(r.wrongFor, { BBB: ['AAA'] });
-    eq(score(r).firstTry, 1);                 // still a first-try answer
+    eq(score(r).firstTry, 0);                 // not a first try in the score either
     eq(misses(r).map((p) => p.id), ['AAA', 'BBB']);
   });
   test('the same if it was clicked by mistake after being answered (normal mode)', () => {

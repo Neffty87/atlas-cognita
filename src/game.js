@@ -260,9 +260,11 @@ export function endOutcome(round, targetId) {
   return o === 1 && round.wrongFor[targetId]?.length ? 'mixed' : o;
 }
 
+// First tries exclude mix-ups (Tyler, 2026-11-18): a place clicked by
+// mistake for another isn't known, even if it was then got first time.
 export function score(round) {
   const ids = Object.keys(round.results);
-  const firstTry = ids.filter((id) => outcome(round, id) === 1).length;
+  const firstTry = ids.filter((id) => endOutcome(round, id) === 1).length;
   return {
     firstTry,
     answered: ids.length,

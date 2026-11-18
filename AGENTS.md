@@ -223,7 +223,8 @@ with a script.
 - **Mix-ups.** `round.wrongFor[id]` = places this one was wrongly clicked
   for (only places in the round). `endOutcome` makes a first-try place with
   a mix-up `'mixed'`: tinted `tint-2` on the end screen, in `misses()`
-  (Replay), listed "clicked for X". It stays a first try in the score.
+  (Replay), listed "clicked for X", and not a first try in the score
+  (Tyler, 2026-11-18). In the round it stays green.
 - **Undo** (game.js `undo`): each click / "I don't know" pushes a snapshot
   to `round.history`; undo pops it (also restores `seenToday`), steps back
   one at a time ("go on" click, then the miss, …), never undoes a pause,
