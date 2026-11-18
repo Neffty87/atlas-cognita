@@ -9,8 +9,8 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   - **Menu layout:** a panel over the map, regions and mode on the left,
     Settings on the right (stacked when narrow). Plain text rows, square
     corners, hover = ink, pressed = blue.
-  - **Settings wording and form:** "Settings", "Theme", "Follow Windows /
-    Light / Dark" (three buttons, the picked one blue), "Map", and the
+  - **Settings wording and form:** "Settings", "Theme", "Auto / Light /
+    Dark" (Tyler, 2026-11-18: "Auto", not "Follow Windows") (three buttons, the picked one blue), "Map", and the
     toggles "Country outlines", "Latitude/longitude lines", "Latitude
     labels", "Longitude labels" drawn as `[x]` / `[ ]` (the x in blue).
   - **End screen as a column** on the right (the map refits beside it, so
@@ -24,7 +24,7 @@ Placeholders, chosen only so the game runs. Each is easy to change.
     is hidden.
 - **Projection and views:** Equal Earth; each region's centre and box are in
   `SCOPES` in `tools/build_data.py`.
-- **Wording:** "Click on X", "That's Y.", "Here it is: click it to go on.",
+- **Wording:** "Click on X", "That's Y.",
   "Not saving: …", menu and end-screen text, the title "Geography trainer".
 - **Country names:** Natural Earth's long names with a few overrides
   (`NAME_OVERRIDE` in `tools/build_data.py`), e.g. "Czechia", "Eswatini",
@@ -43,8 +43,9 @@ Placeholders, chosen only so the game runs. Each is easy to change.
 - **Mode names and the menu wording** ("Mode", "Easy / Normal / Hard",
   the note under it, the mode tag in the bar).
 - **Gameplay wording (2026-11-18):** "I don't know", "Undo", "Pause" /
-  "Resume", "Paused" (big, in the middle of the blurred map), "Took back
-  X.", "X is in Eastern Africa: click it to go on." (Natural Earth's
+  "Resume", a big pause symbol (two bars, Tyler) in the middle of the
+  blurred map, "Took back X.", "X is in Eastern Africa." (Tyler dropped
+  ": click it to go on"; Natural Earth's
   subregion names, "the Caribbean"), the end list's "To review" and
   "clicked for X".
 - **Hard mode's buffer:** 8 screen pixels (`MODES.hard.bufferPx`).

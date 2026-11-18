@@ -339,7 +339,7 @@ function onUndo() {
 // (it matters most on the whole world, for islands).
 function reveal(target, said) {
   map.ensureVisible(target.id);
-  feedback(`${said} ${target.name} is in ${whereIs(target)}: click it to go on.`.trim(), 'reveal', true);
+  feedback(`${said} ${target.name} is in ${whereIs(target)}.`.trim(), 'reveal', true);
 }
 
 function whereIs(place) {

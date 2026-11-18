@@ -120,13 +120,19 @@ body[data-screen="game"] .dot:not(.tint-1, .tint-2, .tint-3, .tint-miss):hover .
 /* ----- paused: the map and its degrees blurred, clicks off ----- */
 
 body[data-paused] #map, body[data-paused] #ticks { filter: blur(16px); pointer-events: none; }
+/* A pause symbol: two bars, drawn, so it doesn't depend on a font. */
 #paused {
   position: absolute; top: 50%; left: 50%;
   transform: translate(-50%, -50%);
-  font-family: var(--font-big); font-size: 64px; line-height: 1;
-  color: var(--ink);
+  width: 96px; height: 120px;
   pointer-events: none;
 }
+#paused::before, #paused::after {
+  content: ""; position: absolute; top: 0; bottom: 0;
+  width: 34px; background: var(--ink);
+}
+#paused::before { left: 0; }
+#paused::after { right: 0; }
 
 /* ----- on the map during a round: the question, the progress ----- */
 
