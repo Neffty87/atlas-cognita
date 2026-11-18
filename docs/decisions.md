@@ -623,4 +623,7 @@ Tyler: pretty good; thoughts on the magnification itself later. Changes:
   sea). Tyler: darken them in light mode, lighten in dark: panel land is
   the land colour 18% of the way towards the ink (was 25%; answer colours
   still win).
+- The stronger panel land colour is for island countries only (Tyler:
+  Venezuela and the Dominican Republic keep the normal colour; unasked
+  territories such as Puerto Rico keep theirs too).
 

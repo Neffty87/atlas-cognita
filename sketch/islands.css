@@ -110,9 +110,12 @@
    colour (gaps instead of borders); on a tiny island that edge eats the
    island. Panels hold islands with no neighbours, so they get no edge. */
 :root[data-outlines="off"] .gpanel .place { stroke: none; }
-/* Islands in panels stand out more without outlines (Tyler): the land
-   colour moved 18% of the way towards the ink, so darker in light
-   mode and lighter in dark mode. Answer colours still win. */
-.gpanel .place:not(.tint-1, .tint-2, .tint-3, .tint-miss, .reveal, .wrong) {
+/* Island countries in panels stand out more without outlines (Tyler):
+   the land colour moved 18% of the way towards the ink, so darker in
+   light mode and lighter in dark mode. Only the island countries (the
+   ISLANDS list in islands.js marks them .islandish); big neighbours such
+   as Venezuela or the Dominican Republic keep the normal colour, and
+   answer colours still win. */
+.gpanel .place.islandish:not(.tint-1, .tint-2, .tint-3, .tint-miss, .reveal, .wrong) {
   fill: color-mix(in oklab, var(--map-land) 82%, var(--ink));
 }

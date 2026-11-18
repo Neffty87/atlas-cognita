@@ -822,6 +822,7 @@ function buildPanels(scope) {
     $('#panels').appendChild(el);
     const map = smallMap(el.querySelector('.inset-map'), box, 4,
                          { dots: false, bufferPx: state.tune.panelBuffer });
+    for (const id of ISLANDS) map.mark(id, 'islandish');   // the stronger land colour (islands.css)
     extraMaps.push(map);
     reapplyMarks(map);
     const p = { el, map, svg: el.querySelector('.enlarged'), def };
@@ -888,7 +889,7 @@ function drawEnlarged(p) {
       for (const ring of rings) d += 'M' + ring.map(([x, y]) => `${cx + k * (x - cx)},${cy + k * (y - cy)}`).join('L') + 'Z';
     }
     if (!d) continue;
-    const cls = ['place', place?.askable ? 'askable' : 'other', classesOf(f.id)].join(' ');
+    const cls = ['place', place?.askable ? 'askable' : 'other', ISLANDS.has(f.id) ? 'islandish' : '', classesOf(f.id)].join(' ');
     sel.append('path').attr('class', cls).attr('data-id', f.id).attr('d', d);
   }
 }
@@ -962,7 +963,11 @@ let target = null, right = 0, asked = 0, marked = [];
 function everyMap() { return [main, ...extraMaps]; }
 function classesOf(id) { return marked.filter(([i]) => i === id).map(([, c]) => c).join(' '); }
 function markAll(id, cls) { for (const m of everyMap()) m.mark(id, cls); marked.push([id, cls]); drawMarks(); }
-function clearAll() { for (const m of everyMap()) m.clearMarks(); marked = []; drawMarks(); }
+function clearAll() {
+  for (const m of everyMap()) m.clearMarks();
+  for (const p of panels) for (const id of ISLANDS) p.map.mark(id, 'islandish');   // not a quiz mark: keep it
+  marked = []; drawMarks();
+}
 function reapplyMarks(m) { for (const [id, cls] of marked) m.mark(id, cls); }
 
 function nextQuestion() {
