@@ -115,6 +115,10 @@ the working record. State here is dated; re-verify before relying on it.
   (zoom rule, marks, frames). More opt-in map.js hooks: `setTransform`,
   `baseXY`, `sizeOf`, `transform`, `size`. Checked by script only (pane
   hidden, map measured at 579 px).
+  **Round 3:** island shading cleaned up (no marks, even tone, neighbours
+  cut apart by nearest islands); Space zoom animates `#stage` with a CSS
+  transform and redraws once at the end; overlays follow during moves and
+  redraw on `map.onZoomEnd`. Frames on hold (Tyler: not for World).
 
 ## Working agreement
 

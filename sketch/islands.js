@@ -117,7 +117,7 @@ const TUNE_DEFAULTS = {
   zoomWhole: true,   // never zoom past what fits the whole area
   showAreas: false,  // draw every zoom area's box
   hullPad: 6,        // px of outline around a country's islands
-  markR: 1.8,        // px: the mark on each island
+  markR: 0,          // px: a mark on each island (0: none, Tyler 2026-11-18)
   frameTarget: 20,   // px: magnify a frame until its countries reach this
   frameMax: 170,     // px: largest side of a frame
   frameMin: 56,      // px: smallest side
@@ -136,6 +136,7 @@ let state = { sketch: 'e', scope: 'world', seam: false, hard: false, islandsOnly
 try {
   const saved = JSON.parse(localStorage.getItem(KEY));
   state = { ...state, ...saved, tune: { ...TUNE_DEFAULTS, ...(saved?.tune || {}) } };
+  if (state.tune.markR === 1.8) state.tune.markR = 0;   // round 2's default; Tyler didn't like the marks
 } catch { /* defaults */ }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* not kept */ } }
 const isEF = () => state.sketch === 'e' || state.sketch === 'f';
@@ -277,7 +278,9 @@ function clearExtras() {
   lens = null;
 }
 
-// Everything that follows the map when it zooms or moves.
+// Everything drawn on top of the map is redrawn once a zoom or drag has
+// finished. While it moves, the drawn layers just follow (onMove), which
+// costs almost nothing.
 function afterZoom() {
   layoutCallouts();
   layoutFrames();
@@ -285,7 +288,32 @@ function afterZoom() {
   overlay();
   moveLens();
 }
-main.onZoom(afterZoom);
+main.onZoomEnd(afterZoom);
+main.onZoom(onMove);
+
+// The transform that takes what was drawn at `a` to where it belongs at `b`.
+function between(a, b) {
+  const s = b.k / a.k;
+  return { x: b.x - a.x * s, y: b.y - a.y * s, k: s };
+}
+
+function onMove(t) {
+  for (const el of [$('#marks'), $('#overlay')]) {
+    const g = el.querySelector(':scope > g.follow');
+    if (!g || !el.drawnAt) continue;
+    const r = between(el.drawnAt, t);
+    g.setAttribute('transform', `translate(${r.x},${r.y}) scale(${r.k})`);
+  }
+  moveLens();
+}
+
+// A layer of an svg that follows the main map between redraws.
+function followRoot(svgEl) {
+  const sel = d3.select(svgEl);
+  sel.selectAll('*').remove();
+  svgEl.drawnAt = main.transform;
+  return sel.append('g').attr('class', 'follow');
+}
 
 // ----- B: insets -----
 
@@ -473,16 +501,53 @@ function zoomIn(xy) {
   const cx = fit(x0, x1, here[0], W), cy = fit(y0, y1, here[1], H);
   zoomedFrom = main.transform;
   zoomedArea = area;
-  main.setTransform({ x: W / 2 - k * cx, y: H / 2 - k * cy, k }, state.tune.zoomMs);
+  animateTo({ x: W / 2 - k * cx, y: H / 2 - k * cy, k });
   $('#hint').textContent = `${area.name} · Space: back.`;
 }
 
 function zoomOut() {
   if (!zoomedFrom) return;
-  main.setTransform(zoomedFrom, state.tune.zoomMs);
+  animateTo(zoomedFrom);
   zoomedFrom = null;
   zoomedArea = null;
   $('#hint').textContent = 'Space: zoom to this area (again: back).';
+}
+
+// A zoom is animated as one picture (the browser only slides an image, so
+// it stays smooth), and the map is drawn once, sharp, at the new zoom.
+// In: the current view is blown up, then the new view is drawn over it.
+// Out: the new view is drawn first, starts blown up to match the old one,
+// and shrinks into place. Either way the screen stays full.
+let animTimer = null;
+function animateTo(t1) {
+  const ms = state.tune.zoomMs;
+  const stage = $('#stage');
+  const css = (r) => `translate(${r.x}px, ${r.y}px) scale(${r.k})`;
+  clearTimeout(animTimer);
+  stage.style.transition = 'none';
+  stage.style.transform = '';
+  const t0 = main.transform;
+  if (!ms) { main.setTransform(t1); return; }
+  stage.style.willChange = 'transform';
+  if (t1.k >= t0.k) {
+    stage.getBoundingClientRect();
+    stage.style.transition = `transform ${ms}ms ease-in-out`;
+    stage.style.transform = css(between(t0, t1));
+    animTimer = setTimeout(() => finish(() => main.setTransform(t1)), ms);
+  } else {
+    main.setTransform(t1);
+    stage.style.transform = css(between(t1, t0));
+    stage.getBoundingClientRect();
+    stage.style.transition = `transform ${ms}ms ease-in-out`;
+    stage.style.transform = 'none';
+    animTimer = setTimeout(() => finish(() => {}), ms);
+  }
+  function finish(draw) {
+    stage.style.transition = 'none';
+    draw();
+    stage.style.transform = '';
+    stage.style.willChange = '';
+  }
 }
 
 document.addEventListener('keydown', (e) => {
@@ -510,13 +575,16 @@ const pieces = new Map([...ISLANDS].map((id) => {
 document.head.insertAdjacentHTML('beforeend', `<style>${[...ISLANDS]
   .map((id) => `.marks-on .dot[data-id="${id}"]`).join(',')} { display: none; }</style>`);
 
-// Draw the marks for the island countries that are dots on map m, into svg.
+// Draw the island countries that are dots on map m into svg: a soft shape
+// round each country's islands (its click area), cut where it meets a
+// neighbour's so they never stack (each spot goes to the nearest islands).
+let clipCount = 0;
 function marksFor(m, svg, only = null) {
-  const sel = d3.select(svg);
-  sel.selectAll('*').remove();
+  const root = svg === $('#marks') ? followRoot(svg) : d3.select(svg).call((sel) => sel.selectAll('*').remove()).append('g');
   const t = state.tune;
   const dots = dotsNow(m);
   const [W, H] = m.size;
+  const groups = [];
   for (const id of ISLANDS) {
     if (!dots.has(id) || (only && !only.has(id))) continue;
     let pts = pieces.get(id).map((c) => m.project(c)).filter(Boolean);
@@ -529,13 +597,33 @@ function marksFor(m, svg, only = null) {
       pts = left.length >= right.length ? left : right;
     }
     if (!pts.some(([x, y]) => x > -40 && x < W + 40 && y > -40 && y < H + 40)) continue;
+    groups.push({ id, pts });
+  }
+  // Each country's share of the space: the cells of its islands.
+  const all = groups.flatMap((g, gi) => g.pts.map(([x, y]) => [x, y, gi]));
+  const vor = groups.length > 1 ? d3.Delaunay.from(all, (p) => p[0], (p) => p[1]).voronoi([-2 * W, -2 * H, 3 * W, 3 * H]) : null;
+  const defs = root.append('defs');
+  for (const [gi, { id, pts }] of groups.entries()) {
     const hull = pts.length >= 3 ? d3.polygonHull(pts) : pts;
     const d = 'M' + hull.map((p) => p.join(',')).join('L') + (hull.length >= 3 ? 'Z' : 'l0.01,0');
-    const cls = classesOf(id);
-    const g = sel.append('g').attr('data-id', id).attr('class', 'island ' + cls);
+    let clip = null;
+    if (vor) {
+      let cd = '';
+      all.forEach((p, i) => {
+        if (p[2] !== gi) return;
+        const cell = vor.cellPolygon(i);
+        if (cell) cd += 'M' + cell.map((q) => q.join(',')).join('L') + 'Z';
+      });
+      if (cd) {
+        clip = `isl-clip-${++clipCount}`;
+        defs.append('clipPath').attr('id', clip).append('path').attr('d', cd);
+      }
+    }
+    const g = root.append('g').attr('data-id', id).attr('class', 'island ' + classesOf(id));
+    if (clip) g.attr('clip-path', `url(#${clip})`);
     g.append('path').attr('class', 'hull-look').attr('d', d).attr('stroke-width', 2 * t.hullPad);
     g.append('path').attr('class', 'hull-hit').attr('d', d).attr('stroke-width', 2 * t.hullPad + 4);
-    for (const [x, y] of pts) g.append('circle').attr('class', 'island-mark').attr('cx', x).attr('cy', y).attr('r', t.markR);
+    if (t.markR > 0) for (const [x, y] of pts) g.append('circle').attr('class', 'island-mark').attr('cx', x).attr('cy', y).attr('r', t.markR);
     g.datum(pts);
   }
 }
@@ -554,7 +642,7 @@ function onMarksClick(e) {
   for (const h of hits) {
     const g = h.parentNode;
     const r = g.ownerSVGElement.getBoundingClientRect();
-    const x = e.clientX - r.left, y = e.clientY - r.top;
+    const x = e.clientX - r.left, y = e.clientY - r.top;   // (only clicked once drawn, so no follow offset)
     const d = Math.min(...d3.select(g).datum().map(([px, py]) => Math.hypot(px - x, py - y)));
     if (d < bestD) { best = g.getAttribute('data-id'); bestD = d; }
   }
@@ -675,8 +763,7 @@ function leader(svg, x0, y0, f) {
 }
 
 function overlay() {
-  const svg = d3.select('#overlay');
-  svg.selectAll('*').remove();
+  const svg = followRoot($('#overlay'));
   if (state.sketch === 'b') for (const inset of INSETS[state.scope] || []) boxPath(svg, inset.box, 'box');
   if (state.sketch === 'c') {
     for (const c of callouts.values()) {
@@ -791,7 +878,7 @@ const TUNES = [
   ['showAreas', 'show the zoom areas'],
   ['Island marks (E)'],
   ['hullPad', 'outline round the islands (px)', 2, 16, 1],
-  ['markR', 'mark size (px)', 1, 4, 0.2],
+  ['markR', 'mark on each island (px, 0 = none)', 0, 4, 0.2],
   ['Frames (F)'],
   ['frameTarget', 'countries at least (px)', 6, 60, 1],
   ['frameMax', 'largest frame side (px)', 80, 320, 10],

@@ -480,3 +480,34 @@ Three parts, each switchable on the sketch page; E and F are presets:
   answers away), or *dots* (as the game).
 - **E** = boxes + Space + marks. **F** = tight + scroll + frames.
 
+### Round 2 verdict (Tyler, 2026-11-18)
+
+- **Frames don't work**, and won't on the World map. In North America and
+  Polynesia B (insets) beats F. Frames or panels might still suit the
+  regions (where you don't expect to zoom or pan): decide after seeing the
+  changes below there, keeping it coherent with the rest.
+- **The shading round island countries: liked a lot**, in principle, for a
+  zoomed-out map. Not the little white marks on the islands, and not the
+  darker patches where shapes overlap.
+- **The zoom key: liked**, but how far it zooms varies a lot with where the
+  mouse is (fine in principle; areas and zoom to be tuned later). It was
+  slow and jumpy, and blurry at the edges for seconds afterwards: bad
+  enough to spoil it, so performance has to be fixed first.
+
+### Round 3 changes (2026-11-18)
+
+- **Shading:** no island marks by default (Tune can bring them back); each
+  outline is one even tone (opacity on the whole shape, so its fill and
+  rounded edge don't stack); neighbouring outlines are cut apart where they
+  meet (each spot goes to the nearest country's islands, the same rule as
+  the click).
+- **Zoom speed:** measured at 33 ms of script per zoom step at World
+  (dots ~10 ms, the island shading ~10 ms, the rest), before the browser
+  redraws the whole map, every step. Now a Space zoom animates the map as
+  one picture (a CSS transform the browser just slides) and the map is
+  drawn once at the end: in, the current view is blown up and then
+  redrawn sharp; out, the new view is drawn first and shrinks into place.
+  While a scroll or drag moves, the shading and boxes just follow; they're
+  redrawn once it stops (new `map.onZoomEnd`). The map is a little soft
+  during the 250 ms slide and sharp at the end.
+

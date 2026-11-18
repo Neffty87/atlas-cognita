@@ -30,6 +30,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
   const marks = new Map(); // id -> Set of classes
   const listeners = [];
   const zoomListeners = []; // called after every redraw: zoom, drag, resize, new view
+  const endListeners = [];  // called when a zoom or drag has finished (or a view was set)
 
   const svg = d3.select(container).append('svg').attr('class', 'map');
   const zoomLayer = svg.append('g').attr('class', 'zoom-layer');
@@ -62,7 +63,8 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
       zoomLayer.attr('transform', transform);
       drawDots();
       for (const fn of zoomListeners) fn(transform);
-    });
+    })
+    .on('end', () => { for (const fn of endListeners) fn(transform); });
   let zoomable = false;
 
   svg.on('click', (event) => {
@@ -389,6 +391,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     mark, unmark, clearMarks, flash,
     onClick: (fn) => listeners.push(fn),
     onZoom: (fn) => zoomListeners.push(fn),
+    onZoomEnd: (fn) => endListeners.push(fn),
     clickTargets, project, unproject, distanceTo, resolveClick,
     get zoomable() { return zoomable; },
     get center() { return view ? view.center || 0 : 0; },  // the projection's central longitude

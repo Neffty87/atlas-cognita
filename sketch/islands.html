@@ -13,11 +13,14 @@
 <body data-screen="game">
   <div id="play">
     <div id="mapwrap">
-      <div id="map"></div>
-      <svg id="overlay" aria-hidden="true"></svg>
+      <!-- Everything that zooms with the map; a zoom animates this as one picture. -->
+      <div id="stage">
+        <div id="map"></div>
+        <svg id="overlay" aria-hidden="true"></svg>
+        <svg id="marks" aria-hidden="true"></svg>
+      </div>
       <div id="insets"></div>
       <div id="callouts"></div>
-      <svg id="marks" aria-hidden="true"></svg>
       <div id="frames"></div>
       <div id="lens" hidden><div id="lens-map"></div></div>
 
