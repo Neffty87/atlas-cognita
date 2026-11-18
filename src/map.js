@@ -105,6 +105,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     projection = d3.geoEqualEarth()
       .rotate([-(view.center || 0), 0])
       .fitExtent([[pad, pad], [width - pad, height - pad]], boxOutline(view.view, view.center || 0));
+    if (view.fit) fitToPlaces(view.fit);
     const path = d3.geoPath(projection);
     sphere.attr('d', path({ type: 'Sphere' }));
     graticule.attr('d', path(d3.geoGraticule10()));
@@ -120,6 +121,31 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     svg.call(zoom.transform, d3.zoomIdentity); // also redraws the dots
   }
 
+  // Opt-in (the sketch pages use it; the game doesn't yet): instead of fitting
+  // the whole box, fit the main part of each listed place (its biggest
+  // piece, so Alaska or French Guiana don't count), cut to the box, into
+  // the screen minus `pad` ({ top, right, bottom, left } in pixels). Big
+  // countries and open sea may run off the edges.
+  function fitToPlaces({ ids, pad: p = {} }) {
+    const path = d3.geoPath(projection);
+    const [[bx0, by0], [bx1, by1]] = path.bounds(boxOutline(view.view, view.center || 0));
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const id of ids) {
+      const f = features.find((g) => g.id === id);
+      if (!f) continue;
+      const [[a, b], [c, d]] = path.bounds(mainPart(f, d3));
+      x0 = Math.min(x0, Math.max(a, bx0)); y0 = Math.min(y0, Math.max(b, by0));
+      x1 = Math.max(x1, Math.min(c, bx1)); y1 = Math.max(y1, Math.min(d, by1));
+    }
+    if (!(x1 > x0 && y1 > y0)) return;
+    const L = p.left ?? 16, T = p.top ?? 16, R = p.right ?? 16, B = p.bottom ?? 16;
+    const k = Math.min((width - L - R) / (x1 - x0), (height - T - B) / (y1 - y0));
+    const [tx, ty] = projection.translate();
+    const cx = (L + width - R) / 2, cy = (T + height - B) / 2;
+    projection.scale(projection.scale() * k)
+      .translate([cx - k * ((x0 + x1) / 2 - tx), cy - k * ((y0 + y1) / 2 - ty)]);
+  }
+
   function setView(next) {
     view = next;
     render();
@@ -132,6 +158,14 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
       svg.call(zoom.transform, d3.zoomIdentity);
       svg.on('.zoom', null);
     }
+  }
+
+  // Show [lon, lat] at screen point xy, zoomed by k (for a magnifier: no
+  // limits applied).
+  function lookAt(lonLat, xy, k) {
+    const b = projection && projection(lonLat);
+    if (!b) return;
+    svg.call(zoom.transform, d3.zoomIdentity.translate(xy[0] - k * b[0], xy[1] - k * b[1]).scale(k));
   }
 
   function resetZoom() {
@@ -342,14 +376,27 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
 
   return {
     element: svg.node(),
-    setView, setZoomable, resetZoom, ensureVisible, zoomAround,
+    setView, setZoomable, resetZoom, ensureVisible, zoomAround, lookAt,
     mark, unmark, clearMarks, flash,
     onClick: (fn) => listeners.push(fn),
     onZoom: (fn) => zoomListeners.push(fn),
     clickTargets, project, unproject, distanceTo, resolveClick,
     get zoomable() { return zoomable; },
     get center() { return view ? view.center || 0 : 0; },  // the projection's central longitude
+    get k() { return transform.k; },                         // the current zoom
   };
+}
+
+// A place's biggest piece (by area on the globe), as a feature.
+export function mainPart(f, d3 = window.d3) {
+  if (f.geometry.type !== 'MultiPolygon') return f;
+  let best = null, bestA = -1;
+  for (const coordinates of f.geometry.coordinates) {
+    const g = { type: 'Polygon', coordinates };
+    const a = d3.geoArea(g);
+    if (a < 2 * Math.PI && a > bestA) { best = g; bestA = a; }  // > 2π: wound the wrong way round
+  }
+  return best ? { type: 'Feature', id: f.id, properties: {}, geometry: best } : f;
 }
 
 // How far a point is from a shape made of rings (outer edges and holes,

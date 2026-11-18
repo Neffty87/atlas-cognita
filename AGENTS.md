@@ -102,6 +102,13 @@ the working record. State here is dated; re-verify before relying on it.
   is red. **Log is now v2** (see Log below). 73 browser tests pass;
   checked by script and screenshot (end screen, pause, hard map).
   **Next:** Tyler plays it; then Stage 2 on his go-ahead.
+- **2026-11-18: map fit and islands, sketches.** `/sketch/islands.html`
+  compares Now / A (fit to what's asked) / B (A + inset panels) / C (A +
+  zoom circles per small island) / D (A + Shift magnifier), on any region,
+  with a small built-in quiz. Not in the game yet; waiting on Tyler's pick
+  (see `docs/decisions.md`, "Map fit and islands"). `map.js` gained opt-in
+  hooks for it (`view.fit`, `lookAt`, `k`, `mainPart`); the game doesn't
+  use them yet. Checked by script only (the pane was hidden).
 
 ## Working agreement
 
@@ -147,6 +154,7 @@ style/                  FROZEN style workshop (don't maintain): /style/ dials, s
                         round5/ to round7/; they load stage1-app.css + workshop-tokens.css
                         (copies of the game's CSS from before the restyle)
 data/sets/world/        places.json (scopes + places), shapes.geo.json (built, don't edit by hand)
+sketch/islands.*        comparison page for the map's fit and small islands (2026-11-18)
 tools/build_data.py     Natural Earth → data/sets/world/ (downloads into .cache/, gitignored)
 tools/serve.py          static server + /api/log + /api/ping, 127.0.0.1:5180
 tests/                  browser tests (index.html, tests.js, fixtures/sets/mini)

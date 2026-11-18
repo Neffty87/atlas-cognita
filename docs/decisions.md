@@ -399,3 +399,38 @@ Builder's calls:
   marks already in the log still count as failures; none are written now.
 - **Regions:** `places.json` gained `subregion` (Natural Earth's UN
   subregion, e.g. "South-Eastern Asia", "Polynesia"); shapes unchanged.
+
+## Map fit and islands (2026-11-18, sketches, waiting on Tyler)
+
+Tyler: the screen is unbalanced (World has empty bands above and below;
+North America is mostly empty Pacific because of Alaska), and small island
+countries are only dots whose relative positions you memorise. Measured at
+1360 × 700: World's countries cover 77% of the screen, North America 70%,
+Oceania 55%; 78 of 197 countries are dots on World, 9 of 23 in North
+America, 9 of 14 in Oceania. On World, the Pacific islands sit on both
+edges, so the map can't grow unless they're shown another way or the edge
+moves.
+
+Sketches at `/sketch/islands.html` (switches in the bar; a small quiz on
+top, N shows the answer):
+- **Now:** the game today.
+- **A, fit to what's asked:** each asked country's main part (its biggest
+  piece, so not Alaska or French Guiana), cut to the region's box, fills the
+  screen below the question. On World the edge can go in the widest
+  stretch of sea with no country (switch "World edge in Pacific"; it lands
+  at about 149°W, so Oceania stays in one piece on the right).
+- **B, A + inset panels:** fixed boxes with their own zoom: World
+  (Caribbean, Pacific islands), North America (Lesser Antilles), Oceania
+  (Micronesia; Fiji, Tuvalu, Tonga, Samoa). A dashed box marks each on the
+  main map. Placed on open sea by measurement.
+- **C, A + zoom circles:** one magnified circle per small island country
+  that is a dot right now, tied to the map (follows zoom and drag); they
+  push each other apart, with a line to the island when moved.
+- **D, A + magnifier:** hold Shift; a ×5 lens follows the mouse; clicks in
+  it count.
+
+Builder's notes: the World map fills the screen top to bottom in A, so B's
+insets on World have to sit on sea in the left half. In A the tall regions
+(North America, Africa, South America) are limited by height and keep open
+sea on both sides, now balanced rather than all on one side.
+

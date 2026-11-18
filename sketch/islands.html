@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Map fit and islands: sketches</title>
+  <!-- The game's own look, plus a few sketch-only styles. -->
+  <link rel="stylesheet" href="../src/tokens.css">
+  <link rel="stylesheet" href="../src/app.css">
+  <link rel="stylesheet" href="islands.css">
+  <script src="../vendor/d3.min.js"></script>
+</head>
+<body data-screen="game">
+  <div id="play">
+    <div id="mapwrap">
+      <div id="map"></div>
+      <svg id="overlay" aria-hidden="true"></svg>
+      <div id="insets"></div>
+      <div id="callouts"></div>
+      <div id="lens" hidden><div id="lens-map"></div></div>
+
+      <div id="hud">
+        <div id="hud-tl">
+          <div id="caption" class="caption"></div>
+          <div id="prompt"></div>
+          <div id="feedback"></div>
+        </div>
+        <div id="hud-tr">
+          <div id="progress"></div>
+          <div id="hint"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="bar" class="sketch-bar">
+      <span class="group" id="pick-sketch">
+        <button data-sketch="now" title="The game today">Now</button>
+        <button data-sketch="a" title="Fit to what's asked">A</button>
+        <button data-sketch="b" title="A + inset panels">B</button>
+        <button data-sketch="c" title="A + zoom circles on the map">C</button>
+        <button data-sketch="d" title="A + a magnifier">D</button>
+      </span>
+      <span class="group" id="pick-scope"></span>
+      <span class="group">
+        <button data-flag="seam" title="Put the World map's edge in the empty Pacific (A to D)">World edge in Pacific</button>
+        <button data-flag="hard" title="Hard mode's plain map">Hard</button>
+        <button data-flag="islandsOnly" title="Ask only island countries">Ask islands</button>
+        <button data-flag="dark">Dark</button>
+      </span>
+      <span class="group right">
+        <button id="next" data-key="n"><kbd>N</kbd>Show me / next</button>
+      </span>
+    </div>
+  </div>
+
+  <script type="module" src="islands.js"></script>
+</body>
+</html>
