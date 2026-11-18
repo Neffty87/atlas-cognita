@@ -131,6 +131,9 @@ the working record. State here is dated; re-verify before relying on it.
   **Round 6:** grey lines, bigger North America panel, stronger enlargement
   in Oceania, a four-panel Oceania (`PANELS_MORE`, "More panels"). Next
   if Tyler agrees: 1:10m shapes for the panels' small islands.
+  **Round 7:** Tyler's three-panel Oceania, North America map nudged
+  (`view.nudge`), per-country enlargement, 14 px click zone with a hand
+  cursor, softer dark grey. Checked by screenshot at 1280 × 760.
 
 ## Working agreement
 

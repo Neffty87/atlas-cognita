@@ -92,6 +92,8 @@
    map's greys). Placeholder value: the quiet ink, a little more than half
    mixed into the paper. */
 :root { --panel-line: color-mix(in oklab, var(--ink-mid) 55%, var(--paper)); }
+/* Softer in dark mode (Tyler). */
+:root[data-theme="dark"] { --panel-line: color-mix(in oklab, var(--ink-mid) 35%, var(--paper)); }
 #overlay .panel-box { fill: none; stroke: var(--panel-line); stroke-width: 1.5px; stroke-dasharray: 4 4; }
 .gpanel {
   position: absolute;

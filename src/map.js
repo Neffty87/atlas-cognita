@@ -108,6 +108,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
       .rotate([-(view.center || 0), 0])
       .fitExtent([[pad, pad], [width - pad, height - pad]], boxOutline(view.view, view.center || 0));
     if (view.fit) fitToPlaces(view.fit);
+    if (view.nudge) nudgeView(view.nudge);
     const path = d3.geoPath(projection);
     sphere.attr('d', path({ type: 'Sphere' }));
     graticule.attr('d', path(d3.geoGraticule10()));
@@ -146,6 +147,15 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     const cx = (L + width - R) / 2, cy = (T + height - B) / 2;
     projection.scale(projection.scale() * k)
       .translate([cx - k * ((x0 + x1) / 2 - tx), cy - k * ((y0 + y1) / 2 - ty)]);
+  }
+
+  // Opt-in (sketch pages): after the fit, zoom by k about the screen's
+  // middle and move by dx, dy (fractions of the width and height).
+  function nudgeView({ k = 1, dx = 0, dy = 0 }) {
+    const [tx, ty] = projection.translate();
+    const cx = width / 2, cy = height / 2;
+    projection.scale(projection.scale() * k)
+      .translate([cx + k * (tx - cx) + dx * width, cy + k * (ty - cy) + dy * height]);
   }
 
   function setView(next) {

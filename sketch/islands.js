@@ -123,27 +123,17 @@ const PANELS = {
     // round the islands; big, since the Pacific has room (Tyler).
     { box: [[-68.4, 9.1], [-58.3, 19.6]], at: { left: 16, bottom: 16 }, width: [300, 27, 470] },
   ],
+  // Oceania in three (Tyler, round 7). enlargeById: × for one country.
   oceania: [
-    // Palau, Micronesia, Marshall Islands, Nauru, Kiribati's Gilbert Islands: the smallest islands, enlarged most.
-    { box: [[133, -4], [178, 15.8]], at: { left: 16, bottom: 16 }, width: [300, 28, 470], enlarge: 3 },
-    // Vanuatu, Fiji, Tuvalu, Tonga, Samoa, with sea round them.
-    { box: [[164.8, -24.3], [-169.8, -3.6]], at: { right: 16, bottom: 16 }, width: [250, 22, 380], enlarge: 1.75 },
-  ],
-};
-
-// G, "more panels": Oceania in four. above: sits on top of that panel
-// (by its index here), 12 px up.
-const PANELS_MORE = {
-  ...PANELS,
-  oceania: [
-    // Palau and Micronesia: a long strip.
+    // Palau and Micronesia: a long strip, bottom-left.
     { box: [[133.2, 3.8], [164, 10.6]], at: { left: 16, bottom: 16 }, width: [300, 30, 500], enlarge: 3 },
-    // Vanuatu, over the Indian Ocean west of Australia.
-    { box: [[165.8, -21], [171, -12.6]], at: { left: 16 }, above: 0, width: [150, 11, 210], enlarge: 1.5 },
-    // Fiji, Tuvalu, Tonga, Samoa.
-    { box: [[175.4, -23.2], [-170.3, -4.8]], at: { right: 16, bottom: 16 }, width: [180, 15, 240], enlarge: 1.75 },
-    // Marshall Islands, Nauru, Kiribati's Gilbert Islands, on top of Fiji's.
-    { box: [[159.8, -3.6], [177.8, 15.2]], at: { right: 16 }, above: 2, width: [170, 13, 210], enlarge: 3 },
+    // Marshall Islands, Nauru, Kiribati's Gilbert Islands: above the strip, a little less enlarged.
+    { box: [[159.8, -3.6], [177.8, 15.2]], at: { left: 16 }, above: 0, width: [190, 15, 260], enlarge: 2.4 },
+    // Vanuatu, Fiji, Tuvalu, Tonga, Samoa, bottom-right: 1.2 × the area in a
+    // 1.2 × bigger panel (same zoom, more sea round them). Tuvalu enlarged
+    // more; Vanuatu and Samoa less than before.
+    { box: [[162.25, -26.35], [-167.25, -1.55]], at: { right: 16, bottom: 16 }, width: [300, 26.4, 456],
+      enlarge: 1.4, enlargeById: { TUV: 2.2 } },
   ],
 };
 
@@ -168,7 +158,10 @@ const TUNE_DEFAULTS = {
   panelZoom: 1,      // G: 1 = the preview's areas; 2 = half as wide (twice the zoom)
   enlargeTo: 6,      // G: px: a small island is enlarged towards this size...
   enlargeMax: 2,     // G: ... but never more than this many times (1 = not at all)
-  panelBuffer: 10,   // G: px: a click this close to an island in a panel counts
+  panelBuffer: 14,   // G: px: a click this close to an island in a panel counts
+  naZoom: 1.15,      // G: North America's main map, zoomed this much more than Now...
+  naShiftX: -5,      // ... moved this % of the width (minus: left)...
+  naShiftY: -6,      // ... and this % of the height (minus: up), so Panama stays
 };
 
 const FIT_PAD = { top: 100, right: 16, bottom: 16, left: 16 };  // A–D: clear of the question
@@ -179,12 +172,13 @@ const LENS = { r: 95, mag: 5 };
 // ----- state (remembered in this browser) -----
 
 const KEY = 'geo-trainer.sketch-islands';
-let state = { sketch: 'e', scope: 'world', seam: false, hard: false, islandsOnly: true, dark: false, panels: true, morePanels: false,
+let state = { sketch: 'e', scope: 'world', seam: false, hard: false, islandsOnly: true, dark: false, panels: true,
               ...PRESETS.e, tune: { ...TUNE_DEFAULTS } };
 try {
   const saved = JSON.parse(localStorage.getItem(KEY));
   state = { ...state, ...saved, tune: { ...TUNE_DEFAULTS, ...(saved?.tune || {}) } };
   if (state.tune.markR === 1.8) state.tune.markR = 0;   // round 2's default; Tyler didn't like the marks
+  if (state.tune.panelBuffer === 10) state.tune.panelBuffer = 14;   // round 7: a little wider (Tyler)
 } catch { /* defaults */ }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* not kept */ } }
 const isEF = () => state.sketch === 'e' || state.sketch === 'f';
@@ -247,7 +241,15 @@ function viewFor(scope) {
   const ids = askedIds(scope);
   // G: Now's region boxes; World fitted to its countries, centred (the
   // question may overlap the map).
-  if (state.sketch === 'g') return scope.id === 'world' ? { ...scope, fit: { ids, pad: SMALL_PAD } } : scope;
+  if (state.sketch === 'g') {
+    if (scope.id === 'world') return { ...scope, fit: { ids, pad: SMALL_PAD } };
+    // North America: a little left and closer; Canada and Alaska may slip off the top (Tyler).
+    if (scope.id === 'north-america') {
+      const t = state.tune;
+      return { ...scope, nudge: { k: t.naZoom, dx: t.naShiftX / 100, dy: t.naShiftY / 100 } };
+    }
+    return scope;
+  }
   if (isEF()) {
     if (state.fit === 'boxes' && scope.id !== 'world') return scope;
     return { ...scope, fit: { ids, pad: SMALL_PAD } };
@@ -285,7 +287,6 @@ function draw() {
   $('#dims').hidden = !isEF();
   $('[data-flag="seam"]').hidden = isEF() || state.sketch === 'g';
   $('[data-flag="panels"]').hidden = state.sketch !== 'g';
-  $('[data-flag="morePanels"]').hidden = state.sketch !== 'g';
 
   const scope = scopeOf(set, state.scope);
   currentView = viewFor(scope);
@@ -802,7 +803,7 @@ function layoutFrames() {
 let panels = [];   // { el, map, svg }
 
 function buildPanels(scope) {
-  const defs = (state.morePanels ? PANELS_MORE : PANELS)[scope.id] || [];
+  const defs = PANELS[scope.id] || [];
   for (const def of defs) {
     const el = document.createElement('div');
     el.className = 'gpanel';
@@ -818,6 +819,13 @@ function buildPanels(scope) {
     extraMaps.push(map);
     reapplyMarks(map);
     const p = { el, map, svg: el.querySelector('.enlarged'), def };
+    // The hand shows wherever a click would count, the buffer round small islands included.
+    el.addEventListener('mousemove', (e) => {
+      const r = el.querySelector('.inset-map').getBoundingClientRect();
+      const under = e.target.closest('[data-id]')?.getAttribute('data-id') || null;
+      const hit = map.resolveClick(under, [e.clientX - r.left, e.clientY - r.top], { bufferPx: state.tune.panelBuffer }).id;
+      el.style.cursor = hit ? 'pointer' : '';
+    });
     p.svg.addEventListener('click', (e) => {
       const g = e.target.closest('[data-id]');
       if (g) { e.stopPropagation(); picked(g.getAttribute('data-id')); }
@@ -867,7 +875,7 @@ function drawEnlarged(p) {
       const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
       if (x1 < 0 || x0 > W || y1 < 0 || y0 > H) continue;
       const size = Math.max(x1 - x0, y1 - y0);
-      const more = p.def.enlarge ?? 1;
+      const more = (p.def.enlarge ?? 1) * (p.def.enlargeById?.[f.id] ?? 1);
       const k = Math.min(t.enlargeMax * more, (t.enlargeTo * more) / Math.max(size, 0.01));
       if (k <= 1.05) continue;
       const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
@@ -1045,7 +1053,10 @@ const TUNES = [
   ['panelZoom', 'panel zoom (× the preview areas)', 1, 3, 0.1],
   ['enlargeMax', 'enlarge small islands up to (×, 1 = off)', 1, 6, 0.25],
   ['enlargeTo', '... towards this size (px)', 2, 20, 1],
-  ['panelBuffer', 'click counts within (px)', 0, 24, 1],
+  ['panelBuffer', 'click counts within (px)', 0, 30, 1],
+  ['naZoom', 'North America map: zoom (×)', 1, 1.6, 0.05],
+  ['naShiftX', 'North America map: move left/right (%)', -20, 20, 1],
+  ['naShiftY', 'North America map: move up/down (%)', -20, 20, 1],
 ];
 function buildTune() {
   const panel = $('#tune-body');
@@ -1065,7 +1076,7 @@ function buildTune() {
         row.querySelector('output').textContent = input.value;
         save();
         if (key.startsWith('frame')) { buildFrames(); drawMarks(); overlay(); }
-        if (key === 'panelSize' || key === 'panelBuffer' || key === 'panelZoom') draw();
+        if (key === 'panelSize' || key === 'panelBuffer' || key === 'panelZoom' || key.startsWith('na')) draw();
         if (key.startsWith('enlarge')) drawMarks();
         if (key === 'hullPad' || key === 'markR') drawMarks();
       };

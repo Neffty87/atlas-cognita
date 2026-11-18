@@ -592,3 +592,18 @@ Tyler: pretty good; thoughts on the magnification itself later. Changes:
   file would give real shapes for the panels (a download, waiting on
   Tyler's OK).
 
+### Round 7 (Tyler's layout, 2026-11-18)
+
+- Grey line softer in dark mode.
+- **North America:** main map nudged left and zoomed in (×1.15, 5% left,
+  6% up; Tune) so Panama stays and Canada and Alaska slip off the top;
+  the panel unchanged. (New opt-in `view.nudge` in map.js.)
+- **Oceania in three panels:** Palau and Micronesia (strip, bottom-left);
+  Marshall Islands, Nauru and the Gilberts above it (where Vanuatu's
+  panel was, enlargement down from ×3 to ×2.4 per Tune unit); Vanuatu,
+  Fiji, Tuvalu, Tonga and Samoa bottom-right, 1.2 × the area in a 1.2 ×
+  bigger panel (same zoom, more sea), with Tuvalu enlarged more and the
+  rest less (`enlargeById`). The two- and four-panel versions are gone.
+- **Clicks in panels:** counted within 14 px of an island (was 10), and the
+  mouse becomes a hand wherever a click would count.
+
