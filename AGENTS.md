@@ -134,11 +134,11 @@ the working record. State here is dated; re-verify before relying on it.
   **Round 7:** Tyler's three-panel Oceania, North America map nudged
   (`view.nudge`), per-country enlargement, 14 px click zone with a hand
   cursor, softer dark grey. Checked by screenshot at 1280 × 760.
-- **2026-11-18: territories aren't answers** (game and sketches): clicks on
-  never-asked places are ignored (`resolveClick` `askableOnly`), no hand
-  cursor over them outside Hard, and France's, the Netherlands' and New
-  Zealand's overseas pieces are split into territories (`SPLIT_OFF` in
-  build_data.py). 76 browser tests pass.
+- **2026-11-18: territories don't light up on hover** (a click on one is
+  still a wrong click): France's, the Netherlands' and New Zealand's
+  overseas pieces are split into territories (`SPLIT_OFF` in
+  build_data.py), so hovering Martinique no longer lights up France.
+  75 browser tests pass.
 
 ## Working agreement
 

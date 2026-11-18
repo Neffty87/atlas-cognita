@@ -284,9 +284,8 @@ function syncMarks(all = false) {
 // click just outside the asked place still counts (map.resolveClick).
 function onMapClick(under, event, xy) {
   if (!round || round.phase === 'done' || round.pausedAt !== null) return;
-  // Territories (drawn, never asked) aren't answers: a click on one is ignored.
   const { id, near } = map.resolveClick(under, xy, {
-    bufferPx: round.settings.bufferPx, prefer: current(round).id, askableOnly: true,
+    bufferPx: round.settings.bufferPx, prefer: current(round).id,
   });
   if (!id) return;
   const res = click(round, id, performance.now(), { near });

@@ -314,12 +314,11 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
   }
 
   // The nearest place within maxPx of a screen point, or null.
-  function nearest(xy, maxPx, askableOnly = false) {
+  function nearest(xy, maxPx) {
     const [x, y] = transform.invert(xy);
     const reach = maxPx / transform.k;
     let best = null, bestD = Infinity;
     for (const f of features) {
-      if (askableOnly && !placeById.get(f.id).askable) continue;
       const o = outlineOf(f.id);
       if (!o) continue;
       const [x0, y0, x1, y1] = o.box;
@@ -339,17 +338,14 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
   //   3. otherwise (the sea) the nearest place within bufferPx.
   // Returns { id, near }: near is true when the click was outside the place
   // and only counted through the buffer. id null: nothing was hit.
-  // askableOnly: places never asked (territories) count as the sea, so a
-  // click on one is nothing, or the nearest asked place within the buffer.
-  function resolveClick(under, xy, { bufferPx = 0, prefer = null, askableOnly = false } = {}) {
-    if (askableOnly && under && !placeById.get(under)?.askable) under = null;
+  function resolveClick(under, xy, { bufferPx = 0, prefer = null } = {}) {
     if (!bufferPx || (prefer && under === prefer)) return { id: under, near: false };
     if (prefer) {
       const d = distanceTo(prefer, xy);
       if (d <= bufferPx) return { id: prefer, near: d > 0 };
     }
     if (under) return { id: under, near: false };
-    const id = nearest(xy, bufferPx, askableOnly);
+    const id = nearest(xy, bufferPx);
     return { id, near: Boolean(id) };
   }
 

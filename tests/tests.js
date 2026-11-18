@@ -512,17 +512,6 @@ group('map: clicks with a buffer', () => {
   });
 });
 
-group('map: territories are not answers', () => {
-  test('askableOnly: a click on a territory is nothing, or the nearest asked place within the buffer', () => {
-    worldMap.setView(world.scopes.find((s) => s.id === 'south-america'));
-    const xy = worldMap.project(world.byId.get('territory:french-guiana').anchor);
-    eq(worldMap.resolveClick('territory:french-guiana', xy, {}), { id: 'territory:french-guiana', near: false });
-    eq(worldMap.resolveClick('territory:french-guiana', xy, { askableOnly: true }), { id: null, near: false });
-    const hit = worldMap.resolveClick('territory:french-guiana', xy, { askableOnly: true, bufferPx: 400 }).id;
-    ok(world.byId.get(hit)?.askable, `got ${hit}`);
-  });
-});
-
 group('map: dot click areas', () => {
   test('clipping a square to a triangle keeps the overlap', () => {
     const square = [[0, 0], [2, 0], [2, 2], [0, 2]];
@@ -752,12 +741,11 @@ group('a round on the game page', () => {
     ok($f('#end').getBoundingClientRect().right <= $f('#mapwrap').getBoundingClientRect().left + 1, 'the end column is not on the left');
     eq(doc().documentElement.dataset.map, undefined);
   });
-  test('a click on a territory is ignored: no try used, nothing logged', async () => {
+  test("a click on a territory is a wrong click, as that territory (French Guiana isn't France)", async () => {
     geo().startRound('south-america', ['BRA', 'SUR'].map((id) => world.byId.get(id)), 'easy');
     await wait(50);
     clickAt(at('territory:french-guiana'));
-    eq([geo().round.attempt, geo().round.history.length], [1, 0]);
-    eq(css('path.place[data-id="territory:french-guiana"]', 'cursor'), 'default');
+    eq([geo().round.attempt, geo().round.history[0].event.clicked], [2, 'territory:french-guiana']);
   });
   test('a place clicked by mistake for another is tinted like a second try at the end, and reviewed', async () => {
     const targets = ['DEU', 'FRA'].map((id) => world.byId.get(id));
