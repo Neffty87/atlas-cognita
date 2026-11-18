@@ -101,8 +101,12 @@
   background: var(--map-sea);
   z-index: 3;
 }
-/* The line round each panel is off since round 8 (Tune can turn it on). */
+/* The line round each panel (Tune can turn it off). */
 :root[data-panel-edges] .gpanel { border-color: var(--panel-line); }
 .gpanel .inset-map { position: absolute; inset: 0; overflow: hidden; }
 .gpanel .enlarged { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
 .gpanel .enlarged path { pointer-events: all; stroke-width: 0.6px; }
+/* With country outlines off, the game edges each country in the sea's
+   colour (gaps instead of borders); on a tiny island that edge eats the
+   island. Panels hold islands with no neighbours, so they get no edge. */
+:root[data-outlines="off"] .gpanel .place { stroke: none; }

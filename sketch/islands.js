@@ -160,7 +160,7 @@ const TUNE_DEFAULTS = {
   enlargeTo: 6,      // G: px: a small island is enlarged towards this size...
   enlargeMax: 2,     // G: ... but never more than this many times (1 = not at all)
   panelBuffer: 14,   // G: px: a click this close to an island in a panel counts
-  panelEdges: false, // G: a line round each panel (round 8: off)
+  panelLine: true,   // G: a line round each panel
   naZoom: 1.15,      // G: North America's main map, zoomed this much more than Now...
   naShiftX: -5,      // ... moved this % of the width (minus: left)...
   naShiftY: -6,      // ... and this % of the height (minus: up), so Panama stays
@@ -174,7 +174,7 @@ const LENS = { r: 95, mag: 5 };
 // ----- state (remembered in this browser) -----
 
 const KEY = 'geo-trainer.sketch-islands';
-let state = { sketch: 'e', scope: 'world', seam: false, hard: false, islandsOnly: true, dark: false, panels: true,
+let state = { sketch: 'e', scope: 'world', seam: false, hard: false, islandsOnly: true, dark: false, panels: true, outlines: false,
               ...PRESETS.e, tune: { ...TUNE_DEFAULTS } };
 try {
   const saved = JSON.parse(localStorage.getItem(KEY));
@@ -276,7 +276,10 @@ let currentView = null;
 
 function applyLook() {
   document.documentElement.dataset.theme = state.dark ? 'dark' : 'light';
-  document.documentElement.toggleAttribute('data-panel-edges', Boolean(state.tune.panelEdges));
+  document.documentElement.toggleAttribute('data-panel-edges', Boolean(state.tune.panelLine));
+  // Country outlines: the game's own setting (Settings > Map), off here by default (Tyler, round 8).
+  if (state.outlines) document.documentElement.removeAttribute('data-outlines');
+  else document.documentElement.setAttribute('data-outlines', 'off');
   if (state.hard) document.documentElement.dataset.map = 'plain';
   else delete document.documentElement.dataset.map;
 }
@@ -1026,7 +1029,7 @@ for (const b of document.querySelectorAll('[data-flag]')) {
   b.onclick = () => {
     state[b.dataset.flag] = !state[b.dataset.flag];
     save();
-    if (b.dataset.flag === 'dark' || b.dataset.flag === 'hard') {
+    if (b.dataset.flag === 'dark' || b.dataset.flag === 'hard' || b.dataset.flag === 'outlines') {
       applyLook();
       b.classList.toggle('pressed', Boolean(state[b.dataset.flag]));
     } else draw();
@@ -1057,7 +1060,7 @@ const TUNES = [
   ['enlargeMax', 'enlarge small islands up to (×, 1 = off)', 1, 6, 0.25],
   ['enlargeTo', '... towards this size (px)', 2, 20, 1],
   ['panelBuffer', 'click counts within (px)', 0, 30, 1],
-  ['panelEdges', 'a line round each panel'],
+  ['panelLine', 'a line round each panel'],
   ['naZoom', 'North America map: zoom (×)', 1, 1.6, 0.05],
   ['naShiftX', 'North America map: move left/right (%)', -20, 20, 1],
   ['naShiftY', 'North America map: move up/down (%)', -20, 20, 1],
