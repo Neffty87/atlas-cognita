@@ -620,5 +620,7 @@ Tyler: pretty good; thoughts on the magnification itself later. Changes:
 - With outlines off, the game edges each country in the sea's colour
   (gaps); on a tiny island that edge ate the island, so inside panels
   islands get no edge. They're pale then (light grey land on near-white
-  sea); a slightly darker land colour for panel islands is an option.
+  sea). Tyler: darken them in light mode, lighten in dark: panel land is
+  the land colour a quarter of the way towards the ink (answer colours
+  still win).
 
