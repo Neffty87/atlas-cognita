@@ -627,3 +627,23 @@ Tyler: pretty good; thoughts on the magnification itself later. Changes:
   Venezuela and the Dominican Republic keep the normal colour; unasked
   territories such as Puerto Rico keep theirs too).
 
+## Territories aren't answers (Tyler, 2026-11-18)
+
+Territories (drawn, never asked) don't light up on hover and a click on
+one isn't a wrong answer, in the game and the sketches:
+- **Clicks:** `map.resolveClick(..., { askableOnly: true })` treats a
+  territory as sea: nothing happens, or in Hard the nearest asked country
+  within the buffer counts. Nothing is logged for such a click (before,
+  it was logged as a wrong answer with the territory's id).
+- **No hand cursor** over territories (`.place.other`), except in Hard,
+  where the cursor would give their shapes away.
+- **Data:** Natural Earth draws some territories as pieces of a country,
+  so hovering Martinique lit up France and clicking it was "France".
+  `SPLIT_OFF` in `tools/build_data.py` now makes them territories of their
+  own: French Guiana, Guadeloupe, Martinique, Réunion, Mayotte (from
+  France), Bonaire, Saba and Sint Eustatius (from the Netherlands), Tokelau
+  (from New Zealand). Shapes unchanged; still 197 asked. Parts of a
+  country proper stay with it (Alaska, Hawaii, the Canaries, Azores,
+  Madeira, Galápagos, Easter Island). Older log lines with clicked FRA,
+  NLD or NZL may have been one of these pieces.
+

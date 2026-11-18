@@ -15,6 +15,7 @@ error unless every one of the 197 askable places ends up with a shape.
 """
 
 import json
+import unicodedata
 import os
 import sys
 import urllib.request
@@ -47,6 +48,22 @@ ASKABLE = set(UN_MEMBERS) | set(EXTRA_ASKABLE)
 ID_FALLBACK = {"FRA": "FRA", "NOR": "NOR", "KOS": "XKX"}
 # Pieces drawn as part of another place (keyed by ADM0_A3).
 FOLD_INTO = {"SOL": "SOM", "CYN": "CYP", "ALD": "FIN"}  # Somaliland, N. Cyprus, Åland
+
+# Overseas territories that Natural Earth draws as pieces of a country's
+# shape. Each piece within 4 degrees of these points is split off (to the nearest) as
+# a territory of its own (drawn, never asked), so hovering or clicking it
+# isn't the country (Tyler, 2026-11-18). Keyed by place id:
+# (name, [lon, lat], region).
+SPLIT_OFF = {
+    "FRA": [("French Guiana", [-53.0, 4.0], "south-america"),
+            ("Guadeloupe", [-61.5, 16.2], "north-america"),
+            ("Martinique", [-61.0, 14.6], "north-america"),
+            ("Réunion", [55.5, -21.1], "africa"),
+            ("Mayotte", [45.1, -12.8], "africa")],
+    "NLD": [("Bonaire", [-68.3, 12.2], "north-america"),
+            ("Saba and Sint Eustatius", [-63.1, 17.55], "north-america")],
+    "NZL": [("Tokelau", [-171.8, -9.0], "oceania")],
+}
 
 # Names: Natural Earth's NAME_LONG, except these (placeholder wording, Tyler's call).
 NAME_OVERRIDE = {
@@ -222,6 +239,27 @@ def main():
                                "subregion": p["SUBREGION"], "geometry": "area",
                                "anchor": [round(p["LABEL_X"], 3), round(p["LABEL_Y"], 3)],
                                "askable": True}
+
+    # Overseas territories drawn as part of a country become their own places.
+    for pid, parts in SPLIT_OFF.items():
+        keep = []
+        split = {name: [] for name, _, _ in parts}
+        for poly in pieces[pid]:
+            ring = poly[0]
+            cx = sum(x for x, _ in ring) / len(ring)
+            cy = sum(y for _, y in ring) / len(ring)
+            near = sorted((abs(cx - lx) + abs(cy - ly), name) for name, (lx, ly), _ in parts
+                          if abs(cx - lx) <= 4 and abs(cy - ly) <= 4)
+            (split[near[0][1]] if near else keep).append(poly)   # the nearest point wins
+        pieces[pid] = keep
+        for name, (lx, ly), region in parts:
+            if not split[name]:
+                sys.exit(f"SPLIT_OFF: nothing of {pid} near {name}")
+            plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+            tid = "territory:" + slug(plain)   # ids stay ASCII: Réunion -> reunion
+            places[tid] = {"id": tid, "kind": "territory", "name": name, "region": region,
+                           "subregion": "", "geometry": "area", "anchor": [lx, ly], "askable": False}
+            pieces[tid] = split[name]
 
     shapes = []
     for pid, place in places.items():

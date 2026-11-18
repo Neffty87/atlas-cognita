@@ -2769,6 +2769,19 @@
    "askable": false
   },
   {
+   "id": "territory:bonaire",
+   "kind": "territory",
+   "name": "Bonaire",
+   "region": "north-america",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -68.3,
+    12.2
+   ],
+   "askable": false
+  },
+  {
    "id": "IOT",
    "kind": "territory",
    "name": "British Indian Ocean Territory",
@@ -2860,6 +2873,19 @@
    "askable": false
   },
   {
+   "id": "territory:french-guiana",
+   "kind": "territory",
+   "name": "French Guiana",
+   "region": "south-america",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -53.0,
+    4.0
+   ],
+   "askable": false
+  },
+  {
    "id": "PYF",
    "kind": "territory",
    "name": "French Polynesia",
@@ -2895,6 +2921,19 @@
    "anchor": [
     -39.335,
     74.319
+   ],
+   "askable": false
+  },
+  {
+   "id": "territory:guadeloupe",
+   "kind": "territory",
+   "name": "Guadeloupe",
+   "region": "north-america",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -61.5,
+    16.2
    ],
    "askable": false
   },
@@ -3003,6 +3042,32 @@
    "askable": false
   },
   {
+   "id": "territory:martinique",
+   "kind": "territory",
+   "name": "Martinique",
+   "region": "north-america",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -61.0,
+    14.6
+   ],
+   "askable": false
+  },
+  {
+   "id": "territory:mayotte",
+   "kind": "territory",
+   "name": "Mayotte",
+   "region": "africa",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    45.1,
+    -12.8
+   ],
+   "askable": false
+  },
+  {
    "id": "MSR",
    "kind": "territory",
    "name": "Montserrat",
@@ -3094,6 +3159,32 @@
    "askable": false
   },
   {
+   "id": "territory:reunion",
+   "kind": "territory",
+   "name": "Réunion",
+   "region": "africa",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    55.5,
+    -21.1
+   ],
+   "askable": false
+  },
+  {
+   "id": "territory:saba-and-sint-eustatius",
+   "kind": "territory",
+   "name": "Saba and Sint Eustatius",
+   "region": "north-america",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -63.1,
+    17.55
+   ],
+   "askable": false
+  },
+  {
    "id": "SHN",
    "kind": "territory",
    "name": "Saint Helena",
@@ -3181,6 +3272,19 @@
    "anchor": [
     -31.063,
     -55.683
+   ],
+   "askable": false
+  },
+  {
+   "id": "territory:tokelau",
+   "kind": "territory",
+   "name": "Tokelau",
+   "region": "oceania",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -171.8,
+    -9.0
    ],
    "askable": false
   },

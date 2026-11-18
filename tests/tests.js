@@ -418,6 +418,14 @@ group('map sets', () => {
     eq(world.places.filter((p) => !shapeIds.has(p.id)).map((p) => p.id), []);
     eq([...shapeIds].filter((id) => !world.byId.has(id)), []);
   });
+  test("world: overseas pieces drawn as part of a country are territories of their own", () => {
+    for (const id of ['territory:martinique', 'territory:guadeloupe', 'territory:french-guiana',
+                      'territory:reunion', 'territory:bonaire', 'territory:tokelau']) {
+      eq([id, world.byId.get(id)?.askable], [id, false]);
+    }
+    const [[w, s], [e, n]] = d3.geoBounds(world.shapes.features.find((f) => f.id === 'FRA'));
+    ok(w > -10 && e < 12 && s > 40 && n < 52, `France still reaches ${[w, s, e, n].map(Math.round)}`);
+  });
   test('world: every askable place is in exactly one region scope', () => {
     const regionScopes = world.scopes.filter((s) => s.regions);
     const counts = new Map();
@@ -501,6 +509,17 @@ group('map: clicks with a buffer', () => {
     eq(worldMap.resolveClick('FRA', p, { bufferPx: 8, prefer: 'DEU' }), { id: 'DEU', near: true });
     eq(worldMap.resolveClick('FRA', p, { bufferPx: 8, prefer: 'ESP' }), { id: 'FRA', near: false });
     eq(worldMap.resolveClick(null, p, { bufferPx: 8, prefer: 'ESP' }).id, 'FRA');  // on French land: nearest is France
+  });
+});
+
+group('map: territories are not answers', () => {
+  test('askableOnly: a click on a territory is nothing, or the nearest asked place within the buffer', () => {
+    worldMap.setView(world.scopes.find((s) => s.id === 'south-america'));
+    const xy = worldMap.project(world.byId.get('territory:french-guiana').anchor);
+    eq(worldMap.resolveClick('territory:french-guiana', xy, {}), { id: 'territory:french-guiana', near: false });
+    eq(worldMap.resolveClick('territory:french-guiana', xy, { askableOnly: true }), { id: null, near: false });
+    const hit = worldMap.resolveClick('territory:french-guiana', xy, { askableOnly: true, bufferPx: 400 }).id;
+    ok(world.byId.get(hit)?.askable, `got ${hit}`);
   });
 });
 
@@ -732,6 +751,13 @@ group('a round on the game page', () => {
     eq([$f('#end').hidden, $f('#bar').hidden, $f('#keys').hidden], [false, false, true]);
     ok($f('#end').getBoundingClientRect().right <= $f('#mapwrap').getBoundingClientRect().left + 1, 'the end column is not on the left');
     eq(doc().documentElement.dataset.map, undefined);
+  });
+  test('a click on a territory is ignored: no try used, nothing logged', async () => {
+    geo().startRound('south-america', ['BRA', 'SUR'].map((id) => world.byId.get(id)), 'easy');
+    await wait(50);
+    clickAt(at('territory:french-guiana'));
+    eq([geo().round.attempt, geo().round.history.length], [1, 0]);
+    eq(css('path.place[data-id="territory:french-guiana"]', 'cursor'), 'default');
   });
   test('a place clicked by mistake for another is tinted like a second try at the end, and reviewed', async () => {
     const targets = ['DEU', 'FRA'].map((id) => world.byId.get(id));

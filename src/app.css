@@ -79,6 +79,9 @@ svg.map { display: block; position: absolute; inset: 0; user-select: none; }
   cursor: pointer;
 }
 .place.other { fill: var(--map-other); }
+/* Territories can't be clicked as answers, so no hand over them (except in
+   Hard, where the cursor would give their shape away). */
+:root:not([data-map="plain"]) .place.other { cursor: default; }
 /* Answered and locked (easy mode): clicks pass through to the sea and are ignored. */
 .place.off, .dot.off { pointer-events: none; }
 /* Hover only lightens places not yet answered, so an answer's colour shows at once. */

@@ -211,7 +211,7 @@ function smallMap(container, box, padding = 6, { dots = true, bufferPx = 0 } = {
   let [[w], [e]] = box;
   if (e < w) e += 360;
   m.setView({ center: (w + e) / 2, view: box });
-  m.onClick((under, ev, xy) => picked(bufferPx ? m.resolveClick(under, xy, { bufferPx }).id : under));
+  m.onClick((under, ev, xy) => picked(m.resolveClick(under, xy, { bufferPx, askableOnly: true }).id));
   return m;
 }
 
@@ -830,7 +830,8 @@ function buildPanels(scope) {
     el.addEventListener('mousemove', (e) => {
       const r = el.querySelector('.inset-map').getBoundingClientRect();
       const under = e.target.closest('[data-id]')?.getAttribute('data-id') || null;
-      const hit = map.resolveClick(under, [e.clientX - r.left, e.clientY - r.top], { bufferPx: state.tune.panelBuffer }).id;
+      const hit = map.resolveClick(under, [e.clientX - r.left, e.clientY - r.top],
+                                   { bufferPx: state.tune.panelBuffer, askableOnly: true }).id;
       el.style.cursor = hit ? 'pointer' : '';
     });
     p.svg.addEventListener('click', (e) => {
@@ -984,7 +985,7 @@ function nextQuestion() {
 }
 
 function picked(id) {
-  if (!target || !id) return;
+  if (!target || !id || !set.byId.get(id)?.askable) return;   // territories aren't answers
   if (id === target.id) {
     asked += 1; right += 1;
     markAll(id, 'tint-1');
