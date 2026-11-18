@@ -128,6 +128,9 @@ the working record. State here is dated; re-verify before relying on it.
   each panel shaped to its own box with its own zoom and enlargement
   factor, a tall North America panel, World centred; Tune `panelSize`
   replaces `panelWidth`. Checked by screenshot at 1360 × 800.
+  **Round 6:** grey lines, bigger North America panel, stronger enlargement
+  in Oceania, a four-panel Oceania (`PANELS_MORE`, "More panels"). Next
+  if Tyler agrees: 1:10m shapes for the panels' small islands.
 
 ## Working agreement
 

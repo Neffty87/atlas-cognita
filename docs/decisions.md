@@ -573,3 +573,22 @@ Tyler: pretty good; thoughts on the magnification itself later. Changes:
   the South Pacific panel magnifies about ×1.5. Splitting the far north
   (Palau and Micronesia / Marshalls, Nauru, Gilberts) would magnify more.
 
+### Round 6 (Tyler's notes and changes, 2026-11-18)
+
+- **Lines:** soft grey matching the map's greys (placeholder: the quiet
+  ink a little more than half mixed into the paper), dashed on the map,
+  solid round the panel.
+- **North America:** bigger (the Pacific has room) with more sea round
+  the islands.
+- **Oceania:** much more enlargement for the tiny islands (far north ×6,
+  south ×3.5 at the default Tune), keeping each island's own shape (it is
+  scaled about its own middle); more sea inside the southern panel.
+  **More panels** switch: Oceania in four (Palau and Micronesia as a long
+  strip bottom-left; Vanuatu above it; Fiji, Tuvalu, Tonga, Samoa
+  bottom-right; Marshall Islands, Nauru, Gilberts above that).
+- Builder's note: the medium-detail map draws each small island with only
+  6 to 16 points (Micronesia and the Marshall Islands as 5 pieces each), so
+  enlarged islands look crude whatever the method. Natural Earth's 1:10m
+  file would give real shapes for the panels (a download, waiting on
+  Tyler's OK).
+

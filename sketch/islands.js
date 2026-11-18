@@ -119,14 +119,31 @@ const FRAME_GROUPS = [
 // at 1280 and 1900 px wide.
 const PANELS = {
   'north-america': [
-    // Eastern Caribbean, Puerto Rico and east: taller than wide (Tyler).
-    { box: [[-67.4, 9.95], [-59.3, 18.75]], at: { left: 16, bottom: 16 }, width: [220, 19, 330] },
+    // Eastern Caribbean, Puerto Rico and east: taller than wide, with sea
+    // round the islands; big, since the Pacific has room (Tyler).
+    { box: [[-68.4, 9.1], [-58.3, 19.6]], at: { left: 16, bottom: 16 }, width: [300, 27, 470] },
   ],
   oceania: [
-    // Palau, Micronesia, Marshall Islands, Nauru, Kiribati's Gilbert Islands: the smallest islands, enlarged more.
-    { box: [[133.5, -3.2], [177.5, 15]], at: { left: 16, bottom: 16 }, width: [300, 28, 470], enlarge: 1.5 },
-    // Vanuatu, Fiji, Tuvalu, Tonga, Samoa.
-    { box: [[166, -23], [-171, -5]], at: { right: 16, bottom: 16 }, width: [250, 22, 380] },
+    // Palau, Micronesia, Marshall Islands, Nauru, Kiribati's Gilbert Islands: the smallest islands, enlarged most.
+    { box: [[133, -4], [178, 15.8]], at: { left: 16, bottom: 16 }, width: [300, 28, 470], enlarge: 3 },
+    // Vanuatu, Fiji, Tuvalu, Tonga, Samoa, with sea round them.
+    { box: [[164.8, -24.3], [-169.8, -3.6]], at: { right: 16, bottom: 16 }, width: [250, 22, 380], enlarge: 1.75 },
+  ],
+};
+
+// G, "more panels": Oceania in four. above: sits on top of that panel
+// (by its index here), 12 px up.
+const PANELS_MORE = {
+  ...PANELS,
+  oceania: [
+    // Palau and Micronesia: a long strip.
+    { box: [[133.2, 3.8], [164, 10.6]], at: { left: 16, bottom: 16 }, width: [300, 30, 500], enlarge: 3 },
+    // Vanuatu, over the Indian Ocean west of Australia.
+    { box: [[165.8, -21], [171, -12.6]], at: { left: 16 }, above: 0, width: [150, 11, 210], enlarge: 1.5 },
+    // Fiji, Tuvalu, Tonga, Samoa.
+    { box: [[175.4, -23.2], [-170.3, -4.8]], at: { right: 16, bottom: 16 }, width: [180, 15, 240], enlarge: 1.75 },
+    // Marshall Islands, Nauru, Kiribati's Gilbert Islands, on top of Fiji's.
+    { box: [[159.8, -3.6], [177.8, 15.2]], at: { right: 16 }, above: 2, width: [170, 13, 210], enlarge: 3 },
   ],
 };
 
@@ -162,7 +179,7 @@ const LENS = { r: 95, mag: 5 };
 // ----- state (remembered in this browser) -----
 
 const KEY = 'geo-trainer.sketch-islands';
-let state = { sketch: 'e', scope: 'world', seam: false, hard: false, islandsOnly: true, dark: false, panels: true,
+let state = { sketch: 'e', scope: 'world', seam: false, hard: false, islandsOnly: true, dark: false, panels: true, morePanels: false,
               ...PRESETS.e, tune: { ...TUNE_DEFAULTS } };
 try {
   const saved = JSON.parse(localStorage.getItem(KEY));
@@ -268,6 +285,7 @@ function draw() {
   $('#dims').hidden = !isEF();
   $('[data-flag="seam"]').hidden = isEF() || state.sketch === 'g';
   $('[data-flag="panels"]').hidden = state.sketch !== 'g';
+  $('[data-flag="morePanels"]').hidden = state.sketch !== 'g';
 
   const scope = scopeOf(set, state.scope);
   currentView = viewFor(scope);
@@ -784,7 +802,8 @@ function layoutFrames() {
 let panels = [];   // { el, map, svg }
 
 function buildPanels(scope) {
-  for (const def of PANELS[scope.id] || []) {
+  const defs = (state.morePanels ? PANELS_MORE : PANELS)[scope.id] || [];
+  for (const def of defs) {
     const el = document.createElement('div');
     el.className = 'gpanel';
     Object.assign(el.style, Object.fromEntries(Object.entries(def.at).map(([k, v]) => [k, v + 'px'])));
@@ -804,6 +823,10 @@ function buildPanels(scope) {
       if (g) { e.stopPropagation(); picked(g.getAttribute('data-id')); }
     });
     panels.push(p);
+    if (def.above !== undefined) {
+      const below = panels[def.above].el;
+      el.style.bottom = (parseFloat(below.style.bottom) || 16) + below.offsetHeight + 12 + 'px';
+    }
     drawEnlarged(p);
   }
 }

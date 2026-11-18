@@ -87,10 +87,11 @@
 .tune-row output { text-align: right; font-variant-numeric: tabular-nums; }
 #tune-reset { margin-top: 10px; font-size: 12px; }
 
-/* G: panels. Just the map, edged with a solid line in a soft colour; the
-   same colour, dashed, marks its area on the main map (Tyler). The colour
-   is a placeholder: the "look here" blue, half mixed into the paper. */
-:root { --panel-line: color-mix(in oklab, var(--look-here) 50%, var(--paper)); }
+/* G: panels. Just the map, edged with a solid soft grey line; the same
+   grey, dashed, marks its area on the main map (Tyler: grey, to match the
+   map's greys). Placeholder value: the quiet ink, a little more than half
+   mixed into the paper. */
+:root { --panel-line: color-mix(in oklab, var(--ink-mid) 55%, var(--paper)); }
 #overlay .panel-box { fill: none; stroke: var(--panel-line); stroke-width: 1.5px; stroke-dasharray: 4 4; }
 .gpanel {
   position: absolute;
@@ -100,4 +101,4 @@
 }
 .gpanel .inset-map { position: absolute; inset: 0; overflow: hidden; }
 .gpanel .enlarged { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
-.gpanel .enlarged path { pointer-events: all; }
+.gpanel .enlarged path { pointer-events: all; stroke-width: 0.6px; }
