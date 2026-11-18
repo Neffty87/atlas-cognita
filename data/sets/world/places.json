@@ -134,6 +134,7 @@
    "kind": "country",
    "name": "Afghanistan",
    "region": "asia",
+   "subregion": "Southern Asia",
    "geometry": "area",
    "anchor": [
     66.497,
@@ -146,6 +147,7 @@
    "kind": "country",
    "name": "Albania",
    "region": "europe",
+   "subregion": "Southern Europe",
    "geometry": "area",
    "anchor": [
     20.114,
@@ -158,6 +160,7 @@
    "kind": "country",
    "name": "Algeria",
    "region": "africa",
+   "subregion": "Northern Africa",
    "geometry": "area",
    "anchor": [
     2.808,
@@ -170,6 +173,7 @@
    "kind": "country",
    "name": "Andorra",
    "region": "europe",
+   "subregion": "Southern Europe",
    "geometry": "area",
    "anchor": [
     1.539,
@@ -182,6 +186,7 @@
    "kind": "country",
    "name": "Angola",
    "region": "africa",
+   "subregion": "Middle Africa",
    "geometry": "area",
    "anchor": [
     17.984,
@@ -194,6 +199,7 @@
    "kind": "country",
    "name": "Antigua and Barbuda",
    "region": "north-america",
+   "subregion": "Caribbean",
    "geometry": "area",
    "anchor": [
     -61.791,
@@ -206,6 +212,7 @@
    "kind": "country",
    "name": "Argentina",
    "region": "south-america",
+   "subregion": "South America",
    "geometry": "area",
    "anchor": [
     -64.173,
@@ -218,6 +225,7 @@
    "kind": "country",
    "name": "Armenia",
    "region": "asia",
+   "subregion": "Western Asia",
    "geometry": "area",
    "anchor": [
     44.801,
@@ -230,6 +238,7 @@
    "kind": "country",
    "name": "Australia",
    "region": "oceania",
+   "subregion": "Australia and New Zealand",
    "geometry": "area",
    "anchor": [
     134.05,
@@ -242,6 +251,7 @@
    "kind": "country",
    "name": "Austria",
    "region": "europe",
+   "subregion": "Western Europe",
    "geometry": "area",
    "anchor": [
     14.131,
@@ -254,6 +264,7 @@
    "kind": "country",
    "name": "Azerbaijan",
    "region": "asia",
+   "subregion": "Western Asia",
    "geometry": "area",
    "anchor": [
     47.211,
@@ -266,6 +277,7 @@
    "kind": "country",
    "name": "Bahamas",
    "region": "north-america",
+   "subregion": "Caribbean",
    "geometry": "area",
    "anchor": [
     -77.147,
@@ -278,6 +290,7 @@
    "kind": "country",
    "name": "Bahrain",
    "region": "asia",
+   "subregion": "Western Asia",
    "geometry": "area",
    "anchor": [
     50.555,
@@ -290,6 +303,7 @@
    "kind": "country",
    "name": "Bangladesh",
    "region": "asia",
+   "subregion": "Southern Asia",
    "geometry": "area",
    "anchor": [
     89.685,
@@ -302,6 +316,7 @@
    "kind": "country",
    "name": "Barbados",
    "region": "north-america",
+   "subregion": "Caribbean",
    "geometry": "area",
    "anchor": [
     -59.569,
@@ -314,6 +329,7 @@
    "kind": "country",
    "name": "Belarus",
    "region": "europe",
+   "subregion": "Eastern Europe",
    "geometry": "area",
    "anchor": [
     28.418,
@@ -326,6 +342,7 @@
    "kind": "country",
    "name": "Belgium",
    "region": "europe",
+   "subregion": "Western Europe",
    "geometry": "area",
    "anchor": [
     4.8,
@@ -338,6 +355,7 @@
    "kind": "country",
    "name": "Belize",
    "region": "north-america",
+   "subregion": "Central America",
    "geometry": "area",
    "anchor": [
     -88.713,
@@ -350,6 +368,7 @@
    "kind": "country",
    "name": "Benin",
    "region": "africa",
+   "subregion": "Western Africa",
    "geometry": "area",
    "anchor": [
     2.352,
@@ -362,6 +381,7 @@
    "kind": "country",
    "name": "Bhutan",
    "region": "asia",
+   "subregion": "Southern Asia",
    "geometry": "area",
    "anchor": [
     90.04,
@@ -374,6 +394,7 @@
    "kind": "country",
    "name": "Bolivia",
    "region": "south-america",
+   "subregion": "South America",
    "geometry": "area",
    "anchor": [
     -64.593,
@@ -386,6 +407,7 @@
    "kind": "country",
    "name": "Bosnia and Herzegovina",
    "region": "europe",
+   "subregion": "Southern Europe",
    "geometry": "area",
    "anchor": [
     18.068,
@@ -398,6 +420,7 @@
    "kind": "country",
    "name": "Botswana",
    "region": "africa",
+   "subregion": "Southern Africa",
    "geometry": "area",
    "anchor": [
     24.179,
@@ -410,6 +433,7 @@
    "kind": "country",
    "name": "Brazil",
    "region": "south-america",
+   "subregion": "South America",
    "geometry": "area",
    "anchor": [
     -49.559,
@@ -422,6 +446,7 @@
    "kind": "country",
    "name": "Brunei",
    "region": "asia",
+   "subregion": "South-Eastern Asia",
    "geometry": "area",
    "anchor": [
     114.552,
@@ -434,6 +459,7 @@
    "kind": "country",
    "name": "Bulgaria",
    "region": "europe",
+   "subregion": "Eastern Europe",
    "geometry": "area",
    "anchor": [
     25.157,
@@ -446,6 +472,7 @@
    "kind": "country",
    "name": "Burkina Faso",
    "region": "africa",
+   "subregion": "Western Africa",
    "geometry": "area",
    "anchor": [
     -1.364,
@@ -458,6 +485,7 @@
    "kind": "country",
    "name": "Burundi",
    "region": "africa",
+   "subregion": "Eastern Africa",
    "geometry": "area",
    "anchor": [
     29.917,
@@ -470,6 +498,7 @@
    "kind": "country",
    "name": "Cabo Verde",
    "region": "africa",
+   "subregion": "Western Africa",
    "geometry": "area",
    "anchor": [
     -23.639,
@@ -482,6 +511,7 @@
    "kind": "country",
    "name": "Cambodia",
    "region": "asia",
+   "subregion": "South-Eastern Asia",
    "geometry": "area",
    "anchor": [
     104.505,
@@ -494,6 +524,7 @@
    "kind": "country",
    "name": "Cameroon",
    "region": "africa",
+   "subregion": "Middle Africa",
    "geometry": "area",
    "anchor": [
     12.473,
@@ -506,6 +537,7 @@
    "kind": "country",
    "name": "Canada",
    "region": "north-america",
+   "subregion": "Northern America",
    "geometry": "area",
    "anchor": [
     -101.911,
@@ -518,6 +550,7 @@
    "kind": "country",
    "name": "Central African Republic",
    "region": "africa",
+   "subregion": "Middle Africa",
    "geometry": "area",
    "anchor": [
     20.907,
@@ -530,6 +563,7 @@
    "kind": "country",
    "name": "Chad",
    "region": "africa",
+   "subregion": "Middle Africa",
    "geometry": "area",
    "anchor": [
     18.645,
@@ -542,6 +576,7 @@
    "kind": "country",
    "name": "Chile",
    "region": "south-america",
+   "subregion": "South America",
    "geometry": "area",
    "anchor": [
     -72.319,
@@ -554,6 +589,7 @@
    "kind": "country",
    "name": "China",
    "region": "asia",
+   "subregion": "Eastern Asia",
    "geometry": "area",
    "anchor": [
     106.337,
@@ -566,6 +602,7 @@
    "kind": "country",
    "name": "Colombia",
    "region": "south-america",
+   "subregion": "South America",
    "geometry": "area",
    "anchor": [
     -73.174,
@@ -578,6 +615,7 @@
    "kind": "country",
    "name": "Comoros",
    "region": "africa",
+   "subregion": "Eastern Africa",
    "geometry": "area",
    "anchor": [
     43.318,
@@ -590,6 +628,7 @@
    "kind": "country",
    "name": "Costa Rica",
    "region": "north-america",
+   "subregion": "Central America",
    "geometry": "area",
    "anchor": [
     -84.078,
@@ -602,6 +641,7 @@
    "kind": "country",
    "name": "Croatia",
    "region": "europe",
+   "subregion": "Southern Europe",
    "geometry": "area",
    "anchor": [
     16.372,
@@ -614,6 +654,7 @@
    "kind": "country",
    "name": "Cuba",
    "region": "north-america",
+   "subregion": "Caribbean",
    "geometry": "area",
    "anchor": [
     -77.976,
@@ -626,6 +667,7 @@
    "kind": "country",
    "name": "Cyprus",
    "region": "asia",
+   "subregion": "Western Asia",
    "geometry": "area",
    "anchor": [
     33.084,
@@ -638,6 +680,7 @@
    "kind": "country",
    "name": "Czechia",
    "region": "europe",
+   "subregion": "Eastern Europe",
    "geometry": "area",
    "anchor": [
     15.378,
@@ -650,6 +693,7 @@
    "kind": "country",
    "name": "Côte d'Ivoire",
    "region": "africa",
+   "subregion": "Western Africa",
    "geometry": "area",
    "anchor": [
     -5.569,
@@ -662,6 +706,7 @@
    "kind": "country",
    "name": "Democratic Republic of the Congo",
    "region": "africa",
+   "subregion": "Middle Africa",
    "geometry": "area",
    "anchor": [
     23.459,
@@ -674,6 +719,7 @@
    "kind": "country",
    "name": "Denmark",
    "region": "europe",
+   "subregion": "Northern Europe",
    "geometry": "area",
    "anchor": [
     9.018,
@@ -686,6 +732,7 @@
    "kind": "country",
    "name": "Djibouti",
    "region": "africa",
+   "subregion": "Eastern Africa",
    "geometry": "area",
    "anchor": [
     42.499,
@@ -698,6 +745,7 @@
    "kind": "country",
    "name": "Dominica",
    "region": "north-america",
+   "subregion": "Caribbean",
    "geometry": "area",
    "anchor": [
     -61.345,
@@ -710,6 +758,7 @@
    "kind": "country",
    "name": "Dominican Republic",
    "region": "north-america",
+   "subregion": "Caribbean",
    "geometry": "area",
    "anchor": [
     -70.654,
@@ -722,6 +771,7 @@
    "kind": "country",
    "name": "Ecuador",
    "region": "south-america",
+   "subregion": "South America",
    "geometry": "area",
    "anchor": [
     -78.188,
@@ -734,6 +784,7 @@
    "kind": "country",
    "name": "Egypt",
    "region": "africa",
+   "subregion": "Northern Africa",
    "geometry": "area",
    "anchor": [
     29.446,
@@ -746,6 +797,7 @@
    "kind": "country",
    "name": "El Salvador",
    "region": "north-america",
+   "subregion": "Central America",
    "geometry": "area",
    "anchor": [
     -88.89,
@@ -758,6 +810,7 @@
    "kind": "country",
    "name": "Equatorial Guinea",
    "region": "africa",
+   "subregion": "Middle Africa",
    "geometry": "area",
    "anchor": [
     8.99,
@@ -770,6 +823,7 @@
    "kind": "country",
    "name": "Eritrea",
    "region": "africa",
+   "subregion": "Eastern Africa",
    "geometry": "area",
    "anchor": [
     38.286,
@@ -782,6 +836,7 @@
    "kind": "country",
    "name": "Estonia",
    "region": "europe",
+   "subregion": "Northern Europe",
    "geometry": "area",
    "anchor": [
     25.867,
@@ -794,6 +849,7 @@
    "kind": "country",
    "name": "Eswatini",
    "region": "africa",
+   "subregion": "Southern Africa",
    "geometry": "area",
    "anchor": [
     31.467,
@@ -806,6 +862,7 @@
    "kind": "country",
    "name": "Ethiopia",
    "region": "africa",
+   "subregion": "Eastern Africa",
    "geometry": "area",
    "anchor": [
     39.089,
@@ -818,6 +875,7 @@
    "kind": "country",
    "name": "Fiji",
    "region": "oceania",
+   "subregion": "Melanesia",
    "geometry": "area",
    "anchor": [
     177.975,
@@ -830,6 +888,7 @@
    "kind": "country",
    "name": "Finland",
    "region": "europe",
+   "subregion": "Northern Europe",
    "geometry": "area",
    "anchor": [
     27.276,
@@ -842,6 +901,7 @@
    "kind": "country",
    "name": "France",
    "region": "europe",
+   "subregion": "Western Europe",
    "geometry": "area",
    "anchor": [
     2.552,
@@ -854,6 +914,7 @@
    "kind": "country",
    "name": "Gabon",
    "region": "africa",
+   "subregion": "Middle Africa",
    "geometry": "area",
    "anchor": [
     11.836,
@@ -866,6 +927,7 @@
    "kind": "country",
    "name": "Georgia",
    "region": "asia",
+   "subregion": "Western Asia",
    "geometry": "area",
    "anchor": [
     43.736,
@@ -878,6 +940,7 @@
    "kind": "country",
    "name": "Germany",
    "region": "europe",
+   "subregion": "Western Europe",
    "geometry": "area",
    "anchor": [
     9.678,
@@ -890,6 +953,7 @@
    "kind": "country",
    "name": "Ghana",
    "region": "africa",
+   "subregion": "Western Africa",
    "geometry": "area",
    "anchor": [
     -1.037,
@@ -902,6 +966,7 @@
    "kind": "country",
    "name": "Greece",
    "region": "europe",
+   "subregion": "Southern Europe",
    "geometry": "area",
    "anchor": [
     21.726,
@@ -914,6 +979,7 @@
    "kind": "country",
    "name": "Grenada",
    "region": "north-america",
+   "subregion": "Caribbean",
    "geometry": "area",
    "anchor": [
     -61.68,
@@ -926,6 +992,7 @@
    "kind": "country",
    "name": "Guatemala",
    "region": "north-america",
+   "subregion": "Central America",
    "geometry": "area",
    "anchor": [
     -90.497,
@@ -938,6 +1005,7 @@
    "kind": "country",
    "name": "Guinea",
    "region": "africa",
+   "subregion": "Western Africa",
    "geometry": "area",
    "anchor": [
     -10.016,
@@ -950,6 +1018,7 @@
    "kind": "country",
    "name": "Guinea-Bissau",
    "region": "africa",
+   "subregion": "Western Africa",
    "geometry": "area",
    "anchor": [
     -14.524,
@@ -962,6 +1031,7 @@
    "kind": "country",
    "name": "Guyana",
    "region": "south-america",
+   "subregion": "South America",
    "geometry": "area",
    "anchor": [
     -58.943,
@@ -974,6 +1044,7 @@
    "kind": "country",
    "name": "Haiti",
    "region": "north-america",
+   "subregion": "Caribbean",
    "geometry": "area",
    "anchor": [
     -72.224,
@@ -986,6 +1057,7 @@
    "kind": "country",
    "name": "Honduras",
    "region": "north-america",
+   "subregion": "Central America",
    "geometry": "area",
    "anchor": [
     -86.888,
@@ -998,6 +1070,7 @@
    "kind": "country",
    "name": "Hungary",
    "region": "europe",
+   "subregion": "Eastern Europe",
    "geometry": "area",
    "anchor": [
     19.448,
@@ -1010,6 +1083,7 @@
    "kind": "country",
    "name": "Iceland",
    "region": "europe",
+   "subregion": "Northern Europe",
    "geometry": "area",
    "anchor": [
     -18.674,
@@ -1022,6 +1096,7 @@
    "kind": "country",
    "name": "India",
    "region": "asia",
+   "subregion": "Southern Asia",
    "geometry": "area",
    "anchor": [
     79.358,
@@ -1034,6 +1109,7 @@
    "kind": "country",
    "name": "Indonesia",
    "region": "asia",
+   "subregion": "South-Eastern Asia",
    "geometry": "area",
    "anchor": [
     101.893,
@@ -1046,6 +1122,7 @@
    "kind": "country",
    "name": "Iran",
    "region": "asia",
+   "subregion": "Southern Asia",
    "geometry": "area",
    "anchor": [
     54.931,
@@ -1058,6 +1135,7 @@
    "kind": "country",
    "name": "Iraq",
    "region": "asia",
+   "subregion": "Western Asia",
    "geometry": "area",
    "anchor": [
     43.262,
@@ -1070,6 +1148,7 @@
    "kind": "country",
    "name": "Ireland",
    "region": "europe",
+   "subregion": "Northern Europe",
    "geometry": "area",
    "anchor": [
     -7.799,
@@ -1082,6 +1161,7 @@
    "kind": "country",
    "name": "Israel",
    "region": "asia",
+   "subregion": "Western Asia",
    "geometry": "area",
    "anchor": [
     34.848,
@@ -1094,6 +1174,7 @@
    "kind": "country",
    "name": "Italy",
    "region": "europe",
+   "subregion": "Southern Europe",
    "geometry": "area",
    "anchor": [
     11.077,
@@ -1106,6 +1187,7 @@
    "kind": "country",
    "name": "Jamaica",
    "region": "north-america",
+   "subregion": "Caribbean",
    "geometry": "area",
    "anchor": [
     -77.319,
@@ -1118,6 +1200,7 @@
    "kind": "country",
    "name": "Japan",
    "region": "asia",
+   "subregion": "Eastern Asia",
    "geometry": "area",
    "anchor": [
     138.442,
@@ -1130,6 +1213,7 @@
    "kind": "country",
    "name": "Jordan",
    "region": "asia",
+   "subregion": "Western Asia",
    "geometry": "area",
    "anchor": [
     36.376,
@@ -1142,6 +1226,7 @@
    "kind": "country",
    "name": "Kazakhstan",
    "region": "asia",
+   "subregion": "Central Asia",
    "geometry": "area",
    "anchor": [
     68.686,
@@ -1154,6 +1239,7 @@
    "kind": "country",
    "name": "Kenya",
    "region": "africa",
+   "subregion": "Eastern Africa",
    "geometry": "area",
    "anchor": [
     37.908,
@@ -1166,6 +1252,7 @@
    "kind": "country",
    "name": "Kiribati",
    "region": "oceania",
+   "subregion": "Micronesia",
    "geometry": "area",
    "anchor": [
     -157.385,
@@ -1178,6 +1265,7 @@
    "kind": "country",
    "name": "Kosovo",
    "region": "europe",
+   "subregion": "Southern Europe",
    "geometry": "area",
    "anchor": [
     20.861,
@@ -1190,6 +1278,7 @@
    "kind": "country",
    "name": "Kuwait",
    "region": "asia",
+   "subregion": "Western Asia",
    "geometry": "area",
    "anchor": [
     47.314,
@@ -1202,6 +1291,7 @@
    "kind": "country",
    "name": "Kyrgyzstan",
    "region": "asia",
+   "subregion": "Central Asia",
    "geometry": "area",
    "anchor": [
     74.533,
@@ -1214,6 +1304,7 @@
    "kind": "country",
    "name": "Laos",
    "region": "asia",
+   "subregion": "South-Eastern Asia",
    "geometry": "area",
    "anchor": [
     102.534,
@@ -1226,6 +1317,7 @@
    "kind": "country",
    "name": "Latvia",
    "region": "europe",
+   "subregion": "Northern Europe",
    "geometry": "area",
    "anchor": [
     25.459,
@@ -1238,6 +1330,7 @@
    "kind": "country",
    "name": "Lebanon",
    "region": "asia",
+   "subregion": "Western Asia",
    "geometry": "area",
    "anchor": [
     35.993,
@@ -1250,6 +1343,7 @@
    "kind": "country",
    "name": "Lesotho",
    "region": "africa",
+   "subregion": "Southern Africa",
    "geometry": "area",
    "anchor": [
     28.247,
@@ -1262,6 +1356,7 @@
    "kind": "country",
    "name": "Liberia",
    "region": "africa",
+   "subregion": "Western Africa",
    "geometry": "area",
    "anchor": [
     -9.46,
@@ -1274,6 +1369,7 @@
    "kind": "country",
    "name": "Libya",
    "region": "africa",
+   "subregion": "Northern Africa",
    "geometry": "area",
    "anchor": [
     18.011,
@@ -1286,6 +1382,7 @@
    "kind": "country",
    "name": "Liechtenstein",
    "region": "europe",
+   "subregion": "Western Europe",
    "geometry": "area",
    "anchor": [
     9.559,
@@ -1298,6 +1395,7 @@
    "kind": "country",
    "name": "Lithuania",
    "region": "europe",
+   "subregion": "Northern Europe",
    "geometry": "area",
    "anchor": [
     24.09,
@@ -1310,6 +1408,7 @@
    "kind": "country",
    "name": "Luxembourg",
    "region": "europe",
+   "subregion": "Western Europe",
    "geometry": "area",
    "anchor": [
     6.078,
@@ -1322,6 +1421,7 @@
    "kind": "country",
    "name": "Madagascar",
    "region": "africa",
+   "subregion": "Eastern Africa",
    "geometry": "area",
    "anchor": [
     46.704,
@@ -1334,6 +1434,7 @@
    "kind": "country",
    "name": "Malawi",
    "region": "africa",
+   "subregion": "Eastern Africa",
    "geometry": "area",
    "anchor": [
     33.608,
@@ -1346,6 +1447,7 @@
    "kind": "country",
    "name": "Malaysia",
    "region": "asia",
+   "subregion": "South-Eastern Asia",
    "geometry": "area",
    "anchor": [
     113.837,
@@ -1358,6 +1460,7 @@
    "kind": "country",
    "name": "Maldives",
    "region": "asia",
+   "subregion": "Southern Asia",
    "geometry": "area",
    "anchor": [
     73.508,
@@ -1370,6 +1473,7 @@
    "kind": "country",
    "name": "Mali",
    "region": "africa",
+   "subregion": "Western Africa",
    "geometry": "area",
    "anchor": [
     -2.038,
@@ -1382,6 +1486,7 @@
    "kind": "country",
    "name": "Malta",
    "region": "europe",
+   "subregion": "Southern Europe",
    "geometry": "area",
    "anchor": [
     14.433,
@@ -1394,6 +1499,7 @@
    "kind": "country",
    "name": "Marshall Islands",
    "region": "oceania",
+   "subregion": "Micronesia",
    "geometry": "area",
    "anchor": [
     171.194,
@@ -1406,6 +1512,7 @@
    "kind": "country",
    "name": "Mauritania",
    "region": "africa",
+   "subregion": "Western Africa",
    "geometry": "area",
    "anchor": [
     -9.74,
@@ -1418,6 +1525,7 @@
    "kind": "country",
    "name": "Mauritius",
    "region": "africa",
+   "subregion": "Eastern Africa",
    "geometry": "area",
    "anchor": [
     57.566,
@@ -1430,6 +1538,7 @@
    "kind": "country",
    "name": "Mexico",
    "region": "north-america",
+   "subregion": "Central America",
    "geometry": "area",
    "anchor": [
     -102.289,
@@ -1442,6 +1551,7 @@
    "kind": "country",
    "name": "Micronesia",
    "region": "oceania",
+   "subregion": "Micronesia",
    "geometry": "area",
    "anchor": [
     158.234,
@@ -1454,6 +1564,7 @@
    "kind": "country",
    "name": "Moldova",
    "region": "europe",
+   "subregion": "Eastern Europe",
    "geometry": "area",
    "anchor": [
     28.488,
@@ -1466,6 +1577,7 @@
    "kind": "country",
    "name": "Monaco",
    "region": "europe",
+   "subregion": "Western Europe",
    "geometry": "area",
    "anchor": [
     7.398,
@@ -1478,6 +1590,7 @@
    "kind": "country",
    "name": "Mongolia",
    "region": "asia",
+   "subregion": "Eastern Asia",
    "geometry": "area",
    "anchor": [
     104.15,
@@ -1490,6 +1603,7 @@
    "kind": "country",
    "name": "Montenegro",
    "region": "europe",
+   "subregion": "Southern Europe",
    "geometry": "area",
    "anchor": [
     19.144,
@@ -1502,6 +1616,7 @@
    "kind": "country",
    "name": "Morocco",
    "region": "africa",
+   "subregion": "Northern Africa",
    "geometry": "area",
    "anchor": [
     -7.187,
@@ -1514,6 +1629,7 @@
    "kind": "country",
    "name": "Mozambique",
    "region": "africa",
+   "subregion": "Eastern Africa",
    "geometry": "area",
    "anchor": [
     37.838,
@@ -1526,6 +1642,7 @@
    "kind": "country",
    "name": "Myanmar",
    "region": "asia",
+   "subregion": "South-Eastern Asia",
    "geometry": "area",
    "anchor": [
     95.804,
@@ -1538,6 +1655,7 @@
    "kind": "country",
    "name": "Namibia",
    "region": "africa",
+   "subregion": "Southern Africa",
    "geometry": "area",
    "anchor": [
     17.108,
@@ -1550,6 +1668,7 @@
    "kind": "country",
    "name": "Nauru",
    "region": "oceania",
+   "subregion": "Micronesia",
    "geometry": "area",
    "anchor": [
     166.933,
@@ -1562,6 +1681,7 @@
    "kind": "country",
    "name": "Nepal",
    "region": "asia",
+   "subregion": "Southern Asia",
    "geometry": "area",
    "anchor": [
     83.64,
@@ -1574,6 +1694,7 @@
    "kind": "country",
    "name": "Netherlands",
    "region": "europe",
+   "subregion": "Western Europe",
    "geometry": "area",
    "anchor": [
     5.611,
@@ -1586,6 +1707,7 @@
    "kind": "country",
    "name": "New Zealand",
    "region": "oceania",
+   "subregion": "Australia and New Zealand",
    "geometry": "area",
    "anchor": [
     172.787,
@@ -1598,6 +1720,7 @@
    "kind": "country",
    "name": "Nicaragua",
    "region": "north-america",
+   "subregion": "Central America",
    "geometry": "area",
    "anchor": [
     -85.069,
@@ -1610,6 +1733,7 @@
    "kind": "country",
    "name": "Niger",
    "region": "africa",
+   "subregion": "Western Africa",
    "geometry": "area",
    "anchor": [
     9.504,
@@ -1622,6 +1746,7 @@
    "kind": "country",
    "name": "Nigeria",
    "region": "africa",
+   "subregion": "Western Africa",
    "geometry": "area",
    "anchor": [
     7.503,
@@ -1634,6 +1759,7 @@
    "kind": "country",
    "name": "North Korea",
    "region": "asia",
+   "subregion": "Eastern Asia",
    "geometry": "area",
    "anchor": [
     126.445,
@@ -1646,6 +1772,7 @@
    "kind": "country",
    "name": "North Macedonia",
    "region": "europe",
+   "subregion": "Southern Europe",
    "geometry": "area",
    "anchor": [
     21.556,
@@ -1658,6 +1785,7 @@
    "kind": "country",
    "name": "Norway",
    "region": "europe",
+   "subregion": "Northern Europe",
    "geometry": "area",
    "anchor": [
     9.68,
@@ -1670,6 +1798,7 @@
    "kind": "country",
    "name": "Oman",
    "region": "asia",
+   "subregion": "Western Asia",
    "geometry": "area",
    "anchor": [
     57.337,
@@ -1682,6 +1811,7 @@
    "kind": "country",
    "name": "Pakistan",
    "region": "asia",
+   "subregion": "Southern Asia",
    "geometry": "area",
    "anchor": [
     68.546,
@@ -1694,6 +1824,7 @@
    "kind": "country",
    "name": "Palau",
    "region": "oceania",
+   "subregion": "Micronesia",
    "geometry": "area",
    "anchor": [
     134.58,
@@ -1706,6 +1837,7 @@
    "kind": "country",
    "name": "Palestine",
    "region": "asia",
+   "subregion": "Western Asia",
    "geometry": "area",
    "anchor": [
     35.291,
@@ -1718,6 +1850,7 @@
    "kind": "country",
    "name": "Panama",
    "region": "north-america",
+   "subregion": "Central America",
    "geometry": "area",
    "anchor": [
     -80.352,
@@ -1730,6 +1863,7 @@
    "kind": "country",
    "name": "Papua New Guinea",
    "region": "oceania",
+   "subregion": "Melanesia",
    "geometry": "area",
    "anchor": [
     143.91,
@@ -1742,6 +1876,7 @@
    "kind": "country",
    "name": "Paraguay",
    "region": "south-america",
+   "subregion": "South America",
    "geometry": "area",
    "anchor": [
     -60.146,
@@ -1754,6 +1889,7 @@
    "kind": "country",
    "name": "Peru",
    "region": "south-america",
+   "subregion": "South America",
    "geometry": "area",
    "anchor": [
     -72.9,
@@ -1766,6 +1902,7 @@
    "kind": "country",
    "name": "Philippines",
    "region": "asia",
+   "subregion": "South-Eastern Asia",
    "geometry": "area",
    "anchor": [
     122.465,
@@ -1778,6 +1915,7 @@
    "kind": "country",
    "name": "Poland",
    "region": "europe",
+   "subregion": "Eastern Europe",
    "geometry": "area",
    "anchor": [
     19.49,
@@ -1790,6 +1928,7 @@
    "kind": "country",
    "name": "Portugal",
    "region": "europe",
+   "subregion": "Southern Europe",
    "geometry": "area",
    "anchor": [
     -8.272,
@@ -1802,6 +1941,7 @@
    "kind": "country",
    "name": "Qatar",
    "region": "asia",
+   "subregion": "Western Asia",
    "geometry": "area",
    "anchor": [
     51.144,
@@ -1814,6 +1954,7 @@
    "kind": "country",
    "name": "Republic of the Congo",
    "region": "africa",
+   "subregion": "Middle Africa",
    "geometry": "area",
    "anchor": [
     15.9,
@@ -1826,6 +1967,7 @@
    "kind": "country",
    "name": "Romania",
    "region": "europe",
+   "subregion": "Eastern Europe",
    "geometry": "area",
    "anchor": [
     24.973,
@@ -1838,6 +1980,7 @@
    "kind": "country",
    "name": "Russia",
    "region": "europe",
+   "subregion": "Eastern Europe",
    "geometry": "area",
    "anchor": [
     44.686,
@@ -1850,6 +1993,7 @@
    "kind": "country",
    "name": "Rwanda",
    "region": "africa",
+   "subregion": "Eastern Africa",
    "geometry": "area",
    "anchor": [
     30.104,
@@ -1862,6 +2006,7 @@
    "kind": "country",
    "name": "Saint Kitts and Nevis",
    "region": "north-america",
+   "subregion": "Caribbean",
    "geometry": "area",
    "anchor": [
     -62.758,
@@ -1874,6 +2019,7 @@
    "kind": "country",
    "name": "Saint Lucia",
    "region": "north-america",
+   "subregion": "Caribbean",
    "geometry": "area",
    "anchor": [
     -60.98,
@@ -1886,6 +2032,7 @@
    "kind": "country",
    "name": "Saint Vincent and the Grenadines",
    "region": "north-america",
+   "subregion": "Caribbean",
    "geometry": "area",
    "anchor": [
     -61.336,
@@ -1898,6 +2045,7 @@
    "kind": "country",
    "name": "Samoa",
    "region": "oceania",
+   "subregion": "Polynesia",
    "geometry": "area",
    "anchor": [
     -172.438,
@@ -1910,6 +2058,7 @@
    "kind": "country",
    "name": "San Marino",
    "region": "europe",
+   "subregion": "Southern Europe",
    "geometry": "area",
    "anchor": [
     12.441,
@@ -1922,6 +2071,7 @@
    "kind": "country",
    "name": "Saudi Arabia",
    "region": "asia",
+   "subregion": "Western Asia",
    "geometry": "area",
    "anchor": [
     44.7,
@@ -1934,6 +2084,7 @@
    "kind": "country",
    "name": "Senegal",
    "region": "africa",
+   "subregion": "Western Africa",
    "geometry": "area",
    "anchor": [
     -14.779,
@@ -1946,6 +2097,7 @@
    "kind": "country",
    "name": "Serbia",
    "region": "europe",
+   "subregion": "Southern Europe",
    "geometry": "area",
    "anchor": [
     20.788,
@@ -1958,6 +2110,7 @@
    "kind": "country",
    "name": "Seychelles",
    "region": "africa",
+   "subregion": "Eastern Africa",
    "geometry": "area",
    "anchor": [
     55.48,
@@ -1970,6 +2123,7 @@
    "kind": "country",
    "name": "Sierra Leone",
    "region": "africa",
+   "subregion": "Western Africa",
    "geometry": "area",
    "anchor": [
     -11.764,
@@ -1982,6 +2136,7 @@
    "kind": "country",
    "name": "Singapore",
    "region": "asia",
+   "subregion": "South-Eastern Asia",
    "geometry": "area",
    "anchor": [
     103.817,
@@ -1994,6 +2149,7 @@
    "kind": "country",
    "name": "Slovakia",
    "region": "europe",
+   "subregion": "Eastern Europe",
    "geometry": "area",
    "anchor": [
     19.05,
@@ -2006,6 +2162,7 @@
    "kind": "country",
    "name": "Slovenia",
    "region": "europe",
+   "subregion": "Southern Europe",
    "geometry": "area",
    "anchor": [
     14.915,
@@ -2018,6 +2175,7 @@
    "kind": "country",
    "name": "Solomon Islands",
    "region": "oceania",
+   "subregion": "Melanesia",
    "geometry": "area",
    "anchor": [
     159.17,
@@ -2030,6 +2188,7 @@
    "kind": "country",
    "name": "Somalia",
    "region": "africa",
+   "subregion": "Eastern Africa",
    "geometry": "area",
    "anchor": [
     45.192,
@@ -2042,6 +2201,7 @@
    "kind": "country",
    "name": "South Africa",
    "region": "africa",
+   "subregion": "Southern Africa",
    "geometry": "area",
    "anchor": [
     23.666,
@@ -2054,6 +2214,7 @@
    "kind": "country",
    "name": "South Korea",
    "region": "asia",
+   "subregion": "Eastern Asia",
    "geometry": "area",
    "anchor": [
     128.13,
@@ -2066,6 +2227,7 @@
    "kind": "country",
    "name": "South Sudan",
    "region": "africa",
+   "subregion": "Eastern Africa",
    "geometry": "area",
    "anchor": [
     30.39,
@@ -2078,6 +2240,7 @@
    "kind": "country",
    "name": "Spain",
    "region": "europe",
+   "subregion": "Southern Europe",
    "geometry": "area",
    "anchor": [
     -3.465,
@@ -2090,6 +2253,7 @@
    "kind": "country",
    "name": "Sri Lanka",
    "region": "asia",
+   "subregion": "Southern Asia",
    "geometry": "area",
    "anchor": [
     80.705,
@@ -2102,6 +2266,7 @@
    "kind": "country",
    "name": "Sudan",
    "region": "africa",
+   "subregion": "Northern Africa",
    "geometry": "area",
    "anchor": [
     29.261,
@@ -2114,6 +2279,7 @@
    "kind": "country",
    "name": "Suriname",
    "region": "south-america",
+   "subregion": "South America",
    "geometry": "area",
    "anchor": [
     -55.911,
@@ -2126,6 +2292,7 @@
    "kind": "country",
    "name": "Sweden",
    "region": "europe",
+   "subregion": "Northern Europe",
    "geometry": "area",
    "anchor": [
     19.017,
@@ -2138,6 +2305,7 @@
    "kind": "country",
    "name": "Switzerland",
    "region": "europe",
+   "subregion": "Western Europe",
    "geometry": "area",
    "anchor": [
     7.464,
@@ -2150,6 +2318,7 @@
    "kind": "country",
    "name": "Syria",
    "region": "asia",
+   "subregion": "Western Asia",
    "geometry": "area",
    "anchor": [
     38.278,
@@ -2162,6 +2331,7 @@
    "kind": "country",
    "name": "São Tomé and Principe",
    "region": "africa",
+   "subregion": "Middle Africa",
    "geometry": "area",
    "anchor": [
     7.021,
@@ -2174,6 +2344,7 @@
    "kind": "country",
    "name": "Taiwan",
    "region": "asia",
+   "subregion": "Eastern Asia",
    "geometry": "area",
    "anchor": [
     120.868,
@@ -2186,6 +2357,7 @@
    "kind": "country",
    "name": "Tajikistan",
    "region": "asia",
+   "subregion": "Central Asia",
    "geometry": "area",
    "anchor": [
     72.587,
@@ -2198,6 +2370,7 @@
    "kind": "country",
    "name": "Tanzania",
    "region": "africa",
+   "subregion": "Eastern Africa",
    "geometry": "area",
    "anchor": [
     34.959,
@@ -2210,6 +2383,7 @@
    "kind": "country",
    "name": "Thailand",
    "region": "asia",
+   "subregion": "South-Eastern Asia",
    "geometry": "area",
    "anchor": [
     101.073,
@@ -2222,6 +2396,7 @@
    "kind": "country",
    "name": "The Gambia",
    "region": "africa",
+   "subregion": "Western Africa",
    "geometry": "area",
    "anchor": [
     -14.998,
@@ -2234,6 +2409,7 @@
    "kind": "country",
    "name": "Timor-Leste",
    "region": "asia",
+   "subregion": "South-Eastern Asia",
    "geometry": "area",
    "anchor": [
     125.855,
@@ -2246,6 +2422,7 @@
    "kind": "country",
    "name": "Togo",
    "region": "africa",
+   "subregion": "Western Africa",
    "geometry": "area",
    "anchor": [
     1.058,
@@ -2258,6 +2435,7 @@
    "kind": "country",
    "name": "Tonga",
    "region": "oceania",
+   "subregion": "Polynesia",
    "geometry": "area",
    "anchor": [
     -175.163,
@@ -2270,6 +2448,7 @@
    "kind": "country",
    "name": "Trinidad and Tobago",
    "region": "north-america",
+   "subregion": "Caribbean",
    "geometry": "area",
    "anchor": [
     -60.918,
@@ -2282,6 +2461,7 @@
    "kind": "country",
    "name": "Tunisia",
    "region": "africa",
+   "subregion": "Northern Africa",
    "geometry": "area",
    "anchor": [
     9.008,
@@ -2294,6 +2474,7 @@
    "kind": "country",
    "name": "Turkey",
    "region": "asia",
+   "subregion": "Western Asia",
    "geometry": "area",
    "anchor": [
     34.508,
@@ -2306,6 +2487,7 @@
    "kind": "country",
    "name": "Turkmenistan",
    "region": "asia",
+   "subregion": "Central Asia",
    "geometry": "area",
    "anchor": [
     58.677,
@@ -2318,6 +2500,7 @@
    "kind": "country",
    "name": "Tuvalu",
    "region": "oceania",
+   "subregion": "Polynesia",
    "geometry": "area",
    "anchor": [
     179.21,
@@ -2330,6 +2513,7 @@
    "kind": "country",
    "name": "Uganda",
    "region": "africa",
+   "subregion": "Eastern Africa",
    "geometry": "area",
    "anchor": [
     32.949,
@@ -2342,6 +2526,7 @@
    "kind": "country",
    "name": "Ukraine",
    "region": "europe",
+   "subregion": "Eastern Europe",
    "geometry": "area",
    "anchor": [
     32.141,
@@ -2354,6 +2539,7 @@
    "kind": "country",
    "name": "United Arab Emirates",
    "region": "asia",
+   "subregion": "Western Asia",
    "geometry": "area",
    "anchor": [
     54.547,
@@ -2366,6 +2552,7 @@
    "kind": "country",
    "name": "United Kingdom",
    "region": "europe",
+   "subregion": "Northern Europe",
    "geometry": "area",
    "anchor": [
     -2.116,
@@ -2378,6 +2565,7 @@
    "kind": "country",
    "name": "United States",
    "region": "north-america",
+   "subregion": "Northern America",
    "geometry": "area",
    "anchor": [
     -97.483,
@@ -2390,6 +2578,7 @@
    "kind": "country",
    "name": "Uruguay",
    "region": "south-america",
+   "subregion": "South America",
    "geometry": "area",
    "anchor": [
     -55.967,
@@ -2402,6 +2591,7 @@
    "kind": "country",
    "name": "Uzbekistan",
    "region": "asia",
+   "subregion": "Central Asia",
    "geometry": "area",
    "anchor": [
     64.005,
@@ -2414,6 +2604,7 @@
    "kind": "country",
    "name": "Vanuatu",
    "region": "oceania",
+   "subregion": "Melanesia",
    "geometry": "area",
    "anchor": [
     166.909,
@@ -2426,6 +2617,7 @@
    "kind": "country",
    "name": "Vatican City",
    "region": "europe",
+   "subregion": "Southern Europe",
    "geometry": "area",
    "anchor": [
     12.453,
@@ -2438,6 +2630,7 @@
    "kind": "country",
    "name": "Venezuela",
    "region": "south-america",
+   "subregion": "South America",
    "geometry": "area",
    "anchor": [
     -64.599,
@@ -2450,6 +2643,7 @@
    "kind": "country",
    "name": "Vietnam",
    "region": "asia",
+   "subregion": "South-Eastern Asia",
    "geometry": "area",
    "anchor": [
     105.387,
@@ -2462,6 +2656,7 @@
    "kind": "country",
    "name": "Yemen",
    "region": "asia",
+   "subregion": "Western Asia",
    "geometry": "area",
    "anchor": [
     45.874,
@@ -2474,6 +2669,7 @@
    "kind": "country",
    "name": "Zambia",
    "region": "africa",
+   "subregion": "Eastern Africa",
    "geometry": "area",
    "anchor": [
     26.395,
@@ -2486,6 +2682,7 @@
    "kind": "country",
    "name": "Zimbabwe",
    "region": "africa",
+   "subregion": "Eastern Africa",
    "geometry": "area",
    "anchor": [
     29.925,
@@ -2498,6 +2695,7 @@
    "kind": "territory",
    "name": "American Samoa",
    "region": "oceania",
+   "subregion": "Polynesia",
    "geometry": "area",
    "anchor": [
     -170.747,
@@ -2510,6 +2708,7 @@
    "kind": "territory",
    "name": "Anguilla",
    "region": "north-america",
+   "subregion": "Caribbean",
    "geometry": "area",
    "anchor": [
     -63.026,
@@ -2522,6 +2721,7 @@
    "kind": "territory",
    "name": "Antarctica",
    "region": "antarctica",
+   "subregion": "Antarctica",
    "geometry": "area",
    "anchor": [
     35.885,
@@ -2534,6 +2734,7 @@
    "kind": "territory",
    "name": "Aruba",
    "region": "north-america",
+   "subregion": "Caribbean",
    "geometry": "area",
    "anchor": [
     -69.973,
@@ -2546,6 +2747,7 @@
    "kind": "territory",
    "name": "Ashmore and Cartier Islands",
    "region": "oceania",
+   "subregion": "Australia and New Zealand",
    "geometry": "area",
    "anchor": [
     123.586,
@@ -2558,6 +2760,7 @@
    "kind": "territory",
    "name": "Bermuda",
    "region": "north-america",
+   "subregion": "Northern America",
    "geometry": "area",
    "anchor": [
     -64.764,
@@ -2570,6 +2773,7 @@
    "kind": "territory",
    "name": "British Indian Ocean Territory",
    "region": "africa",
+   "subregion": "Seven seas (open ocean)",
    "geometry": "area",
    "anchor": [
     71.348,
@@ -2582,6 +2786,7 @@
    "kind": "territory",
    "name": "British Virgin Islands",
    "region": "north-america",
+   "subregion": "Caribbean",
    "geometry": "area",
    "anchor": [
     -64.637,
@@ -2594,6 +2799,7 @@
    "kind": "territory",
    "name": "Cayman Islands",
    "region": "north-america",
+   "subregion": "Caribbean",
    "geometry": "area",
    "anchor": [
     -81.241,
@@ -2606,6 +2812,7 @@
    "kind": "territory",
    "name": "Cook Islands",
    "region": "oceania",
+   "subregion": "Polynesia",
    "geometry": "area",
    "anchor": [
     -159.786,
@@ -2618,6 +2825,7 @@
    "kind": "territory",
    "name": "Curaçao",
    "region": "north-america",
+   "subregion": "Caribbean",
    "geometry": "area",
    "anchor": [
     -68.921,
@@ -2630,6 +2838,7 @@
    "kind": "territory",
    "name": "Faeroe Islands",
    "region": "europe",
+   "subregion": "Northern Europe",
    "geometry": "area",
    "anchor": [
     -7.058,
@@ -2642,6 +2851,7 @@
    "kind": "territory",
    "name": "Falkland Islands",
    "region": "south-america",
+   "subregion": "South America",
    "geometry": "area",
    "anchor": [
     -58.739,
@@ -2654,6 +2864,7 @@
    "kind": "territory",
    "name": "French Polynesia",
    "region": "oceania",
+   "subregion": "Polynesia",
    "geometry": "area",
    "anchor": [
     -149.462,
@@ -2666,6 +2877,7 @@
    "kind": "territory",
    "name": "French Southern and Antarctic Lands",
    "region": "africa",
+   "subregion": "Seven seas (open ocean)",
    "geometry": "area",
    "anchor": [
     69.122,
@@ -2678,6 +2890,7 @@
    "kind": "territory",
    "name": "Greenland",
    "region": "north-america",
+   "subregion": "Northern America",
    "geometry": "area",
    "anchor": [
     -39.335,
@@ -2690,6 +2903,7 @@
    "kind": "territory",
    "name": "Guam",
    "region": "oceania",
+   "subregion": "Micronesia",
    "geometry": "area",
    "anchor": [
     144.704,
@@ -2702,6 +2916,7 @@
    "kind": "territory",
    "name": "Guernsey",
    "region": "europe",
+   "subregion": "Northern Europe",
    "geometry": "area",
    "anchor": [
     -2.562,
@@ -2714,6 +2929,7 @@
    "kind": "territory",
    "name": "Heard I. and McDonald Islands",
    "region": "africa",
+   "subregion": "Seven seas (open ocean)",
    "geometry": "area",
    "anchor": [
     73.505,
@@ -2726,6 +2942,7 @@
    "kind": "territory",
    "name": "Hong Kong",
    "region": "asia",
+   "subregion": "Eastern Asia",
    "geometry": "area",
    "anchor": [
     114.098,
@@ -2738,6 +2955,7 @@
    "kind": "territory",
    "name": "Indian Ocean Territories",
    "region": "asia",
+   "subregion": "Seven seas (open ocean)",
    "geometry": "area",
    "anchor": [
     105.673,
@@ -2750,6 +2968,7 @@
    "kind": "territory",
    "name": "Isle of Man",
    "region": "europe",
+   "subregion": "Northern Europe",
    "geometry": "area",
    "anchor": [
     -4.53,
@@ -2762,6 +2981,7 @@
    "kind": "territory",
    "name": "Jersey",
    "region": "europe",
+   "subregion": "Northern Europe",
    "geometry": "area",
    "anchor": [
     -2.09,
@@ -2774,6 +2994,7 @@
    "kind": "territory",
    "name": "Macao",
    "region": "asia",
+   "subregion": "Eastern Asia",
    "geometry": "area",
    "anchor": [
     113.556,
@@ -2786,6 +3007,7 @@
    "kind": "territory",
    "name": "Montserrat",
    "region": "north-america",
+   "subregion": "Caribbean",
    "geometry": "area",
    "anchor": [
     -62.188,
@@ -2798,6 +3020,7 @@
    "kind": "territory",
    "name": "New Caledonia",
    "region": "oceania",
+   "subregion": "Melanesia",
    "geometry": "area",
    "anchor": [
     165.084,
@@ -2810,6 +3033,7 @@
    "kind": "territory",
    "name": "Niue",
    "region": "oceania",
+   "subregion": "Polynesia",
    "geometry": "area",
    "anchor": [
     -169.863,
@@ -2822,6 +3046,7 @@
    "kind": "territory",
    "name": "Norfolk Island",
    "region": "oceania",
+   "subregion": "Australia and New Zealand",
    "geometry": "area",
    "anchor": [
     167.955,
@@ -2834,6 +3059,7 @@
    "kind": "territory",
    "name": "Northern Mariana Islands",
    "region": "oceania",
+   "subregion": "Micronesia",
    "geometry": "area",
    "anchor": [
     145.734,
@@ -2846,6 +3072,7 @@
    "kind": "territory",
    "name": "Pitcairn Islands",
    "region": "oceania",
+   "subregion": "Polynesia",
    "geometry": "area",
    "anchor": [
     -128.318,
@@ -2858,6 +3085,7 @@
    "kind": "territory",
    "name": "Puerto Rico",
    "region": "north-america",
+   "subregion": "Caribbean",
    "geometry": "area",
    "anchor": [
     -66.481,
@@ -2870,6 +3098,7 @@
    "kind": "territory",
    "name": "Saint Helena",
    "region": "africa",
+   "subregion": "Western Africa",
    "geometry": "area",
    "anchor": [
     -5.713,
@@ -2882,6 +3111,7 @@
    "kind": "territory",
    "name": "Saint Pierre and Miquelon",
    "region": "north-america",
+   "subregion": "Northern America",
    "geometry": "area",
    "anchor": [
     -56.332,
@@ -2894,6 +3124,7 @@
    "kind": "territory",
    "name": "Saint-Barthélemy",
    "region": "north-america",
+   "subregion": "Caribbean",
    "geometry": "area",
    "anchor": [
     -62.833,
@@ -2906,6 +3137,7 @@
    "kind": "territory",
    "name": "Saint-Martin",
    "region": "north-america",
+   "subregion": "Caribbean",
    "geometry": "area",
    "anchor": [
     -63.049,
@@ -2918,6 +3150,7 @@
    "kind": "territory",
    "name": "Siachen Glacier",
    "region": "asia",
+   "subregion": "Southern Asia",
    "geometry": "area",
    "anchor": [
     77.13,
@@ -2930,6 +3163,7 @@
    "kind": "territory",
    "name": "Sint Maarten",
    "region": "north-america",
+   "subregion": "Caribbean",
    "geometry": "area",
    "anchor": [
     -63.07,
@@ -2942,6 +3176,7 @@
    "kind": "territory",
    "name": "South Georgia and the Islands",
    "region": "open-ocean",
+   "subregion": "Seven seas (open ocean)",
    "geometry": "area",
    "anchor": [
     -31.063,
@@ -2954,6 +3189,7 @@
    "kind": "territory",
    "name": "Turks and Caicos Islands",
    "region": "north-america",
+   "subregion": "Caribbean",
    "geometry": "area",
    "anchor": [
     -71.753,
@@ -2966,6 +3202,7 @@
    "kind": "territory",
    "name": "United States Virgin Islands",
    "region": "north-america",
+   "subregion": "Caribbean",
    "geometry": "area",
    "anchor": [
     -64.779,
@@ -2978,6 +3215,7 @@
    "kind": "territory",
    "name": "Wallis and Futuna Islands",
    "region": "oceania",
+   "subregion": "Polynesia",
    "geometry": "area",
    "anchor": [
     -178.137,
@@ -2990,6 +3228,7 @@
    "kind": "territory",
    "name": "Western Sahara",
    "region": "africa",
+   "subregion": "Northern Africa",
    "geometry": "area",
    "anchor": [
     -12.63,

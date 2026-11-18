@@ -12,8 +12,9 @@
 // Each screen puts focus on its most likely button when it opens.
 
 import { createMap } from './map.js';
-import { SETTINGS, MODES, newRound, click, skip, current, score, elapsed, misses, askKey,
-         markGuess, outcome, shownResults, lockedPlaces } from './game.js';
+import { SETTINGS, MODES, MODE_NAMES, MODE_IN_V1, newRound, click, skip, undo, canUndo, pause, resume,
+         current, score, elapsed, misses, askKey, outcome, endOutcome, shownResults,
+         lockedPlaces } from './game.js';
 import { QUESTIONS } from './questions.js';
 import { createStore } from './store.js';
 import { loadSet, scopeOf, placesInScope } from './sets.js';
@@ -28,6 +29,7 @@ const TINTS = ['tint-1', 'tint-2', 'tint-3', 'tint-miss'];
 
 const session = 's-' + Math.random().toString(36).slice(2, 8);
 let roundCount = 0;
+let seq = 0;  // numbers every log line of this session, so an undo line can point at one
 let set, map, round, timerId, feedbackTimer;
 let seenToday = new Set();
 let dayKey = localDay(new Date());
@@ -36,23 +38,32 @@ let lastScopeId = null;  // the menu focuses this region's button when it opens
 let view = applySettings(loadSettings());  // theme and map elements (menu, "Settings")
 
 // The chosen mode is remembered in this browser (a convenience only).
+// geo-trainer.mode is the old two-mode key, read once with the old meanings.
+const MODE_LABEL = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
+const MODE_NOTE = {
+  easy: `${MODES.easy.maxAttempts} tries; answered countries stay coloured and can't be clicked again.`,
+  normal: `${MODES.normal.maxAttempts} tries; answered countries stay clickable and stay coloured only until the next answer.`,
+  hard: 'Like Normal, with no borders: know where it is, not its shape. A click just outside a country still counts.',
+};
 function loadMode() {
-  try { const m = localStorage.getItem('geo-trainer.mode'); return MODES[m] ? m : 'normal'; }
-  catch { return 'normal'; }
+  try {
+    const m = localStorage.getItem('geo-trainer.difficulty');
+    if (MODES[m]) return m;
+    return MODE_IN_V1[localStorage.getItem('geo-trainer.mode')] || 'normal';
+  } catch { return 'normal'; }
 }
 function setMode(m) {
   mode = m;
-  try { localStorage.setItem('geo-trainer.mode', m); } catch { /* not remembered */ }
-  updateModeButton();
+  try { localStorage.setItem('geo-trainer.difficulty', m); } catch { /* not remembered */ }
+  updateModeButtons();
 }
-function updateModeButton() {
-  const b = $('#mode');
-  b.classList.toggle('pressed', mode === 'hard');
-  b.setAttribute('aria-pressed', String(mode === 'hard'));
-  setLabel(b, mode === 'hard' ? 'Mode: Hard' : 'Mode: Normal');
-  $('#mode-note').textContent = mode === 'hard'
-    ? `${MODES.hard.maxAttempts} tries; answered countries stay clickable and stay coloured only until the next answer.`
-    : `${MODES.normal.maxAttempts} tries; answered countries stay coloured and can't be clicked again.`;
+function updateModeButtons() {
+  for (const b of document.querySelectorAll('[data-mode-pick]')) {
+    const on = b.dataset.modePick === mode;
+    b.classList.toggle('pressed', on);
+    b.setAttribute('aria-pressed', String(on));
+  }
+  $('#mode-note').textContent = MODE_NOTE[mode];
 }
 
 const store = createStore({ onStatus: showSaving });
@@ -69,7 +80,7 @@ function nowIso() {
 
 const KEY_NAMES = { Escape: 'Esc', ' ': 'Space' };
 
-// Set a button's text, after its key: [G] Was a guess.
+// Set a button's text, after its key: [D] I don't know.
 function setLabel(button, text) {
   const key = (button.dataset.key || '').split(' ')[0];
   button.innerHTML = '';
@@ -110,11 +121,17 @@ function onKey(e) {
 
 // ----- screens -----
 
+// The bar stays on the end screen (without the in-round buttons). Hard
+// mode's plain map is for the round only: the end screen has borders back.
 function show(screen) {
   for (const id of ['menu', 'end']) $('#' + id).hidden = id !== screen;
-  $('#bar').hidden = screen !== 'game';
+  $('#bar').hidden = screen === 'menu';
+  $('#keys').hidden = screen !== 'game';
   $('#hud').hidden = screen !== 'game';
   if (screen !== 'game') $('#cursor-box').hidden = true;
+  setPaused(Boolean(screen === 'game' && round && round.pausedAt !== null));  // a new round is never paused
+  if (screen === 'game' && round && !round.settings.borders) document.documentElement.dataset.map = 'plain';
+  else delete document.documentElement.dataset.map;
   document.body.dataset.screen = screen;
 }
 
@@ -206,127 +223,149 @@ function startRound(scopeId, targets = null, roundMode = mode) {
     seenToday,
   });
   map.clearMarks();
-  setLastRight(null);
   feedback('');
   $('#caption').textContent = $('#end-caption').textContent = `Geography trainer · ${scope.name}`;
   show('game');  // first, so the map is fitted to the space left above the bar
   map.setView(scope);
   map.setZoomable(Boolean(scope.zoom) || SETTINGS.zoomInRegions);
   $('#hint').hidden = !map.zoomable;
-  $('#mode-tag').hidden = round.mode !== 'hard';
+  $('#mode-tag').textContent = MODE_LABEL[round.mode];
   updateBar();
   startTimer();
 }
 
 // The fields every log line shares, for the current round.
 function lineBase(type) {
+  seq += 1;
   return {
-    v: 1, type, ts: nowIso(), session, round: round.id, set: round.set,
+    v: 2, type, seq, ts: nowIso(), session, round: round.id, set: round.set,
     layer: round.question.layer, qtype: round.question.id, scope: round.scope, mode: round.mode,
   };
 }
+
+const lineOf = new WeakMap();  // answer event -> the log line written for it
 
 function logEvent(ev) {
   const line = {
     ...lineBase('answer'),
     target: ev.target, clicked: ev.clicked, correct: ev.correct,
     attempt: ev.attempt, ms: ev.ms, first_today: ev.first_today, left: ev.left,
+    ...(ev.near ? { near: true } : {}),
   };
   store.save(line);
+  lineOf.set(ev, line);
   return line;
 }
 
-// Colour answered places by how they came out (a guess shows as a miss).
-// In normal mode they're all coloured and locked ('off': not clickable); in
-// hard mode only the latest is coloured and none are locked. `all` colours
-// every one (for the end of a round).
+// Colour answered places by how they came out. In easy mode they're all
+// coloured and locked ('off': not clickable); in normal and hard mode only
+// the latest is coloured and none are locked. The answer waiting to be
+// clicked is blue. `all` colours every one, mix-ups included (for the end
+// of a round). Goes over the whole queue, so it also clears what an undo
+// took back.
 function syncMarks(all = false) {
   const shown = new Set(all ? round.finished : shownResults(round));
   const locked = new Set(lockedPlaces(round));
-  for (const id of round.finished) {
+  const waiting = round.phase === 'revealed' ? current(round).id : null;
+  for (const { id } of round.queue) {
     for (const t of TINTS) map.unmark(id, t);
-    const o = outcome(round, id);
-    if (shown.has(id)) map.mark(id, o === 'guess' || o === 'miss' ? 'tint-miss' : 'tint-' + o);
+    const o = all ? endOutcome(round, id) : outcome(round, id);
+    if (o !== undefined && shown.has(id)) {
+      map.mark(id, o === 'miss' ? 'tint-miss' : o === 'mixed' ? 'tint-2' : 'tint-' + o);
+    }
     if (locked.has(id)) map.mark(id, 'off');
     else map.unmark(id, 'off');
+    if (id === waiting) map.mark(id, 'reveal');
+    else map.unmark(id, 'reveal');
   }
 }
 
-// ----- "that was a guess" -----
-// Marks the last question answered correctly. It then counts as a miss:
-// red, out of the score, and in the misses. The answer line is already
-// saved, so the mark is a line of its own pointing back at it (of_ts).
-// Pressing again un-marks it; the latest mark line wins.
-
-let lastRight = null;  // { line, name, marked } or null
-
-function setLastRight(line, name) {
-  lastRight = line ? { line, name, marked: false } : null;
-  updateGuessButtons();
-}
-
-function toggleGuess() {
-  if (!lastRight || !round || round.phase === 'done') return;
-  lastRight.marked = !lastRight.marked;
-  const { line } = lastRight;
-  markGuess(round, line.target, lastRight.marked);
-  store.save({
-    ...lineBase('mark'), round: line.round, scope: line.scope,
-    target: line.target, mark: 'guess', value: lastRight.marked, of_ts: line.ts,
+// under: the place under the pointer (null for the sea). In hard mode a
+// click just outside the asked place still counts (map.resolveClick).
+function onMapClick(under, event, xy) {
+  if (!round || round.phase === 'done' || round.pausedAt !== null) return;
+  const { id, near } = map.resolveClick(under, xy, {
+    bufferPx: round.settings.bufferPx, prefer: current(round).id,
   });
-  syncMarks();
-  updateGuessButtons();
-  updateBar();
-}
-
-function updateGuessButtons() {
-  const b = $('#guess');
-  b.disabled = !lastRight;
-  b.classList.toggle('pressed', Boolean(lastRight?.marked));
-  b.setAttribute('aria-pressed', String(Boolean(lastRight?.marked)));
-  setLabel(b, !lastRight ? 'Was a guess'
-    : lastRight.marked ? `✓ ${lastRight.name} marked as a guess`
-    : `${lastRight.name} was a guess`);
-}
-
-function onMapClick(id) {
-  if (!round || round.phase === 'done') return;
-  const res = click(round, id, performance.now());
+  if (!id) return;
+  const res = click(round, id, performance.now(), { near });
   if (res.kind === 'ignored') return;
-  const line = res.event ? logEvent(res.event) : null;
+  if (res.event) logEvent(res.event);
 
-  if (res.kind === 'correct') {
+  if (res.kind === 'correct' || res.kind === 'next') {
     syncMarks();
-    setLastRight(line, res.target.name);
     feedback('');
   } else if (res.kind === 'wrong') {
     const clicked = set.byId.get(id);
     map.flash(id, 'wrong', SETTINGS.wrongFlashMs);
-    if (res.revealed) { setLastRight(null); syncMarks(); reveal(res.target, `That's ${clicked.name}.`); }
+    if (res.revealed) { syncMarks(); reveal(res.target, `That's ${clicked.name}.`); }
     else feedback(`That's ${clicked.name}.`, 'wrong');
-  } else if (res.kind === 'next') {
-    map.unmark(res.target.id, 'reveal');
-    syncMarks();
-    feedback('');
   }
   afterMove();
 }
 
-function onSkip() {
+function onIdk() {
   if (!round) return;
   const res = skip(round, performance.now());
   if (res.kind === 'ignored') return;
   logEvent(res.event);
-  setLastRight(null);
   syncMarks();
   reveal(res.target, '');
   afterMove();
 }
 
+// Undo takes back the last click or "I don't know" (not a pause). The log
+// is append-only, so a taken-back answer gets an undo line pointing at it
+// (of_seq, within the session); readers drop the answer it points at.
+function onUndo() {
+  if (!round) return;
+  const res = undo(round);
+  if (res.kind === 'ignored') return;
+  const line = res.event && lineOf.get(res.event);
+  if (line) {
+    store.save({ ...lineBase('undo'), target: line.target, of_seq: line.seq, of_ts: line.ts });
+  }
+  syncMarks();
+  if (round.phase === 'revealed') reveal(current(round), '');
+  else {
+    const what = res.undid === 'skipped' ? '"I don\'t know"'
+      : set.byId.get(line?.clicked)?.name || 'that';
+    feedback(`Took back ${what}.`);
+  }
+  afterMove();
+}
+
+// The blue line after a miss names the region, so the answer can be found
+// (it matters most on the whole world, for islands).
 function reveal(target, said) {
-  map.mark(target.id, 'reveal');
   map.ensureVisible(target.id);
-  feedback(`${said} Here it is: click it to go on.`.trim(), 'reveal', true);
+  feedback(`${said} ${target.name} is in ${whereIs(target)}: click it to go on.`.trim(), 'reveal', true);
+}
+
+function whereIs(place) {
+  const sub = place.subregion;
+  if (sub) return sub === 'Caribbean' ? 'the Caribbean' : sub;
+  return set.scopes.find((sc) => sc.regions?.length === 1 && sc.regions[0] === place.region)?.name || 'the blue';
+}
+
+// ----- pause: the clock stops, the map is blurred, nothing can be clicked -----
+
+function setPaused(on) {
+  document.body.toggleAttribute('data-paused', on);
+  $('#paused').hidden = !on;
+  const b = $('#pause');
+  setLabel(b, on ? 'Resume' : 'Pause');
+  b.classList.toggle('pressed', on);
+  b.setAttribute('aria-pressed', String(on));
+  if (on) $('#cursor-box').hidden = true;
+}
+
+function onPause() {
+  if (!round || round.phase === 'done') return;
+  const now = performance.now();
+  if (round.pausedAt === null) pause(round, now); else resume(round, now);
+  setPaused(round.pausedAt !== null);
+  updateBar();
 }
 
 function afterMove() {
@@ -347,7 +386,7 @@ function feedback(text, kind = '', sticky = false) {
 
 function moveCursorBox(e) {
   const box = $('#cursor-box');
-  box.hidden = !(round && round.phase !== 'done');
+  box.hidden = !(round && round.phase !== 'done' && round.pausedAt === null);
   if (box.hidden) return;
   const gap = 16;
   const w = box.offsetWidth, h = box.offsetHeight;
@@ -369,7 +408,9 @@ function updateBar() {
     ? `try ${round.attempt} of ${round.settings.maxAttempts}` : '';
   $('#score').textContent = s.answered
     ? `${s.firstTry}/${s.answered} first try (${Math.round(s.accuracy * 100)}%)` : 'first try: –';
-  $('#skip').disabled = round.phase !== 'asking';
+  const paused = round.pausedAt !== null;
+  $('#idk').disabled = round.phase !== 'asking' || paused;
+  $('#undo').disabled = !canUndo(round);
   updateTimer();
 }
 
@@ -387,6 +428,8 @@ function stopTimer() { clearInterval(timerId); }
 function endRound() {
   stopTimer();
   feedback('');
+  updateBar();
+  $('#attempts').textContent = '';
   syncMarks(true);  // the whole round's colours, behind the end screen
   renderEnd();
   show('end');
@@ -401,9 +444,11 @@ function renderEnd() {
   const list = $('#misses');
   list.innerHTML = '';
   for (const p of missed) {
-    const o = outcome(round, p.id);
-    const swatch = typeof o === 'number' ? o : 'miss';
-    const note = o === 'guess' ? 'guess' : o === 'miss' ? 'missed' : `${o} tries`;
+    const o = endOutcome(round, p.id);
+    const swatch = o === 'mixed' ? 2 : typeof o === 'number' ? o : 'miss';
+    const note = o === 'mixed'
+      ? 'clicked for ' + round.wrongFor[p.id].map((id) => set.byId.get(id).name).join(', ')
+      : o === 'miss' ? 'missed' : `${o} tries`;
     const li = document.createElement('li');
     li.innerHTML = `<span class="tint-swatch tint-${swatch}"></span>${p.name} <span class="muted">${note}</span>`;
     list.appendChild(li);
@@ -445,12 +490,15 @@ async function boot() {
   $('#map').addEventListener('mousemove', moveCursorBox);
   $('#map').addEventListener('mousemove', showCoords);
   $('#map').addEventListener('mouseleave', () => { $('#cursor-box').hidden = true; $('#coords').textContent = ''; });
-  $('#skip').onclick = onSkip;
-  $('#guess').onclick = toggleGuess;
+  $('#idk').onclick = onIdk;
+  $('#undo').onclick = onUndo;
+  $('#pause').onclick = onPause;
   $('#quit').onclick = showMenu;
   $('#to-menu').onclick = showMenu;
-  $('#mode').onclick = () => setMode(mode === 'hard' ? 'normal' : 'hard');
-  updateModeButton();
+  for (const b of document.querySelectorAll('[data-mode-pick]')) {
+    if (MODE_NAMES.includes(b.dataset.modePick)) b.onclick = () => setMode(b.dataset.modePick);
+  }
+  updateModeButtons();
   document.addEventListener('keydown', onKey);
   window.addEventListener('pagehide', () => store.flushOnExit());
   window.addEventListener('beforeunload', (e) => { if (store.pending) e.preventDefault(); });

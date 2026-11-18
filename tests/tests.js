@@ -5,12 +5,12 @@
 // To add a check: test('what should be true', () => { eq(actual, expected); })
 // inside a group. A test can be async.
 
-import { SETTINGS, MODES, shownResults, lockedPlaces, newRound, click, skip, current, score, misses, elapsed, shuffled, askKey,
-         markGuess, outcome } from '../src/game.js';
+import { SETTINGS, MODES, MODE_NAMES, shownResults, lockedPlaces, newRound, click, skip, current, score, misses,
+         elapsed, shuffled, askKey, outcome, endOutcome, undo, canUndo, pause, resume } from '../src/game.js';
 import { QUESTIONS } from '../src/questions.js';
 import { createStore, parseLog } from '../src/store.js';
 import { loadSet, placesInScope } from '../src/sets.js';
-import { createMap, MAP_SETTINGS, clipConvex, hitCells } from '../src/map.js';
+import { createMap, MAP_SETTINGS, clipConvex, hitCells, distanceToRings } from '../src/map.js';
 import { DEFAULT_SETTINGS, SETTINGS_KEY, TOGGLES, cleanSettings, loadSettings, saveSettings, applySettings } from '../src/settings.js';
 import { edgeTicks } from '../src/ticks.js';
 
@@ -46,7 +46,7 @@ function seeded(seed) {
 const PLACES = ['AAA', 'BBB', 'CCC', 'DDD'].map((id) => ({ id, name: 'Place ' + id }));
 function makeRound(extra = {}) {
   return newRound({ id: 'r-1', scope: 'test', targets: PLACES, question: QUESTIONS.locate,
-                    now: 0, rng: seeded(7), ...extra });
+                    now: 0, rng: seeded(7), mode: 'easy', ...extra });
 }
 
 // ----- game -----
@@ -136,19 +136,25 @@ group('game: queue and attempts', () => {
 
 group('game: modes', () => {
   const inOrder = { ...SETTINGS, shuffle: false };
-  test("normal mode: a place answered this round can't be clicked again", () => {
+  test('three modes: easy, normal, hard', () => {
+    eq(MODE_NAMES, ['easy', 'normal', 'hard']);
+    eq(MODE_NAMES.map((m) => MODES[m].maxAttempts), [3, 2, 2]);
+    eq(MODE_NAMES.map((m) => MODES[m].borders), [true, true, false]);
+    ok(MODES.hard.bufferPx > 0 && !MODES.easy.bufferPx && !MODES.normal.bufferPx, 'only hard has a click buffer');
+  });
+  test("easy mode: a place answered this round can't be clicked again", () => {
     const r = makeRound({ settings: inOrder });
     click(r, 'AAA', 1);
     eq(click(r, 'AAA', 2).kind, 'ignored');
     eq(r.attempt, 1);
     eq(click(r, 'CCC', 3).kind, 'wrong');
   });
-  test('normal mode: the revealed answer can still be clicked to go on', () => {
+  test('easy mode: the revealed answer can still be clicked to go on', () => {
     const r = makeRound({ settings: { ...inOrder, maxAttempts: 1 } });
     click(r, 'X', 1);
     eq(click(r, 'AAA', 2).kind, 'next');
   });
-  test('normal mode: answered places are locked, but not a revealed one waiting to be clicked', () => {
+  test('easy mode: answered places are locked, but not a revealed one waiting to be clicked', () => {
     const r = makeRound({ settings: inOrder });
     click(r, 'AAA', 1);
     eq(lockedPlaces(r), ['AAA']);
@@ -157,26 +163,30 @@ group('game: modes', () => {
     click(r, 'BBB', 3);               // go on
     eq(lockedPlaces(r), ['AAA', 'BBB']);
   });
-  test('hard mode locks nothing', () => {
-    const r = makeRound({ mode: 'hard', settings: inOrder });
-    click(r, 'AAA', 1); skip(r, 2);
-    eq(lockedPlaces(r), []);
+  for (const mode of ['normal', 'hard']) {
+    test(`${mode} mode locks nothing`, () => {
+      const r = makeRound({ mode, settings: inOrder });
+      click(r, 'AAA', 1); skip(r, 2);
+      eq(lockedPlaces(r), []);
+    });
+    test(`${mode} mode: two tries, and answered places can be clicked (as a wrong answer)`, () => {
+      const r = makeRound({ mode, settings: inOrder });
+      eq(r.settings.maxAttempts, 2);
+      click(r, 'AAA', 1);
+      const res = click(r, 'AAA', 2);
+      eq([res.kind, res.event.clicked, res.revealed], ['wrong', 'AAA', false]);
+      eq(click(r, 'DDD', 3).revealed, true);
+    });
+  }
+  test('normal and hard colour only the latest answered place; easy colours all', () => {
+    const rounds = MODE_NAMES.map((mode) => makeRound({ mode, settings: inOrder }));
+    for (const r of rounds) { click(r, 'AAA', 1); click(r, 'BBB', 2); }
+    eq(rounds.map(shownResults), [['AAA', 'BBB'], ['BBB'], ['BBB']]);
   });
-  test('hard mode: two tries, and answered places can be clicked (as a wrong answer)', () => {
+  test('a click inside the buffer is logged as near', () => {
     const r = makeRound({ mode: 'hard', settings: inOrder });
-    eq(r.settings.maxAttempts, MODES.hard.maxAttempts);
-    eq(MODES.hard.maxAttempts, MODES.normal.maxAttempts - 1);
-    click(r, 'AAA', 1);
-    const res = click(r, 'AAA', 2);
-    eq([res.kind, res.event.clicked, res.revealed], ['wrong', 'AAA', false]);
-    eq(click(r, 'DDD', 3).revealed, true);
-  });
-  test('hard mode colours only the latest answered place; normal colours all', () => {
-    const hard = makeRound({ mode: 'hard', settings: inOrder });
-    const normal = makeRound({ settings: inOrder });
-    for (const r of [hard, normal]) { click(r, 'AAA', 1); click(r, 'BBB', 2); }
-    eq(shownResults(hard), ['BBB']);
-    eq(shownResults(normal), ['AAA', 'BBB']);
+    eq(click(r, 'AAA', 1, { near: true }).event.near, true);
+    eq('near' in click(r, 'BBB', 2).event, false);
   });
   test('answers record how many places were left, this one included', () => {
     const r = makeRound({ settings: inOrder });
@@ -193,26 +203,102 @@ group('game: modes', () => {
   });
 });
 
-group('game: guesses', () => {
-  test('a right answer marked as a guess counts as a miss, and un-marking restores it', () => {
-    const r = makeRound({ settings: { ...SETTINGS, shuffle: false } });
-    click(r, 'AAA', 1);                     // first try
-    click(r, 'X', 2); click(r, 'BBB', 3);   // second try
-    eq([outcome(r, 'AAA'), outcome(r, 'BBB'), outcome(r, 'CCC')], [1, 2, undefined]);
-    markGuess(r, 'AAA', true);
-    markGuess(r, 'BBB', true);
-    eq([outcome(r, 'AAA'), outcome(r, 'BBB')], ['guess', 'guess']);
-    eq(score(r).firstTry, 0);
+group('game: mix-ups', () => {
+  const inOrder = { ...SETTINGS, shuffle: false };
+  test('a place clicked by mistake for another, then got first try, is reviewed (mixed)', () => {
+    const r = makeRound({ settings: inOrder });
+    click(r, 'BBB', 1); click(r, 'AAA', 2);   // asked AAA, clicked BBB first
+    click(r, 'BBB', 3);                       // BBB right on its first try
+    eq([outcome(r, 'BBB'), endOutcome(r, 'BBB')], [1, 'mixed']);
+    eq(r.wrongFor, { BBB: ['AAA'] });
+    eq(score(r).firstTry, 1);                 // still a first-try answer
     eq(misses(r).map((p) => p.id), ['AAA', 'BBB']);
-    markGuess(r, 'AAA', false);
-    eq(outcome(r, 'AAA'), 1);
-    eq(score(r).firstTry, 1);
-    eq(misses(r).map((p) => p.id), ['BBB']);
   });
-  test('a missed place reads as miss', () => {
-    const r = makeRound({ settings: { ...SETTINGS, shuffle: false } });
-    skip(r, 1);
-    eq(outcome(r, 'AAA'), 'miss');
+  test('the same if it was clicked by mistake after being answered (normal mode)', () => {
+    const r = makeRound({ mode: 'normal', settings: inOrder });
+    click(r, 'AAA', 1);
+    click(r, 'AAA', 2); click(r, 'BBB', 3);  // asked BBB, clicked AAA first
+    eq(endOutcome(r, 'AAA'), 'mixed');
+  });
+  test('a mix-up with a place outside the round is not tracked; a worse outcome stays', () => {
+    const r = makeRound({ settings: inOrder });
+    click(r, 'ZZZ', 1); click(r, 'AAA', 2);
+    eq(r.wrongFor, {});
+    click(r, 'CCC', 3); click(r, 'BBB', 4);  // CCC clicked for BBB
+    skip(r, 5); click(r, 'CCC', 6);          // CCC itself then missed
+    eq(endOutcome(r, 'CCC'), 'miss');
+  });
+});
+
+group('game: undo', () => {
+  const inOrder = { ...SETTINGS, shuffle: false };
+  test('undo takes back a wrong click: same place, same try, mix-up gone', () => {
+    const r = makeRound({ settings: inOrder });
+    const res = click(r, 'BBB', 100);
+    const u = undo(r);
+    eq([u.kind, u.undid, u.event], ['undone', 'wrong', res.event]);
+    eq([current(r).id, r.attempt, r.wrongFor], ['AAA', 1, {}]);
+    eq(click(r, 'AAA', 300).event.attempt, 1);
+  });
+  test('undo takes back a right answer and goes back to that place', () => {
+    const r = makeRound({ settings: inOrder });
+    click(r, 'AAA', 1);
+    eq(undo(r).undid, 'correct');
+    eq([current(r).id, r.results, r.finished], ['AAA', {}, []]);
+  });
+  test('undo steps back one at a time: go on, the last miss, then "I don\'t know"', () => {
+    const r = makeRound({ mode: 'normal', settings: inOrder });
+    click(r, 'X', 1); click(r, 'Y', 2);      // missed, revealed
+    click(r, 'AAA', 3);                      // go on
+    eq(undo(r).undid, 'next');
+    eq([r.phase, current(r).id], ['revealed', 'AAA']);
+    eq(undo(r).undid, 'wrong');
+    eq([r.phase, r.attempt, 'AAA' in r.results], ['asking', 2, false]);
+    undo(r);
+    skip(r, 4);
+    eq(undo(r).undid, 'skipped');
+    eq([r.phase, r.attempt], ['asking', 1]);
+    eq([canUndo(r), undo(r).kind], [false, 'ignored']);
+  });
+  test('first_today comes back too', () => {
+    const seen = new Set();
+    const r = makeRound({ seenToday: seen, settings: inOrder });
+    click(r, 'X', 1);
+    undo(r);
+    eq(seen.size, 0);
+    eq(click(r, 'AAA', 2).event.first_today, true);
+  });
+  test('ms counts from the prompt after an undo', () => {
+    const r = makeRound({ settings: inOrder });
+    click(r, 'X', 1000);
+    undo(r);
+    eq(click(r, 'AAA', 1500).event.ms, 1500);
+  });
+  test('nothing to undo once the round is done', () => {
+    const r = makeRound({ targets: [PLACES[0]] });
+    click(r, 'AAA', 1);
+    eq(canUndo(r), false);
+  });
+});
+
+group('game: pause', () => {
+  const inOrder = { ...SETTINGS, shuffle: false };
+  test("while paused nothing can be answered or undone, and the clock doesn't run", () => {
+    const r = makeRound({ settings: inOrder });
+    click(r, 'X', 100);
+    ok(pause(r, 200), 'did not pause');
+    eq([click(r, 'AAA', 300).kind, skip(r, 300).kind, undo(r).kind, canUndo(r)], ['ignored', 'ignored', 'ignored', false]);
+    eq(elapsed(r, 5000), 200);
+    ok(resume(r, 1200), 'did not resume');
+    eq(elapsed(r, 1300), 300);
+    eq(click(r, 'AAA', 1300).event.ms, 200);   // 100 before the pause, 100 after
+  });
+  test('an undo after a pause still leaves the paused time out', () => {
+    const r = makeRound({ settings: inOrder });
+    click(r, 'X', 100);
+    pause(r, 200); resume(r, 1200);
+    undo(r);
+    eq(click(r, 'AAA', 1300).event.ms, 300);
   });
 });
 
@@ -386,6 +472,38 @@ group('map: every askable place can be clicked', () => {
   });
 });
 
+group('map: clicks with a buffer', () => {
+  const square = [[[0, 0], [10, 0], [10, 10], [0, 10]]];
+  test('distance to a shape: 0 inside, to the nearest edge outside, holes are outside', () => {
+    eq(distanceToRings(square, [5, 5]), 0);
+    eq(distanceToRings(square, [13, 5]), 3);
+    eq(distanceToRings(square, [13, 14]), 5);
+    const donut = [...square, [[4, 4], [6, 4], [6, 6], [4, 6]]];
+    eq(distanceToRings(donut, [5, 5]), 1);
+  });
+  const europe = world.scopes.find((s) => s.id === 'europe');
+  test('the asked place wins where buffers overlap; else what is under the pointer; else the nearest', () => {
+    worldMap.setView(europe);
+    const xy = worldMap.project(world.byId.get('DEU').anchor);
+    eq(worldMap.distanceTo('DEU', xy), 0);
+    ok(worldMap.distanceTo('FRA', xy) > 20, 'the middle of Germany is near France');
+    eq(worldMap.resolveClick('DEU', xy, { bufferPx: 8, prefer: 'FRA' }), { id: 'DEU', near: false });
+    eq(worldMap.resolveClick('DEU', xy, { bufferPx: 0, prefer: 'DEU' }), { id: 'DEU', near: false });
+    eq(worldMap.resolveClick(null, xy, { bufferPx: 0 }), { id: null, near: false });
+    // walk from Germany's middle towards France until just outside Germany
+    const fr = worldMap.project(world.byId.get('FRA').anchor);
+    let p = xy;
+    for (let t = 0; t <= 1 && worldMap.distanceTo('DEU', p) < 2; t += 0.001) {
+      p = [xy[0] + (fr[0] - xy[0]) * t, xy[1] + (fr[1] - xy[1]) * t];
+    }
+    const d = worldMap.distanceTo('DEU', p);
+    ok(d >= 2 && d < 4, `stopped ${d}px from Germany`);
+    eq(worldMap.resolveClick('FRA', p, { bufferPx: 8, prefer: 'DEU' }), { id: 'DEU', near: true });
+    eq(worldMap.resolveClick('FRA', p, { bufferPx: 8, prefer: 'ESP' }), { id: 'FRA', near: false });
+    eq(worldMap.resolveClick(null, p, { bufferPx: 8, prefer: 'ESP' }).id, 'FRA');  // on French land: nearest is France
+  });
+});
+
 group('map: dot click areas', () => {
   test('clipping a square to a triangle keeps the overlap', () => {
     const square = [[0, 0], [2, 0], [2, 2], [0, 2]];
@@ -538,6 +656,95 @@ group('settings on the game page', () => {
     } finally {
       restore();
     }
+  });
+});
+
+// A round on the real game page, in a frame. Clicks go through real hit
+// testing: find what is at a point, and click that.
+group('a round on the game page', () => {
+  let frame;
+  const doc = () => frame.contentDocument;
+  const $f = (sel) => doc().querySelector(sel);
+  const geo = () => frame.contentWindow.geo;
+  const css = (sel, prop) => frame.contentWindow.getComputedStyle($f(sel)).getPropertyValue(prop);
+  async function openGame() {
+    frame?.remove();
+    frame = document.createElement('iframe');
+    frame.style.cssText = 'position:absolute;left:-5000px;top:0;width:1200px;height:760px';
+    frame.src = '../index.html';
+    document.body.appendChild(frame);
+    for (let i = 0; i < 100 && !frame.contentWindow?.geo; i++) await wait(50);
+    ok(geo(), 'the game did not start');
+  }
+  // Click the map at a point given in the map's own pixels.
+  function clickAt([x, y]) {
+    const r = $f('#map').getBoundingClientRect();
+    const cx = r.left + x, cy = r.top + y;
+    const el = doc().elementFromPoint(cx, cy);
+    el.dispatchEvent(new frame.contentWindow.MouseEvent('click', { bubbles: true, clientX: cx, clientY: cy }));
+  }
+  const at = (id) => geo().map.project(world.byId.get(id).anchor);
+  const order = () => geo().round.queue.map((p) => p.id);
+
+  test('hard mode: no borders during the round; a click just outside the asked place counts', async () => {
+    await openGame();
+    const targets = ['DEU', 'FRA', 'ESP'].map((id) => world.byId.get(id));
+    geo().startRound('europe', targets, 'hard');
+    await wait(50);
+    eq(doc().documentElement.dataset.map, 'plain');
+    eq(css('.place.askable', 'stroke'), css('.place.askable', 'fill'));
+    const [first, second] = order();
+    // a point just outside the first place, towards the second
+    const a = at(first), b = at(second);
+    let p = a;
+    for (let t = 0; t <= 1 && geo().map.distanceTo(first, p) < 3; t += 0.001) {  // past its 1px edge
+      p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    }
+    clickAt(p);
+    eq(geo().round.results[first], 1);
+    eq(geo().round.history[0].event.near, true);
+  });
+  test('undo and pause from their buttons', async () => {
+    const [, second, third] = order();
+    clickAt(at(third));                      // wrong, for the second
+    eq(geo().round.attempt, 2);
+    $f('#undo').click();
+    eq([geo().round.attempt, geo().round.wrongFor], [1, {}]);
+    $f('#pause').click();
+    ok(doc().body.hasAttribute('data-paused'), 'not paused');
+    ok(css('#map', 'filter').includes('blur'), 'the map is not blurred');
+    eq([$f('#paused').hidden, $f('#undo').disabled, $f('#idk').disabled], [false, true, true]);
+    clickAt(at(second));                     // ignored while paused
+    eq(geo().round.results[second], undefined);
+    $f('#pause').click();
+    clickAt(at(second));
+    eq(geo().round.results[second], 1);
+  });
+  test('"I don\'t know" shows the answer and names its region', async () => {
+    const [, , third] = order();
+    $f('#idk').click();
+    eq(geo().round.phase, 'revealed');
+    ok($f('#feedback').textContent.includes(world.byId.get(third).subregion), $f('#feedback').textContent);
+    clickAt(at(third));                      // go on: the round is done
+  });
+  test('end screen: a column on the left, the bar still showing, borders back', async () => {
+    await wait(50);
+    eq([$f('#end').hidden, $f('#bar').hidden, $f('#keys').hidden], [false, false, true]);
+    ok($f('#end').getBoundingClientRect().right <= $f('#mapwrap').getBoundingClientRect().left + 1, 'the end column is not on the left');
+    eq(doc().documentElement.dataset.map, undefined);
+  });
+  test('a place clicked by mistake for another is tinted like a second try at the end, and reviewed', async () => {
+    const targets = ['DEU', 'FRA'].map((id) => world.byId.get(id));
+    geo().startRound('europe', targets, 'easy');
+    await wait(50);
+    const [first, second] = order();
+    clickAt(at(second));                     // mixed up
+    clickAt(at(first));
+    clickAt(at(second));                     // then right first try
+    await wait(50);
+    ok($f(`path.place[data-id="${second}"]`).classList.contains('tint-2'), 'not tinted as a second try');
+    ok($f('#misses').textContent.includes(world.byId.get(second).name), 'not in the review list');
+    frame.remove();
   });
 });
 

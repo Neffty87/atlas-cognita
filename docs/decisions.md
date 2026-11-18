@@ -21,7 +21,7 @@ Placeholders, chosen only so the game runs. Each is easy to change.
     progress; the "Not saving" box low in the middle of the map; wrong-click
     feedback text in ink, the reveal text in blue; edge degrees thinned to
     every 20° / 30° / … when zoomed out; at under 900 px the lat/long readout
-    is hidden and a long "was a guess" label is cut with "…".
+    is hidden.
 - **Projection and views:** Equal Earth; each region's centre and box are in
   `SCOPES` in `tools/build_data.py`.
 - **Wording:** "Click on X", "That's Y.", "Here it is: click it to go on.",
@@ -37,12 +37,19 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   shapes. Could raise or lower the threshold (`MAP_SETTINGS.dotBelowPx`).
 - **Region rounds don't zoom** (as planned). `SETTINGS.zoomInRegions` turns it on.
 - **Name of the project folder** ("geo-trainer").
-- **Guess button wording** ("Chile was a guess", "✓ Chile marked as a
-  guess"); its pressed state is now blue.
-- **Which keys:** G, S, Esc in a round, shown on each button. The menu and
+- **Which keys:** Z / Backspace (undo), D (I don't know), P (pause), Esc
+  in a round, shown on each button. The menu and
   end screen use Tab / Shift+Tab, Enter or Space (Tyler: no menu hotkeys).
-- **Mode names and the menu wording** ("Mode: Hard", the note under it, the
-  "Hard" tag in the top bar).
+- **Mode names and the menu wording** ("Mode", "Easy / Normal / Hard",
+  the note under it, the mode tag in the bar).
+- **Gameplay wording (2026-11-18):** "I don't know", "Undo", "Pause" /
+  "Resume", "Paused" (big, in the middle of the blurred map), "Took back
+  X.", "X is in Eastern Africa: click it to go on." (Natural Earth's
+  subregion names, "the Caribbean"), the end list's "To review" and
+  "clicked for X".
+- **Hard mode's buffer:** 8 screen pixels (`MODES.hard.bufferPx`).
+- **Pause look:** a 16 px blur; a revealed answer's blue still shows
+  through as a blob.
 
 ## Logging a guess (2026-11-12, advisor consulted)
 
@@ -302,7 +309,7 @@ Builder's calls:
 
 - **The shrinking pool (Tyler).** As a round goes on, fewer countries are
   left, so a right answer says less about memory: with 3 left, you can get
-  it by elimination. In normal mode this is stronger, because answered
+  it by elimination. In easy mode (called normal before 2026-11-18) this is stronger, because answered
   countries are coloured and locked. The tracker should trust an answer less
   as `left` gets small (below some threshold, or smoothly), and trust hard
   mode answers more, since nothing is locked and colours fade. The click is
@@ -338,3 +345,56 @@ country can't be marked.
 - **Port 5180** (personal-web uses 5173).
 - **All 197 askable places are in the 1:50m file**, so the 1:10m fallback
   exists in the script but wasn't needed.
+
+## Gameplay changes (Tyler, 2026-11-18)
+
+Asked for before Stage 2:
+- **Three modes.** Easy = the old normal (3 tries, colours stay, answered
+  places locked). Normal = the old hard (2 tries, only the latest colour
+  shows). **Hard** = Normal with no borders on the map: you have to know
+  where a country is, not its shape. A small buffer around each country
+  forgives a slightly misaligned click.
+- **End screen** on the left; the bar stays.
+- **Mix-ups:** a country clicked by mistake for another (asked Cambodia,
+  clicked Thailand) and later got right is tinted the first level of wrong
+  (the 2nd-try red) on the end screen and goes into the review set.
+- **Pause** that blurs the map. **"Was a guess" and Skip removed**, replaced
+  by **"I don't know"**. **Undo**: takes back the last country click or
+  button, never a pause.
+- The blue reveal line names the region instead of "Here it is" (helps find
+  islands on the world map). A wrong click flashes **red**, not black.
+
+Builder's calls:
+- **Mode ids and the log.** Renaming would have changed what "normal" and
+  "hard" mean in lines already written, so log lines are now **v2** and the
+  rule is written down: in v1, normal (or missing) = today's easy, hard =
+  today's normal (`MODE_IN_V1`). The menu's remembered mode moved to
+  `geo-trainer.difficulty` (the old key is read once with the old
+  meanings).
+- **The buffer.** Overlap is settled in favour of the country being asked:
+  a click within 8 px of it counts, even on a neighbour's land or another
+  buffer. Otherwise the click is what's under the pointer, or (on the sea)
+  the nearest country within 8 px. Pixels on screen, so zooming in makes it
+  tighter on the ground; tiny places also keep their dot click areas (the
+  dots themselves are hidden in Hard). A buffer hit is logged `near: true`
+  so the tracker can trust it less if it wants.
+- **Hard's plain map is for the round only**: the end screen has borders
+  back, for reviewing. Territories, hover and dots don't give shapes away.
+  Lat/long lines stay (they're not a country's shape).
+- **Mix-ups** count whichever order they happen in (in Normal and Hard you
+  can click an answered country by mistake later). Only countries in the
+  round are tracked. A mixed-up country still counts as a first try in the
+  score; it's only coloured and reviewed. Tell me if it should leave the
+  score too, as a guess did.
+- **Undo** steps back one action at a time, including the click that moves
+  on after a reveal. The log is append-only, so an undo writes an `undo`
+  line pointing at the answer it takes back (`of_seq`); every line now has
+  a per-session `seq` for this, since two lines can share a second. After
+  an undo, `ms` counts from that question's prompt again. No undo on the end
+  screen (it has no keys).
+- **Pause** stops the clock and leaves the paused time out of `ms`. While
+  paused only Pause / Resume and Esc work. Not logged.
+- **"I don't know"** logs exactly as Skip did (`clicked: null`). Guess
+  marks already in the log still count as failures; none are written now.
+- **Regions:** `places.json` gained `subregion` (Natural Earth's UN
+  subregion, e.g. "South-Eastern Asia", "Polynesia"); shapes unchanged.

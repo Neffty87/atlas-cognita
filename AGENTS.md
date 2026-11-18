@@ -3,9 +3,9 @@
 Read `PLAN.md` first, then this. `README.md` is the human guide; this file is
 the working record. State here is dated; re-verify before relying on it.
 
-## Current state (2026-11-17)
+## Current state (2026-11-18)
 
-- **Stage 1 is built and verified**, waiting for Tyler to play it. Do not
+- **Stage 1 is built and verified**; Tyler is playing it. Do not
   start Stage 2 without his go-ahead.
 - Works: data build (197 askable places), server with click log, map with
   dots for tiny places, menu → round → end screen, replay misses, skip,
@@ -91,6 +91,17 @@ the working record. State here is dated; re-verify before relying on it.
   them. 53 browser tests pass. Screenshots checked at 1360 and 760 px,
   both themes, toggles off, World zoomed. **Next:** Tyler plays it and
   reacts; then Style Step 5 (`docs/style-guide.md`) per PLAN.md.
+- **2026-11-18: gameplay changes before Stage 2** (Tyler's list; see
+  `docs/decisions.md`, "Gameplay changes"). Three modes: Easy (old normal),
+  Normal (old hard), Hard (Normal with no borders and an 8 px click
+  buffer). End screen column moved to the left; the bar stays under it.
+  A place clicked by mistake for another, then got first try, is tinted
+  2nd-try red at the end and reviewed. "Was a guess" and Skip are gone;
+  in their place `[Z] Undo`, `[D] I don't know`, `[P] Pause`. Reveal text
+  names the subregion (new `subregion` field in places.json). Wrong flash
+  is red. **Log is now v2** (see Log below). 73 browser tests pass;
+  checked by script and screenshot (end screen, pause, hard map).
+  **Next:** Tyler plays it; then Stage 2 on his go-ahead.
 
 ## Working agreement
 
@@ -103,8 +114,8 @@ asked. `log/clicks.jsonl` is Tyler's data: never commit it, never edit it.
 **In a round, every action other than clicking the map has a key.** When
 adding a button to the round, give it a `data-key` (see the top of
 `src/main.js`); the key shows on the button and pressing it clicks the
-visible button that has it. Current keys: G (was a guess), S (skip), Esc
-(menu). **The menu and end screen have no keys** (Tyler doesn't want them);
+visible button that has it. Current keys: Z or Backspace (undo), D (I
+don't know), P (pause / resume), Esc (menu). **The menu and end screen have no keys** (Tyler doesn't want them);
 they must work well with Tab / Shift+Tab instead: buttons in visual order,
 Tab wraps inside the open panel, each screen focuses its likely button
 (menu: the region last played; end: Replay misses, else Play again), and a
@@ -119,10 +130,12 @@ tools/make_shortcuts.ps1  makes the Desktop + Start menu "Geography trainer" sho
                         (made 2026-11-12; rerun if the folder moves)
 src/main.js             boot, screens, wiring (map ↔ game ↔ store), menu settings; ?set=<name> picks the map set
 src/map.js              draws a set with D3 (Equal Earth), dots + click areas, highlights. No questions.
-                        onZoom(fn) fires after every redraw; project/unproject; center
+                        onZoom(fn) fires after every redraw; project/unproject; center;
+                        distanceTo / resolveClick for Hard mode's click buffer
 src/ticks.js            degrees along the map's left and bottom edges (thinned when crowded)
 src/settings.js         theme + map toggles: load/save (localStorage, wrapped) and apply as <html> attributes
-src/game.js             rounds: queue, attempts, skip, score, misses, log-event fields. SETTINGS lives here.
+src/game.js             rounds: queue, attempts, "I don't know" (skip), undo, pause, mix-ups, score,
+                        misses, log-event fields. SETTINGS and MODES live here.
 src/questions.js        question types (only "locate")
 src/sets.js             loadSet(name), placesInScope(set, scope)
 src/store.js            the only code that talks to storage (POST/GET /api/log)
@@ -188,28 +201,57 @@ with a script.
   Voronoi diagram so neighbours split the space. Dots are drawn in screen
   coordinates and redrawn on every zoom. Highlights are CSS classes
   (`tint-1/2/3/miss`, `wrong`, `reveal`) applied to both shape and dot.
-- **Rounds.** Two modes (`MODES` in game.js). Normal: 3 tries, answered
-  places locked (`lockedPlaces` in game.js → map class `off`,
-  pointer-events none; game.js also ignores the click) and coloured all
-  round. A revealed country waiting to be clicked is never locked. Hard: 2 tries, answered places
-  clickable, only the latest coloured (`shownResults`). The last miss or Skip
-  reveals the answer, and clicking it moves on (that click isn't logged). Score = first-try accuracy.
-  World rounds zoom/drag; region rounds don't (`SETTINGS.zoomInRegions`).
+- **Rounds.** Three modes (`MODES` in game.js; ids are what the log
+  writes). Easy: 3 tries, answered places locked (`lockedPlaces` → map
+  class `off`, pointer-events none; game.js also ignores the click) and
+  coloured all round. Normal: 2 tries, answered places clickable, only the
+  latest coloured (`shownResults`). Hard: Normal plus `borders: false`
+  (main.js sets `data-map="plain"` on `<html>` during the round only;
+  tokens.css paints borders, territories and hover in the land colour and
+  hides the dots, keeping their click areas) and `bufferPx: 8`. A revealed
+  country waiting to be clicked is never locked. The last miss or "I don't
+  know" reveals the answer; clicking it moves on (not logged). Score =
+  first-try accuracy. World rounds zoom/drag; region rounds don't
+  (`SETTINGS.zoomInRegions`).
+- **Click buffer (Hard).** `map.resolveClick(under, xy, {bufferPx, prefer})`:
+  the asked place wins any overlap (a click on it or within bufferPx of its
+  outline counts as it, even on a neighbour's land); else the place under
+  the pointer; else, on the sea, the nearest place within bufferPx.
+  Distances are screen pixels, from the projected outline (cached per view,
+  `distanceToRings`), so zooming in tightens it. A buffer hit logs
+  `near: true`.
+- **Mix-ups.** `round.wrongFor[id]` = places this one was wrongly clicked
+  for (only places in the round). `endOutcome` makes a first-try place with
+  a mix-up `'mixed'`: tinted `tint-2` on the end screen, in `misses()`
+  (Replay), listed "clicked for X". It stays a first try in the score.
+- **Undo** (game.js `undo`): each click / "I don't know" pushes a snapshot
+  to `round.history`; undo pops it (also restores `seenToday`), steps back
+  one at a time ("go on" click, then the miss, …), never undoes a pause,
+  and is off once the round is done. Paused time stays left out.
+- **Pause**: `pause` / `resume` shift `startedAt` and `askedAt` by the
+  paused time, so the clock and `ms` skip it. `body[data-paused]` blurs
+  the map and ticks and turns clicks off.
 - **Log.** One line per answer click (see PLAN.md for the format), plus
-  `"type":"answer"`, `"mode"` (normal/hard) and `"left"` (places still to go
-  in the round, this one included); missing `mode` means normal; lines from before 2026-11-12's fixes have no `type`.
+  `"type"`, `"mode"`, `"left"` (places still to go in the round, this one
+  included). **v2 (2026-11-18):** every line has `seq` (1, 2, … per
+  session) and modes are easy/normal/hard. **In v1 lines, mode "normal" (or
+  missing) means today's easy and "hard" means today's normal**
+  (`MODE_IN_V1` in game.js). Lines from before 2026-11-12's fixes have no
+  `type`.
   **Reader rule: a missing `type` means `answer`; skip any unknown type.**
-  "Was a guess" (button or G) appends a `"type":"mark"` line:
-  `{..., target, mark: "guess", value: true|false, of_ts: <ts of that
-  question's last answer line>}`. It applies to the last question answered
-  correctly; pressing again writes `value: false`; the latest mark wins.
-  **A guess counts as a failure** (Tyler, 2026-11-12): in a round it turns
-  red, leaves the first-try score and joins the misses (`markGuess`,
-  `outcome` in game.js); the Stage 3 tracker must treat it as a failure too.
-  Match marks to answers by session + round + target (+ `of_ts`), not by file
-  order. Skip logs `clicked: null`. `ms` counts from the prompt, or from the previous wrong
-  click. `first_today` uses the log read at boot plus this session's asks,
-  keyed by set|layer|qtype|target, local date.
+  - `answer`: may carry `near: true` (counted through Hard's buffer).
+  - `undo` (v2): `{..., target, of_seq, of_ts}`. **Drop the answer line
+    with the same session and `seq` = `of_seq`.** An undone answer is
+    redone with a new line, same attempt number.
+  - `mark` (v1 only, no longer written): `{..., target, mark: "guess",
+    value: true|false, of_ts}` for the last correct answer; the latest mark
+    wins; match by session + round + target (+ `of_ts`). **A guess counts
+    as a failure** (Tyler, 2026-11-12); the Stage 3 tracker must treat it as
+    one.
+  "I don't know" (and the old Skip) logs `clicked: null`. `ms` counts from
+  the prompt, or from the previous wrong click. `first_today` uses the log
+  read at boot plus this session's asks, keyed by set|layer|qtype|target,
+  local date.
 - **Saving.** The store POSTs each event; on failure it keeps events in
   memory, shows the warning, retries every 3 s, and removes events only after
   the server confirms. On page close it tries `sendBeacon`.

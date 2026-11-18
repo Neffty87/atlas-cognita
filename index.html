@@ -18,81 +18,90 @@
 </head>
 <body data-screen="loading">
   <div id="play">
-    <div id="mapwrap">
-      <div id="map"></div>
-      <svg id="ticks" aria-hidden="true"></svg>
-
-      <div id="hud" hidden>
-        <div id="hud-tl">
-          <div id="caption" class="caption"></div>
-          <div id="prompt"></div>
-          <div id="feedback"></div>
+    <div id="row">
+      <aside id="end" class="panel" hidden>
+        <div id="end-caption" class="caption"></div>
+        <h2>Round done</h2>
+        <p id="end-score"></p>
+        <div class="buttons">
+          <button id="replay" class="primary">Replay misses</button>
+          <button id="again">Play again</button>
+          <button id="to-menu">Menu</button>
         </div>
-        <div id="hud-tr">
-          <div id="progress"></div>
-          <div id="hint" hidden>Scroll to zoom, drag to move.</div>
-        </div>
-      </div>
+        <h3 id="misses-title">To review</h3>
+        <ul id="misses"></ul>
+      </aside>
 
-      <div id="menu" class="panel" hidden>
-        <section class="menu-play">
-          <h1>Geography trainer</h1>
-          <p class="muted"><span id="set-name"></span> · pick a region</p>
-          <div id="scopes"></div>
-          <div id="mode-row">
-            <button id="mode" aria-pressed="false">Mode: Normal</button>
-            <p id="mode-note" class="muted"></p>
+      <div id="mapwrap">
+        <div id="map"></div>
+        <svg id="ticks" aria-hidden="true"></svg>
+
+        <div id="hud" hidden>
+          <div id="hud-tl">
+            <div id="caption" class="caption"></div>
+            <div id="prompt"></div>
+            <div id="feedback"></div>
           </div>
-        </section>
-        <section id="settings" class="menu-settings">
-          <h2 class="caption">Settings</h2>
-          <div class="setting" role="group" aria-labelledby="theme-label">
-            <div id="theme-label" class="muted">Theme</div>
-            <div class="seg">
-              <button data-theme-pick="system" aria-pressed="false">Follow Windows</button>
-              <button data-theme-pick="light" aria-pressed="false">Light</button>
-              <button data-theme-pick="dark" aria-pressed="false">Dark</button>
+          <div id="hud-tr">
+            <div id="progress"></div>
+            <div id="hint" hidden>Scroll to zoom, drag to move.</div>
+          </div>
+        </div>
+
+        <div id="menu" class="panel" hidden>
+          <section class="menu-play">
+            <h1>Geography trainer</h1>
+            <p class="muted"><span id="set-name"></span> · pick a region</p>
+            <div id="scopes"></div>
+            <div id="mode-row" role="group" aria-labelledby="mode-label">
+              <div id="mode-label" class="muted">Mode</div>
+              <div class="seg">
+                <button data-mode-pick="easy" aria-pressed="false">Easy</button>
+                <button data-mode-pick="normal" aria-pressed="false">Normal</button>
+                <button data-mode-pick="hard" aria-pressed="false">Hard</button>
+              </div>
+              <p id="mode-note" class="muted"></p>
             </div>
-          </div>
-          <div class="setting" role="group" aria-labelledby="map-label">
-            <div id="map-label" class="muted">Map</div>
-            <button class="check" data-toggle="outlines" aria-pressed="true">Country outlines</button>
-            <button class="check" data-toggle="graticule" aria-pressed="true">Latitude/longitude lines</button>
-            <button class="check" data-toggle="latLabels" aria-pressed="true">Latitude labels</button>
-            <button class="check" data-toggle="lonLabels" aria-pressed="true">Longitude labels</button>
-          </div>
-        </section>
-      </div>
+          </section>
+          <section id="settings" class="menu-settings">
+            <h2 class="caption">Settings</h2>
+            <div class="setting" role="group" aria-labelledby="theme-label">
+              <div id="theme-label" class="muted">Theme</div>
+              <div class="seg">
+                <button data-theme-pick="system" aria-pressed="false">Follow Windows</button>
+                <button data-theme-pick="light" aria-pressed="false">Light</button>
+                <button data-theme-pick="dark" aria-pressed="false">Dark</button>
+              </div>
+            </div>
+            <div class="setting" role="group" aria-labelledby="map-label">
+              <div id="map-label" class="muted">Map</div>
+              <button class="check" data-toggle="outlines" aria-pressed="true">Country outlines</button>
+              <button class="check" data-toggle="graticule" aria-pressed="true">Latitude/longitude lines</button>
+              <button class="check" data-toggle="latLabels" aria-pressed="true">Latitude labels</button>
+              <button class="check" data-toggle="lonLabels" aria-pressed="true">Longitude labels</button>
+            </div>
+          </section>
+        </div>
 
-      <div id="saving" hidden></div>
+        <div id="paused" hidden>Paused</div>
+        <div id="saving" hidden></div>
+      </div>
     </div>
 
     <div id="bar" hidden>
-      <span id="mode-tag" hidden>Hard</span>
+      <span id="mode-tag"></span>
       <span id="attempts"></span>
       <span id="score"></span>
       <span id="timer">0:00</span>
       <span id="coords"></span>
       <span id="keys">
-        <button id="guess" data-key="g" title="Mark the last one you got right as a guess: it counts as a miss (press again to undo)" disabled>Was a guess</button>
-        <button id="skip" data-key="s" title="Show me where it is">Skip</button>
+        <button id="undo" data-key="z Backspace" title="Take back the last click or &quot;I don't know&quot;" disabled>Undo</button>
+        <button id="idk" data-key="d" title="Show me where it is (counts as a miss)">I don't know</button>
+        <button id="pause" data-key="p" title="Stop the clock and hide the map">Pause</button>
         <button id="quit" data-key="Escape" title="Back to the menu">Menu</button>
       </span>
     </div>
   </div>
-
-  <aside id="end" class="panel" hidden>
-    <div id="end-caption" class="caption"></div>
-    <h2>Round done</h2>
-    <p id="end-score"></p>
-    <div class="buttons">
-      <button id="replay" class="primary">Replay misses</button>
-      <button id="again">Play again</button>
-      <button id="to-menu">Menu</button>
-    </div>
-    <h3 id="misses-title">Not on the first try</h3>
-    <ul id="misses"></ul>
-  </aside>
 
   <div id="cursor-box" hidden><div id="cursor-target"></div></div>
 

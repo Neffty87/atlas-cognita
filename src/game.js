@@ -4,11 +4,15 @@
 //
 // A round is a plain object; the functions below change it in place.
 //   phase 'asking'   waiting for an answer to queue[index]
-//   phase 'revealed' out of attempts (or skipped): the answer is shown and
-//                    clicking it moves on
+//   phase 'revealed' out of attempts (or "I don't know"): the answer is
+//                    shown and clicking it moves on
 //   phase 'done'     every place has been asked
 // results[id] is the attempt that got it right (1, 2, 3), or 0 for missed.
 // finished lists the places in the order they were decided.
+// wrongFor[id] lists the places this one was wrongly clicked for (the
+// mix-ups); a place got right but mixed up is reviewed like a miss.
+// history holds what undo needs: one entry per click or "I don't know".
+// While paused (pausedAt set) nothing can be answered and time stops.
 
 export const SETTINGS = {
   shuffle: true,         // shuffle the queue (off: data order)
@@ -20,10 +24,19 @@ export const SETTINGS = {
 //   maxAttempts   clicks per place before the answer is shown
 //   lockAnswered  places already answered this round can't be clicked
 //   tintFor       how many answered places stay coloured (the latest ones)
+//   borders       country borders drawn (off: the land is one plain shape,
+//                 so you have to know where a country is, not its outline)
+//   bufferPx      a click this many screen pixels outside the asked place
+//                 still counts as it (main.js asks the map; 0 = exact)
+// Mode ids are what the log writes. In v1 log lines (before 2026-11-18)
+// "normal" meant today's easy and "hard" today's normal: see MODE_IN_V1.
 export const MODES = {
-  normal: { maxAttempts: 3, lockAnswered: true, tintFor: Infinity },
-  hard: { maxAttempts: 2, lockAnswered: false, tintFor: 1 },
+  easy: { maxAttempts: 3, lockAnswered: true, tintFor: Infinity, borders: true, bufferPx: 0 },
+  normal: { maxAttempts: 2, lockAnswered: false, tintFor: 1, borders: true, bufferPx: 0 },
+  hard: { maxAttempts: 2, lockAnswered: false, tintFor: 1, borders: false, bufferPx: 8 },
 };
+export const MODE_NAMES = ['easy', 'normal', 'hard'];
+export const MODE_IN_V1 = { normal: 'easy', hard: 'normal' };  // a missing mode in v1 is "normal" too
 
 export function shuffled(items, rng = Math.random) {
   const a = items.slice();
@@ -48,9 +61,13 @@ export function newRound({ id, scope, targets, question, now, mode = 'normal', s
     phase: queue.length ? 'asking' : 'done',
     results: {},
     finished: [],
+    wrongFor: {},
+    history: [],
     startedAt: now, endedAt: queue.length ? null : now,
     askedAt: now,       // when the current prompt (or the last wrong click) happened
     firstToday: false,  // the current place had not been asked yet today
+    pausedAt: null,     // when the pause began, or null
+    pausedMs: 0,        // all the time spent paused so far
   };
   present(round, now);
   return round;
@@ -60,11 +77,15 @@ export function askKey(set, layer, qtype, target) {
   return `${set}|${layer}|${qtype}|${target}`;
 }
 
+function keyOf(round, target) {
+  return askKey(round.set, round.question.layer, round.question.id, target.id);
+}
+
 function present(round, now) {
   round.askedAt = now;
   round.attempt = 1;
   const t = current(round);
-  if (t) round.firstToday = !round.seenToday.has(askKey(round.set, round.question.layer, round.question.id, t.id));
+  if (t) round.firstToday = !round.seenToday.has(keyOf(round, t));
 }
 
 export function current(round) {
@@ -87,14 +108,14 @@ function finish(round, target, result) {
   round.finished.push(target.id);
 }
 
-// Answered places whose colour should show now: all of them, or in hard mode
-// only the latest.
+// Answered places whose colour should show now: all of them, or in normal
+// and hard mode only the latest.
 export function shownResults(round) {
   const n = round.settings.tintFor;
   return n === Infinity ? round.finished.slice() : round.finished.slice(-n);
 }
 
-// Places that can't be clicked right now: in normal mode, those answered
+// Places that can't be clicked right now: in easy mode, those answered
 // this round, except the one waiting to be clicked after being revealed.
 export function lockedPlaces(round) {
   if (!round.settings.lockAnswered || round.phase === 'done') return [];
@@ -102,8 +123,68 @@ export function lockedPlaces(round) {
   return round.finished.filter((id) => id !== waiting);
 }
 
+// ----- undo -----
+
+// Everything a click can change, so undo can put it back.
+function remember(round, kind, target) {
+  const key = keyOf(round, target);
+  const h = {
+    kind, target,
+    index: round.index, attempt: round.attempt, phase: round.phase,
+    results: { ...round.results }, finished: round.finished.slice(),
+    wrongFor: Object.fromEntries(Object.entries(round.wrongFor).map(([k, v]) => [k, v.slice()])),
+    askedAt: round.askedAt, pausedMs: round.pausedMs, firstToday: round.firstToday,
+    newToday: !round.seenToday.has(key), key,
+    event: null,   // the answer it logged (none for 'next')
+  };
+  round.history.push(h);
+  return h;
+}
+
+export function canUndo(round) {
+  return round.history.length > 0 && round.phase !== 'done' && round.pausedAt === null;
+}
+
+// Take back the last click or "I don't know" (never a pause). Returns
+// { kind: 'undone', undid, target, event }: undid is the kind of what was
+// taken back ('correct', 'wrong', 'skipped', 'next') and event its logged
+// answer (null for 'next'); or { kind: 'ignored' }. Time paused since then
+// still doesn't count.
+export function undo(round) {
+  if (!canUndo(round)) return { kind: 'ignored' };
+  const h = round.history.pop();
+  Object.assign(round, {
+    index: h.index, attempt: h.attempt, phase: h.phase,
+    results: h.results, finished: h.finished, wrongFor: h.wrongFor,
+    askedAt: h.askedAt + (round.pausedMs - h.pausedMs), firstToday: h.firstToday,
+  });
+  if (h.newToday) round.seenToday.delete(h.key);
+  return { kind: 'undone', undid: h.kind, target: h.target, event: h.event };
+}
+
+// ----- pause -----
+
+export function pause(round, now) {
+  if (round.phase === 'done' || round.pausedAt !== null) return false;
+  round.pausedAt = now;
+  return true;
+}
+
+// The time paused is left out of the round's clock and the answer's ms.
+export function resume(round, now) {
+  if (round.pausedAt === null) return false;
+  const d = now - round.pausedAt;
+  round.startedAt += d;
+  round.askedAt += d;
+  round.pausedMs += d;
+  round.pausedAt = null;
+  return true;
+}
+
+// ----- answering -----
+
 function answerEvent(round, target, clickedId, correct, now) {
-  round.seenToday.add(askKey(round.set, round.question.layer, round.question.id, target.id));
+  round.seenToday.add(keyOf(round, target));
   const ev = {
     target: target.id, clicked: clickedId, correct,
     attempt: round.attempt, ms: Math.round(now - round.askedAt),
@@ -114,29 +195,35 @@ function answerEvent(round, target, clickedId, correct, now) {
   return ev;
 }
 
-// A click on a place. Returns { kind, target, event? }:
+// A click on a place. `near`: the click was just outside the place, inside
+// its buffer (the event gets near: true). Returns { kind, target, event? }:
 //   'correct' / 'wrong'  an answer (with `event` to log); `revealed: true` if
 //                        that was the last attempt
 //   'next'               clicked the shown answer, moving on (nothing to log)
 //   'ignored'            nothing happens (wrong place while revealed, an
-//                        answered place when those are locked, or done)
-export function click(round, clickedId, now) {
+//                        answered place when those are locked, paused, or done)
+export function click(round, clickedId, now, { near = false } = {}) {
   const target = current(round);
-  if (!target) return { kind: 'ignored' };
+  if (!target || round.pausedAt !== null) return { kind: 'ignored' };
   if (round.phase === 'revealed') {
     if (clickedId !== target.id) return { kind: 'ignored', target };
+    remember(round, 'next', target);
     advance(round, now);
     return { kind: 'next', target };
   }
-  // In normal mode a place answered earlier in the round can't be picked again.
+  // In easy mode a place answered earlier in the round can't be picked again.
   if (round.settings.lockAnswered && clickedId in round.results) return { kind: 'ignored', target };
   const correct = round.question.isCorrect(target, clickedId);
+  const h = remember(round, correct ? 'correct' : 'wrong', target);
   const event = answerEvent(round, target, clickedId, correct, now);
+  if (near) event.near = true;
+  h.event = event;
   if (correct) {
     finish(round, target, round.attempt);
     advance(round, now);
     return { kind: 'correct', target, event };
   }
+  if (round.queue.some((p) => p.id === clickedId)) (round.wrongFor[clickedId] ||= []).push(target.id);
   if (round.attempt >= round.settings.maxAttempts) {
     finish(round, target, 0);
     round.phase = 'revealed';
@@ -146,35 +233,31 @@ export function click(round, clickedId, now) {
   return { kind: 'wrong', target, event, revealed: false };
 }
 
-// Give up on the current place: logged as an answer with clicked: null, then
-// the answer is shown like after the last miss.
+// "I don't know": logged as an answer with clicked: null, then the answer is
+// shown like after the last miss.
 export function skip(round, now) {
   const target = current(round);
-  if (!target || round.phase !== 'asking') return { kind: 'ignored' };
+  if (!target || round.phase !== 'asking' || round.pausedAt !== null) return { kind: 'ignored' };
+  const h = remember(round, 'skipped', target);
   const event = answerEvent(round, target, null, false, now);
+  h.event = event;
   finish(round, target, 0);
   round.phase = 'revealed';
   return { kind: 'skipped', target, event, revealed: true };
 }
 
-// "That was a guess": a right answer you marked as a guess counts as a miss
-// (out of the score, into the misses). Marking again with false undoes it.
-export function markGuess(round, targetId, value) {
-  if (!round.guesses) round.guesses = new Set();
-  if (value) round.guesses.add(targetId);
-  else round.guesses.delete(targetId);
-}
-
-export function isGuess(round, targetId) {
-  return Boolean(round.guesses?.has(targetId));
-}
-
-// How a place came out: 1, 2, 3 (tries it took), 'miss', 'guess', or undefined (not yet).
+// How a place came out: 1, 2, 3 (tries it took), 'miss', or undefined (not yet).
 export function outcome(round, targetId) {
   const r = round.results[targetId];
   if (r === undefined) return undefined;
-  if (isGuess(round, targetId)) return 'guess';
   return r === 0 ? 'miss' : r;
+}
+
+// The same, for the end of the round: a place got on the first try but
+// clicked by mistake for another place is 'mixed' (coloured like a second try).
+export function endOutcome(round, targetId) {
+  const o = outcome(round, targetId);
+  return o === 1 && round.wrongFor[targetId]?.length ? 'mixed' : o;
 }
 
 export function score(round) {
@@ -189,10 +272,11 @@ export function score(round) {
 }
 
 export function elapsed(round, now) {
-  return (round.endedAt ?? now) - round.startedAt;
+  return (round.endedAt ?? round.pausedAt ?? now) - round.startedAt;
 }
 
-// Places not got on the first try (guesses included), in the order they were asked.
+// Places to review: not got on the first try, or mixed up with another
+// place, in the order they were asked.
 export function misses(round) {
-  return round.queue.filter((p) => p.id in round.results && outcome(round, p.id) !== 1);
+  return round.queue.filter((p) => p.id in round.results && endOutcome(round, p.id) !== 1);
 }

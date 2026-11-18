@@ -201,6 +201,7 @@ def main():
             "kind": "country" if askable else "territory",
             "name": NAME_OVERRIDE.get(pid, p["NAME_LONG"]),
             "region": region,
+            "subregion": p["SUBREGION"],
             "geometry": "area",
             "anchor": [round(p["LABEL_X"], 3), round(p["LABEL_Y"], 3)],
             "askable": askable,
@@ -218,7 +219,7 @@ def main():
                 region = REGION_FROM_CONTINENT.get(p["CONTINENT"]) or REGION_FROM_UN.get(p["REGION_UN"])
                 places[pid] = {"id": pid, "kind": "country",
                                "name": NAME_OVERRIDE.get(pid, p["NAME_LONG"]), "region": region,
-                               "geometry": "area",
+                               "subregion": p["SUBREGION"], "geometry": "area",
                                "anchor": [round(p["LABEL_X"], 3), round(p["LABEL_Y"], 3)],
                                "askable": True}
 

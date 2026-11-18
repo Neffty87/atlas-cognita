@@ -7,6 +7,10 @@
 //
 // Highlights are CSS classes (see app.css): mark(id, 'tint-1') adds one,
 // unmark(id, 'tint-1') removes it, flash(id, cls, ms) adds one for a moment.
+//
+// Clicks are reported as (id under the pointer or null for the sea, event,
+// [x, y] on screen). resolveClick turns that into the place a click counts
+// as when clicks get a buffer (see there).
 
 export const MAP_SETTINGS = {
   dotBelowPx: 10,      // an area whose size (square root of its area) is below this gets a dot
@@ -48,6 +52,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
   let transform = d3.zoomIdentity;
   let base = new Map();      // id -> { x, y, size } at zoom 1, in pixels
   let dotEls = new Map();    // id -> <g> for places currently shown as dots
+  let outlines = new Map();  // id -> { rings, box } at zoom 1, in pixels; made when first needed
 
   const zoom = d3.zoom()
     .scaleExtent([1, settings.maxZoom])
@@ -62,9 +67,9 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
 
   svg.on('click', (event) => {
     const el = event.target.closest('[data-id]');
-    if (!el) return;
-    const id = el.getAttribute('data-id');
-    for (const fn of listeners) fn(id, event);
+    const id = el ? el.getAttribute('data-id') : null;
+    const xy = d3.pointer(event, svg.node());
+    for (const fn of listeners) fn(id, event, xy);
   });
 
   // ----- views -----
@@ -105,6 +110,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     graticule.attr('d', path(d3.geoGraticule10()));
     areaPaths.attr('d', path);
     base = new Map();
+    outlines = new Map();
     for (const f of features) {
       const p = placeById.get(f.id);
       const xy = projection(p.anchor) || [NaN, NaN];
@@ -221,6 +227,75 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     setTimeout(() => unmark(id, cls), ms);
   }
 
+  // ----- clicks with a buffer -----
+
+  // A place's projected outline at zoom 1: its rings as lists of [x, y],
+  // and the box around them.
+  function outlineOf(id) {
+    if (outlines.has(id)) return outlines.get(id);
+    const f = features.find((g) => g.id === id);
+    if (!f || !projection) return null;
+    const rings = [];
+    let ring = null;
+    d3.geoPath(projection, {
+      moveTo(x, y) { ring = [[x, y]]; rings.push(ring); },
+      lineTo(x, y) { ring.push([x, y]); },
+      closePath() {},
+      arc() {},
+    })(f);
+    const box = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const r of rings) for (const [x, y] of r) {
+      box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y);
+      box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y);
+    }
+    const o = { rings, box };
+    outlines.set(id, o);
+    return o;
+  }
+
+  // How far a screen point is from a place, in screen pixels (0 inside it).
+  function distanceTo(id, xy) {
+    const o = outlineOf(id);
+    if (!o || !o.rings.length) return Infinity;
+    return distanceToRings(o.rings, transform.invert(xy)) * transform.k;
+  }
+
+  // The nearest place within maxPx of a screen point, or null.
+  function nearest(xy, maxPx) {
+    const [x, y] = transform.invert(xy);
+    const reach = maxPx / transform.k;
+    let best = null, bestD = Infinity;
+    for (const f of features) {
+      const o = outlineOf(f.id);
+      if (!o) continue;
+      const [x0, y0, x1, y1] = o.box;
+      if (x < x0 - reach || x > x1 + reach || y < y0 - reach || y > y1 + reach) continue;
+      const d = distanceToRings(o.rings, [x, y]) * transform.k;
+      if (d <= maxPx && d < bestD) { best = f.id; bestD = d; }
+    }
+    return best;
+  }
+
+  // What a click counts as, when clicks get a buffer of bufferPx around
+  // each place (in screen pixels, so zooming in makes it tighter on the
+  // ground). Buffers overlap each other and neighbouring land, so:
+  //   1. `prefer` (the place being asked for) wins any overlap: a click on
+  //      it, or within bufferPx of it, counts as it, even on a neighbour.
+  //   2. otherwise the place under the pointer (land, or a dot's click area);
+  //   3. otherwise (the sea) the nearest place within bufferPx.
+  // Returns { id, near }: near is true when the click was outside the place
+  // and only counted through the buffer. id null: nothing was hit.
+  function resolveClick(under, xy, { bufferPx = 0, prefer = null } = {}) {
+    if (!bufferPx || (prefer && under === prefer)) return { id: under, near: false };
+    if (prefer) {
+      const d = distanceTo(prefer, xy);
+      if (d <= bufferPx) return { id: prefer, near: d > 0 };
+    }
+    if (under) return { id: under, near: false };
+    const id = nearest(xy, bufferPx);
+    return { id, near: Boolean(id) };
+  }
+
   // ----- for tests and debugging -----
 
   // How each place can be clicked right now: by its area or by a dot, how big
@@ -271,10 +346,28 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     mark, unmark, clearMarks, flash,
     onClick: (fn) => listeners.push(fn),
     onZoom: (fn) => zoomListeners.push(fn),
-    clickTargets, project, unproject,
+    clickTargets, project, unproject, distanceTo, resolveClick,
     get zoomable() { return zoomable; },
     get center() { return view ? view.center || 0 : 0; },  // the projection's central longitude
   };
+}
+
+// How far a point is from a shape made of rings (outer edges and holes,
+// even-odd), in the same units; 0 when it's inside.
+export function distanceToRings(rings, [px, py]) {
+  let inside = false;
+  let best = Infinity;
+  for (const r of rings) {
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      const [xi, yi] = r[i], [xj, yj] = r[j];
+      if ((yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) inside = !inside;
+      const dx = xi - xj, dy = yi - yj;
+      const len2 = dx * dx + dy * dy;
+      const t = len2 ? Math.max(0, Math.min(1, ((px - xj) * dx + (py - yj) * dy) / len2)) : 0;
+      best = Math.min(best, Math.hypot(px - (xj + t * dx), py - (yj + t * dy)));
+    }
+  }
+  return inside ? 0 : best;
 }
 
 // The click area of each dot: a circle, cut down where it would overlap a
