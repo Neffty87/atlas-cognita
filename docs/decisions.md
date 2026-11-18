@@ -621,6 +621,6 @@ Tyler: pretty good; thoughts on the magnification itself later. Changes:
   (gaps); on a tiny island that edge ate the island, so inside panels
   islands get no edge. They're pale then (light grey land on near-white
   sea). Tyler: darken them in light mode, lighten in dark: panel land is
-  the land colour a quarter of the way towards the ink (answer colours
+  the land colour 18% of the way towards the ink (was 25%; answer colours
   still win).
 
