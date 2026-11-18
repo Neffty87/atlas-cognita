@@ -42,6 +42,11 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   end screen use Tab / Shift+Tab, Enter or Space (Tyler: no menu hotkeys).
 - **Mode names and the menu wording** ("Mode", "Easy / Normal / Hard",
   the note under it, the mode tag in the bar).
+- **Island panels (2026-11-18):** which regions have them (North America,
+  Oceania), their areas, sizes, corners and enlargement (`src/layout.js`),
+  the grey line and the panel island colour (`--panel-line`,
+  `--panel-island` in tokens.css), the key I and the button word "Panels".
+  World centred and North America nudged (×1.15, 5% left, 6% up).
 - **Gameplay wording (2026-11-18):** "I don't know", "Undo", "Pause" /
   "Resume", a big pause symbol (two bars, Tyler) in the middle of the
   blurred map, "Took back X.", "X is in Eastern Africa." (Tyler dropped
@@ -643,4 +648,22 @@ was undone).
   Madeira, Galápagos, Easter Island). Older log lines with clicked FRA,
   NLD or NZL may have been one of these pieces. Hover already skipped
   separate territories (only asked places change colour).
+
+## Island panels in the game (Tyler, 2026-11-18)
+
+Sketch G moved into the game ("implement this, out of the trial; don't
+port any code about zoom"). Ported: the panels (North America's Eastern
+Caribbean; Oceania's Micronesia strip, Marshall Islands panel and South
+Pacific panel), their enlargement, 14 px click zone with a hand cursor,
+grey lines (solid round the panel, dashed round its area on the main map),
+the stronger land colour for island countries in panels, I to hide them,
+World centred on its countries, North America nudged. Not ported: the
+Space zoom, its animation, the Tune panel.
+
+Builder's calls: panels show on the round and on its end screen (so the
+end colours show there too), not on the menu; they blur when paused; the
+I setting is remembered in this browser; a panel click is logged with
+`via: "panel"` (additive, no version bump); latitude labels are left out
+where a panel covers the left edge. The sketch page is unchanged and
+still uses its own copies.
 

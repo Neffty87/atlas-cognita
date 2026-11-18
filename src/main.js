@@ -20,6 +20,8 @@ import { createStore } from './store.js';
 import { loadSet, scopeOf, placesInScope } from './sets.js';
 import { THEMES, TOGGLES, loadSettings, saveSettings, applySettings } from './settings.js';
 import { drawTicks, latText, lonText } from './ticks.js';
+import { viewOf } from './layout.js';
+import { createPanels } from './panels.js';
 
 const $ = (sel) => document.querySelector(sel);
 const params = new URLSearchParams(location.search);
@@ -30,7 +32,8 @@ const TINTS = ['tint-1', 'tint-2', 'tint-3', 'tint-miss'];
 const session = 's-' + Math.random().toString(36).slice(2, 8);
 let roundCount = 0;
 let seq = 0;  // numbers every log line of this session, so an undo line can point at one
-let set, map, round, timerId, feedbackTimer;
+let set, map, panels, round, timerId, feedbackTimer;
+let panelsOn = loadPanelsOn();  // island panels shown (I), remembered in this browser
 let seenToday = new Set();
 let dayKey = localDay(new Date());
 let mode = loadMode();
@@ -45,6 +48,15 @@ const MODE_NOTE = {
   normal: `${MODES.normal.maxAttempts} tries; answered countries stay clickable and stay coloured only until the next answer.`,
   hard: 'Like Normal, with no borders: know where it is, not its shape. A click just outside a country still counts.',
 };
+function loadPanelsOn() {
+  try { return localStorage.getItem('geo-trainer.panels') !== 'off'; } catch { return true; }
+}
+function setPanelsOn(on) {
+  panelsOn = on;
+  try { localStorage.setItem('geo-trainer.panels', on ? 'on' : 'off'); } catch { /* not remembered */ }
+  showPanels();
+}
+
 function loadMode() {
   try {
     const m = localStorage.getItem('geo-trainer.difficulty');
@@ -133,6 +145,26 @@ function show(screen) {
   if (screen === 'game' && round && !round.settings.borders) document.documentElement.dataset.map = 'plain';
   else delete document.documentElement.dataset.map;
   document.body.dataset.screen = screen;
+  showPanels();
+}
+
+// Island panels, in the regions that have them, during a round and on its
+// end screen (so the colours show there too). I hides or shows them.
+function showPanels() {
+  const screen = document.body.dataset.screen;
+  const has = Boolean(round && panels.has(round.scope));
+  panels.show(round?.scope, has && panelsOn && (screen === 'game' || screen === 'end'));
+  const b = $('#panels-toggle');
+  b.hidden = !has;
+  b.classList.toggle('pressed', has && panelsOn);
+  b.setAttribute('aria-pressed', String(has && panelsOn));
+  if (map) redrawTicks();
+}
+
+// The view a scope is drawn with (src/layout.js: World centred on its
+// countries, North America nudged; the rest as their boxes).
+function viewFor(scope) {
+  return viewOf(set, scope, placesInScope(set, scope.id).map((p) => p.id));
 }
 
 // ----- settings (on the menu) -----
@@ -171,7 +203,13 @@ function setupSettings() {
 function redrawTicks() {
   const hud = $('#hud-tl');
   const top = $('#hud').hidden ? 14 : hud.offsetTop + hud.offsetHeight + 6;
-  drawTicks($('#ticks'), map, { top });
+  // No latitude labels where an island panel covers the left edge.
+  const m = $('#map').getBoundingClientRect();
+  const leftGaps = [...document.querySelectorAll('.island-panel')]
+    .map((el) => el.getBoundingClientRect())
+    .filter((r) => r.left - m.left < 40)
+    .map((r) => [r.top - m.top, r.bottom - m.top]);
+  drawTicks($('#ticks'), map, { top, leftGaps });
 }
 
 function showCoords(e) {
@@ -199,7 +237,7 @@ function showMenu() {
   round = null;
   map.clearMarks();
   show('menu');
-  map.setView(set.scopes[0]);
+  map.setView(viewFor(set.scopes[0]));
   map.setZoomable(false);
   ($(`#scopes [data-scope="${lastScopeId}"]`) || $('#scopes button')).focus();
 }
@@ -226,7 +264,7 @@ function startRound(scopeId, targets = null, roundMode = mode) {
   feedback('');
   $('#caption').textContent = $('#end-caption').textContent = `Geography trainer · ${scope.name}`;
   show('game');  // first, so the map is fitted to the space left above the bar
-  map.setView(scope);
+  map.setView(viewFor(scope));
   map.setZoomable(Boolean(scope.zoom) || SETTINGS.zoomInRegions);
   $('#hint').hidden = !map.zoomable;
   $('#mode-tag').textContent = MODE_LABEL[round.mode];
@@ -251,6 +289,7 @@ function logEvent(ev) {
     target: ev.target, clicked: ev.clicked, correct: ev.correct,
     attempt: ev.attempt, ms: ev.ms, first_today: ev.first_today, left: ev.left,
     ...(ev.near ? { near: true } : {}),
+    ...(ev.via ? { via: ev.via } : {}),
   };
   store.save(line);
   lineOf.set(ev, line);
@@ -287,9 +326,26 @@ function onMapClick(under, event, xy) {
   const { id, near } = map.resolveClick(under, xy, {
     bufferPx: round.settings.bufferPx, prefer: current(round).id,
   });
+  answer(id, near);
+}
+
+// A click in an island panel (already turned into a place by the panel).
+function onPanelClick(id, near) {
+  if (!round || round.phase === 'done' || round.pausedAt !== null) return;
+  answer(id, near, 'panel');
+}
+
+// The rule for clicks in panels: Hard's buffer, and the asked place winning overlaps.
+function panelClickRule() {
+  return round && round.phase !== 'done' ? { bufferPx: round.settings.bufferPx, prefer: current(round)?.id } : {};
+}
+
+// via: 'panel' when the click was in an island panel (logged as via).
+function answer(id, near, via = null) {
   if (!id) return;
   const res = click(round, id, performance.now(), { near });
   if (res.kind === 'ignored') return;
+  if (res.event && via) res.event.via = via;
   if (res.event) logEvent(res.event);
 
   if (res.kind === 'correct' || res.kind === 'next') {
@@ -480,6 +536,14 @@ async function boot() {
   }
   map = createMap($('#map'), { places: set.places, shapes: set.shapes });
   map.onClick(onMapClick);
+  panels = createPanels({
+    main: map, set, container: $('#panels'), areas: $('#panel-areas'),
+    onClick: onPanelClick, clickRule: panelClickRule,
+    onMove: (e, lonLat) => {
+      moveCursorBox(e);
+      $('#coords').textContent = lonLat ? `${latText(lonLat[1], 1)}  ${lonText(lonLat[0], 1)}` : '';
+    },
+  });
   map.onZoom(redrawTicks);
   new ResizeObserver(redrawTicks).observe($('#hud-tl'));  // the question grew or shrank
   setupSettings();
@@ -494,6 +558,8 @@ async function boot() {
   $('#undo').onclick = onUndo;
   $('#pause').onclick = onPause;
   $('#quit').onclick = showMenu;
+  $('#panels-toggle').onclick = () => setPanelsOn(!panelsOn);
+  $('#panels').addEventListener('mouseleave', () => { $('#cursor-box').hidden = true; $('#coords').textContent = ''; });
   $('#to-menu').onclick = showMenu;
   for (const b of document.querySelectorAll('[data-mode-pick]')) {
     if (MODE_NAMES.includes(b.dataset.modePick)) b.onclick = () => setMode(b.dataset.modePick);
@@ -518,7 +584,7 @@ async function boot() {
     showSaving({ saving: false, pending: store.pending });
   }
 
-  window.geo = { set, map, store, get round() { return round; }, startRound, showMenu };
+  window.geo = { set, map, panels, store, get round() { return round; }, startRound, showMenu };
 }
 
 boot();

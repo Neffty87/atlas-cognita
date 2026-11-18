@@ -33,7 +33,9 @@ function crossingY(pts, value) {
 
 // The ticks for a map of size w × h. `top` keeps latitudes clear of
 // whatever sits in the top-left corner (the question).
-export function edgeTicks(map, w, h, { top = 0, step = STEP } = {}) {
+// leftGaps: [y0, y1] spans of the left edge covered by something (island
+// panels); no latitude label there.
+export function edgeTicks(map, w, h, { top = 0, step = STEP, leftGaps = [] } = {}) {
   const center = map.center;
   const lat = [], lon = [];
   if (!map.project([center, 0])) return { lat, lon };
@@ -44,6 +46,7 @@ export function edgeTicks(map, w, h, { top = 0, step = STEP } = {}) {
     const y = left[1];
     if (right[0] < 0 || left[0] > w) continue;      // this stretch of the parallel is off screen
     if (y < top || y > h - 24) continue;
+    if (leftGaps.some(([y0, y1]) => y >= y0 - 8 && y <= y1 + 8)) continue;
     lat.push({ value: la, y: r1(y), text: latText(la) });
   }
 

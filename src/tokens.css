@@ -89,6 +89,7 @@
     --map-dot-ring: var(--grey-d6);
     --map-graticule: var(--grey-42);
     --answer-reveal-line: var(--grey-f2);
+    --panel-line: color-mix(in oklab, var(--ink-mid) 35%, var(--paper));
     color-scheme: dark;
   }
 }
@@ -106,6 +107,7 @@
   --map-dot-ring: var(--grey-d6);
   --map-graticule: var(--grey-42);
   --answer-reveal-line: var(--grey-f2);
+  --panel-line: color-mix(in oklab, var(--ink-mid) 35%, var(--paper));
   color-scheme: dark;
 }
 
@@ -123,6 +125,11 @@
   --answer-reveal: var(--blue);
   --answer-wrong: var(--red);      /* the flash on a wrong click */
   --map-dot-hover: var(--map-land-hover);
+  /* Island panels: a soft grey line round each (solid) and round its area
+     on the main map (dashed); island countries in them a little stronger
+     than the land, so they show without outlines. */
+  --panel-line: color-mix(in oklab, var(--ink-mid) 55%, var(--paper));
+  --panel-island: color-mix(in oklab, var(--map-land) 82%, var(--ink));
 
   --look-here: var(--blue);
   --on-look-here: var(--white);

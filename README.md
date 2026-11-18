@@ -25,7 +25,10 @@ If the project folder moves or is renamed, remake the shortcuts:
    it to go on.
 4. **Undo** (Z or Backspace) takes back the last click. **Pause** (P)
    stops the clock and hides the map.
-5. At the end, **Replay misses** runs the ones you didn't get first time,
+5. In North America and Oceania, small panels show the tiny island
+   countries bigger; click them there or on the main map. **I** hides the
+   panels.
+6. At the end, **Replay misses** runs the ones you didn't get first time,
    plus any you clicked by mistake for another country.
 
 Tiny countries are dots. In World rounds you can scroll to zoom and drag to

@@ -747,6 +747,31 @@ group('a round on the game page', () => {
     clickAt(at('territory:french-guiana'));
     eq([geo().round.attempt, geo().round.history[0].event.clicked], [2, 'territory:french-guiana']);
   });
+  test('island panels: North America has one, Oceania three, other regions none', async () => {
+    const count = async (scope) => { geo().startRound(scope, null, 'easy'); await wait(80); return doc().querySelectorAll('.island-panel').length; };
+    eq([await count('north-america'), await count('oceania'), await count('europe')], [1, 3, 0]);
+    eq($f('#panels-toggle').hidden, true);   // no panels, no button
+  });
+  test('a click on an island in a panel answers it (logged via panel), and its colour shows in both maps', async () => {
+    geo().startRound('oceania', ['TON', 'WSM'].map((id) => world.byId.get(id)), 'easy');
+    await wait(80);
+    const [first] = order();
+    const p = geo().panels.panels.find((q) => q.map.project(world.byId.get(first).anchor)?.[0] < q.map.size[0]);
+    const r = p.el.querySelector('.panel-map').getBoundingClientRect();
+    const [x, y] = p.map.project(world.byId.get(first).anchor);
+    const el = doc().elementFromPoint(r.left + x, r.top + y);
+    el.dispatchEvent(new frame.contentWindow.MouseEvent('click', { bubbles: true, clientX: r.left + x, clientY: r.top + y }));
+    eq([geo().round.results[first], geo().round.history[0].event.via], [1, 'panel']);
+    ok($f(`#map path.place[data-id="${first}"]`).classList.contains('tint-1'), 'not coloured on the main map');
+    ok(p.el.querySelector(`.panel-map path.place[data-id="${first}"]`).classList.contains('tint-1'), 'not coloured in the panel');
+  });
+  test('I hides and shows the panels', async () => {
+    const press = () => doc().dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', { key: 'i' }));
+    press();
+    eq(doc().querySelectorAll('.island-panel').length, 0);
+    press();
+    eq(doc().querySelectorAll('.island-panel').length, 3);
+  });
   test('a place clicked by mistake for another is tinted like a second try at the end, and reviewed', async () => {
     const targets = ['DEU', 'FRA'].map((id) => world.byId.get(id));
     geo().startRound('europe', targets, 'easy');

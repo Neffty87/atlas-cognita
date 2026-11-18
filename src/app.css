@@ -117,9 +117,30 @@ body[data-screen="game"] .dot:not(.tint-1, .tint-2, .tint-3, .tint-miss):hover .
 :root[data-lat-labels="off"] #ticks .lat,
 :root[data-lon-labels="off"] #ticks .lon { display: none; }
 
+/* ----- island panels (src/panels.js): small fixed maps over open sea ----- */
+
+#panel-areas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+#panel-areas .panel-area { fill: none; stroke: var(--panel-line); stroke-width: 1.5px; stroke-dasharray: 4 4; }
+#panels { position: absolute; inset: 0; pointer-events: none; }
+.island-panel {
+  position: absolute;
+  border: 1.5px solid var(--panel-line);
+  background: var(--map-sea);
+  pointer-events: auto;
+  z-index: 3;
+}
+.island-panel .panel-map { position: absolute; inset: 0; overflow: hidden; }
+.island-panel .enlarged { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
+.island-panel .enlarged path { pointer-events: all; stroke-width: 0.6px; }
+.island-panel .place.islandish:not(.tint-1, .tint-2, .tint-3, .tint-miss, .reveal, .wrong) { fill: var(--panel-island); }
+/* Outlines off edges each country in the sea's colour; on a tiny island
+   that edge eats the island, so panel islands get no edge then. */
+:root[data-outlines="off"] .island-panel .place { stroke: none; }
+
 /* ----- paused: the map and its degrees blurred, clicks off ----- */
 
-body[data-paused] #map, body[data-paused] #ticks { filter: blur(16px); pointer-events: none; }
+body[data-paused] #map, body[data-paused] #ticks,
+body[data-paused] #panels, body[data-paused] #panel-areas { filter: blur(16px); pointer-events: none; }
 /* A pause symbol: two bars, drawn, so it doesn't depend on a font. */
 #paused {
   position: absolute; top: 50%; left: 50%;

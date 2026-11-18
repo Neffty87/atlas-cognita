@@ -139,6 +139,14 @@ the working record. State here is dated; re-verify before relying on it.
   overseas pieces are split into territories (`SPLIT_OFF` in
   build_data.py), so hovering Martinique no longer lights up France.
   75 browser tests pass.
+- **2026-11-18: island panels are in the game** (from sketch G; no zoom
+  code ported). North America (Eastern Caribbean) and Oceania (three
+  panels) rounds show small fixed maps over open sea, with dashed areas on
+  the main map; World is centred on its countries and North America is
+  nudged (`src/layout.js`). `src/panels.js` draws them, mirrors every
+  highlight from the main map, and hands clicks back (logged `via:
+  "panel"`). `[I] Panels` hides them (remembered, `geo-trainer.panels`).
+  78 browser tests pass. The sketch page stays as it was.
 
 ## Working agreement
 
@@ -152,7 +160,8 @@ asked. `log/clicks.jsonl` is Tyler's data: never commit it, never edit it.
 adding a button to the round, give it a `data-key` (see the top of
 `src/main.js`); the key shows on the button and pressing it clicks the
 visible button that has it. Current keys: Z or Backspace (undo), D (I
-don't know), P (pause / resume), Esc (menu). **The menu and end screen have no keys** (Tyler doesn't want them);
+don't know), P (pause / resume), I (island panels, where a region has
+them), Esc (menu). **The menu and end screen have no keys** (Tyler doesn't want them);
 they must work well with Tab / Shift+Tab instead: buttons in visual order,
 Tab wraps inside the open panel, each screen focuses its likely button
 (menu: the region last played; end: Replay misses, else Play again), and a
@@ -170,6 +179,10 @@ src/map.js              draws a set with D3 (Equal Earth), dots + click areas, h
                         onZoom(fn) fires after every redraw; project/unproject; center;
                         distanceTo / resolveClick for Hard mode's click buffer
 src/ticks.js            degrees along the map's left and bottom edges (thinned when crowded)
+src/layout.js           presentation per set and scope: view changes (World fit, North America nudge)
+                        and the island panels' areas, places and enlargement
+src/panels.js           island panels: small maps over the main map; mirror its highlights; clicks
+                        come back as place ids (main.js answers them)
 src/settings.js         theme + map toggles: load/save (localStorage, wrapped) and apply as <html> attributes
 src/game.js             rounds: queue, attempts, "I don't know" (skip), undo, pause, mix-ups, score,
                         misses, log-event fields. SETTINGS and MODES live here.
@@ -278,7 +291,8 @@ with a script.
   (`MODE_IN_V1` in game.js). Lines from before 2026-11-12's fixes have no
   `type`.
   **Reader rule: a missing `type` means `answer`; skip any unknown type.**
-  - `answer`: may carry `near: true` (counted through Hard's buffer).
+  - `answer`: may carry `near: true` (counted through a buffer) and
+    `via: "panel"` (clicked in an island panel).
   - `undo` (v2): `{..., target, of_seq, of_ts}`. **Drop the answer line
     with the same session and `seq` = `of_seq`.** An undone answer is
     redone with a new line, same attempt number.
@@ -291,6 +305,18 @@ with a script.
   the prompt, or from the previous wrong click. `first_today` uses the log
   read at boot plus this session's asks, keyed by set|layer|qtype|target,
   local date.
+- **Island panels** (`src/panels.js`, data in `src/layout.js`). Each panel
+  is its own `createMap` (no dots) over the shapes near its box, shaped to
+  the box. `createPanels` wraps the main map's `mark` / `unmark` /
+  `clearMarks` / `flash`, so every highlight main.js makes also lands in
+  the panels (and is replayed when they're rebuilt). Small islands are
+  drawn again, enlarged about their own middle (`PANEL_SETTINGS`, per
+  panel `enlarge`, per country `enlargeById`). A panel click is resolved
+  on the panel's map with a 14 px buffer (Hard's buffer and "asked place
+  wins" when it applies) and handed to main.js `answer(id, near, 'panel')`.
+  The dashed area on the main map is the panel's edge, unprojected and
+  re-projected. Latitude labels skip the left edge behind panels.
+  `view.fit` and `view.nudge` in map.js place the main map.
 - **Saving.** The store POSTs each event; on failure it keeps events in
   memory, shows the warning, retries every 3 s, and removes events only after
   the server confirms. On page close it tries `sendBeacon`.

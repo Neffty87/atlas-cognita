@@ -1,0 +1,70 @@
+// How each region sits on the screen, and its island panels. Presentation
+// only: nothing here changes what is asked. Keyed by map set, then scope.
+// Worked out with Tyler on the sketch page (sketch/islands.html, sketch G,
+// 2026-11-18); see docs/decisions.md, "Map fit and islands".
+//
+// views: a change to the region's plain view (its box from places.json).
+//   fit    fit the main part of each asked country (not Alaska, not French
+//          Guiana) into the screen with this padding, instead of the box
+//   nudge  after fitting, zoom by k and move by dx, dy (fractions of the
+//          width and height; minus = left, up)
+// panels: small fixed maps of island areas, over open sea.
+//   box       the area it shows; the panel takes its shape
+//   at        which corner (CSS offsets in px); above: n sits on top of
+//             panel n, 12 px up
+//   width     [smallest px, % of the window, largest px]
+//   enlarge   × PANEL_SETTINGS.enlargeMax for this panel's small islands;
+//             enlargeById: × again for one country
+
+export const PANEL_SETTINGS = {
+  enlargeTo: 6,    // px: a small island is enlarged towards this size...
+  enlargeMax: 2,   // ... but never more than this many times
+  bufferPx: 14,    // px: a click this close to an island in a panel counts
+};
+
+// Island countries: a little darker land in panels (lighter in dark mode).
+export const ISLAND_COUNTRIES = new Set([
+  'ATG', 'BHS', 'BRB', 'DMA', 'GRD', 'JAM', 'KNA', 'LCA', 'TTO', 'VCT',
+  'CPV', 'STP', 'COM', 'MUS', 'SYC', 'MDV', 'BHR', 'SGP', 'MLT',
+  'FJI', 'KIR', 'MHL', 'FSM', 'NRU', 'PLW', 'WSM', 'SLB', 'TON', 'TUV', 'VUT',
+]);
+
+const PAD = { top: 16, right: 16, bottom: 16, left: 16 };
+
+export const LAYOUT = {
+  world: {
+    views: {
+      world: { fit: PAD },                                    // centred on its countries
+      'north-america': { nudge: { k: 1.15, dx: -0.05, dy: -0.06 } },  // Panama stays; Canada may slip off the top
+    },
+    panels: {
+      'north-america': [
+        // Eastern Caribbean, Puerto Rico and east: taller than wide, over the Pacific.
+        { box: [[-68.4, 9.1], [-58.3, 19.6]], at: { left: 16, bottom: 16 }, width: [300, 27, 470] },
+      ],
+      oceania: [
+        // Palau and Micronesia: a long strip, bottom-left.
+        { box: [[133.2, 4.5], [164, 10.2]], at: { left: 16, bottom: 16 }, width: [300, 30, 500], enlarge: 2.4 },
+        // Marshall Islands, Nauru, Kiribati's Gilbert Islands, above the strip.
+        { box: [[159.8, -3.6], [177.8, 15.2]], at: { left: 16 }, above: 0, width: [190, 15, 260], enlarge: 1.9 },
+        // Vanuatu, Fiji, Tuvalu, Tonga, Samoa, bottom-right.
+        { box: [[162.25, -26.35], [-167.25, -1.55]], at: { right: 16, bottom: 16 }, width: [300, 26.4, 456],
+          enlarge: 1.4, enlargeById: { TUV: 2.2 } },
+      ],
+    },
+  },
+};
+
+// The view to draw a scope with: its box, changed as above.
+export function viewOf(set, scope, askedIds) {
+  const change = LAYOUT[set.id]?.views?.[scope.id];
+  if (!change) return scope;
+  const view = { ...scope };
+  if (change.fit) view.fit = { ids: askedIds, pad: change.fit };
+  if (change.nudge) view.nudge = change.nudge;
+  return view;
+}
+
+export function panelsOf(set, scopeId) {
+  return LAYOUT[set.id]?.panels?.[scopeId] || [];
+}
