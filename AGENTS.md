@@ -109,6 +109,12 @@ the working record. State here is dated; re-verify before relying on it.
   (see `docs/decisions.md`, "Map fit and islands"). `map.js` gained opt-in
   hooks for it (`view.fit`, `lookAt`, `k`, `mainPart`); the game doesn't
   use them yet. Checked by script only (the pane was hidden).
+  **Round 2 (same day):** Tyler's verdicts recorded; sketches **E** and **F**
+  added, built from three switchable parts (fit boxes/tight, zoom
+  Space/scroll/off, islands marks/frames/dots) with a **Tune** panel
+  (zoom rule, marks, frames). More opt-in map.js hooks: `setTransform`,
+  `baseXY`, `sizeOf`, `transform`, `size`. Checked by script only (pane
+  hidden, map measured at 579 px).
 
 ## Working agreement
 

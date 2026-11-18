@@ -168,6 +168,13 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     svg.call(zoom.transform, d3.zoomIdentity.translate(xy[0] - k * b[0], xy[1] - k * b[1]).scale(k));
   }
 
+  // Opt-in (sketch pages): set the zoom directly, optionally animated (ms).
+  function setTransform({ x, y, k }, ms = 0) {
+    const t = d3.zoomIdentity.translate(x, y).scale(k);
+    if (ms) svg.transition().duration(ms).call(zoom.transform, t);
+    else svg.call(zoom.transform, t);
+  }
+
   function resetZoom() {
     svg.call(zoom.transform, d3.zoomIdentity);
   }
@@ -376,7 +383,9 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
 
   return {
     element: svg.node(),
-    setView, setZoomable, resetZoom, ensureVisible, zoomAround, lookAt,
+    setView, setZoomable, resetZoom, ensureVisible, zoomAround, lookAt, setTransform,
+    baseXY: (lonLat) => (projection ? projection(lonLat) : null),  // [x, y] at zoom 1
+    sizeOf: (id) => base.get(id)?.size,                             // √area in px at zoom 1
     mark, unmark, clearMarks, flash,
     onClick: (fn) => listeners.push(fn),
     onZoom: (fn) => zoomListeners.push(fn),
@@ -384,6 +393,8 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     get zoomable() { return zoomable; },
     get center() { return view ? view.center || 0 : 0; },  // the projection's central longitude
     get k() { return transform.k; },                         // the current zoom
+    get transform() { return { x: transform.x, y: transform.y, k: transform.k }; },
+    get size() { return [width, height]; },
   };
 }
 

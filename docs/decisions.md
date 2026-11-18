@@ -434,3 +434,49 @@ insets on World have to sit on sea in the left half. In A the tall regions
 (North America, Africa, South America) are limited by height and keep open
 sea on both sides, now balanced rather than all on one side.
 
+### Round 1 verdict (Tyler, 2026-11-18)
+
+- **Don't move the World map's edge**: it looks odd.
+- **World:** all too extreme. A is the least, so it's the baseline, though
+  without the moved edge it does little. B's boxes are too big; the
+  Caribbean one needs only Puerto Rico and east (not Cuba, Haiti, the
+  Dominican Republic); the Pacific one isn't zoomed in enough. C is too
+  cluttered, and wrong in kind: it shows one island per country, though
+  many are several landmasses; squares may suit better than circles; some
+  potential if mixed with B. D is cool but slow where time matters.
+  Instead: **a zoom key** (like Shift) that zooms to a predefined area
+  and zooms back when the right country is picked or the key is pressed
+  again; leaning to every part of the map having an area.
+- **Regions:** A is worse than Now (Now zooms in a little more). B is good
+  in North America (lots of empty space; could be bigger, for more zoom),
+  OK around Fiji, too zoomed out in Polynesia, does nothing elsewhere. C is
+  fine in Africa and Asia, terrible in North America (clumped: you lose
+  relative position), OK in Polynesia. D isn't useful in regions.
+- Alaska and Hawaii leaving North America mostly empty: pinned, not urgent.
+- **Wants one set of features for every mode and region**, so it feels
+  cohesive, not an option per region.
+
+### Round 2: E and F (2026-11-18)
+
+Three parts, each switchable on the sketch page; E and F are presets:
+- **Fit:** *boxes* (Now's region boxes; World fitted to its countries'
+  main parts, edge where it was) or *tight* (every region fitted to its
+  countries' main parts; the question may overlap the sea).
+- **Zoom:** *Space* (Tyler: Space, toggle): the map zooms to the area under
+  the mouse; Space again or the right answer zooms back. 38 hand-made
+  areas cover the land (Eastern Caribbean is Puerto Rico to Trinidad); the
+  smallest area holding the mouse wins, else the nearest. How far: until
+  75% of the area's countries are 20 px, but by default never past what
+  fits the whole area (tiny islands stay small and their marks carry
+  them); at least ×1.5, at most ×16. All in the Tune panel. Or *scroll*
+  (free zoom in every region), or *off* (as the game).
+- **Islands:** *marks* (every island of a small island country gets a
+  mark, inside a soft outline round them all; the outline is the click
+  area, and where outlines overlap the nearest islands win; hidden in
+  Hard unless coloured), *frames* (square magnified frames tied to the
+  map with a dashed box and a line to the spot; a cluster shares a frame
+  (Eastern Caribbean; Fiji, Tonga, Samoa, Tuvalu), a spread-out country
+  gets its own, showing all its islands; no labels, since names would give
+  answers away), or *dots* (as the game).
+- **E** = boxes + Space + marks. **F** = tight + scroll + frames.
+

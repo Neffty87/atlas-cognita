@@ -17,6 +17,8 @@
       <svg id="overlay" aria-hidden="true"></svg>
       <div id="insets"></div>
       <div id="callouts"></div>
+      <svg id="marks" aria-hidden="true"></svg>
+      <div id="frames"></div>
       <div id="lens" hidden><div id="lens-map"></div></div>
 
       <div id="hud">
@@ -39,6 +41,20 @@
         <button data-sketch="b" title="A + inset panels">B</button>
         <button data-sketch="c" title="A + zoom circles on the map">C</button>
         <button data-sketch="d" title="A + a magnifier">D</button>
+        <button data-sketch="e" title="Boxes + Space zoom + island marks">E</button>
+        <button data-sketch="f" title="Tight fit + scroll zoom + shared frames">F</button>
+      </span>
+      <span class="group" id="dims" hidden>
+        <button data-dim="fit" data-val="boxes" title="Now's region boxes; World fitted to its countries">Fit: boxes</button>
+        <button data-dim="fit" data-val="tight" title="Every region fitted to its countries' main parts">tight</button>
+        <span class="sep"></span>
+        <button data-dim="zoom" data-val="key" title="Space zooms to the area under the mouse">Zoom: Space</button>
+        <button data-dim="zoom" data-val="scroll" title="Scroll and drag in every region">scroll</button>
+        <button data-dim="zoom" data-val="off" title="As the game">off</button>
+        <span class="sep"></span>
+        <button data-dim="islands" data-val="marks" title="Every island marked, outlined">Islands: marks</button>
+        <button data-dim="islands" data-val="frames" title="Magnified frames, shared by clusters">frames</button>
+        <button data-dim="islands" data-val="dots" title="As the game">dots</button>
       </span>
       <span class="group" id="pick-scope"></span>
       <span class="group">
@@ -48,9 +64,15 @@
         <button data-flag="dark">Dark</button>
       </span>
       <span class="group right">
+        <button id="tune-toggle">Tune</button>
         <button id="next" data-key="n"><kbd>N</kbd>Show me / next</button>
       </span>
     </div>
+  </div>
+
+  <div id="tune" class="panel" hidden>
+    <div id="tune-body"></div>
+    <button id="tune-reset">Reset</button>
   </div>
 
   <script type="module" src="islands.js"></script>
