@@ -111,17 +111,22 @@ const FRAME_GROUPS = [
   ['PLW'], ['FSM'], ['MHL'], ['NRU'], ['KIR'], ['FJI', 'TON', 'WSM', 'TUV'], ['VUT'], ['SLB'],
 ].map((ids) => ({ ids }));
 
-// G: panels per region. box: the area that must show (the panel shows a
-// little more where its shape is wider); at: which corner. Placed on open
-// sea (or Australia's west edge and Hawaii, which Tyler doesn't mind),
-// measured at 1280 and 1900 px wide.
+// G: panels per region. Each is shaped to its own box (so each has its own
+// zoom; panels aren't compared with each other). box: the area it shows;
+// at: which corner; width: [smallest px, % of the window, largest px];
+// enlarge: × the Tune enlargement for this panel. Placed on open sea (or
+// Australia's west edge and Hawaii, which Tyler doesn't mind), measured
+// at 1280 and 1900 px wide.
 const PANELS = {
   'north-america': [
-    { box: [[-68, 9.3], [-57.4, 19.8]], at: { left: 16, bottom: 16 } },    // Eastern Caribbean: Puerto Rico and east
+    // Eastern Caribbean, Puerto Rico and east: taller than wide (Tyler).
+    { box: [[-67.4, 9.95], [-59.3, 18.75]], at: { left: 16, bottom: 16 }, width: [220, 19, 330] },
   ],
   oceania: [
-    { box: [[153, -6], [-176, 14]], at: { left: 16, bottom: 16 } },        // Equatorial Pacific
-    { box: [[165, -24], [-166, -4]], at: { right: 16, bottom: 16 } },      // South Pacific
+    // Palau, Micronesia, Marshall Islands, Nauru, Kiribati's Gilbert Islands: the smallest islands, enlarged more.
+    { box: [[133.5, -3.2], [177.5, 15]], at: { left: 16, bottom: 16 }, width: [300, 28, 470], enlarge: 1.5 },
+    // Vanuatu, Fiji, Tuvalu, Tonga, Samoa.
+    { box: [[166, -23], [-171, -5]], at: { right: 16, bottom: 16 }, width: [250, 22, 380] },
   ],
 };
 
@@ -142,7 +147,7 @@ const TUNE_DEFAULTS = {
   frameTarget: 20,   // px: magnify a frame until its countries reach this
   frameMax: 170,     // px: largest side of a frame
   frameMin: 56,      // px: smallest side
-  panelWidth: 28,    // G: % of the window's width (between 300 and 465 px)
+  panelSize: 100,    // G: % of each panel's planned size
   panelZoom: 1,      // G: 1 = the preview's areas; 2 = half as wide (twice the zoom)
   enlargeTo: 6,      // G: px: a small island is enlarged towards this size...
   enlargeMax: 2,     // G: ... but never more than this many times (1 = not at all)
@@ -223,6 +228,9 @@ function seamCenter(ids) {
 
 function viewFor(scope) {
   const ids = askedIds(scope);
+  // G: Now's region boxes; World fitted to its countries, centred (the
+  // question may overlap the map).
+  if (state.sketch === 'g') return scope.id === 'world' ? { ...scope, fit: { ids, pad: SMALL_PAD } } : scope;
   if (isEF()) {
     if (state.fit === 'boxes' && scope.id !== 'world') return scope;
     return { ...scope, fit: { ids, pad: SMALL_PAD } };
@@ -780,10 +788,13 @@ function buildPanels(scope) {
     const el = document.createElement('div');
     el.className = 'gpanel';
     Object.assign(el.style, Object.fromEntries(Object.entries(def.at).map(([k, v]) => [k, v + 'px'])));
-    el.style.width = `clamp(300px, ${state.tune.panelWidth}vw, 465px)`;
+    const box = zoomedBox(def.box, state.tune.panelZoom);
+    const [min, vw, max] = def.width.map((v) => v * state.tune.panelSize / 100);
+    el.style.width = `clamp(${min}px, ${vw}vw, ${max}px)`;
+    el.style.aspectRatio = String(boxAspect(box));   // the panel takes its box's shape
     el.innerHTML = '<div class="inset-map"></div><svg class="enlarged"></svg>';
     $('#panels').appendChild(el);
-    const map = smallMap(el.querySelector('.inset-map'), zoomedBox(def.box, state.tune.panelZoom), 8,
+    const map = smallMap(el.querySelector('.inset-map'), box, 4,
                          { dots: false, bufferPx: state.tune.panelBuffer });
     extraMaps.push(map);
     reapplyMarks(map);
@@ -795,6 +806,14 @@ function buildPanels(scope) {
     panels.push(p);
     drawEnlarged(p);
   }
+}
+
+// Width ÷ height of a lon/lat box once projected (as smallMap will draw it).
+function boxAspect([[w, s], [e, n]]) {
+  if (e < w) e += 360;
+  const p = d3.geoEqualEarth().rotate([-(w + e) / 2, 0]);
+  const [[x0, y0], [x1, y1]] = d3.geoPath(p).bounds({ type: 'MultiPoint', coordinates: boxPoints([[w, s], [e > 180 ? e - 360 : e, n]]) });
+  return (x1 - x0) / (y1 - y0);
 }
 
 // A box shrunk round its middle by zoom (2: half as wide and tall).
@@ -825,7 +844,8 @@ function drawEnlarged(p) {
       const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
       if (x1 < 0 || x0 > W || y1 < 0 || y0 > H) continue;
       const size = Math.max(x1 - x0, y1 - y0);
-      const k = Math.min(t.enlargeMax, t.enlargeTo / Math.max(size, 0.01));
+      const more = p.def.enlarge ?? 1;
+      const k = Math.min(t.enlargeMax * more, (t.enlargeTo * more) / Math.max(size, 0.01));
       if (k <= 1.05) continue;
       const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
       for (const ring of rings) d += 'M' + ring.map(([x, y]) => `${cx + k * (x - cx)},${cy + k * (y - cy)}`).join('L') + 'Z';
@@ -847,7 +867,7 @@ function panelOutline(svg, p) {
   const xy = edge.map((q) => p.map.unproject(q)).filter(Boolean).map((ll) => main.project(ll)).filter(Boolean);
   let d = '';
   xy.forEach((q, i) => { d += (i && Math.abs(q[0] - xy[i - 1][0]) < 200 ? 'L' : 'M') + q.join(','); });
-  svg.append('path').attr('class', 'box').attr('d', d + 'Z');
+  svg.append('path').attr('class', 'panel-box').attr('d', d + 'Z');
 }
 
 // ----- the overlay: inset boxes (B), leader lines (C, F), zoom areas (E) -----
@@ -998,7 +1018,7 @@ const TUNES = [
   ['frameMax', 'largest frame side (px)', 80, 320, 10],
   ['frameMin', 'smallest frame side (px)', 30, 120, 2],
   ['Panels (G)'],
-  ['panelWidth', 'panel width (% of window)', 18, 40, 1],
+  ['panelSize', 'panel size (%)', 60, 160, 5],
   ['panelZoom', 'panel zoom (× the preview areas)', 1, 3, 0.1],
   ['enlargeMax', 'enlarge small islands up to (×, 1 = off)', 1, 6, 0.25],
   ['enlargeTo', '... towards this size (px)', 2, 20, 1],
@@ -1022,7 +1042,7 @@ function buildTune() {
         row.querySelector('output').textContent = input.value;
         save();
         if (key.startsWith('frame')) { buildFrames(); drawMarks(); overlay(); }
-        if (key === 'panelWidth' || key === 'panelBuffer' || key === 'panelZoom') draw();
+        if (key === 'panelSize' || key === 'panelBuffer' || key === 'panelZoom') draw();
         if (key.startsWith('enlarge')) drawMarks();
         if (key === 'hullPad' || key === 'markR') drawMarks();
       };

@@ -87,12 +87,14 @@
 .tune-row output { text-align: right; font-variant-numeric: tabular-nums; }
 #tune-reset { margin-top: 10px; font-size: 12px; }
 
-/* G: panels. Just the map, edged with the same dashed line that marks its
-   area on the main map. */
+/* G: panels. Just the map, edged with a solid line in a soft colour; the
+   same colour, dashed, marks its area on the main map (Tyler). The colour
+   is a placeholder: the "look here" blue, half mixed into the paper. */
+:root { --panel-line: color-mix(in oklab, var(--look-here) 50%, var(--paper)); }
+#overlay .panel-box { fill: none; stroke: var(--panel-line); stroke-width: 1.5px; stroke-dasharray: 4 4; }
 .gpanel {
   position: absolute;
-  aspect-ratio: 600 / 396;
-  border: 1px dashed var(--ink-mid);
+  border: 1.5px solid var(--panel-line);
   background: var(--map-sea);
   z-index: 3;
 }

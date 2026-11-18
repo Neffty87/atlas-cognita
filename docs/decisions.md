@@ -552,3 +552,24 @@ Sketch G, built from that:
   enlargement capped, Tune's "panel zoom" (1 = the preview's areas, 2 =
   half as wide) trades area covered for size.
 
+### Round 4 notes and round 5 changes (Tyler, 2026-11-18)
+
+Tyler: pretty good; thoughts on the magnification itself later. Changes:
+- **Lines:** a softer colour; dashed on the main map for the area shown,
+  the same colour solid round the panel. (Placeholder colour: the "look
+  here" blue half mixed into the paper, `--panel-line` in the sketch.)
+- **Oceania:** panels may differ in size and zoom to fit their countries
+  (they aren't compared with each other). Now: Palau, Micronesia, Marshall
+  Islands, Nauru and Kiribati's Gilbert Islands in one wide panel with
+  1.5× the enlargement (the smallest islands); Vanuatu, Fiji, Tuvalu,
+  Tonga and Samoa in the other. Each panel takes its box's shape.
+- **North America:** a tall panel, Puerto Rico and east (about ×5 at
+  1360 px).
+- **World:** centred on its countries; the question may overlap the map.
+  (G had been using A's fit with a 100 px top margin, regions included;
+  regions are now Now's boxes, as intended.)
+- Builder's note: at 1360 px the far-north panel covers 44° and is about
+  the main map's scale, so only its enlargement (×3) makes islands bigger;
+  the South Pacific panel magnifies about ×1.5. Splitting the far north
+  (Palau and Micronesia / Marshalls, Nauru, Gilberts) would magnify more.
+

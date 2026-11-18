@@ -124,6 +124,10 @@ the working record. State here is dated; re-verify before relying on it.
   panels with no dots, small islands enlarged in place up to ×2, Tune for
   panel width, panel zoom, enlargement and click buffer; I hides them.
   First real screenshots (pane visible at 1024 px).
+  **Round 5:** soft-coloured lines (dashed on the map, solid on panels),
+  each panel shaped to its own box with its own zoom and enlargement
+  factor, a tall North America panel, World centred; Tune `panelSize`
+  replaces `panelWidth`. Checked by screenshot at 1360 × 800.
 
 ## Working agreement
 
