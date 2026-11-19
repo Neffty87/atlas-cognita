@@ -30,46 +30,41 @@ const RANGES = [
   { id: 'today', label: 'Today', days: 1 },
 ];
 const MODES = [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']];
-const FEW = 3;  // a place asked fewer times than this is drawn fainter
+const CAP_MS = 40000;  // the improvement graph leaves out answers slower than this (Tyler)
 
 // The map's views, in one list. Stage 3 adds "strength" here (docs/decisions.md,
-// "Notes for later"). value(place stats) -> number or null (not coloured);
-// step(value) -> 1..5; keys: the legend's five labels.
+// "Notes for later"). value(place stats) -> number, or null for no data
+// (grey, like a territory). Colours are smooth, from the lowest value in
+// view to the highest (Tyler, 2026-11-19): scale picks the colours
+// (stats.css), rank colours by rank instead of value (equal values share a
+// colour), rankable offers the switch. Mix-ups: Recall colours, shown
+// stronger the more a place is mixed up (strength).
 const VIEWS = [
-  { id: 'rate', label: 'First try', scale: 'rate', faintFew: true,
-    note: 'Share of asks got on the first click.',
+  { id: 'rate', label: 'Recall', scale: 'recall', fmt: (v) => pct(v), ends: ['worst', 'best'],
+    note: 'Share of asks got on the first click, from your worst place to your best.',
+    value: (p) => (p.asked ? p.rate : null) },
+  { id: 'asked', label: 'Times asked', scale: 'amount', rank: true, fmt: (v) => `${v}×`, ends: ['least', 'most'],
+    note: 'Ranked from least asked to most; equal counts share a colour.',
+    value: (p) => p.asked || null },
+  { id: 'speed', label: 'Speed', scale: 'slow', rankable: true, fmt: (v) => secs(v), ends: ['fastest', 'slowest'],
+    note: 'Median time until the right click; redder is slower.',
+    value: (p) => p.medianMs },
+  { id: 'mixups', label: 'Mix-ups', scale: 'mix', lines: true, fmt: (v) => pct(v), ends: ['worst', 'best'],
+    note: 'Lines join places clicked for each other (within the region); thicker is more often. Recall colours, stronger the more a place is mixed up.',
     value: (p) => (p.asked ? p.rate : null),
-    step: (r) => (r < 0.5 ? 1 : r < 0.7 ? 2 : r < 0.85 ? 3 : r < 0.95 ? 4 : 5),
-    keys: ['under 50%', '50–70%', '70–85%', '85–95%', '95% +'] },
-  { id: 'asked', label: 'Times asked', scale: 'amount',
-    note: 'How often each place was asked.',
-    value: (p) => p.asked || null,
-    step: (n) => (n < 2 ? 1 : n < 4 ? 2 : n < 8 ? 3 : n < 16 ? 4 : 5),
-    keys: ['1', '2–3', '4–7', '8–15', '16 +'] },
-  { id: 'speed', label: 'Speed', scale: 'amount', faintFew: true,
-    note: 'Median time to a first-try answer; darker is slower.',
-    value: (p) => p.medianMs,
-    step: (ms) => (ms < 2000 ? 1 : ms < 3000 ? 2 : ms < 5000 ? 3 : ms < 8000 ? 4 : 5),
-    keys: ['under 2 s', '2–3 s', '3–5 s', '5–8 s', '8 s +'] },
-  { id: 'since', label: 'Last asked', scale: 'amount',
-    note: 'Days since each place was last asked; darker is longer ago.',
-    value: (p) => (p.lastDay ? dayNumber(today) - dayNumber(p.lastDay) : null),
-    step: (d) => (d < 1 ? 1 : d < 3 ? 2 : d < 7 ? 3 : d < 30 ? 4 : 5),
-    keys: ['today', '1–2 days', '3–6 days', '7–29 days', '30 days +'] },
-  { id: 'mixups', label: 'Mix-ups', scale: 'amount', lines: true,
-    note: 'Lines join places clicked for each other (within the region); thicker is more often. Places shaded by how many mix-ups they are in.',
-    value: (p) => mixCount.get(p.id) || null,
-    step: (n) => (n < 2 ? 1 : n < 3 ? 2 : n < 5 ? 3 : n < 9 ? 4 : 5),
-    keys: ['1', '2', '3–4', '5–8', '9 +'] },
+    strength: (p) => mixCount.get(p.id) || 0 },
 ];
 
 // ----- state -----
 
 const DEFAULT_STATE = { scope: 'world', range: 'all', modes: MODES.map(([m]) => m), firstOfDay: false,
-                        view: 'rate', unit: 'asks', day: null };
+                        view: 'rate', unit: 'asks', day: null, speedRank: false, includeMisses: false };
 function loadState() {
-  try { return { ...DEFAULT_STATE, ...JSON.parse(localStorage.getItem(STATE_KEY)), day: null }; }
-  catch { return { ...DEFAULT_STATE }; }
+  let s;
+  try { s = { ...DEFAULT_STATE, ...JSON.parse(localStorage.getItem(STATE_KEY)), day: null }; }
+  catch { s = { ...DEFAULT_STATE }; }
+  if (!VIEWS.some((v) => v.id === s.view)) s.view = DEFAULT_STATE.view;  // a view since removed
+  return s;
 }
 function saveState() {
   try { const { day, ...keep } = state; localStorage.setItem(STATE_KEY, JSON.stringify(keep)); } catch { /* not remembered */ }
@@ -186,6 +181,12 @@ function buildFilters() {
   seg($('#views'), VIEWS.map((v) => [v.id, v.label]), (id) => id === state.view, (id) => {
     state.view = id; saveState(); buildFilters(); renderMap();
   });
+  const view = VIEWS.find((v) => v.id === state.view);
+  $('#view-rank').hidden = !view?.rankable;
+  seg($('#view-rank'), [['value', 'By value'], ['rank', 'By rank']], (id) => (id === 'rank') === state.speedRank, (id) => {
+    state.speedRank = id === 'rank'; saveState(); buildFilters(); renderMap();
+  });
+  $('#f-misses').setAttribute('aria-pressed', String(state.includeMisses));
   for (const btn of document.querySelectorAll('#days-unit button')) {
     btn.setAttribute('aria-pressed', String(btn.dataset.unit === state.unit));
   }
@@ -205,11 +206,24 @@ function renderMap() {
   $('#mapwrap').dataset.scale = view.scale;
   $('#view-note').textContent = view.note;
   map.clearMarks();
-  for (const p of placeStats.values()) {
+  map.clearStyles();
+  const stats = [...placeStats.values()];
+  const values = stats.map(view.value).filter((v) => v !== null && v !== undefined);
+  const byRank = view.rank || (view.rankable && state.speedRank);
+  const ranks = S.denseRank(values), range = S.stretch(values);
+  const at = byRank ? (v) => ranks.get(v) : range.at;
+  const strength = view.strength && S.stretch(stats.map(view.strength));
+  for (const p of stats) {
     const v = view.value(p);
-    if (v === null || v === undefined) continue;
-    map.mark(p.id, 'step-' + view.step(v));
-    if (view.faintFew && p.asked < FEW) map.mark(p.id, 'few');
+    if (v === null || v === undefined) { map.mark(p.id, 'nodata'); continue; }
+    let a = at(v);
+    map.mark(p.id, 'v');
+    if (view.scale === 'recall' || view.scale === 'mix') {  // red→yellow, then yellow→green
+      map.mark(p.id, a >= 0.5 ? 'half-hi' : 'half-lo');
+      a = a >= 0.5 ? (a - 0.5) * 2 : a * 2;
+    }
+    map.setStyle(p.id, '--a', a.toFixed(3));
+    if (strength) map.setStyle(p.id, '--s', (0.12 + 0.88 * (strength.hi > 0 ? view.strength(p) / strength.hi : 0)).toFixed(3));
   }
   if (selected) {
     map.mark(selected, 'selected');
@@ -217,12 +231,13 @@ function renderMap() {
   }
   if (pair) { map.mark(pair.a, 'selected'); map.mark(pair.b, 'selected'); }
   const legend = $('#legend');
-  legend.replaceChildren(
-    ...view.keys.map((k, i) => el('span', { class: 'key' },
-      el('span', { class: 'swatch', style: `background: var(--${view.scale}-${i + 1})` }), k)),
-    el('span', { class: 'key muted' }, el('span', { class: 'swatch', style: 'background: var(--map-land); outline: 1px solid var(--rule)' }), 'not asked'),
-    view.faintFew ? el('span', { class: 'key muted' }, `fainter: asked under ${FEW} times`) : null,
-  );
+  const end = (i) => (values.length ? `${view.ends[i]} ${view.fmt(i ? range.hi : range.lo)}` : view.ends[i]);
+  legend.replaceChildren(...[
+    el('span', { class: 'key' }, end(0), el('span', { class: 'ramp ' + view.scale }), end(1)),
+    byRank ? el('span', { class: 'key muted' }, 'by rank') : null,
+    view.strength ? el('span', { class: 'key muted' }, 'stronger: more mix-ups') : null,
+    el('span', { class: 'key muted' }, el('span', { class: 'swatch', style: 'background: var(--no-data); outline: 1px solid var(--rule)' }), 'no data'),
+  ].filter(Boolean));
   drawMixLines();
 }
 
@@ -234,19 +249,20 @@ function drawMixLines() {
   // On a region's map, only pairs inside the region (the list below has all).
   const regional = set.scopes.find((s) => s.id === state.scope)?.regions;
   const top = mixPairs.filter((p) => !regional || (placeStats.has(p.a) && placeStats.has(p.b))).slice(0, 60);
-  const max = d3.max(top, (p) => p.n) || 1;
+  const max = d3.max(top, (p) => p.n) || 1, min = d3.min(top, (p) => p.n) || 1;
+  // Great circles (the short way round the globe: they leave one edge and
+  // come back on the other), drawn at zoom 1 under the map's transform.
+  const t = map.transform;
+  const g = svg.append('g').attr('transform', `translate(${t.x},${t.y}) scale(${t.k})`);
   for (const p of top) {
     const A = set.byId.get(p.a), B = set.byId.get(p.b);
-    const pa = A && map.project(A.anchor), pb = B && map.project(B.anchor);
-    if (!pa || !pb) continue;
-    const [mx, my] = [(pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2];
-    const [dx, dy] = [pb[0] - pa[0], pb[1] - pa[1]];
-    const c = [mx - dy * 0.18, my + dx * 0.18];
+    const d = A && B && map.pathOf({ type: 'LineString', coordinates: [A.anchor, B.anchor] });
+    if (!d) continue;
     const on = pair && pair.a === p.a && pair.b === p.b;
-    svg.append('path')
-      .attr('d', `M${pa[0]},${pa[1]} Q${c[0]},${c[1]} ${pb[0]},${pb[1]}`)
+    g.append('path')
+      .attr('d', d)
       .attr('class', on ? 'on' : null)
-      .attr('stroke-width', 1.2 + 4 * Math.sqrt(p.n / max))
+      .attr('stroke-width', 0.6 + 4.6 * (max > min ? (p.n - min) / (max - min) : 1))
       .on('mousemove', (e) => showTip(e, el('span', {}, b(p.n + ' '), `${nameOf(p.a)} ↔ ${nameOf(p.b)}`),
         muted(`asked ${nameOf(p.a)}, clicked ${nameOf(p.b)}: ${p.ab} · the other way: ${p.ba}`)))
       .on('mouseleave', hideTip)
@@ -261,8 +277,8 @@ function placeLine(id) {
   if (!place.askable) return [b(place.name), muted('not asked (a territory)')];
   if (!p) return [b(place.name), muted('outside this region')];
   if (!p.asked) return [b(place.name), muted('not asked yet')];
-  return [b(place.name), `asked ${p.asked}, ${p.first} first try (${pct(p.rate)})`,
-          muted(`median ${secs(p.medianMs)} · last ${dayLabel(p.lastDay)}`)];
+  return [b(place.name), muted(`Asked ${p.asked}`), muted(`Recall ${pct(p.rate)} (${p.first} of ${p.asked})`),
+          muted(`Median ${secs(p.medianMs)} to the right click`)];
 }
 
 function onMapMove(e) {
@@ -302,7 +318,7 @@ function renderDetail() {
     el('button', { class: 'close', title: 'Close', onclick: () => pick(null) }, '×'),
     el('h2', {}, place.name),
     el('div', { class: 'muted' }, regionName(place.region)),
-    p && p.asked ? el('p', {}, `Asked ${p.asked} · first try ${p.first} (${pct(p.rate)}) · median ${secs(p.medianMs)}`)
+    p && p.asked ? el('p', {}, `Asked ${p.asked} · Recall ${pct(p.rate)} (${p.first}) · median ${secs(p.medianMs)} to the right click`)
       : el('p', { class: 'muted' }, 'Not asked in this selection.'),
     p && p.asked ? el('p', {}, 'Last five: ', dots5(p.last5), '  ', muted('last asked ' + dayLabel(p.lastDay))) : null,
     el('h3', {}, 'Clicked instead'), el('p', {}, list(p?.clickedInstead ?? [])),
@@ -328,11 +344,11 @@ function renderSummary() {
   const tile = (label, value, sub) => el('div', { class: 'tile' },
     el('div', { class: 'label' }, label), el('div', { class: 'value' }, value), sub ? el('div', { class: 'sub' }, sub) : null);
   $('#summary').replaceChildren(
-    tile('Today', `${num(s.today.asks)} asks`, s.today.asks ? `${pct(s.today.rate)} first try · ${mins(s.today.ms)} · ${s.today.rounds} rounds` : 'not played yet'),
+    tile('Today', `${num(s.today.asks)} asks`, s.today.asks ? `Recall ${pct(s.today.rate)} · ${mins(s.today.ms)} · ${s.today.rounds} rounds` : 'not played yet'),
     tile('Streak', `${s.streak.current} day${s.streak.current === 1 ? '' : 's'}`, `longest ${s.streak.longest}`),
     tile('Days played', num(s.daysPlayed), s.firstDay ? `since ${dayLabel(s.firstDay)}` : ''),
     tile('Asks', num(s.total.asks), `${Math.round(s.dailyAverage)} a day on days played`),
-    tile('First try', pct(s.total.rate), `${num(s.total.first)} of ${num(s.total.asks)}`),
+    tile('Recall', pct(s.total.rate), `${num(s.total.first)} of ${num(s.total.asks)}`),
     tile('Time played', mins(s.total.ms), `${num(s.total.rounds)} rounds`),
   );
 }
@@ -431,12 +447,12 @@ function renderCalendar() {
       svg.append('text').attr('class', 'cal-label').attr('x', left + w * (cell + gap)).attr('y', 10)
         .text(new Date(d.day + 'T12:00:00Z').toLocaleDateString(undefined, { month: 'short', timeZone: 'UTC' }));
     }
-    const step = d.asks ? Math.max(1, Math.ceil((5 * d.asks) / max)) : 0;
     svg.append('rect')
-      .attr('class', `cal-day${step ? ' step-' + step : ''}${n > tNum ? ' future' : ''}${state.day === d.day ? ' picked' : ''}`)
+      .attr('class', `cal-day${d.asks ? ' v' : ''}${n > tNum ? ' future' : ''}${state.day === d.day ? ' picked' : ''}`)
+      .style('--a', d.asks ? (0.15 + 0.85 * (d.asks / max)).toFixed(3) : null)
       .attr('x', left + w * (cell + gap)).attr('y', top + row * (cell + gap)).attr('width', cell).attr('height', cell).attr('rx', 2)
       .on('mousemove', (e) => showTip(e, b(dayLabel(d.day, { weekday: true })),
-        d.asks ? `${num(d.asks)} asks · ${pct(d.rate)} first try` : 'not played',
+        d.asks ? `${num(d.asks)} asks · Recall ${pct(d.rate)}` : 'not played',
         d.rounds ? muted(`${d.rounds} rounds · ${mins(d.ms)}`) : ''))
       .on('mouseleave', hideTip)
       .on('click', () => { if (!d.asks) return; state.day = state.day === d.day ? null : d.day; update(); });
@@ -468,36 +484,9 @@ function renderDays() {
     columns(plot, items, { value: (d) => d.ms / 60000, tipOf: (d) => [b(when(d)), `${mins(d.ms)} · ${d.rounds} rounds`] });
   } else {
     legendRow($('.legend-row', box), OUTCOME_KEYS.map(([k, c]) => [OUTCOME_WORDS[k], c]));
-    columns(plot, items, { keys: OUTCOME_KEYS, tipOf: (d) => [b(when(d)), `${num(d.asks)} asks · ${pct(d.rate)} first try`,
+    columns(plot, items, { keys: OUTCOME_KEYS, tipOf: (d) => [b(when(d)), `${num(d.asks)} asks · Recall ${pct(d.rate)}`,
       muted(`first ${d.first} · later ${d.later} · failed ${d.failed}`)] });
   }
-}
-
-function renderRate() {
-  const plot = $('#c-rate .plot');
-  const range = dayRange();
-  if (!range) return emptyNote(plot);
-  const span = dayNumber(range[1]) - dayNumber(range[0]) + 1;
-  const pts = span > 35
-    ? S.byWeek(cur.asks).map((w) => ({ label: dayLabel(w.week), when: 'Week of ' + dayLabel(w.week), rate: w.rate, n: w.asks }))
-    : S.byDay(cur.asks, cur.rounds, range[0], range[1]).map((d) => ({ label: dayLabel(d.day), when: dayLabel(d.day, { weekday: true }), rate: d.rate, n: d.asks }));
-  plot.replaceChildren();
-  const W = Math.max(plot.clientWidth, 260), H = 170, m = { t: 10, r: 10, b: 22, l: 40 };
-  const svg = d3.select(plot).append('svg').attr('width', W).attr('height', H);
-  const x = d3.scalePoint().domain(d3.range(pts.length)).range([m.l + 8, W - m.r - 8]).padding(pts.length === 1 ? 0.5 : 0);
-  const y = d3.scaleLinear().domain([0, 1]).range([H - m.b, m.t]);
-  svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat(''));
-  svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat(d3.format('.0%')).tickSizeOuter(0)).call((g) => g.select('.domain').remove());
-  const line = d3.line().defined((p) => p.rate !== null).x((p, i) => x(i)).y((p) => y(p.rate));
-  svg.append('path').attr('class', 'rate-line').attr('d', line(pts));
-  const step = Math.max(1, Math.ceil(pts.length / Math.floor((W - m.l) / 70)));
-  pts.forEach((p, i) => {
-    if (i % step === 0) svg.append('text').attr('class', 'cal-label').attr('x', x(i)).attr('y', H - 6).attr('text-anchor', 'middle').text(p.label);
-    if (p.rate === null) return;
-    svg.append('circle').attr('class', 'rate-dot').attr('cx', x(i)).attr('cy', y(p.rate)).attr('r', 4);
-    svg.append('circle').attr('class', 'hit').attr('cx', x(i)).attr('cy', y(p.rate)).attr('r', 12)
-      .on('mousemove', (e) => showTip(e, b(pct(p.rate)), `${p.when}`, muted(`${num(p.n)} asks`))).on('mouseleave', hideTip);
-  });
 }
 
 function renderModes() {
@@ -509,7 +498,7 @@ function renderModes() {
   plot.replaceChildren(...rows.map((r) => {
     const groups = OUTCOME_KEYS.map(([o]) => [o, d3.sum(PART.filter((p) => p[2] === o), (p) => r.results[p[0]])]).filter(([, n]) => n);
     return el('div', { class: 'mode-row' },
-      el('div', { class: 'head' }, el('span', {}, b(modeName(r.mode))), el('span', { class: 'muted' }, `${num(r.asks)} asks · ${pct(r.rate)} first try`)),
+      el('div', { class: 'head' }, el('span', {}, b(modeName(r.mode))), el('span', { class: 'muted' }, `${num(r.asks)} asks · Recall ${pct(r.rate)}`)),
       el('div', { class: 'split', role: 'img', 'aria-label': groups.map(([o, n]) => `${OUTCOME_WORDS[o]} ${pct(n / r.asks)}`).join(', ') },
         groups.map(([o, n]) => {
           const i = el('i', { class: 'o-' + o, style: `flex: ${n} 0 0` });
@@ -527,15 +516,15 @@ function renderRegions() {
   const rows = S.byRegion(cur.asks, places, placeStats);
   if (!cur.asks.length) return emptyNote(plot);
   plot.replaceChildren(el('table', { class: 'data' },
-    el('thead', {}, el('tr', {}, el('th', {}, 'Region'), el('th', { class: 'num' }, 'Places asked'), el('th', { class: 'num' }, 'Asks'),
-      el('th', {}, 'First try'), el('th', { class: 'num' }, 'Median time'), el('th', {}, 'Last played'))),
+    el('thead', {}, el('tr', {}, el('th', {}, 'Region'), el('th', { class: 'num' }, 'Asks'), el('th', { class: 'num' }, 'Asks per country'),
+      el('th', {}, 'Recall'), el('th', { class: 'num' }, 'Median time'))),
     el('tbody', {}, rows.map((r) => el('tr', {},
       el('td', {}, regionName(r.region)),
-      el('td', { class: 'num' }, `${r.asked} of ${r.places}`),
       el('td', { class: 'num' }, num(r.asks)),
+      el('td', { class: 'num' }, r.perPlace.toFixed(1)),
       el('td', {}, el('span', { class: 'ratebar' }, el('i', { style: `width: ${Math.round((r.rate ?? 0) * 100)}%` })), pct(r.rate)),
-      el('td', { class: 'num' }, secs(r.medianMs)),
-      el('td', {}, r.lastDay ? dayLabel(r.lastDay) : '–'))))));
+      el('td', { class: 'num' }, secs(r.medianMs)))))),
+    el('p', { class: 'note muted' }, 'Median time: until the right click, wrong clicks before it included.'));
 }
 
 function renderHours() {
@@ -543,7 +532,7 @@ function renderHours() {
   if (!cur.asks.length) return emptyNote(plot);
   const items = S.byHour(cur.asks).map((h) => ({ ...h, label: String(h.hour) }));
   columns(plot, items, { value: (d) => d.asks, every: 3, height: 150,
-    tipOf: (d) => [b(`${String(d.hour).padStart(2, '0')}:00–${String(d.hour).padStart(2, '0')}:59`), `${num(d.asks)} asks`, d.asks ? muted(`${pct(d.rate)} first try`) : ''] });
+    tipOf: (d) => [b(`${String(d.hour).padStart(2, '0')}:00–${String(d.hour).padStart(2, '0')}:59`), `${num(d.asks)} asks`, d.asks ? muted(`Recall ${pct(d.rate)}`) : ''] });
 }
 
 function renderSpeed() {
@@ -570,7 +559,7 @@ const PLACE_COLS = [
   { key: 'name', label: 'Place', get: (p) => p.name, cmp: (a, b) => a.name.localeCompare(b.name) },
   { key: 'region', label: 'Region', get: (p) => regionName(p.region), cmp: (a, b) => a.region.localeCompare(b.region) },
   { key: 'asked', label: 'Asked', num: true, get: (p) => p.asked, cmp: (a, b) => b.asked - a.asked },
-  { key: 'rate', label: 'First try', get: (p) => p.rate, cmp: (a, b) => (a.rate ?? 2) - (b.rate ?? 2) },
+  { key: 'rate', label: 'Recall', get: (p) => p.rate, cmp: (a, b) => (a.rate ?? 2) - (b.rate ?? 2) },
   { key: 'last5', label: 'Last five', get: (p) => p.last5 },
   { key: 'ms', label: 'Median time', num: true, get: (p) => p.medianMs, cmp: (a, b) => (b.medianMs ?? -1) - (a.medianMs ?? -1) },
   { key: 'last', label: 'Last asked', get: (p) => p.lastDay, cmp: (a, b) => (a.lastDay ?? '').localeCompare(b.lastDay ?? '') },
@@ -608,20 +597,155 @@ function renderPlaces() {
   );
 }
 
+// Mix-ups: a grid of the most mixed-up places (asked down the side, clicked
+// along the top), ordered so places mixed up with each other sit together;
+// then a table by country, collapsed.
 function renderMixups() {
   const plot = $('#c-mixups .plot');
   if (!mixPairs.length) return emptyNote(plot, 'No mix-ups in this selection.');
-  const items = mixPairs.slice(0, shown.mixups);
-  plot.replaceChildren(
-    el('ul', { class: 'pairs' }, items.map((p) => el('li', {
-      class: pair && pair.a === p.a && pair.b === p.b ? 'on' : null, tabindex: '0',
-      onclick: () => { pickPair(p); $('#map-section').scrollIntoView({ behavior: 'smooth' }); },
-      onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickPair(p); } },
-    }, el('span', { class: 'n' }, p.n), el('span', {}, `${nameOf(p.a)} ↔ ${nameOf(p.b)}`),
-       muted(`${p.ab} / ${p.ba} · ${dayLabel(p.lastDay)}`)))),
-    mixPairs.length > shown.mixups ? el('button', { class: 'more', onclick: () => { shown.mixups += 24; renderMixups(); } }, 'Show more') : null,
-    el('p', { class: 'note muted' }, 'Count, then how often each way round (asked the first, clicked the second / the other way). Click a pair to see it on the map.'),
-  );
+  const one = S.mixUps(cur.asks).oneWay;
+  const count = new Map(one.map((m) => [m.asked + '>' + m.clicked, m.n]));
+  const between = (a, c) => (count.get(a + '>' + c) ?? 0) + (count.get(c + '>' + a) ?? 0);
+  // The places in the most mix-ups, then a greedy order: each next place is
+  // the one most mixed up with the place before it.
+  const pool = [...mixCount].sort((x, y) => y[1] - x[1]).slice(0, 20).map(([id]) => id);
+  const order = [];
+  const left = new Set(pool);
+  while (left.size) {
+    const prev = order[order.length - 1];
+    let best = null, bestN = -1;
+    for (const id of left) {
+      const n = prev ? between(prev, id) : 0;
+      if (n > bestN || (n === bestN && mixCount.get(id) > mixCount.get(best))) { best = id; bestN = n; }
+    }
+    order.push(best);
+    left.delete(best);
+  }
+  plot.replaceChildren();
+  const max = d3.max(order, (a) => d3.max(order, (c) => count.get(a + '>' + c) ?? 0)) || 1;
+  const cell = 20, labelW = 170, labelH = 120;
+  const svg = d3.select(plot).append('svg')
+    .attr('width', labelW + order.length * cell + 4).attr('height', labelH + order.length * cell + 4);
+  order.forEach((id, i) => {
+    svg.append('text').attr('class', 'grid-name').attr('x', labelW - 6).attr('y', labelH + i * cell + cell / 2 + 4)
+      .attr('text-anchor', 'end').text(nameOf(id));
+    const x = labelW + i * cell + cell / 2 + 4;
+    svg.append('text').attr('class', 'grid-name').attr('transform', `translate(${x},${labelH - 6}) rotate(-55)`).text(nameOf(id));
+  });
+  order.forEach((a, r) => order.forEach((c, k) => {
+    const n = count.get(a + '>' + c) ?? 0;
+    const on = pair && ((pair.a === a && pair.b === c) || (pair.a === c && pair.b === a));
+    const rect = svg.append('rect')
+      .attr('class', `grid-cell${a === c ? ' self' : n ? '' : ' zero'}${on && a !== c ? ' on' : ''}`)
+      .attr('x', labelW + k * cell + 1).attr('y', labelH + r * cell + 1).attr('width', cell - 2).attr('height', cell - 2).attr('rx', 2)
+      .style('--a', n ? (0.15 + 0.85 * (n / max)).toFixed(3) : null);
+    if (a === c) return;
+    rect.on('mousemove', (e) => showTip(e, b(String(n)), `asked ${nameOf(a)}`, `clicked ${nameOf(c)}`))
+      .on('mouseleave', hideTip)
+      .on('click', () => { const p = mixPairs.find((x) => (x.a === a && x.b === c) || (x.a === c && x.b === a)); if (p) { pickPair(p); $('#map-section').scrollIntoView({ behavior: 'smooth' }); } });
+  }));
+
+  // By country: each place with what it's mixed up with (either way round).
+  const partners = new Map();
+  for (const p of mixPairs) {
+    for (const [x, y] of [[p.a, p.b], [p.b, p.a]]) {
+      if (!placeStats.has(x)) continue;  // only places in this region
+      if (!partners.has(x)) partners.set(x, []);
+      partners.get(x).push({ id: y, n: p.n });
+    }
+  }
+  const rows = [...partners].map(([id, list]) => ({ id, list, n: d3.sum(list, (x) => x.n) })).sort((x, y) => y.n - x.n);
+  plot.append(el('p', { class: 'note muted' }, 'Stronger blue: more often. Rows are the place asked, columns the place clicked. Click a square to see the pair on the map.'));
+  plot.append(el('details', { class: 'by-country' },
+    el('summary', {}, `By country (${rows.length})`),
+    el('ul', {}, rows.map((r) => el('li', {}, b(nameOf(r.id)), ` ${r.n}: `,
+      muted(r.list.map((x) => `${nameOf(x.id)} ${x.n}`).join(', ')))))));
+}
+
+// Improvement: time until the right click per place per day (faint lines)
+// and per region (ink), on calendar days.
+function renderImprove() {
+  const plot = $('#c-improve .plot');
+  const places = S.scopePlaces(set, state.scope);
+  const data = S.improvement(cur.asks, places, { includeMisses: state.includeMisses, capMs: CAP_MS });
+  if (!data.places.size) return emptyNote(plot);
+  plot.replaceChildren();
+  const all = [...data.places.values()].flat();
+  const days = [...new Set(all.map((p) => p.day))].sort();
+  const toDate = (day) => new Date(day + 'T00:00:00Z');
+  let [d0, d1] = [toDate(days[0]), toDate(days[days.length - 1])];
+  if (+d0 === +d1) { d0 = new Date(+d0 - 86400000); d1 = new Date(+d1 + 86400000); }
+  const W = Math.max(plot.clientWidth, 300), H = 300, m = { t: 10, r: 120, b: 24, l: 44 };
+  const svg = d3.select(plot).append('svg').attr('width', W).attr('height', H);
+  const x = d3.scaleUtc().domain([d0, d1]).range([m.l + 6, W - m.r]);
+  const y = d3.scaleLinear().domain([0, (d3.max(all, (p) => p.avg) || 1000) / 1000]).nice(5).range([H - m.b, m.t]);
+  svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat(''));
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`)
+    .call(d3.axisLeft(y).ticks(5).tickFormat((v) => `${v} s`).tickSizeOuter(0)).call((g) => g.select('.domain').remove());
+  const ticks = x.ticks(Math.max(2, Math.min(days.length + 1, Math.floor((W - m.l - m.r) / 80))))
+    .filter((t) => t.getUTCHours() === 0);
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`)
+    .call(d3.axisBottom(x).tickValues(ticks).tickFormat((t) => dayLabel(t.toISOString().slice(0, 10))).tickSizeOuter(0));
+  const px = (p) => x(toDate(p.day)), py = (p) => y(p.avg / 1000);
+  const line = d3.line().x(px).y(py);
+
+  const faint = svg.append('g');
+  const lineOf = new Map();
+  for (const [id, pts] of data.places) {
+    const g = faint.append('g');
+    g.append('path').attr('class', 'imp-line').attr('d', line(pts));
+    for (const p of pts) g.append('circle').attr('class', 'imp-dot').attr('cx', px(p)).attr('cy', py(p)).attr('r', 1.8);
+    lineOf.set(id, g);
+  }
+  // Region averages on top, named past their last point. Names that would
+  // touch are spread apart, each with a thin leader back to its line.
+  const avg = svg.append('g');
+  const labels = [];
+  for (const [region, pts] of data.regions) {
+    avg.append('path').attr('class', 'imp-avg').attr('d', line(pts));
+    for (const p of pts) avg.append('circle').attr('class', 'imp-avg-dot').attr('cx', px(p)).attr('cy', py(p)).attr('r', 3.5);
+    const lastP = pts[pts.length - 1];
+    labels.push({ text: regionName(region), x: px(lastP), y: py(lastP), ly: py(lastP) });
+  }
+  labels.sort((p, q) => p.y - q.y);
+  const GAP = 13;
+  for (let i = 1; i < labels.length; i++) labels[i].ly = Math.max(labels[i].ly, labels[i - 1].ly + GAP);
+  const over = labels.length ? labels[labels.length - 1].ly - (H - m.b) : 0;  // keep inside the plot
+  if (over > 0) for (const l of labels) l.ly -= over;
+  const lx = W - m.r + 14;
+  for (const l of labels) {
+    avg.append('path').attr('class', 'imp-line').attr('d', `M${l.x + 5},${l.y}L${lx - 10},${l.y}L${lx - 3},${l.ly}`);
+    avg.append('text').attr('class', 'imp-label').attr('x', lx).attr('y', l.ly + 4).text(l.text);
+  }
+
+  // Hover: the nearest country point lights up that country's line.
+  const points = [...data.places].flatMap(([id, pts]) => pts.map((p) => ({ id, ...p })));
+  const delaunay = d3.Delaunay.from(points, px, py);
+  const ring = svg.append('circle').attr('class', 'imp-hover').attr('r', 6).style('display', 'none');
+  let lit = null;
+  const light = (id) => {
+    if (lit === id) return;
+    if (lit) lineOf.get(lit)?.selectAll('path, circle').classed('on', false);
+    lit = id;
+    if (id) { const g = lineOf.get(id); g.raise(); g.selectAll('path, circle').classed('on', true); }
+  };
+  svg.append('rect').attr('class', 'hit').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r + 10).attr('height', H - m.t - m.b)
+    .on('mousemove', (e) => {
+      const [mx, my] = d3.pointer(e);
+      const i = delaunay.find(mx, my);
+      const p = points[i];
+      if (!p || Math.hypot(px(p) - mx, py(p) - my) > 24) { light(null); ring.style('display', 'none'); hideTip(); return; }
+      light(p.id);
+      ring.style('display', null).attr('cx', px(p)).attr('cy', py(p));
+      showTip(e, b(nameOf(p.id)), muted(dayLabel(p.day, { weekday: true })),
+        muted(`${secs(p.avg)} on average · ${p.n} answer${p.n === 1 ? '' : 's'}`));
+    })
+    .on('mouseleave', () => { light(null); ring.style('display', 'none'); hideTip(); })
+    .on('click', (e) => {
+      const [mx, my] = d3.pointer(e);
+      const p = points[delaunay.find(mx, my)];
+      if (p && Math.hypot(px(p) - mx, py(p) - my) <= 24) { pick(p.id); $('#map-section').scrollIntoView({ behavior: 'smooth' }); }
+    });
 }
 
 function renderRounds() {
@@ -647,7 +771,7 @@ function renderRounds() {
   const rows = list.slice(0, shown.rounds);
   plot.append(el('table', { class: 'data' },
     el('thead', {}, el('tr', {}, el('th', {}, 'When'), el('th', {}, 'Region'), el('th', {}, 'Mode'),
-      el('th', { class: 'num' }, 'Asked'), el('th', {}, 'First try'), el('th', { class: 'num' }, 'Time'))),
+      el('th', { class: 'num' }, 'Asked'), el('th', {}, 'Recall'), el('th', { class: 'num' }, 'Time'))),
     el('tbody', {}, rows.map((r) => el('tr', {},
       el('td', {}, `${dayLabel(r.day)} ${clock(r.time, cur.rounds.find((x) => x.key === r.key)?.asks[0]?.tz ?? null)}`),
       el('td', {}, scopeName(r.scope), r.replay ? muted(' · replay') : null),
@@ -661,7 +785,6 @@ function renderRounds() {
 function renderCharts() {
   renderCalendar();
   renderDays();
-  renderRate();
   renderModes();
   renderRegions();
   renderHours();
@@ -669,6 +792,7 @@ function renderCharts() {
   renderPlaces();
   renderMixups();
   renderRounds();
+  renderImprove();
 }
 
 // ----- everything -----
@@ -693,6 +817,7 @@ async function boot() {
   $('#back').onclick = () => { location.href = 'index.html' + location.search; };
   $('#f-first').onclick = () => { state.firstOfDay = !state.firstOfDay; update(); };
   $('#f-day').onclick = () => { state.day = null; update(); };
+  $('#f-misses').onclick = () => { state.includeMisses = !state.includeMisses; saveState(); buildFilters(); renderImprove(); };
   for (const btn of document.querySelectorAll('#days-unit button')) {
     btn.onclick = () => { state.unit = btn.dataset.unit; saveState(); buildFilters(); renderDays(); };
   }

@@ -14,7 +14,8 @@ import { createMap, MAP_SETTINGS, clipConvex, hitCells, distanceToRings } from '
 import { DEFAULT_SETTINGS, SETTINGS_KEY, TOGGLES, cleanSettings, loadSettings, saveSettings, applySettings } from '../src/settings.js';
 import { edgeTicks } from '../src/ticks.js';
 import { readLog, localParts, dayNumber } from '../src/history.js';
-import { applyFilter, summary as statsSummary, byDay, byWeek, byPlace, troubleOrder, mixUps, byMode } from '../src/stats.js';
+import { applyFilter, summary as statsSummary, byDay, byWeek, byPlace, troubleOrder, mixUps, byMode,
+         correctMs, denseRank, stretch, improvement, byRegion } from '../src/stats.js';
 
 // ----- a very small test runner -----
 
@@ -1095,6 +1096,52 @@ group('stats: filter, places, mix-ups, modes', () => {
     eq([easy.asks, easy.first, easy.results[1], easy.results[2], easy.results.mixed], [2, 0, 0, 1, 1]);
     eq([normal.asks, normal.rate], [0, null]);
     eq([hard.asks, hard.first, hard.results[1], hard.rate], [1, 1, 1, 1]);
+  });
+});
+
+group('stats: speed, ranks and improvement (2026-11-19 changes)', () => {
+  test('time until the right click includes the wrong clicks before it; a miss has none', () => {
+    const h = readLog([wrongLine({ target: 'FRA', ms: 2000 }), logLine({ target: 'FRA', attempt: 2, ms: 1500 }),
+                       wrongLine({ target: 'DEU', round: 'r-2', mode: 'normal', ms: 900 }),
+                       wrongLine({ target: 'DEU', round: 'r-2', mode: 'normal', attempt: 2, ms: 800 })]);
+    eq(correctMs(askFor(h.asks, 'FRA')), 3500);
+    eq(correctMs(askFor(h.asks, 'DEU')), null);
+  });
+  test("byPlace's median time is until the right click", () => {
+    const h = readLog([wrongLine({ target: 'FRA', ms: 2000 }), logLine({ target: 'FRA', attempt: 2, ms: 1000 }),
+                       logLine({ target: 'FRA', round: 'r-2', ms: 1000 })]);
+    eq(byPlace(h.asks, FAKE_SET.places).get('FRA').medianMs, 2000);
+  });
+  test('dense rank: equal values share a place, ends are 0 and 1, evenly spaced', () => {
+    const r = denseRank([7, 7, 9, 16, null]);
+    eq([r.get(7), r.get(9), r.get(16)], [0, 0.5, 1]);
+    eq(denseRank([4, 4]).get(4), 0.5);
+  });
+  test('stretch: from the smallest to the largest value', () => {
+    const s = stretch([2, 6, 10, null]);
+    eq([s.lo, s.hi, s.at(6), s.at(10)], [2, 10, 0.5, 1]);
+  });
+  test('regions: asks per country', () => {
+    const h = readLog([logLine({ target: 'FRA' }), logLine({ target: 'FRA', round: 'r-2' }), logLine({ target: 'DEU', round: 'r-3' })]);
+    const eu = byRegion(h.asks, FAKE_SET.places.filter((p) => p.askable)).find((r) => r.region === 'europe');
+    eq(eu.perPlace, 1.5);
+  });
+  test('improvement: a daily average per place and per region, over 40 s left out, misses only when asked for', () => {
+    const lines = [
+      logLine({ target: 'FRA', day: '2026-11-17', ms: 2000 }),
+      logLine({ target: 'FRA', day: '2026-11-17', round: 'r-2', ms: 4000 }),
+      logLine({ target: 'FRA', day: '2026-11-18', round: 'r-3', ms: 50000 }),       // over 40 s: out
+      logLine({ target: 'DEU', day: '2026-11-17', round: 'r-4', ms: 6000 }),
+      logLine({ target: 'EGY', day: '2026-11-17', round: 'r-5', clicked: null, correct: false, ms: 9000 }),  // "I don't know"
+    ];
+    const h = readLog(lines);
+    const places = FAKE_SET.places.filter((p) => p.askable);
+    const a = improvement(h.asks, places);
+    eq(a.places.get('FRA'), [{ day: '2026-11-17', avg: 3000, n: 2 }]);
+    eq(a.regions.get('europe'), [{ day: '2026-11-17', avg: 4000, n: 3 }]);
+    eq(a.places.has('EGY'), false);
+    const b = improvement(h.asks, places, { includeMisses: true });
+    eq(b.places.get('EGY'), [{ day: '2026-11-17', avg: 9000, n: 1 }]);
   });
 });
 

@@ -160,8 +160,15 @@ the working record. State here is dated; re-verify before relying on it.
   5182) by script and screenshot, dark and light, World, Africa, Oceania;
   an independent Python count (`tools/check_stats.py`) cross-checks the
   numbers. Builder's calls and placeholders: `docs/decisions.md` ("Stats
-  page built", "Waiting on Tyler"). **Next:** Tyler uses it and reacts;
-  Stage 3 on his go-ahead.
+  page built", "Waiting on Tyler").
+- **2026-11-19: stats page round 1** (Tyler's notes; `docs/decisions.md`,
+  "Stats page, round 1"): Recall, smooth stretched colours (Excel red →
+  yellow → green; one blue for amounts; red for slow), grey for no data,
+  ranked times asked, speed = time until the right click, mix-up grid and
+  great-circle lines, a by-day improvement graph. map.js gained
+  `setStyle` / `clearStyles` / `pathOf` (panels copy styles). 117 browser
+  tests pass; checked by screenshot on a copy of the log, both themes.
+  **Next:** Tyler uses it and reacts; Stage 3 on his go-ahead.
 
 ## Working agreement
 

@@ -53,16 +53,13 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   ": click it to go on"; Natural Earth's
   subregion names, "the Caribbean"), the end list's "To review" and
   "clicked for X".
-- **Stats page (Stage 2, 2026-11-19), all the builder's:** the layout
-  (sticky filters, map ~the first screen, charts in two columns below), every
-  word on it, the button word "Stats" and its place on the menu, the map
-  views and their thresholds (`VIEWS` in `src/stats-page.js`: first try
-  under 50 / 70 / 85 / 95%, asked 1 / 2–3 / 4–7 / 8–15 / 16+, …), places
-  asked under 3 times drawn fainter, the colours (red–grey–green for first
-  try; Review Heatmap's Ice blue for amounts and the calendar; the game's
-  green / reds for outcomes; `--rate-*`, `--amount-*` in tokens.css), the
-  order and choice of charts, the day starting at midnight, mix-up lines
-  only inside the region on a region's map.
+- **Stats page (Stage 2):** still the builder's: the layout (sticky
+  filters, the map about one screen tall, charts in two columns below),
+  most words on it, the button word "Stats" and its place on the menu, the
+  order of the charts, the day starting at midnight, mix-up lines only
+  inside the region on a region's map, the grid's 20 places and its
+  ordering, the improvement graph's label placement. Tyler's round 1
+  verdict is below ("Stats page, round 1").
 - **Hard mode's buffer:** 8 screen pixels (`MODES.hard.bufferPx`).
 - **Pause look:** a 16 px blur; a revealed answer's blue still shows
   through as a blob.
@@ -801,3 +798,42 @@ Built as planned (PLAN.md, "Stage 2"). Builder's calls:
   stays on the menu.
 - Filters and the map view are remembered in this browser
   (`geo-trainer.stats`); a picked day isn't.
+
+## Stats page, round 1 (Tyler, 2026-11-19)
+
+- **"Recall"** replaces "first try" as the name of the rate (map view,
+  tiles, tables). Outcome names ("first try", "2nd try") stay where they
+  name a result.
+- **Smooth colours, stretched from the lowest value in view to the
+  highest**, not fixed steps. Recall: Excel's red → yellow → green
+  (`--excel-*` in tokens.css, mixed in sRGB like Excel), never grey in the
+  middle. Things that aren't good or bad (times asked) use one colour,
+  pale to strong: the site's blue (Tyler may change it). Speed: red,
+  redder is slower, with a By value / By rank switch.
+- **No data is grey**, the territories' colour. No fainter colour for
+  places asked under 3 times.
+- **Times asked is ranked:** equal counts share a colour, the least and
+  most asked set the ends (dense rank, `denseRank` in stats.js).
+- **Speed is the median time until the right click** (wrong clicks before
+  it included; misses left out). Places and Regions use it too. The
+  "time to a first-try answer" histogram stays as it was.
+- **Hover box:** the name, then asked, Recall, median time, one per row in
+  grey. No "last asked" (only the Places table keeps it).
+- **Removed:** the "Last asked" map view, the "First try over time" chart,
+  Regions' "Places asked" and "Last played". Regions gained "Asks per
+  country".
+- **Mix-ups:** on a faint Recall map, stronger the more a place is mixed
+  up; lines from hairline to the old thickest by count; drawn as great
+  circles, so Pacific pairs leave one edge and come back on the other
+  (map.js `pathOf`). Below: a grid (asked down the side, clicked along the
+  top) and a by-country table, collapsed.
+- **New: time to the right click, by day.** A faint line per country
+  (that day's average), region averages in ink (one colour, named at the
+  end), calendar days on the x axis, answers over 40 s left out, a box to
+  include misses (counted with the time spent before giving up). Hover
+  lights a country's line; a click shows it on the map.
+- Builder's calls: colour by value goes through new map.js hooks
+  (`setStyle` / `clearStyles`: per-place CSS values; island panels copy
+  them), and stats.css mixes the colours, so both themes work without the
+  page knowing any colour. The grid shows the 20 places in the most
+  mix-ups, each next to the one it's most mixed up with.

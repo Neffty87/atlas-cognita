@@ -49,9 +49,11 @@
   --red:   #e5484d;      /* red9 */
   --blue:  #0090ff;      /* blue9 */
 
-  /* Review Heatmap's "Ice" scale (Anki add-on), step 9: the one hue for
-     amounts on the stats page (Tyler collected it in colors.md). */
-  --ice: #126fe0;
+  /* Excel's three-colour scale (conditional formatting defaults): the
+     stats page's Recall colours (Tyler, 2026-11-19). */
+  --excel-red: #f8696b;
+  --excel-yellow: #ffeb84;
+  --excel-green: #63be7b;
 }
 
 /* ===== roles: Notebook light (the default) ===== */
@@ -153,24 +155,24 @@
   --map-dot-ring-w: 1.1px;
   --map-graticule-w: 0.5px;
 
-  /* Stats page (placeholders, Stage 2). Mixed towards the land colour, so
-     each theme gets its own steps: light land fades to a strong colour in
-     light, dark land brightens to it in dark. */
-  --rate-1: var(--red);                                            /* first-try rate: low */
-  --rate-2: color-mix(in oklab, var(--red) 50%, var(--map-land));
-  --rate-3: color-mix(in oklab, var(--ink-mid) 32%, var(--map-land)); /* middling: grey, no hue */
-  --rate-4: color-mix(in oklab, var(--green) 50%, var(--map-land));
-  --rate-5: var(--green);                                          /* high */
-  --amount-1: color-mix(in oklab, var(--ice) 20%, var(--map-land));  /* amounts: few … */
-  --amount-2: color-mix(in oklab, var(--ice) 40%, var(--map-land));
-  --amount-3: color-mix(in oklab, var(--ice) 60%, var(--map-land));
-  --amount-4: color-mix(in oklab, var(--ice) 80%, var(--map-land));
-  --amount-5: var(--ice);                                          /* … many */
+  /* Stats page (Stage 2; Tyler 2026-11-19). Smooth scales: the page sets
+     each place's position (0..1) and stats.css mixes between these. Amounts
+     run from a pale tint of the land to the full colour, so in dark mode
+     they brighten and in light mode they strengthen. */
+  --recall-lo: var(--excel-red);      /* Recall: worst … */
+  --recall-mid: var(--excel-yellow);
+  --recall-hi: var(--excel-green);    /* … best */
+  --amount-lo: color-mix(in srgb, var(--blue) 14%, var(--map-land)); /* least … */
+  --amount-hi: var(--blue);                                         /* … most */
+  --slow-lo: color-mix(in srgb, var(--red) 14%, var(--map-land));    /* fastest … */
+  --slow-hi: var(--red);                                            /* … slowest */
+  --no-data: var(--map-other);        /* not asked: like a territory */
   --cal-empty: color-mix(in oklab, var(--ink) 7%, var(--paper));   /* a day not played */
   --mixup-line: var(--red);
   --selected-line: var(--ink);
-  --chart-bar: var(--ice);         /* a single series of bars */
+  --chart-bar: var(--blue);        /* a single series of bars */
   --chart-line: var(--ink);        /* a single series line */
+  --chart-faint: color-mix(in oklab, var(--ink-mid) 30%, var(--paper)); /* many lines behind */
   --chart-grid: var(--rule);
   --chart-axis: var(--ink-mid);
   --outcome-first: var(--answer-1);

@@ -17,6 +17,27 @@ export function median(values) {
 
 function rate(first, asked) { return asked ? first / asked : null; }
 
+// Time until the right click: the ask's whole time when it ended right
+// (wrong clicks before it included), else null. A miss's time spent is
+// a.ms (until the last wrong click or "I don't know").
+export function correctMs(a) {
+  return a.clicks.length && a.clicks[a.clicks.length - 1].correct ? a.ms : null;
+}
+
+// Each distinct value's place between the smallest (0) and the largest (1),
+// evenly spaced by rank, so equal values share a place. Map value -> 0..1.
+export function denseRank(values) {
+  const distinct = [...new Set(values.filter((v) => v !== null && v !== undefined))].sort((a, b) => a - b);
+  return new Map(distinct.map((v, i) => [v, distinct.length > 1 ? i / (distinct.length - 1) : 0.5]));
+}
+
+// Where a value sits between the smallest and largest of `values` (0..1).
+export function stretch(values) {
+  const vs = values.filter((v) => v !== null && v !== undefined);
+  const lo = Math.min(...vs), hi = Math.max(...vs);
+  return { lo, hi, at: (v) => (hi > lo ? (v - lo) / (hi - lo) : 0.5) };
+}
+
 // ----- filter -----
 
 // The places a scope covers: askable places of its regions (all when the
@@ -116,7 +137,8 @@ function topCounts(ids) {
 }
 
 // Every place of `places` (asked or not): { id, name, region, asked, first,
-// failed, rate, last5 (outcomes, oldest first), medianMs (first tries),
+// failed, rate, last5 (outcomes, oldest first), medianMs (time until the
+// right click, asks that ended right),
 // lastTime, lastDay, clickedInstead [{id, n}], clickedFor [{id, n}] }.
 export function byPlace(asks, places) {
   const out = new Map(places.map((p) => [p.id, {
@@ -128,7 +150,8 @@ export function byPlace(asks, places) {
     const p = out.get(a.target);
     if (!p) continue;
     p.asked += 1;
-    if (a.firstTry) { p.first += 1; firstMs.set(a.target, [...(firstMs.get(a.target) ?? []), a.firstMs]); }
+    if (a.firstTry) p.first += 1;
+    if (correctMs(a) !== null) firstMs.set(a.target, [...(firstMs.get(a.target) ?? []), correctMs(a)]);
     if (a.outcome === 'failed') p.failed += 1;
     p.last5 = [...p.last5, a.outcome].slice(-5);
     p.lastTime = a.time; p.lastDay = a.day;
@@ -154,8 +177,9 @@ export function placeHistory(asks, id) {
   return asks.filter((a) => a.target === id).reverse();
 }
 
-// { region, places, asked (places asked at least once), asks, first, rate,
-//   medianMs, lastDay }, one per region of `places`.
+// { region, places, asked (places asked at least once), asks, perPlace
+//   (asks per place), first, rate, medianMs (until the right click), lastDay },
+// one per region of `places`.
 export function byRegion(asks, places, placeStats = byPlace(asks, places)) {
   const out = new Map();
   for (const p of places) {
@@ -169,8 +193,8 @@ export function byRegion(asks, places, placeStats = byPlace(asks, places)) {
     if (s.lastDay && (!r.lastDay || s.lastDay > r.lastDay)) r.lastDay = s.lastDay;
   }
   const regionOf = new Map(places.map((p) => [p.id, p.region]));
-  for (const a of asks) if (a.firstTry && regionOf.has(a.target)) out.get(regionOf.get(a.target)).ms.push(a.firstMs);
-  for (const r of out.values()) { r.rate = rate(r.first, r.asks); r.medianMs = median(r.ms); delete r.ms; }
+  for (const a of asks) if (correctMs(a) !== null && regionOf.has(a.target)) out.get(regionOf.get(a.target)).ms.push(correctMs(a));
+  for (const r of out.values()) { r.rate = rate(r.first, r.asks); r.perPlace = r.places ? r.asks / r.places : 0; r.medianMs = median(r.ms); delete r.ms; }
   return [...out.values()];
 }
 
@@ -242,4 +266,35 @@ export function roundList(rounds) {
     return { key: r.key, day: r.day, time: r.time, scope: r.scope, mode: r.mode, replay: r.replay,
              size: r.size, asked: t.asks, first: t.first, rate: t.rate, playMs: r.playMs, finished: r.finished };
   }).sort((a, b) => b.time - a.time);
+}
+
+// ----- improvement over time -----
+
+// Time until the right click, averaged per place per day, and per region
+// per day (over all that region's answers). Asks over capMs are left out;
+// misses ("I don't know" too) are left out unless includeMisses, and then
+// count with the time spent on them. Returns { places: Map id -> [{ day,
+// avg, n }], regions: Map region -> [{ day, avg, n }] }, days in order.
+export function improvement(asks, places, { includeMisses = false, capMs = 40000 } = {}) {
+  const regionOf = new Map(places.map((p) => [p.id, p.region]));
+  const add = (m, k, day, v) => {
+    if (!m.has(k)) m.set(k, new Map());
+    const d = m.get(k);
+    if (!d.has(day)) d.set(day, { day, sum: 0, n: 0 });
+    const x = d.get(day); x.sum += v; x.n += 1;
+  };
+  const byPlace = new Map(), byRegion = new Map();
+  for (const a of asks) {
+    if (!regionOf.has(a.target)) continue;
+    const ok = correctMs(a) !== null;
+    if (!ok && !includeMisses) continue;
+    if (!ok && a.result === 'left') continue;  // walked away: not an answer
+    const v = ok ? correctMs(a) : a.ms;
+    if (!(v <= capMs)) continue;
+    add(byPlace, a.target, a.day, v);
+    add(byRegion, regionOf.get(a.target), a.day, v);
+  }
+  const finish = (m) => new Map([...m].map(([k, d]) => [k, [...d.values()]
+    .sort((x, y) => x.day.localeCompare(y.day)).map(({ day, sum, n }) => ({ day, avg: sum / n, n }))]));
+  return { places: finish(byPlace), regions: finish(byRegion) };
 }

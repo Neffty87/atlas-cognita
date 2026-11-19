@@ -28,6 +28,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
   const placeById = new Map(places.map((p) => [p.id, p]));
   const features = shapes.features.filter((f) => placeById.has(f.id));
   const marks = new Map(); // id -> Set of classes
+  const styles = new Map(); // id -> { CSS custom property: value }, e.g. a colour by value
   const listeners = [];
   const zoomListeners = []; // called after every redraw: zoom, drag, resize, new view
   const endListeners = [];  // called when a zoom or drag has finished (or a view was set)
@@ -234,6 +235,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
         dotLayer.node().appendChild(g);
       }
       g.setAttribute('class', 'dot ' + [...(marks.get(id) || [])].join(' '));
+      applyStyle(g, id);
       const c = g.lastChild;
       c.setAttribute('cx', x);
       c.setAttribute('cy', y);
@@ -253,9 +255,37 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     if (el) {
       const p = placeById.get(id);
       el.setAttribute('class', ['place', p.askable ? 'askable' : 'other', ...cls].join(' '));
+      applyStyle(el, id);
     }
     const g = dotEls.get(id);
-    if (g) g.setAttribute('class', ['dot', ...cls].join(' '));
+    if (g) { g.setAttribute('class', ['dot', ...cls].join(' ')); applyStyle(g, id); }
+  }
+
+  // Per-place CSS custom properties (a dot's circle inherits them from its
+  // group), so a stylesheet can colour by a value: --t: 0.4 with
+  // fill: color-mix(…). No questions or stats words here.
+  function applyStyle(el, id) {
+    el.removeAttribute('style');
+    for (const [k, v] of Object.entries(styles.get(id) || {})) el.style.setProperty(k, v);
+  }
+
+  function setStyle(id, prop, value) {
+    const st = styles.get(id) || {};
+    if (value === null || value === undefined) delete st[prop]; else st[prop] = String(value);
+    styles.set(id, st);
+    applyMarks(id);
+  }
+
+  function clearStyles() {
+    const ids = [...styles.keys()];
+    styles.clear();
+    ids.forEach(applyMarks);
+  }
+
+  // A GeoJSON shape (e.g. a great-circle line) as an SVG path at zoom 1, cut
+  // where it runs off the map's edge. Draw it under map.transform.
+  function pathOf(geo) {
+    return projection ? d3.geoPath(projection)(geo) : null;
   }
 
   function mark(id, cls) {
@@ -398,7 +428,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     setView, setZoomable, resetZoom, ensureVisible, zoomAround, lookAt, setTransform,
     baseXY: (lonLat) => (projection ? projection(lonLat) : null),  // [x, y] at zoom 1
     sizeOf: (id) => base.get(id)?.size,                             // √area in px at zoom 1
-    mark, unmark, clearMarks, flash,
+    mark, unmark, clearMarks, flash, setStyle, clearStyles, pathOf,
     onClick: (fn) => listeners.push(fn),
     onZoom: (fn) => zoomListeners.push(fn),
     onZoomEnd: (fn) => endListeners.push(fn),

@@ -40,22 +40,21 @@ body.stats-page .place.askable:hover { stroke: var(--selected-line); stroke-widt
 #mapwrap .place.partner { stroke: var(--mixup-line); stroke-width: 1.6px; }
 #mapwrap .dot.selected .mark { stroke: var(--selected-line); stroke-width: 2.4px; }
 #mapwrap .dot.partner .mark { stroke: var(--mixup-line); stroke-width: 2px; }
-/* Few asks: the colour is shown, but fainter. */
-#mapwrap .place.few, #mapwrap .dot.few .mark { fill-opacity: 0.5; }
-
-#mapwrap[data-scale="rate"] .place.step-1, #mapwrap[data-scale="rate"] .dot.step-1 .mark { fill: var(--rate-1); }
-#mapwrap[data-scale="rate"] .place.step-2, #mapwrap[data-scale="rate"] .dot.step-2 .mark { fill: var(--rate-2); }
-#mapwrap[data-scale="rate"] .place.step-3, #mapwrap[data-scale="rate"] .dot.step-3 .mark { fill: var(--rate-3); }
-#mapwrap[data-scale="rate"] .place.step-4, #mapwrap[data-scale="rate"] .dot.step-4 .mark { fill: var(--rate-4); }
-#mapwrap[data-scale="rate"] .place.step-5, #mapwrap[data-scale="rate"] .dot.step-5 .mark { fill: var(--rate-5); }
-#mapwrap[data-scale="amount"] .place.step-1, #mapwrap[data-scale="amount"] .dot.step-1 .mark { fill: var(--amount-1); }
-#mapwrap[data-scale="amount"] .place.step-2, #mapwrap[data-scale="amount"] .dot.step-2 .mark { fill: var(--amount-2); }
-#mapwrap[data-scale="amount"] .place.step-3, #mapwrap[data-scale="amount"] .dot.step-3 .mark { fill: var(--amount-3); }
-#mapwrap[data-scale="amount"] .place.step-4, #mapwrap[data-scale="amount"] .dot.step-4 .mark { fill: var(--amount-4); }
-#mapwrap[data-scale="amount"] .place.step-5, #mapwrap[data-scale="amount"] .dot.step-5 .mark { fill: var(--amount-5); }
+/* Colour by value: the page gives each place a class `v` and --a (0..1
+   along the scale); Recall also gets half-lo / half-hi (red→yellow,
+   yellow→green, mixed in sRGB like Excel). Mix-ups add --s (0..1): how
+   strong the Recall colour shows over the land. */
+#mapwrap .place.nodata, #mapwrap .dot.nodata .mark { fill: var(--no-data); }
+#mapwrap .v.half-lo { --r-fill: color-mix(in srgb, var(--recall-mid) calc(var(--a) * 100%), var(--recall-lo)); }
+#mapwrap .v.half-hi { --r-fill: color-mix(in srgb, var(--recall-hi) calc(var(--a) * 100%), var(--recall-mid)); }
+#mapwrap[data-scale="recall"] .v { --v-fill: var(--r-fill); }
+#mapwrap[data-scale="amount"] .v { --v-fill: color-mix(in srgb, var(--amount-hi) calc(var(--a) * 100%), var(--amount-lo)); }
+#mapwrap[data-scale="slow"] .v { --v-fill: color-mix(in srgb, var(--slow-hi) calc(var(--a) * 100%), var(--slow-lo)); }
+#mapwrap[data-scale="mix"] .v { --v-fill: color-mix(in srgb, var(--r-fill) calc(var(--s) * 100%), var(--map-land)); }
+#mapwrap .place.v, #mapwrap .dot.v .mark { fill: var(--v-fill); }
 
 #mix-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
-#mix-lines path { fill: none; stroke: var(--mixup-line); stroke-linecap: round; stroke-opacity: 0.7; pointer-events: stroke; cursor: pointer; }
+#mix-lines path { fill: none; stroke: var(--mixup-line); stroke-linecap: round; stroke-opacity: 0.75; pointer-events: stroke; cursor: pointer; vector-effect: non-scaling-stroke; }
 #mix-lines path:hover, #mix-lines path.on { stroke-opacity: 1; stroke: var(--selected-line); }
 
 #legend {
@@ -68,6 +67,11 @@ body.stats-page .place.askable:hover { stroke: var(--selected-line); stroke-widt
 .key { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .swatch { display: inline-block; width: 11px; height: 11px; flex: none; }
 .swatch.line { height: 2px; width: 14px; }
+.ramp { display: inline-block; width: 120px; height: 10px; vertical-align: -1px; }
+.ramp.recall { background: linear-gradient(to right, var(--recall-lo), var(--recall-mid), var(--recall-hi)); }
+.ramp.amount { background: linear-gradient(to right, var(--amount-lo), var(--amount-hi)); }
+.ramp.slow { background: linear-gradient(to right, var(--slow-lo), var(--slow-hi)); }
+.ramp.mix { background: linear-gradient(to right, color-mix(in srgb, var(--recall-mid) 15%, var(--map-land)), var(--recall-mid)); }
 
 #detail {
   position: absolute; top: 10px; right: 10px; bottom: 10px; z-index: 6;
@@ -127,11 +131,7 @@ body.stats-page .place.askable:hover { stroke: var(--selected-line); stroke-widt
 .median-text { font: 10px var(--font-text); fill: var(--ink); }
 
 .cal-day { fill: var(--cal-empty); }
-.cal-day.step-1 { fill: var(--amount-1); }
-.cal-day.step-2 { fill: var(--amount-2); }
-.cal-day.step-3 { fill: var(--amount-3); }
-.cal-day.step-4 { fill: var(--amount-4); }
-.cal-day.step-5 { fill: var(--amount-5); }
+.cal-day.v { fill: color-mix(in srgb, var(--amount-hi) calc(var(--a) * 100%), var(--amount-lo)); }
 .cal-day.future { fill: none; }
 .cal-day:hover, .cal-day.picked { stroke: var(--selected-line); stroke-width: 1.5px; }
 .cal-label { font: 10px var(--font-text); fill: var(--chart-axis); }
@@ -175,3 +175,24 @@ ul.pairs .n { min-width: 26px; text-align: right; font-weight: 600; }
 }
 #tip b { font-weight: 600; }
 #tip .muted { color: var(--ink-mid); }
+
+/* Improvement: every place a faint line, region averages in ink. */
+.imp-line { fill: none; stroke: var(--chart-faint); stroke-width: 1px; stroke-linejoin: round; }
+.imp-line.on { stroke: var(--look-here); stroke-width: 2.5px; }
+.imp-dot { fill: var(--chart-faint); }
+.imp-dot.on { fill: var(--look-here); }
+.imp-avg { fill: none; stroke: var(--chart-line); stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; }
+.imp-avg-dot { fill: var(--chart-line); stroke: var(--paper); stroke-width: 2px; }
+.imp-label { font: 11px var(--font-text); fill: var(--ink); }
+.imp-hover { fill: none; stroke: var(--look-here); stroke-width: 1.5px; }
+
+/* Mix-ups grid: asked down the side, clicked along the top. */
+.grid-cell { fill: color-mix(in srgb, var(--amount-hi) calc(var(--a) * 100%), var(--amount-lo)); }
+.grid-cell.zero { fill: var(--cal-empty); }
+.grid-cell.self { fill: none; }
+.grid-cell:hover:not(.self), .grid-cell.on { stroke: var(--selected-line); stroke-width: 1.5px; }
+.grid-name { font: 11px var(--font-text); fill: var(--ink); }
+details.by-country { margin-top: 12px; font-size: 12px; }
+details.by-country summary { cursor: pointer; color: var(--ink-mid); }
+details.by-country ul { list-style: none; padding: 0; margin: 6px 0 0; }
+details.by-country li { padding: 3px 0; border-bottom: 1px solid var(--rule); }

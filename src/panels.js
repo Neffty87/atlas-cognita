@@ -24,10 +24,26 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
                              d3 = window.d3) {
   let panels = [];               // { el, map, def, enlarged: Map id -> [path] }
   const marks = new Map();       // id -> Set of classes, as on the main map
+  const styles = new Map();      // id -> { CSS property: value }, as on the main map
 
   // ----- mirror the main map's highlights -----
 
-  const orig = { mark: main.mark, unmark: main.unmark, clearMarks: main.clearMarks, flash: main.flash };
+  const orig = { mark: main.mark, unmark: main.unmark, clearMarks: main.clearMarks, flash: main.flash,
+                 setStyle: main.setStyle, clearStyles: main.clearStyles };
+  const styleEl = (el, id) => { el.removeAttribute('style'); for (const [k, v] of Object.entries(styles.get(id) || {})) el.style.setProperty(k, v); };
+  main.setStyle = (id, prop, value) => {
+    orig.setStyle(id, prop, value);
+    const st = styles.get(id) || {};
+    if (value === null || value === undefined) delete st[prop]; else st[prop] = String(value);
+    styles.set(id, st);
+    each((p) => { p.map.setStyle(id, prop, value); for (const el of enlargedOf(p, id)) styleEl(el, id); });
+  };
+  main.clearStyles = () => {
+    orig.clearStyles();
+    const ids = [...styles.keys()];
+    styles.clear();
+    each((p) => { p.map.clearStyles(); for (const id of ids) for (const el of enlargedOf(p, id)) el.removeAttribute('style'); });
+  };
   const each = (fn) => { for (const p of panels) fn(p); };
   const enlargedOf = (p, id) => p.enlarged.get(id) || [];
   main.mark = (id, cls) => {
@@ -131,6 +147,7 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
     });
     islandish(p);
     for (const [id, set_] of marks) for (const cls of set_) map.mark(id, cls);
+    for (const [id, st] of styles) for (const [k, v] of Object.entries(st)) map.setStyle(id, k, v);
     drawEnlarged(p, svg);
     return p;
   }
@@ -164,6 +181,7 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
       path.setAttribute('data-id', f.id);
       path.dataset.base = base;
       path.setAttribute('class', [base, ...(marks.get(f.id) || [])].join(' '));
+      styleEl(path, f.id);
       svg.appendChild(path);
       out.push(path);
       if (!p.enlarged.has(f.id)) p.enlarged.set(f.id, []);

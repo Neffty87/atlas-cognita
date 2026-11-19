@@ -37,15 +37,18 @@ move. **Esc** or **Menu** leaves a round.
 ## Stats
 
 **Stats** on the menu opens a page of how it's going, read from your log:
-- **The map**, coloured by first-try rate, times asked, speed, days since
-  last asked, or mix-ups (lines between places you click for each other).
-  Hover a country for its numbers; click it for every time it was asked.
+- **The map**, coloured by Recall (how often you get a place on the first
+  click, red to green from your worst to your best), times asked, speed
+  (time until the right click, by value or by rank), or mix-ups (lines
+  between places you click for each other). Grey means no data. Hover a
+  country for its numbers; click it for every time it was asked.
 - **Filters** at the top: region, time span, modes, and "first ask of the
   day only". Everything below follows them.
 - **Below the map:** today and your streak, a calendar of days played
-  (click a day to see only that day), asks per day, first try over time,
-  results by mode, regions, hour of the day, answer speed, every place
-  (trouble first, sortable), your mix-ups and your rounds.
+  (click a day to see only that day), asks per day, time to the right
+  click by day (a line per country, with region averages), results by
+  mode, hour of the day, regions, answer speed, rounds, every place
+  (trouble first, sortable) and a grid of your mix-ups.
 
 ## Your data
 
