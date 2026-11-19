@@ -406,10 +406,155 @@ Tyler. That file is outside this folder, so he adds it or approves the write.
   Steps 1 and 2 are conversations; Tyler can have them with the advisor
   directly if he prefers.
 
+## Stage 2: the stats screen (planned 2026-11-19, needs Tyler's go-ahead)
+
+**Goal.** A screen that reads the click log and shows how each place is
+going, what gets mixed up with what, and the rounds played. It writes
+nothing and changes nothing about play. The map is the interface, so the
+main view is the map itself, coloured by how each place is going; lists sit
+beside it.
+
+**Out of scope:** strength, fading and "slipping" (that's the Stage 3
+tracker; don't build half of it here), practice rounds picked from the
+stats (Stage 3's "weak spots" round), editing or exporting the log, a chart
+library.
+
+### What the log already holds
+
+Checked 2026-11-19: 1,941 lines, 13 sessions, 50 rounds, all 197 places
+asked at least once, 317 wrong clicks.
+- **Per place:** times asked, attempts, first-try results, `ms`, what was
+  clicked instead, `first_today`, mode, `near`, `via: "panel"`.
+- **Per round:** scope, mode, first and last `ts`, size (the first line's
+  `left`), score.
+- **Not in the log:** whether a round was "Replay misses" (guessable: its
+  first `left` is smaller than the scope; 3 rounds look like that), whether a
+  round was given up, and the time spent on reveal clicks. 7 early rounds
+  have no `left`.
+- **`ms` is skewed:** median 2.7 s, 90% under 7 s, but some run to minutes
+  (idle time before Pause existed). Use medians, never means.
+- **Duplicates are possible:** the page-close beacon can resend a batch
+  whose POST had already reached the server. Readers drop repeats.
+
+### Part 1: one reader for the log (`src/history.js`)
+
+Plain logic, no drawing, so the Stage 3 tracker reads the log through the
+same code. It applies every reading rule in one place (today they're spread
+across AGENTS.md and decisions.md):
+- a missing `type` means `answer`; unknown types and damaged lines are
+  skipped; repeats (same session and `seq`, or for v1 the same session,
+  round, target, attempt and `ts`) count once;
+- v1 modes are mapped (`MODE_IN_V1`);
+- an `undo` drops the answer with the same session and `seq` = `of_seq`;
+- v1 guess marks: latest wins; a right answer marked as a guess is a
+  failure.
+
+Output, built once per load:
+- **asks:** one per place asked in a round: `{session, round, ts, set, layer,
+  qtype, scope, mode, target, clicks, result, mixedWith, near, via,
+  firstToday, left, ms}`, where `result` is `1 | 2 | 3 | 'miss' | 'idk' |
+  'guess'` and `mixedWith` lists the places it was clicked for in the same
+  round (the end screen's mix-up rule, so a mixed-up first try isn't a first
+  try here either).
+- **rounds:** `{session, id, scope, mode, start, end, size, asks, finished,
+  replay}` (`replay` guessed as above unless the log says).
+
+### Part 2: the numbers (`src/stats.js`)
+
+Plain functions over asks, each taking a filter `{scope, modes, since}`:
+- **Places:** asked, first-try rate, the last five results, median time on
+  first-try answers, last asked, what it's most often clicked for.
+- **Mix-ups:** pairs (asked A, clicked B), counted one way and folded both
+  ways (A↔B). Territory clicks are listed but marked. Clicks on FRA, NLD or
+  NZL before 2026-11-18 may have been an overseas piece (see "Territories
+  don't light up").
+- **Rounds:** newest first: date, scope, mode, size, first-try score, time,
+  finished, replay; and each scope's score over time.
+- **Small counts:** a place asked once and got right isn't "known". Every
+  rate is shown with its count, and lists sort by a rule that respects the
+  count (e.g. number of failures first). Anything cleverer is Stage 3.
+
+### Part 3: the screen
+
+- A **Stats** button on the menu opens a fourth screen (menu / game / end /
+  stats) in `index.html`, so it reuses the map, theme and settings. No keys,
+  like the menu: Tab order, Tab wraps, focus on the first control, a button
+  back to the menu.
+- **The map**, coloured by first-try rate in a few steps, plus "not asked
+  yet", for the chosen scope. Hover shows the place's line in the mouse box
+  ("asked 12, 9 first try, 2.4 s"); clicking a place opens its detail
+  (recent results, what it's mixed up with, those places outlined on the
+  map). Clicking a mix-up pair shows both.
+- **A column on the left** (where the end screen sits) with Places /
+  Mix-ups / Rounds, and filters: scope (the menu's regions), mode (all /
+  easy / normal / hard), time (all / last 7 days / today).
+- **Fresh on open:** it re-reads `GET /api/log` and adds anything still
+  waiting to be saved, so the round just played is in it.
+- **map.js gains "colour by value"**: a place gets a step class (`step-1` …
+  `step-5`), with roles `--scale-1` … `--scale-5` in `tokens.css`. It's
+  the hook PLAN already lists for numeric layers, so build it generally
+  (no stats words in map.js). Island panels mirror it like other marks.
+- Layout, wording, the scale's colours and the number of steps are
+  placeholders, listed under "Waiting on Tyler". Tyler reacts to the real
+  screen on his real data; sketch rounds (as in the Style stage) only if the
+  placeholder feels wrong.
+
+### Part 4: checks
+
+- Browser tests: `history.js` against a fixture log that has one case of
+  every rule above (v1 modes, undo, guess marks, typeless lines, an unknown
+  type, a repeat, a replay round, an unfinished round); the `stats.js`
+  numbers on the same fixture; the screen opens from the menu and goes back,
+  Tab wraps, filters change the map; the existing no-raw-colours test covers
+  the new styles. All earlier tests still pass.
+- **Against Tyler's real log, on a copy only:** a launch config
+  `geo-trainer-stats` on port 5182 with `--log .cache/stats-log.jsonl`,
+  copied from `log/clicks.jsonl` before each check (never the file itself,
+  never port 5180). A short independent Python count over the same copy
+  (asks, first tries, top mix-ups) must match the screen's totals.
+- Screenshots of the stats screen, light and dark, World and one region.
+
+### Order, commits and models
+
+0. Tyler answers the questions below and gives the go-ahead.
+1. **Advisor (Fable 5.2), one call:** PLAN asks for a design review before
+   building on a finished stage. Question: the asks/rounds shape and its
+   reading rules (Stage 3 builds on it), and whether to add the replay field
+   below. Record it in `docs/decisions.md`.
+2. `history.js` + its tests → commit. (Opus)
+3. `stats.js` + its tests → commit. (Opus; tests can go to Sonnet from a
+   brief once the functions exist)
+4. map.js step classes + tokens → commit. (Opus)
+5. The screen with placeholder layout → commit. (Opus)
+6. Cross-check on the copy, screenshots, README / AGENTS.md /
+   decisions.md → commit. (Sonnet for the Python count and screenshots)
+7. Stop. Tyler uses it and reacts.
+
+### Questions for Tyler before starting
+
+1. **Where:** a screen inside the game (recommended: it reuses the map), or
+   a page of its own?
+2. **Map first** (the coloured map is the main view, lists beside it;
+   recommended), or lists first with the map as a picture?
+3. **What a rate counts:** every ask (recommended, with a "first of the day
+   only" switch), or only first-of-the-day asks, which say more about memory
+   but are fewer?
+4. **Modes:** pooled by default with a filter (recommended), or shown apart
+   by default? Easy answers are inflated by elimination.
+5. **One small log addition:** mark lines from a "Replay misses" round with
+   `replay: true` (additive, no version bump). Stage 2 can only guess
+   without it, and Stage 3's shrinking-pool note needs it. Recommended now,
+   so the data starts building up, after the advisor's look.
+
+### Later, not now
+
+The whole log is fetched at boot. At the current pace (about 270 bytes a
+line, ~300 lines on a busy day) that's around 25 MB after a year: fine for
+Stage 2, worth a server-side summary or compression before it hurts.
+
 ## Later stages (outline only; each gets its own go-ahead)
 
-- **Stage 2, stats screen.** Read the log and show per-country accuracy and
-  speed, the most-confused pairs, and round history. Read-only, no new data.
+- **Stage 2, stats screen.** Planned in detail above.
 - **Stage 3, the tracker.** `src/tracker.js` computes a strength per
   place-and-layer from the log: first-of-the-day answers weighted heavily,
   repeats lightly, strength fading with time. Surfaces: a "slipping" list, a

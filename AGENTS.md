@@ -147,6 +147,11 @@ the working record. State here is dated; re-verify before relying on it.
   highlight from the main map, and hands clicks back (logged `via:
   "panel"`). `[I] Panels` hides them (remembered, `geo-trainer.panels`).
   78 browser tests pass. The sketch page stays as it was.
+- **2026-11-19: Stage 2 planned** (PLAN.md, "Stage 2: the stats screen"):
+  a log reader (`src/history.js`, shared with Stage 3), numbers
+  (`src/stats.js`), a Stats screen with the map coloured by first-try rate.
+  Not started: waiting on Tyler's answers to the plan's five questions and
+  his go-ahead.
 
 ## Working agreement
 
