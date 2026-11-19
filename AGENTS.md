@@ -147,11 +147,13 @@ the working record. State here is dated; re-verify before relying on it.
   highlight from the main map, and hands clicks back (logged `via:
   "panel"`). `[I] Panels` hides them (remembered, `geo-trainer.panels`).
   78 browser tests pass. The sketch page stays as it was.
-- **2026-11-19: Stage 2 planned** (PLAN.md, "Stage 2: the stats screen"):
-  a log reader (`src/history.js`, shared with Stage 3), numbers
-  (`src/stats.js`), a Stats screen with the map coloured by first-try rate.
-  Not started: waiting on Tyler's answers to the plan's five questions and
-  his go-ahead.
+- **2026-11-19: Stage 2 planned** (PLAN.md, "Stage 2: the stats page"),
+  with Tyler's answers: its own page `stats.html` off the menu, the map as
+  the main view, Anki-style charts below, every ask counted (switch for
+  first of the day), modes pooled. **Log review done by the builder** (no
+  advisor: credits off; `docs/decisions.md`, "Log review"): lines now carry
+  `replay`, `tz`, `round_ms`. 79 browser tests pass. Next: step 2 of the
+  plan (`src/history.js`) on Tyler's go-ahead.
 
 ## Working agreement
 
@@ -310,6 +312,10 @@ with a script.
   the prompt, or from the previous wrong click. `first_today` uses the log
   read at boot plus this session's asks, keyed by set|layer|qtype|target,
   local date.
+  **2026-11-19 additions** (every line, still v2): `tz` (minutes east of
+  UTC), `round_ms` (round clock, pauses left out), `replay: true` in a
+  "Replay misses" round. Reading rules and rules for later changes:
+  `docs/decisions.md`, "Log review".
 - **Island panels** (`src/panels.js`, data in `src/layout.js`). Each panel
   is its own `createMap` (no dots) over the shapes near its box, shaped to
   the box. `createPanels` wraps the main map's `mark` / `unmark` /
