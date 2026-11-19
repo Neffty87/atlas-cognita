@@ -406,7 +406,7 @@ Tyler. That file is outside this folder, so he adds it or approves the write.
   Steps 1 and 2 are conversations; Tyler can have them with the advisor
   directly if he prefers.
 
-## Stage 2: the stats page (planned 2026-11-19; Tyler's answers in)
+## Stage 2: the stats page (built 2026-11-19)
 
 **Goal.** A stats page that reads the click log and shows how each place is
 going, how much and when you play, what you get right and wrong, by region,
@@ -550,16 +550,8 @@ respects the count (number of failures first). Functions:
 
 ### Order and commits
 
-1. ~~Log review and the new fields~~ (done 2026-11-19).
-2. `history.js` + tests → commit.
-3. `stats.js` + tests → commit.
-4. map.js step classes + scale tokens → commit.
-5. `stats.html`: map, views, filters, summary, menu button → commit.
-6. The charts (calendar, per day, over time, regions, modes, hours, speed)
-   → commit.
-7. Places table with history, mix-ups, rounds → commit.
-8. Cross-check on the copy, screenshots, README / AGENTS.md /
-   decisions.md → commit. Stop: Tyler uses it and reacts.
+All done 2026-11-19 (in commits from "Log lines gain replay" to "Stage 2:
+the stats page"); 111 browser tests pass. Stop: Tyler uses it and reacts.
 
 Models: Opus for 2 to 7 (they fit together); Sonnet from a brief for the
 fixture tests once the functions exist, the Python cross-check and the

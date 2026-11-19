@@ -34,6 +34,19 @@ If the project folder moves or is renamed, remake the shortcuts:
 Tiny countries are dots. In World rounds you can scroll to zoom and drag to
 move. **Esc** or **Menu** leaves a round.
 
+## Stats
+
+**Stats** on the menu opens a page of how it's going, read from your log:
+- **The map**, coloured by first-try rate, times asked, speed, days since
+  last asked, or mix-ups (lines between places you click for each other).
+  Hover a country for its numbers; click it for every time it was asked.
+- **Filters** at the top: region, time span, modes, and "first ask of the
+  day only". Everything below follows them.
+- **Below the map:** today and your streak, a calendar of days played
+  (click a day to see only that day), asks per day, first try over time,
+  results by mode, regions, hour of the day, answer speed, every place
+  (trouble first, sortable), your mix-ups and your rounds.
+
 ## Your data
 
 Every answer is saved as a line in `log/clicks.jsonl`. If a red "Not saving"

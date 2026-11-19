@@ -53,6 +53,16 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   ": click it to go on"; Natural Earth's
   subregion names, "the Caribbean"), the end list's "To review" and
   "clicked for X".
+- **Stats page (Stage 2, 2026-11-19), all the builder's:** the layout
+  (sticky filters, map ~the first screen, charts in two columns below), every
+  word on it, the button word "Stats" and its place on the menu, the map
+  views and their thresholds (`VIEWS` in `src/stats-page.js`: first try
+  under 50 / 70 / 85 / 95%, asked 1 / 2–3 / 4–7 / 8–15 / 16+, …), places
+  asked under 3 times drawn fainter, the colours (red–grey–green for first
+  try; Review Heatmap's Ice blue for amounts and the calendar; the game's
+  green / reds for outcomes; `--rate-*`, `--amount-*` in tokens.css), the
+  order and choice of charts, the day starting at midnight, mix-up lines
+  only inside the region on a region's map.
 - **Hard mode's buffer:** 8 screen pixels (`MODES.hard.bufferPx`).
 - **Pause look:** a 16 px blur; a revealed answer's blue still shows
   through as a blob.
@@ -766,3 +776,28 @@ is written. Everything else is a reading rule, to live in `src/history.js`.
 - **Size:** the whole log is read at boot; at the current pace that's about
   25 MB after a year. When it starts to show, the server can send a
   summary or compress, without changing the log.
+
+## Stats page built (2026-11-19)
+
+Built as planned (PLAN.md, "Stage 2"). Builder's calls:
+- **Mix-ups count against old rounds too.** The end screen's rule (a place
+  got first try but clicked by mistake for another place in the same round
+  isn't a first try) is applied to every round in the log, including those
+  from before the rule existed. On the log as of 2026-11-19 that turns 185
+  first tries into mix-ups: 73% first try overall instead of 84%.
+- **A region filter keeps places, not rounds.** "Africa" shows African
+  places asked in any round (World or Africa); the rounds list shows only
+  Africa rounds (World shows every round).
+- **The calendar ignores the time filter** (always the last year) and a
+  click on a day filters everything to that day.
+- **Long spans** show asks per week instead of per day (over 120 days);
+  first try over time goes weekly beyond 35 days.
+- **The map's colours come from CSS classes** (`step-1` … `step-5`, `few`,
+  `selected`, `partner`) through `map.mark`, so map.js needed no change and
+  the island panels mirror them like any other mark. A future numeric layer
+  can do the same.
+- **The Stats button waits** until every click is saved (up to 3 s), so
+  the round just played is counted; if the server is down it says so and
+  stays on the menu.
+- Filters and the map view are remembered in this browser
+  (`geo-trainer.stats`); a picked day isn't.

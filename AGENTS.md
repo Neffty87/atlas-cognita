@@ -152,8 +152,16 @@ the working record. State here is dated; re-verify before relying on it.
   the main view, Anki-style charts below, every ask counted (switch for
   first of the day), modes pooled. **Log review done by the builder** (no
   advisor: credits off; `docs/decisions.md`, "Log review"): lines now carry
-  `replay`, `tz`, `round_ms`. 79 browser tests pass. Next: step 2 of the
-  plan (`src/history.js`) on Tyler's go-ahead.
+  `replay`, `tz`, `round_ms`. 79 browser tests pass.
+- **2026-11-19: Stage 2 built.** `src/history.js` (the one log reader;
+  Stage 3 must use it), `src/stats.js` (numbers), `stats.html` +
+  `src/stats-page.js` + `src/stats.css` (the page), a Stats button on the
+  menu. 111 browser tests pass. Checked on a copy of Tyler's log (port
+  5182) by script and screenshot, dark and light, World, Africa, Oceania;
+  an independent Python count (`tools/check_stats.py`) cross-checks the
+  numbers. Builder's calls and placeholders: `docs/decisions.md` ("Stats
+  page built", "Waiting on Tyler"). **Next:** Tyler uses it and reacts;
+  Stage 3 on his go-ahead.
 
 ## Working agreement
 
@@ -191,6 +199,12 @@ src/layout.js           presentation per set and scope: view changes (World fit,
 src/panels.js           island panels: small maps over the main map; mirror its highlights; clicks
                         come back as place ids (main.js answers them)
 src/settings.js         theme + map toggles: load/save (localStorage, wrapped) and apply as <html> attributes
+src/history.js          THE log reader (Stage 2): raw lines -> asks + rounds, every reading rule
+                        ("Log review" in docs/decisions.md). Stats and the Stage 3 tracker use it.
+src/stats.js            numbers for the stats page from asks/rounds (filter, summary, streaks,
+                        by day/week/place/region/mode/hour, speed, mix-ups, rounds). No drawing.
+stats.html              the stats page, off the menu (src/stats-page.js draws it, src/stats.css
+                        styles it on top of app.css). Map views are the VIEWS list in stats-page.js.
 src/game.js             rounds: queue, attempts, "I don't know" (skip), undo, pause, mix-ups, score,
                         misses, log-event fields. SETTINGS and MODES live here.
 src/questions.js        question types (only "locate")
@@ -226,6 +240,12 @@ with a script.
   held clicks).
 - Server by hand: `python tools/serve.py [port] [--log path]` (default 5180,
   or `PORT`; `--log` is relative to the project, same as `GEO_TRAINER_LOG`).
+- **Stats on real data:** the `geo-trainer-stats` config runs on **5182**
+  with `--log .cache/stats-log.jsonl`. Refresh that copy first
+  (`cp log/clicks.jsonl .cache/stats-log.jsonl`); never point it at the real
+  file. `python -I tools/check_stats.py .cache/stats-log.jsonl` counts the
+  same numbers independently. `window.geoStats` on the page is
+  `{ set, map, history, cur, placeStats, state }`.
 - Tests: http://127.0.0.1:5181/tests/ (preview config). Every line should say ok;
   `window.testResults` is `{ passed, failed, failures }`.
 - Rebuild data: `python tools/build_data.py` (fails loudly unless 197 askable
