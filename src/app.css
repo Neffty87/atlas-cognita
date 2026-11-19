@@ -247,6 +247,8 @@ body[data-paused] #panels, body[data-paused] #panel-areas { filter: blur(16px); 
 #scopes button:hover .count { color: inherit; }
 #mode-row { margin-top: 14px; border-top: 1px solid var(--rule); padding-top: 14px; }
 #mode-note { margin: 8px 0 0; font-size: 12px; }
+#stats-row { margin-top: 14px; border-top: 1px solid var(--rule); padding-top: 14px; }
+#stats-note { margin: 8px 0 0; font-size: 12px; }
 
 .setting { margin-bottom: 16px; }
 .setting > .muted { margin-bottom: 6px; font-size: 12px; }

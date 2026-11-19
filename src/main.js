@@ -534,6 +534,23 @@ function showSaving({ saving, pending }) {
   el.textContent = `Not saving: can't reach the server. ${pending} click${pending === 1 ? '' : 's'} held, retrying…`;
 }
 
+// ----- the stats page (stats.html, its own page off the menu) -----
+
+// Waits until every click is saved, so the round just played is in the stats.
+async function openStats() {
+  const note = $('#stats-note');
+  for (let i = 0; i < 30 && store.pending && store.saving; i++) {
+    await store.flush();
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  if (store.pending) {
+    note.textContent = `${store.pending} click${store.pending === 1 ? '' : 's'} not saved yet (can't reach the server), so the stats would miss them. Try again in a moment.`;
+    note.hidden = false;
+    return;
+  }
+  location.href = 'stats.html' + location.search;
+}
+
 // ----- boot -----
 
 async function boot() {
@@ -571,6 +588,7 @@ async function boot() {
   $('#panels-toggle').onclick = () => setPanelsOn(!panelsOn);
   $('#panels').addEventListener('mouseleave', () => { $('#cursor-box').hidden = true; $('#coords').textContent = ''; });
   $('#to-menu').onclick = showMenu;
+  $('#to-stats').onclick = openStats;
   for (const b of document.querySelectorAll('[data-mode-pick]')) {
     if (MODE_NAMES.includes(b.dataset.modePick)) b.onclick = () => setMode(b.dataset.modePick);
   }

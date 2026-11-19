@@ -1,0 +1,177 @@
+/* The stats page (stats.html), on top of app.css. Token names only, no raw
+   colours (a test checks). Layout is a placeholder (Stage 2): filters at the
+   top, the map filling most of the first screen, then the charts. */
+
+body.stats-page { display: block; overflow: auto; height: auto; min-height: 100%; }
+body.stats-page main { padding: 0 16px 48px; }
+
+/* ----- top: title and filters ----- */
+
+#top {
+  position: sticky; top: 0; z-index: 8;
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
+  padding: 10px 16px;
+}
+#title-row { display: flex; align-items: baseline; gap: 14px; }
+#title-row h1 { margin: 0; font-size: 20px; font-weight: 600; }
+#loaded { font-size: 12px; margin-left: auto; }
+#filters { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 8px; align-items: flex-end; }
+.filter > .muted { font-size: 11px; margin-bottom: 3px; }
+.filter button.check { width: auto; padding: 5px 8px; }
+.seg.small button { padding: 2px 7px; font-size: 12px; }
+button[aria-pressed="true"]:not(.check) { background: var(--look-here); color: var(--on-look-here); border-color: var(--look-here); }
+
+/* ----- the map ----- */
+
+#map-section { margin-top: 12px; }
+#map-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; }
+#view-note { font-size: 12px; }
+body.stats-page #mapwrap {
+  position: relative;
+  height: max(420px, calc(100vh - 190px));
+  border: 1px solid var(--rule);
+}
+body.stats-page .place, body.stats-page .dot .hit { cursor: pointer; }
+body.stats-page .place.other { cursor: default; }
+body.stats-page .place.askable:hover { stroke: var(--selected-line); stroke-width: 1.2px; }
+
+#mapwrap .place.selected { stroke: var(--selected-line); stroke-width: 2.2px; }
+#mapwrap .place.partner { stroke: var(--mixup-line); stroke-width: 1.6px; }
+#mapwrap .dot.selected .mark { stroke: var(--selected-line); stroke-width: 2.4px; }
+#mapwrap .dot.partner .mark { stroke: var(--mixup-line); stroke-width: 2px; }
+/* Few asks: the colour is shown, but fainter. */
+#mapwrap .place.few, #mapwrap .dot.few .mark { fill-opacity: 0.5; }
+
+#mapwrap[data-scale="rate"] .place.step-1, #mapwrap[data-scale="rate"] .dot.step-1 .mark { fill: var(--rate-1); }
+#mapwrap[data-scale="rate"] .place.step-2, #mapwrap[data-scale="rate"] .dot.step-2 .mark { fill: var(--rate-2); }
+#mapwrap[data-scale="rate"] .place.step-3, #mapwrap[data-scale="rate"] .dot.step-3 .mark { fill: var(--rate-3); }
+#mapwrap[data-scale="rate"] .place.step-4, #mapwrap[data-scale="rate"] .dot.step-4 .mark { fill: var(--rate-4); }
+#mapwrap[data-scale="rate"] .place.step-5, #mapwrap[data-scale="rate"] .dot.step-5 .mark { fill: var(--rate-5); }
+#mapwrap[data-scale="amount"] .place.step-1, #mapwrap[data-scale="amount"] .dot.step-1 .mark { fill: var(--amount-1); }
+#mapwrap[data-scale="amount"] .place.step-2, #mapwrap[data-scale="amount"] .dot.step-2 .mark { fill: var(--amount-2); }
+#mapwrap[data-scale="amount"] .place.step-3, #mapwrap[data-scale="amount"] .dot.step-3 .mark { fill: var(--amount-3); }
+#mapwrap[data-scale="amount"] .place.step-4, #mapwrap[data-scale="amount"] .dot.step-4 .mark { fill: var(--amount-4); }
+#mapwrap[data-scale="amount"] .place.step-5, #mapwrap[data-scale="amount"] .dot.step-5 .mark { fill: var(--amount-5); }
+
+#mix-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+#mix-lines path { fill: none; stroke: var(--mixup-line); stroke-linecap: round; stroke-opacity: 0.7; pointer-events: stroke; cursor: pointer; }
+#mix-lines path:hover, #mix-lines path.on { stroke-opacity: 1; stroke: var(--selected-line); }
+
+#legend {
+  position: absolute; left: 10px; bottom: 10px; z-index: 4;
+  background: var(--paper); border: 1px solid var(--rule);
+  padding: 6px 9px; font-size: 11px;
+  display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+  max-width: calc(100% - 20px);
+}
+.key { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.swatch { display: inline-block; width: 11px; height: 11px; flex: none; }
+.swatch.line { height: 2px; width: 14px; }
+
+#detail {
+  position: absolute; top: 10px; right: 10px; bottom: 10px; z-index: 6;
+  width: min(360px, calc(100% - 20px));
+  padding: 14px 16px; font-size: 13px;
+}
+#detail h2 { font-size: 18px; margin: 0; }
+#detail .close { position: absolute; top: 8px; right: 8px; border: 0; padding: 2px 6px; }
+#detail h3 { margin: 14px 0 4px; font-size: 13px; }
+#detail ul { list-style: none; padding: 0; margin: 0; }
+#detail li { padding: 2px 0; border-bottom: 1px solid var(--rule); display: flex; gap: 8px; }
+#detail li .when { color: var(--ink-mid); min-width: 104px; font-variant-numeric: tabular-nums; }
+
+/* Results as small squares, oldest first. */
+.dots5 { display: inline-flex; gap: 2px; vertical-align: -1px; }
+.dots5 i { width: 9px; height: 9px; display: inline-block; }
+.o-first { background: var(--outcome-first); }
+.o-later { background: var(--outcome-later); }
+.o-failed { background: var(--outcome-failed); }
+
+/* ----- summary tiles ----- */
+
+.tiles { display: flex; flex-wrap: wrap; gap: 10px 36px; margin: 18px 0 8px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.tile .label { font-size: 11px; color: var(--ink-mid); }
+.tile .value { font-size: 22px; font-weight: 600; }
+.tile .sub { font-size: 12px; color: var(--ink-mid); }
+
+/* ----- charts ----- */
+
+#charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 36px; margin-top: 18px; }
+#charts .wide { grid-column: 1 / -1; }
+@media (max-width: 900px) { #charts { grid-template-columns: minmax(0, 1fr); } }
+.block h2.caption { margin: 0 0 8px; }
+.block-head { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+.block-head h2.caption { margin: 0; }
+.legend-row { display: flex; gap: 14px; font-size: 11px; margin-bottom: 4px; }
+.plot { position: relative; width: 100%; }
+/* Clear of the sticky filters when a link scrolls a section into view. */
+#map-section, #charts > section { scroll-margin-top: 150px; }
+.plot svg { display: block; overflow: visible; }
+.note { font-size: 12px; margin: 6px 0 0; }
+.empty { color: var(--ink-mid); font-size: 12px; padding: 12px 0; }
+
+.axis text { font: 10px var(--font-text); fill: var(--chart-axis); }
+.axis path, .axis line { stroke: var(--chart-grid); }
+.grid line { stroke: var(--chart-grid); stroke-width: 1px; }
+.grid path { display: none; }
+.bar { fill: var(--chart-bar); }
+.seg-first { fill: var(--outcome-first); }
+.seg-later { fill: var(--outcome-later); }
+.seg-failed { fill: var(--outcome-failed); }
+.hit { fill: transparent; }
+.col:hover .bar, .col:hover [class^="seg-"] { opacity: 0.8; }
+.rate-line { fill: none; stroke: var(--chart-line); stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; }
+.rate-dot { fill: var(--chart-line); stroke: var(--paper); stroke-width: 2px; }
+.median-line { stroke: var(--ink); stroke-width: 1px; stroke-dasharray: 3 3; }
+.median-text { font: 10px var(--font-text); fill: var(--ink); }
+
+.cal-day { fill: var(--cal-empty); }
+.cal-day.step-1 { fill: var(--amount-1); }
+.cal-day.step-2 { fill: var(--amount-2); }
+.cal-day.step-3 { fill: var(--amount-3); }
+.cal-day.step-4 { fill: var(--amount-4); }
+.cal-day.step-5 { fill: var(--amount-5); }
+.cal-day.future { fill: none; }
+.cal-day:hover, .cal-day.picked { stroke: var(--selected-line); stroke-width: 1.5px; }
+.cal-label { font: 10px var(--font-text); fill: var(--chart-axis); }
+
+/* Tables: regions, places, rounds. */
+table.data { border-collapse: collapse; width: 100%; font-size: 12px; font-variant-numeric: tabular-nums; }
+table.data th { text-align: left; font-weight: normal; color: var(--ink-mid); border-bottom: 1px solid var(--rule); padding: 3px 8px 3px 0; white-space: nowrap; }
+table.data th button { border: 0; padding: 0; color: inherit; }
+table.data th button[aria-sort="ascending"]::after { content: " ↑"; }
+table.data th button[aria-sort="descending"]::after { content: " ↓"; }
+table.data td { border-bottom: 1px solid var(--rule); padding: 3px 8px 3px 0; white-space: nowrap; }
+table.data td.num, table.data th.num { text-align: right; }
+table.data tr.pick { cursor: pointer; }
+table.data tr.pick:hover td { background: var(--cal-empty); }
+table.data tr.on td { background: var(--cal-empty); font-weight: 600; }
+.ratebar { display: inline-block; width: 70px; height: 8px; background: var(--cal-empty); vertical-align: 0; margin-right: 6px; border-radius: 4px; overflow: hidden; }
+.ratebar i { display: block; height: 100%; background: var(--outcome-first); border-radius: 4px 0 0 4px; }
+
+/* Results by mode: one bar per mode, split into outcomes. */
+.mode-row { margin-bottom: 12px; font-size: 12px; }
+.mode-row .head { display: flex; justify-content: space-between; margin-bottom: 3px; }
+.split { display: flex; gap: 2px; height: 14px; }
+.split i { display: block; height: 100%; }
+.split i:first-child { border-radius: 4px 0 0 4px; }
+.split i:last-child { border-radius: 0 4px 4px 0; }
+.split i:only-child { border-radius: 4px; }
+.mode-row .parts { color: var(--ink-mid); margin-top: 3px; white-space: normal; }
+
+ul.pairs { list-style: none; padding: 0; margin: 0; font-size: 12px; }
+ul.pairs li { padding: 3px 0; border-bottom: 1px solid var(--rule); cursor: pointer; display: flex; gap: 8px; }
+ul.pairs li:hover, ul.pairs li.on { background: var(--cal-empty); }
+ul.pairs .n { min-width: 26px; text-align: right; font-weight: 600; }
+.more { margin-top: 8px; font-size: 12px; padding: 3px 8px; }
+
+#tip {
+  position: fixed; left: 0; top: 0; z-index: 20; pointer-events: none;
+  background: var(--paper); color: var(--ink);
+  border: 1px solid var(--ink);
+  padding: 5px 8px; font-size: 12px; line-height: 1.35;
+  max-width: 300px;
+}
+#tip b { font-weight: 600; }
+#tip .muted { color: var(--ink-mid); }

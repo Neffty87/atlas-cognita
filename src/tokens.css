@@ -48,6 +48,10 @@
   --green: #46a758;      /* grass9 */
   --red:   #e5484d;      /* red9 */
   --blue:  #0090ff;      /* blue9 */
+
+  /* Review Heatmap's "Ice" scale (Anki add-on), step 9: the one hue for
+     amounts on the stats page (Tyler collected it in colors.md). */
+  --ice: #126fe0;
 }
 
 /* ===== roles: Notebook light (the default) ===== */
@@ -148,6 +152,30 @@
   --answer-miss-w: 0.5px;
   --map-dot-ring-w: 1.1px;
   --map-graticule-w: 0.5px;
+
+  /* Stats page (placeholders, Stage 2). Mixed towards the land colour, so
+     each theme gets its own steps: light land fades to a strong colour in
+     light, dark land brightens to it in dark. */
+  --rate-1: var(--red);                                            /* first-try rate: low */
+  --rate-2: color-mix(in oklab, var(--red) 50%, var(--map-land));
+  --rate-3: color-mix(in oklab, var(--ink-mid) 32%, var(--map-land)); /* middling: grey, no hue */
+  --rate-4: color-mix(in oklab, var(--green) 50%, var(--map-land));
+  --rate-5: var(--green);                                          /* high */
+  --amount-1: color-mix(in oklab, var(--ice) 20%, var(--map-land));  /* amounts: few … */
+  --amount-2: color-mix(in oklab, var(--ice) 40%, var(--map-land));
+  --amount-3: color-mix(in oklab, var(--ice) 60%, var(--map-land));
+  --amount-4: color-mix(in oklab, var(--ice) 80%, var(--map-land));
+  --amount-5: var(--ice);                                          /* … many */
+  --cal-empty: color-mix(in oklab, var(--ink) 7%, var(--paper));   /* a day not played */
+  --mixup-line: var(--red);
+  --selected-line: var(--ink);
+  --chart-bar: var(--ice);         /* a single series of bars */
+  --chart-line: var(--ink);        /* a single series line */
+  --chart-grid: var(--rule);
+  --chart-axis: var(--ink-mid);
+  --outcome-first: var(--answer-1);
+  --outcome-later: var(--answer-2);
+  --outcome-failed: var(--answer-miss);
 
   --font-text: "Cascadia Mono", Consolas, monospace;
   --font-big: "VT323", monospace;   /* the big progress number */

@@ -13,6 +13,8 @@ import { loadSet, placesInScope } from '../src/sets.js';
 import { createMap, MAP_SETTINGS, clipConvex, hitCells, distanceToRings } from '../src/map.js';
 import { DEFAULT_SETTINGS, SETTINGS_KEY, TOGGLES, cleanSettings, loadSettings, saveSettings, applySettings } from '../src/settings.js';
 import { edgeTicks } from '../src/ticks.js';
+import { readLog, localParts, dayNumber } from '../src/history.js';
+import { applyFilter, summary as statsSummary, byDay, byWeek, byPlace, troubleOrder, mixUps, byMode } from '../src/stats.js';
 
 // ----- a very small test runner -----
 
@@ -795,10 +797,304 @@ group('a round on the game page', () => {
 });
 
 group('look', () => {
-  test('app.css uses named values only: no raw colours', async () => {
-    const text = (await (await fetch('../src/app.css')).text()).replace(/\/\*[\s\S]*?\*\//g, '');
-    const raw = text.match(/#[0-9a-f]{3,8}\b(?=[^{}]*;)|\b(rgba?|hsla?|oklch|oklab|lab|lch|color)\(/gi) || [];
-    eq(raw, []);
+  for (const file of ['app.css', 'stats.css']) {
+    test(`${file} uses named values only: no raw colours`, async () => {
+      const text = (await (await fetch('../src/' + file)).text()).replace(/\/\*[\s\S]*?\*\//g, '');
+      const raw = text.match(/#[0-9a-f]{3,8}\b(?=[^{}]*;)|\b(rgba?|hsla?|oklch|oklab|lab|lch|color)\(/gi) || [];
+      eq(raw, []);
+    });
+  }
+  test('the stats page script sets no colours of its own', async () => {
+    const text = await (await fetch('../src/stats-page.js')).text();
+    eq(text.match(/#[0-9a-f]{6}\b|\b(rgba?|hsla?|oklch|oklab)\(/gi) || [], []);
+  });
+});
+
+// ----- reading the click log (src/history.js) -----
+
+let lineSeq = 0;
+// One log line with every shared field filled in. `day` sets the date of ts
+// (tz is 0 here, so it is also the local day); anything else in `o` wins.
+function logLine(o = {}) {
+  const { day, ...rest } = o;
+  lineSeq += 1;
+  const mm = String(Math.floor(lineSeq / 60) % 60).padStart(2, '0');
+  const ss = String(lineSeq % 60).padStart(2, '0');
+  return {
+    v: 2, type: 'answer', seq: lineSeq, ts: `${day ?? '2026-11-18'}T15:${mm}:${ss}Z`, tz: 0,
+    session: 's-a', round: 'r-1', set: 'world', layer: 'location', qtype: 'locate', scope: 'europe',
+    mode: 'easy', target: 'FRA', clicked: 'FRA', correct: true, attempt: 1, ms: 1000,
+    first_today: true, left: 1, ...rest,
+  };
+}
+const v1Line = (o = {}) => logLine({ v: 1, seq: undefined, tz: undefined, mode: 'normal', ...o });
+const wrongLine = (o = {}) => logLine({ clicked: 'ZZZ', correct: false, ...o });
+const asksOf = (lines, opts) => readLog(lines, opts).asks;
+const askFor = (asks, target) => asks.find((a) => a.target === target);
+
+group('history: reading the log', () => {
+  test('a repeated v2 line (same session and seq) counts once, and so does an identical v1 line', () => {
+    const a = logLine({ seq: 1 });
+    const r2 = readLog([a, { ...a }]);
+    eq(r2.asks.length, 1);
+    eq(r2.asks[0].clicks.length, 1);
+    eq(r2.counts.repeats, 1);
+    const b = v1Line();
+    const r1 = readLog([b, { ...b }]);
+    eq(r1.asks[0].clicks.length, 1);
+    eq(r1.counts.repeats, 1);
+  });
+  test('a line with no type is an answer; unknown types and lines with no ts are skipped and counted', () => {
+    const r = readLog([logLine({ type: undefined, target: 'AAA' }), logLine({ type: 'fancy', target: 'BBB' }),
+                       logLine({ ts: undefined, target: 'CCC' })]);
+    eq(r.asks.map((a) => a.target), ['AAA']);
+    eq(r.counts.skipped, 2);
+  });
+  test('v1 modes: normal or missing is easy, hard is normal; v2 hard stays hard', () => {
+    const asks = asksOf([v1Line({ target: 'AAA', mode: 'normal' }), v1Line({ target: 'BBB', mode: undefined }),
+                         v1Line({ target: 'CCC', mode: 'hard' }), logLine({ target: 'DDD', mode: 'hard' })]);
+    eq(['AAA', 'BBB', 'CCC', 'DDD'].map((t) => askFor(asks, t).mode), ['easy', 'easy', 'normal', 'hard']);
+  });
+  test('an undo drops the answer with that seq in the same session, not in another session', () => {
+    const wrong = wrongLine({ target: 'FRA' });
+    const other = logLine({ session: 's-b', seq: wrong.seq, target: 'DEU' });
+    const undo = logLine({ type: 'undo', of_seq: wrong.seq });
+    const r = readLog([wrong, other, undo]);
+    eq(r.asks.map((a) => a.target), ['DEU']);
+    eq(r.counts.undone, 1);
+  });
+  test('after an undo, the redone answer decides the result', () => {
+    const wrong = wrongLine({ target: 'FRA' });
+    const undo = logLine({ type: 'undo', of_seq: wrong.seq });
+    const redo = logLine({ target: 'FRA' });
+    const a = askFor(asksOf([wrong, undo, redo]), 'FRA');
+    eq(a.clicks.length, 1);
+    eq(a.result, 1);
+    ok(a.firstTry);
+  });
+  test('v1 guess marks: the latest wins, and a right answer marked a guess is a failure', () => {
+    const ans = v1Line({ target: 'FRA' });
+    const mark = (value, ts) => v1Line({ type: 'mark', mark: 'guess', value, target: 'FRA', ts });
+    const guessed = askFor(asksOf([ans, mark(true, '2026-11-18T16:00:00Z')]), 'FRA');
+    eq(guessed.result, 'guess');
+    eq(guessed.firstTry, false);
+    eq(guessed.outcome, 'failed');
+    const cleared = askFor(asksOf([ans, mark(true, '2026-11-18T16:00:00Z'), mark(false, '2026-11-18T16:01:00Z')]), 'FRA');
+    eq(cleared.result, 1);
+    ok(cleared.firstTry);
+  });
+  test('results: right on try 1, 2, 3; I do not know; miss; and left mid-question', () => {
+    const lines = [
+      wrongLine({ target: 'T3', attempt: 1 }), wrongLine({ target: 'T3', attempt: 2 }), logLine({ target: 'T3', attempt: 3 }),
+      logLine({ target: 'T1' }),
+      wrongLine({ target: 'T2', attempt: 1 }), logLine({ target: 'T2', attempt: 2 }),
+      logLine({ target: 'TI', clicked: null, correct: false }),
+      wrongLine({ target: 'TM', attempt: 1 }), wrongLine({ target: 'TM', attempt: 2 }), wrongLine({ target: 'TM', attempt: 3 }),
+      wrongLine({ target: 'TL', attempt: 2 }),
+    ];
+    const asks = asksOf(lines);
+    eq(['T1', 'T2', 'T3', 'TI', 'TM', 'TL'].map((t) => askFor(asks, t).result), [1, 2, 3, 'idk', 'miss', 'left']);
+  });
+  test('normal and hard have two tries: a wrong second click is a miss, a wrong first click is left', () => {
+    const asks = asksOf([wrongLine({ target: 'N2', mode: 'normal', attempt: 2 }), wrongLine({ target: 'N1', mode: 'hard', attempt: 1 })]);
+    eq(['N2', 'N1'].map((t) => askFor(asks, t).result), ['miss', 'left']);
+  });
+  test('a first-try place wrongly clicked for another place in the round is a mix-up, not a first try', () => {
+    const asks = asksOf([wrongLine({ target: 'AAA', clicked: 'BBB', attempt: 1 }), logLine({ target: 'AAA', attempt: 2 }),
+                         logLine({ target: 'BBB' })]);
+    const b = askFor(asks, 'BBB');
+    eq(b.mixedWith, ['AAA']);
+    eq(b.firstTry, false);
+    eq(b.outcome, 'later');
+    eq(askFor(asks, 'AAA').mixedWith, []);
+  });
+  test('a wrong click on a place not asked in that round changes nothing', () => {
+    const asks = asksOf([wrongLine({ target: 'AAA', clicked: 'BBB', attempt: 1 }), logLine({ target: 'AAA', attempt: 2 }),
+                         logLine({ target: 'CCC' })]);
+    eq(askFor(asks, 'CCC').mixedWith, []);
+    ok(askFor(asks, 'CCC').firstTry);
+  });
+  test('the local day and hour come from ts and tz', () => {
+    const t = Date.parse('2026-11-19T03:00:00Z');
+    eq(localParts(t, -300), { day: '2026-11-18', hour: 22 });
+    eq(localParts(t, 60), { day: '2026-11-19', hour: 4 });
+    eq(localParts(Date.parse('2026-11-19T03:30:00Z'), 0, 4), { day: '2026-11-18', hour: 3 });
+    eq(dayNumber('1970-01-02'), 1);
+  });
+  test('the ask takes its day and hour from the line, and dayStartHour moves the day', () => {
+    const a = asksOf([logLine({ ts: '2026-11-19T03:00:00Z', tz: -300 })])[0];
+    eq([a.day, a.hour], ['2026-11-18', 22]);
+    const b = asksOf([logLine({ ts: '2026-11-19T03:30:00Z', tz: 0 })], { dayStartHour: 4 })[0];
+    eq(b.day, '2026-11-18');
+  });
+  test('first of the day: the same place asked twice in a day only counts the first; the next day counts again', () => {
+    const asks = asksOf([logLine({ round: 'r-1', day: '2026-11-18' }), logLine({ round: 'r-2', day: '2026-11-18' }),
+                         logLine({ round: 'r-3', day: '2026-11-19' })]);
+    eq(asks.map((a) => a.firstOfDay), [true, false, true]);
+  });
+  test('replay: a round with tz and replay:true is a replay; with tz and no replay it is not', () => {
+    const rounds = readLog([logLine({ round: 'r-1', replay: true }), logLine({ round: 'r-2' })]).rounds;
+    eq(rounds.map((r) => [r.id, r.replay]), [['r-1', true], ['r-2', false]]);
+  });
+  test('replay, old rounds: smaller than the whole scope is a replay, equal is not', () => {
+    const lines = [v1Line({ round: 'r-1', left: 5 }), v1Line({ round: 'r-2', left: 10 })];
+    const rounds = readLog(lines, { scopeSizes: { europe: 10 } }).rounds;
+    eq(rounds.map((r) => [r.id, r.replay]), [['r-1', true], ['r-2', false]]);
+    ok(readLog(lines).rounds.every((r) => r.replay === false), 'without scopeSizes nothing is guessed');
+  });
+  test('a round: size is the largest left; finished once an ask with left 1 is resolved', () => {
+    const done = readLog([logLine({ target: 'A', left: 3 }), logLine({ target: 'B', left: 2 }), logLine({ target: 'C', left: 1 })]).rounds[0];
+    eq(done.size, 3);
+    ok(done.finished);
+    const early = readLog([logLine({ target: 'A', left: 3 }), logLine({ target: 'B', left: 2 })]).rounds[0];
+    eq(early.finished, false);
+    const stuck = readLog([logLine({ target: 'A', left: 2 }), wrongLine({ target: 'B', left: 1, attempt: 1 })]).rounds[0];
+    eq(stuck.finished, false);
+  });
+  test('playing time is the largest round_ms on any line, undo lines too', () => {
+    const a = logLine({ target: 'A', round_ms: 5000 });
+    const b = logLine({ target: 'B', round_ms: 9000 });
+    const undo = logLine({ type: 'undo', of_seq: b.seq, round_ms: 12000 });
+    eq(readLog([a, b, undo]).rounds[0].playMs, 12000);
+  });
+  test('without round_ms, playing time adds the clicks, each capped at 60 seconds', () => {
+    const r = readLog([logLine({ target: 'A', ms: 1000 }), logLine({ target: 'B', ms: 70000 })]).rounds[0];
+    eq(r.playMs, 61000);
+  });
+});
+
+// ----- the numbers (src/stats.js) -----
+
+const FAKE_SET = {
+  id: 'world',
+  scopes: [{ id: 'world', name: 'World', regions: null }, { id: 'europe', name: 'Europe', regions: ['europe'] }],
+  places: [
+    { id: 'FRA', name: 'France', region: 'europe', askable: true },
+    { id: 'DEU', name: 'Germany', region: 'europe', askable: true },
+    { id: 'EGY', name: 'Egypt', region: 'africa', askable: true },
+    { id: 'territory:x', name: 'Somewhere', region: 'europe', askable: false },
+  ],
+};
+
+group('stats: summary and over time', () => {
+  const dayLines = (days) => days.map((day, i) => logLine({ day, round: 'r-' + day, target: 'T' + i }));
+  test('streaks: a streak still counts when today is not played yet', () => {
+    const h = readLog(dayLines(['2026-11-10', '2026-11-11', '2026-11-12', '2026-11-15']));
+    const s = statsSummary(h.asks, h.rounds, '2026-11-16');
+    eq(s.streak, { current: 1, longest: 3 });
+    eq(s.daysPlayed, 4);
+    eq(s.firstDay, '2026-11-10');
+    eq(s.today.asks, 0);
+  });
+  test('summary: today counts only today; the total counts everything', () => {
+    const lines = [...dayLines(['2026-11-14']), logLine({ day: '2026-11-15', round: 'r-a', target: 'A' }),
+                   wrongLine({ day: '2026-11-15', round: 'r-a', target: 'B', attempt: 1 })];
+    const h = readLog(lines);
+    const s = statsSummary(h.asks, h.rounds, '2026-11-15');
+    eq([s.today.asks, s.today.first, s.today.rounds], [2, 1, 1]);
+    eq([s.total.asks, s.total.first, s.total.rounds], [3, 2, 2]);
+    eq(s.streak, { current: 2, longest: 2 });
+  });
+  test('byDay fills empty days with zeros and splits asks into first, later and failed', () => {
+    const lines = [logLine({ day: '2026-11-10', target: 'A' }),
+                   wrongLine({ day: '2026-11-10', target: 'B', attempt: 1 }), logLine({ day: '2026-11-10', target: 'B', attempt: 2 }),
+                   logLine({ day: '2026-11-10', target: 'C', clicked: null, correct: false }),
+                   logLine({ day: '2026-11-13', round: 'r-2', target: 'A' })];
+    const h = readLog(lines);
+    const days = byDay(h.asks, h.rounds, '2026-11-10', '2026-11-13');
+    eq(days.map((d) => d.day), ['2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13']);
+    eq([days[0].asks, days[0].first, days[0].later, days[0].failed], [3, 1, 1, 1]);
+    eq(days[0].rate, 1 / 3);
+    eq([days[1].asks, days[1].rate], [0, null]);
+    eq([days[3].asks, days[3].first, days[3].rate], [1, 1, 1]);
+  });
+  test('byWeek groups Monday to Sunday', () => {
+    const days = ['2026-11-15', '2026-11-16', '2026-11-22', '2026-11-23'];
+    const h = readLog(days.map((day, i) => logLine({ day, round: 'r-' + i })));
+    const weeks = byWeek(h.asks);
+    eq(weeks.map((w) => [w.week, w.asks]), [['2026-11-09', 1], ['2026-11-16', 2], ['2026-11-23', 1]]);
+  });
+});
+
+group('stats: filter, places, mix-ups, modes', () => {
+  test('applyFilter by scope keeps asks for the places in the scope, whatever round they came from', () => {
+    const h = readLog([
+      logLine({ round: 'r-w', scope: 'world', day: '2026-11-10', target: 'FRA' }),
+      logLine({ round: 'r-w', scope: 'world', day: '2026-11-10', target: 'EGY' }),
+      logLine({ round: 'r-w', scope: 'world', day: '2026-11-10', target: 'territory:x' }),
+      logLine({ round: 'r-e', scope: 'europe', mode: 'hard', day: '2026-11-12', target: 'DEU' }),
+    ]);
+    const f = applyFilter(h, FAKE_SET, { scope: 'europe' });
+    eq(f.asks.map((a) => a.target), ['FRA', 'DEU']);
+    eq(f.rounds.map((r) => r.id), ['r-e']);
+    eq(applyFilter(h, FAKE_SET, { scope: 'world' }).rounds.length, 2);
+  });
+  test('applyFilter by modes keeps only those modes', () => {
+    const h = readLog([logLine({ round: 'r-w', target: 'FRA' }), logLine({ round: 'r-e', mode: 'hard', target: 'DEU' })]);
+    eq(applyFilter(h, FAKE_SET, { modes: ['hard'] }).asks.map((a) => a.target), ['DEU']);
+    eq(applyFilter(h, FAKE_SET, { modes: ['hard'] }).rounds.map((r) => r.id), ['r-e']);
+  });
+  test('applyFilter with firstOfDay keeps only the first ask of each place each day', () => {
+    const h = readLog([logLine({ round: 'r-1', target: 'FRA' }), logLine({ round: 'r-2', target: 'FRA' }),
+                       logLine({ round: 'r-2', target: 'DEU' })]);
+    const f = applyFilter(h, FAKE_SET, { firstOfDay: true });
+    eq(f.asks.map((a) => [a.round, a.target]), [['r-1', 'FRA'], ['r-2', 'DEU']]);
+  });
+  test('applyFilter since and until bound by day, inclusive', () => {
+    const h = readLog(['2026-11-10', '2026-11-12', '2026-11-14'].map((day, i) => logLine({ day, round: 'r-' + i })));
+    eq(applyFilter(h, FAKE_SET, { since: '2026-11-11' }).asks.map((a) => a.day), ['2026-11-12', '2026-11-14']);
+    eq(applyFilter(h, FAKE_SET, { until: '2026-11-12' }).asks.map((a) => a.day), ['2026-11-10', '2026-11-12']);
+    eq(applyFilter(h, FAKE_SET, { since: '2026-11-12', until: '2026-11-12' }).asks.length, 1);
+  });
+  test('byPlace lists unasked places with asked 0 and rate null, and counts clicked-instead and clicked-for', () => {
+    const h = readLog([
+      logLine({ round: 'r-1', target: 'FRA' }),
+      wrongLine({ round: 'r-2', mode: 'normal', target: 'FRA', clicked: 'DEU', attempt: 1 }),
+      wrongLine({ round: 'r-2', mode: 'normal', target: 'FRA', clicked: 'DEU', attempt: 2 }),
+      logLine({ round: 'r-3', target: 'DEU' }),
+    ]);
+    const stats = byPlace(h.asks, FAKE_SET.places.filter((p) => p.askable));
+    const egy = stats.get('EGY');
+    eq([egy.asked, egy.rate], [0, null]);
+    const fra = stats.get('FRA');
+    eq([fra.asked, fra.first, fra.failed, fra.rate], [2, 1, 1, 0.5]);
+    eq(fra.clickedInstead, [{ id: 'DEU', n: 2 }]);
+    eq(stats.get('DEU').clickedFor, [{ id: 'FRA', n: 2 }]);
+    eq(fra.last5, ['first', 'failed']);
+  });
+  test('troubleOrder puts the place with the most failures first', () => {
+    const h = readLog([
+      logLine({ round: 'r-1', target: 'FRA' }),
+      wrongLine({ round: 'r-2', mode: 'normal', target: 'FRA', attempt: 1 }),
+      wrongLine({ round: 'r-2', mode: 'normal', target: 'FRA', attempt: 2 }),
+      logLine({ round: 'r-3', target: 'DEU' }),
+    ]);
+    const stats = [...byPlace(h.asks, FAKE_SET.places.filter((p) => p.askable)).values()];
+    eq(stats.sort(troubleOrder).map((p) => p.id), ['FRA', 'DEU', 'EGY']);
+  });
+  test('mixUps: one way counts asked to clicked; both ways folds a pair together; I do not know is no mix-up', () => {
+    const h = readLog([
+      wrongLine({ round: 'r-1', target: 'FRA', clicked: 'DEU', attempt: 1 }), logLine({ round: 'r-1', target: 'FRA', attempt: 2 }),
+      wrongLine({ round: 'r-2', target: 'DEU', clicked: 'FRA', attempt: 1 }), logLine({ round: 'r-2', target: 'DEU', attempt: 2 }),
+      wrongLine({ round: 'r-3', mode: 'normal', target: 'FRA', clicked: 'DEU', attempt: 1 }),
+      wrongLine({ round: 'r-3', mode: 'normal', target: 'FRA', clicked: 'DEU', attempt: 2 }),
+      logLine({ round: 'r-4', target: 'ESP', clicked: null, correct: false }),
+    ]);
+    const m = mixUps(h.asks);
+    eq(m.oneWay.map((x) => [x.asked, x.clicked, x.n]), [['FRA', 'DEU', 3], ['DEU', 'FRA', 1]]);
+    eq(m.bothWays.length, 1);
+    eq([m.bothWays[0].a, m.bothWays[0].b, m.bothWays[0].n, m.bothWays[0].ab, m.bothWays[0].ba], ['DEU', 'FRA', 4, 1, 3]);
+  });
+  test('byMode tallies results per mode, and a mixed-up first try counts as mixed, not 1', () => {
+    const h = readLog([
+      wrongLine({ round: 'r-1', target: 'AAA', clicked: 'BBB', attempt: 1 }), logLine({ round: 'r-1', target: 'AAA', attempt: 2 }),
+      logLine({ round: 'r-1', target: 'BBB' }),
+      logLine({ round: 'r-2', mode: 'hard', target: 'CCC' }),
+    ]);
+    const [easy, normal, hard] = byMode(h.asks);
+    eq([easy.asks, easy.first, easy.results[1], easy.results[2], easy.results.mixed], [2, 0, 0, 1, 1]);
+    eq([normal.asks, normal.rate], [0, null]);
+    eq([hard.asks, hard.first, hard.results[1], hard.rate], [1, 1, 1, 1]);
   });
 });
 
