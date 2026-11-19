@@ -324,6 +324,17 @@ Builder's calls:
   `places.json`) gives the starting pool. In a "replay misses" round, the pool
   is the whole scope minus what's been answered that round, not just `left`.
 - **A guess is a failure** (see above).
+- **Strength goes on the stats page (Tyler, 2026-11-19).** Stage 3 turns the
+  log into a memory strength per place. Once that formula exists, make it a
+  **map view** on the stats page ("strength", beside first-try rate, times
+  asked, …) and **part of the stats data** (a column in the places table,
+  each region's average, and how it has moved over time). The stats page
+  lists its map views in one place so this is one more entry. Strength is
+  computed from the log each time, never written into it.
+- **Read the log through `src/history.js`** (Stage 2), not by hand: it
+  applies every reading rule in "Log review" below. Replay rounds now say
+  so (`replay: true`), so the shrinking pool above can be worked out
+  exactly for lines from 2026-11-19 on.
 
 **Every in-round action has a key** (Tyler, 2026-11-12). Clicking the map
 is the only thing done with the mouse alone. Menus use Tab instead of keys.
@@ -667,3 +678,91 @@ I setting is remembered in this browser; a panel click is logged with
 where a panel covers the left edge. The sketch page is unchanged and
 still uses its own copies.
 
+
+## Stats page answers (Tyler, 2026-11-19)
+
+Stage 2 is a **page of its own off the main menu** (`stats.html`), not a
+screen of the game. **The map is the main view**, with charts and tables
+after it, in the spirit of Anki's stats and its add-ons. Rates count
+**every ask**, with a switch for first ask of the day only. **Modes are
+pooled** where they ask the same thing (Easy, Normal and Hard all do); a
+future set or layer that asks something else gets its own numbers, and
+whether it shares the map is Tyler's call then. **Add `replay: true`** to
+the log. The advisor isn't available (usage credits off), so the builder
+reviewed the log format itself (next section). Plan: PLAN.md, "Stage 2".
+
+## Log review (2026-11-19, builder; no advisor)
+
+Done in place of the advisor's design review before Stage 2 builds on the
+log. Question: is the log organised so the stats page, the Stage 3 tracker
+and later sets and layers can read it without a format change? Checked on
+the real log (1,941 lines). Verdict: **the shape holds**; three small
+additions made now, because data only starts to exist from the day a field
+is written. Everything else is a reading rule, to live in `src/history.js`.
+
+**Kept as it is**
+- **One self-describing line per event, append-only.** Each line repeats
+  its round's context (set, layer, qtype, scope, mode), so any line can be
+  read alone and a lost line costs only itself. No round-start or round-end
+  lines: they'd depend on the page staying open to be written.
+- **`v` changes only when an existing field changes meaning** (as v1 → v2
+  did for modes). New fields and new line types don't bump it; readers
+  treat a missing field as unknown and skip unknown types.
+- **Identity:** `session` + `seq` names a v2 line uniquely. `session` is 6
+  random base-36 characters (about 2 billion values), enough to merge logs
+  from more than one device later without clashes. v1 lines have no `seq`;
+  for them the identity is session + round + type + target + attempt + ts.
+- **`target` and `clicked` are place ids** and any future question that is
+  answered by pointing at the map keeps them so. The tracker's key stays
+  set | layer | qtype | target.
+
+**Added (in every line, no version bump; built and tested)**
+- **`replay: true`** on every line of a "Replay misses" round (Tyler).
+  Absent means a normal round. Older rounds: guess from the first `left`
+  being smaller than the scope.
+- **`tz`**: minutes east of UTC at the time (-300 = UTC-5). `ts` stays UTC
+  so lines still sort as text; `ts` + `tz` gives the local day and hour,
+  which the calendar, streaks, hour-of-day chart and first-of-the-day all
+  need, and which would be wrong after travelling without it. Older lines:
+  assume the browser's time zone.
+- **`round_ms`**: the round's clock at this line, pauses left out. The last
+  line of a round gives its playing time, even if the round was dropped or
+  the page closed, which a round-end line couldn't promise. Older lines:
+  estimate from `ms`, each capped at 60 s.
+
+**Reading rules (for `src/history.js`)**
+1. Skip damaged lines; drop repeats by identity (none so far, but the
+   page-close beacon can resend a batch whose POST already arrived).
+2. A missing `type` means `answer`; skip unknown types.
+3. v1 modes: normal (or missing) = easy, hard = normal (`MODE_IN_V1`).
+4. An `undo` drops the answer with the same session and `seq` = `of_seq`.
+5. v1 `mark` lines: latest wins; a right answer marked as a guess is a
+   failure.
+6. An ask = the answer lines for one target in one round, in `seq` (or
+   `ts`) order; its result is its last line's attempt if right, 'miss' if
+   it ran out of tries, 'idk' if `clicked` is null.
+7. A first-try ask whose place was wrongly clicked for another place in
+   the same round is a mix-up, not a first try (the end screen's rule).
+8. **The day is worked out, not read:** local day = `ts` + `tz`, cut at
+   midnight for now (a "day starts at" hour, as Anki has, can be a reader
+   setting later). First-of-the-day comes from the asks, so it follows the
+   same rule; the logged `first_today` stays as what the game believed.
+9. Clicks on FRA, NLD or NZL before 2026-11-18 may have been an overseas
+   piece (see "Territories don't light up"): counted as those countries.
+
+**Rules for later changes**
+- **Place ids are permanent.** Never reuse or rename one. If a split or
+  rename can't be avoided, write it down with its date in a
+  `data/sets/<set>/changes.json` that `history.js` applies to older lines.
+  None needed yet.
+- **Log what changes what a click means, not how the screen looked.**
+  `near` and `via` are in; zoom level, window size, whether panels or
+  outlines were showing are left out on purpose.
+- **A question graded by closeness** (population, say) would add a
+  `grade` from 0 to 1 beside `correct`, so readers that only know
+  `correct` keep working.
+- **Strength is never written into the log.** It's computed from it, so
+  the formula can change.
+- **Size:** the whole log is read at boot; at the current pace that's about
+  25 MB after a year. When it starts to show, the server can send a
+  summary or compress, without changing the log.
