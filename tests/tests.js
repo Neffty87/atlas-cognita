@@ -321,6 +321,13 @@ group('game: first_today', () => {
   });
 });
 
+group('game: replay rounds', () => {
+  test('a round is not a replay unless it says so (main.js logs replay: true from this)', () => {
+    eq(makeRound().replay, false);
+    eq(makeRound({ replay: true }).replay, true);
+  });
+});
+
 // ----- store -----
 
 // A fake server: can be switched off, and records every event it accepts.

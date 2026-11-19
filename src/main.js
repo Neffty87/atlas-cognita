@@ -259,6 +259,7 @@ function startRound(scopeId, targets = null, roundMode = mode) {
     now: performance.now(),
     mode: roundMode,
     seenToday,
+    replay: Boolean(targets),  // only "Replay misses" passes its own places
   });
   map.clearMarks();
   feedback('');
@@ -272,12 +273,21 @@ function startRound(scopeId, targets = null, roundMode = mode) {
   startTimer();
 }
 
-// The fields every log line shares, for the current round.
+// The fields every log line shares, for the current round. Added
+// 2026-11-19 (no version bump, readers treat a missing field as unknown):
+//   tz        minutes east of UTC when the line was written (-300 = UTC-5),
+//             so a reader can find the local day even after travelling
+//   round_ms  the round's clock at this line, pauses left out; the last line
+//             of a round gives its playing time
+//   replay    true on every line of a "Replay misses" round (absent otherwise)
 function lineBase(type) {
   seq += 1;
   return {
-    v: 2, type, seq, ts: nowIso(), session, round: round.id, set: round.set,
+    v: 2, type, seq, ts: nowIso(), tz: -new Date().getTimezoneOffset(), session,
+    round: round.id, set: round.set,
     layer: round.question.layer, qtype: round.question.id, scope: round.scope, mode: round.mode,
+    ...(round.replay ? { replay: true } : {}),
+    round_ms: Math.round(elapsed(round, performance.now())),
   };
 }
 

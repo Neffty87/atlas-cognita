@@ -51,12 +51,13 @@ export function shuffled(items, rng = Math.random) {
 // seenToday: a Set of keys (see askKey) already asked today; updated as places are asked.
 // mode: a key of MODES. settings: overrides for SETTINGS and the mode's rules.
 export function newRound({ id, scope, targets, question, now, mode = 'normal', settings = {},
-                           rng = Math.random, seenToday = new Set(), set = 'world' }) {
+                           rng = Math.random, seenToday = new Set(), set = 'world', replay = false }) {
   if (!MODES[mode]) throw new Error(`no mode "${mode}"`);
   settings = { ...SETTINGS, ...MODES[mode], ...settings };
   const queue = settings.shuffle ? shuffled(targets, rng) : targets.slice();
   const round = {
     id, scope, set, question, settings, seenToday, mode,
+    replay,             // the places are an earlier round's misses (logged as replay: true)
     queue, index: 0, attempt: 1,
     phase: queue.length ? 'asking' : 'done',
     results: {},
