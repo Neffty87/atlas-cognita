@@ -49,19 +49,30 @@ export function scopePlaces(set, scopeId) {
 
 // filter: { scope, since (a day, inclusive), until (a day, inclusive),
 //           modes (array, null = all), firstOfDay (bool), layer, qtype }
-// Asks are kept by the place asked (whatever round it was asked in); rounds
-// by their own scope (a region's rounds; World = every round).
+// Asks are kept by the place asked, whatever round it was asked in; rounds
+// are those with at least one kept ask (see below).
 export function applyFilter(history, set, filter = {}) {
   const { scope = null, since = null, until = null, modes = null, firstOfDay = false,
           layer = 'location', qtype = 'locate' } = filter;
   const places = scope ? new Set(scopePlaces(set, scope).map((p) => p.id)) : null;
-  const scopeDef = scope && set.scopes.find((s) => s.id === scope);
   const inTime = (x) => (!since || x.day >= since) && (!until || x.day <= until);
   const inMode = (x) => !modes || modes.includes(x.mode);
   const asks = history.asks.filter((a) => a.set === set.id && a.layer === layer && a.qtype === qtype
     && (!places || places.has(a.target)) && inTime(a) && inMode(a) && (!firstOfDay || a.firstOfDay));
-  const rounds = history.rounds.filter((r) => r.set === set.id && r.layer === layer && r.qtype === qtype
-    && (!scopeDef || !scopeDef.regions || r.scope === scope) && inTime(r) && inMode(r));
+  // Rounds as seen through the filter (Tyler, 2026-11-19: a region means its
+  // countries, whatever round they were asked in). A round keeps only its
+  // asks that pass. If that's all of them it keeps its own size and playing
+  // time; otherwise (`part`: a World round seen from Africa, say) its time is
+  // the time spent on those asks, each click capped at 60 s.
+  const kept = new Set(asks);
+  const rounds = [];
+  for (const r of history.rounds) {
+    const own = r.asks.filter((a) => kept.has(a));
+    if (!own.length) continue;
+    const whole = own.length === r.asks.length;
+    rounds.push({ ...r, asks: own, part: !whole, size: whole ? r.size : null,
+      playMs: whole ? r.playMs : own.reduce((s, a) => s + a.clicks.reduce((t, c) => t + Math.min(c.ms, 60000), 0), 0) });
+  }
   return { asks, rounds };
 }
 
@@ -269,7 +280,7 @@ export function mixUps(asks, { min = 1 } = {}) {
 export function roundList(rounds) {
   return rounds.map((r) => {
     const t = tally(r.asks);
-    return { key: r.key, day: r.day, time: r.time, scope: r.scope, mode: r.mode, replay: r.replay,
+    return { key: r.key, day: r.day, time: r.time, scope: r.scope, mode: r.mode, replay: r.replay, part: Boolean(r.part),
              size: r.size, asked: t.asks, first: t.first, rate: t.rate, playMs: r.playMs, finished: r.finished };
   }).sort((a, b) => b.time - a.time);
 }

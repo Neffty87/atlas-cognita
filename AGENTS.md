@@ -179,6 +179,11 @@ the working record. State here is dated; re-verify before relying on it.
   by-day time graph on the stats page: All in ink, regions faint; click a
   line or name to focus it (blue, readout follows). `stats.rolling`.
   The progress sketch is frozen. 117 browser tests pass.
+- **2026-11-19: stats page round 3** (`docs/decisions.md`): the region
+  filter is about countries everywhere (rounds seen through it are "part"
+  rounds with only those questions and their time), Rolling Recall over
+  200 named by region, Speed in Recall colours, views reordered, thicker
+  mix-up lines. 117 browser tests pass.
   **Next:** Tyler uses it and reacts; Stage 3 on his go-ahead.
 
 ## Working agreement

@@ -43,16 +43,16 @@ const VIEWS = [
   { id: 'rate', label: 'Recall', scale: 'recall', rankable: true, ends: ['worst', 'best'],
     note: 'Share of asks got on the first click, from your worst place to your best.',
     value: (p) => (p.asked ? p.rate : null) },
-  { id: 'asked', label: 'Times asked', scale: 'amount', rank: true, ends: ['least', 'most'],
-    note: 'Ranked from least asked to most; equal counts share a colour.',
-    value: (p) => p.asked || null },
-  { id: 'speed', label: 'Speed', scale: 'slow', rankable: true, ends: ['fastest', 'slowest'],
-    note: 'Median time until the right click; redder is slower.',
+  { id: 'speed', label: 'Speed', scale: 'recall', invert: true, rankable: true, ends: ['slowest', 'fastest'],
+    note: 'Median time until the right click, from your slowest place (red) to your fastest (green).',
     value: (p) => p.medianMs },
   { id: 'mixups', label: 'Mix-ups', scale: 'mix', lines: true, rankFrom: 'rate', ends: ['worst', 'best'],
     note: `Lines join places clicked for each other at least ${MIX_MIN} times (within the region); thicker is more often. Recall colours, fainter the fewer mix-ups a place has.`,
     value: (p) => (p.asked ? p.rate : null),
     strength: (p) => mixCount.get(p.id) || 0 },
+  { id: 'asked', label: 'Times asked', scale: 'amount', rank: true, ends: ['least', 'most'],
+    note: 'Ranked from least asked to most; equal counts share a colour.',
+    value: (p) => p.asked || null },
 ];
 
 // ----- state -----
@@ -216,6 +216,7 @@ function renderMap() {
     const v = view.value(p);
     if (v === null || v === undefined) { map.mark(p.id, 'nodata'); continue; }
     let a = at(v);
+    if (view.invert) a = 1 - a;  // lower is better (speed): best is green
     map.mark(p.id, 'v');
     if (view.scale === 'recall' || view.scale === 'mix') {  // red→yellow, then yellow→green
       map.mark(p.id, a >= 0.5 ? 'half-hi' : 'half-lo');
@@ -269,7 +270,7 @@ function drawMixLines() {
     g.append('path')
       .attr('d', d)
       .attr('class', on ? 'on' : null)
-      .attr('stroke-width', 0.6 + 4.6 * (max > min ? (p.n - min) / (max - min) : 1))
+      .attr('stroke-width', 1.6 + 4.6 * (max > min ? (p.n - min) / (max - min) : 1))
       .on('mousemove', (e) => showTip(e, el('span', {}, b(p.n + ' '), `${nameOf(p.a)} ↔ ${nameOf(p.b)}`),
         muted(`asked ${nameOf(p.a)}, clicked ${nameOf(p.b)}: ${p.ab} · the other way: ${p.ba}`)))
       .on('mouseleave', hideTip)
@@ -351,7 +352,7 @@ function renderSummary() {
   const tile = (label, value, sub) => el('div', { class: 'tile' },
     el('div', { class: 'label' }, label), el('div', { class: 'value' }, value), sub ? el('div', { class: 'sub' }, sub) : null);
   $('#summary').replaceChildren(
-    tile('Today', `${num(s.today.asks)} asks`, s.today.asks ? `Recall ${pct(s.today.rate)} · ${mins(s.today.ms)} · ${s.today.rounds} rounds` : 'not played yet'),
+    tile('Today', `${num(s.today.asks)} asks`, s.today.asks ? `Recall ${pct(s.today.rate)} · ${mins(s.today.ms)} · ${s.today.rounds} round${s.today.rounds === 1 ? '' : 's'}` : 'not played yet'),
     tile('Streak', `${s.streak.current} day${s.streak.current === 1 ? '' : 's'}`, `longest ${s.streak.longest}`),
     tile('Days played', num(s.daysPlayed), s.firstDay ? `since ${dayLabel(s.firstDay)}` : ''),
     tile('Asks', num(s.total.asks), `${Math.round(s.dailyAverage)} a day on days played`),
@@ -685,11 +686,12 @@ function renderRolling() {
   const box = $('#c-rolling'), plot = $('.plot', box), note = $('.note', box);
   const asks = cur.asks;
   if (asks.length < 2) { note.textContent = ''; return emptyNote(plot); }
-  const win = (n, max) => Math.max(5, Math.min(max, Math.round(n / 4)));  // short selections get a shorter window
+  const win = (n, max) => Math.max(5, Math.min(max, Math.floor(n / 2)));  // short selections get a shorter window
   const pos = new Map(asks.map((a, k) => [a, k]));
   const n = asks.length;
-  const wAll = win(n, 100);
-  const series = [{ key: 'all', name: 'All', w: wAll,
+  const wAll = win(n, 200);
+  const regional = set.scopes.find((sc) => sc.id === state.scope)?.regions;
+  const series = [{ key: 'all', name: regional ? scopeName(state.scope) : 'All', w: wAll,
     pts: S.rolling(asks, wAll).map((p) => ({ i: p.k, v: p.v, day: asks[p.k].day })) }];
   const regionOf = new Map(set.places.map((p) => [p.id, p.region]));
   const regions = [...new Set(S.scopePlaces(set, state.scope).map((p) => p.region))];
@@ -750,7 +752,7 @@ function renderRolling() {
       const p = at(s, kAt(mx));
       if (!p) { marker.style('display', 'none'); hideTip(); return; }
       marker.style('display', null).attr('cx', x(kAt(mx))).attr('cy', y(p.v));
-      showTip(e, b(pct(p.v)), s.name, muted(`last ${s.w} asks${s.key === 'all' ? '' : ' in ' + s.name} · ${dayLabel(asks[kAt(mx)].day)}`));
+      showTip(e, b(pct(p.v)), s.name, muted(`last ${s.w} asks${s.key === 'all' && !regional ? '' : ' in ' + s.name} · ${dayLabel(asks[kAt(mx)].day)}`));
     })
     .on('mouseleave', () => { marker.style('display', 'none'); hideTip(); })
     .on('click', (e) => {  // the line nearest the pointer, if close
@@ -808,12 +810,15 @@ function renderRounds() {
       el('th', { class: 'num' }, 'Asked'), el('th', {}, 'Recall'), el('th', { class: 'num' }, 'Time'))),
     el('tbody', {}, rows.map((r) => el('tr', {},
       el('td', {}, `${dayLabel(r.day)} ${clock(r.time, cur.rounds.find((x) => x.key === r.key)?.asks[0]?.tz ?? null)}`),
-      el('td', {}, scopeName(r.scope), r.replay ? muted(' · replay') : null),
+      el('td', {}, scopeName(r.scope), r.replay ? muted(' · replay') : null, r.part ? muted(' · part') : null),
       el('td', {}, modeName(r.mode)),
       el('td', { class: 'num' }, r.size && r.size !== r.asked ? `${r.asked} of ${r.size}` : r.asked),
       el('td', {}, `${pct(r.rate)}`, r.finished ? null : muted(' · stopped early')),
       el('td', { class: 'num' }, mins(r.playMs)))))));
   if (list.length > shown.rounds) plot.append(el('button', { class: 'more', onclick: () => { shown.rounds += 30; renderRounds(); } }, 'Show more'));
+  if (list.some((r) => r.part)) {
+    plot.append(el('p', { class: 'note muted' }, 'part: a round that also asked places outside this selection; only the places in it are counted, and its time is the time spent on them.'));
+  }
 }
 
 function renderCharts() {

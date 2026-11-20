@@ -884,3 +884,19 @@ the right click, by day" (removed with its Include misses box and
   stays as it was, frozen.
 - Fixed in passing: the places table made the whole page scroll sideways
   in a narrow window; tables now scroll inside their own box.
+
+## Stats page, round 3 (Tyler, 2026-11-19)
+
+- **A region filter means that region's countries, everywhere on the
+  page**, never the round's region. Asks already worked this way; now
+  rounds do too (stats.js `applyFilter`): a World round shows up under
+  Africa with only its African questions, marked "part", and its time is
+  the time spent on those questions (each click capped at 60 s). Time
+  played, minutes per day and the rounds list follow.
+- **Rolling Recall:** the main line covers the last 200 asks (half the
+  selection's asks when there are fewer than 400, at least 5), and is
+  named after the region filter ("Africa"), or "All" on World.
+- **Speed uses the Recall colours**, fastest green and slowest red, by
+  value or by rank. Map views are now in the order Recall, Speed,
+  Mix-ups, Times asked.
+- **Mix-up lines one notch thicker:** 1.6 to 6.2 px (were 0.6 to 5.2).

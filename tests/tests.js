@@ -1027,7 +1027,10 @@ group('stats: filter, places, mix-ups, modes', () => {
     ]);
     const f = applyFilter(h, FAKE_SET, { scope: 'europe' });
     eq(f.asks.map((a) => a.target), ['FRA', 'DEU']);
-    eq(f.rounds.map((r) => r.id), ['r-e']);
+    // A region means its countries (Tyler): the World round counts too, but
+    // only its European asks, as part of a round.
+    eq(f.rounds.map((r) => [r.id, r.asks.length, r.part, r.size]), [['r-w', 1, true, null], ['r-e', 1, false, 1]]);
+    eq(f.rounds[0].playMs, 1000);
     eq(applyFilter(h, FAKE_SET, { scope: 'world' }).rounds.length, 2);
   });
   test('applyFilter by modes keeps only those modes', () => {
