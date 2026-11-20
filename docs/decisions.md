@@ -946,6 +946,9 @@ tables and charts all work. Filters are shared with the real page
   with 30+ asks). Names in the text pick that place or pair on the map.
 - The builder recommended C with D's sentences heading the column; A as
   the cautious option.
+- **A "Layout sketches" link** sits beside the stats page's title
+  (stats.html, `#sketch-link`) so Tyler can open them from play.bat's
+  server; remove it once the pick is built.
 - `src/stats-page.js` gained opt-in hooks for the sketch only
   (`geoStats.onChange`, `pick`, `pickPair`, `setScope`, `renderCharts`,
   `filterArgs`, `views`, and `selected` / `pair` / `mixPairs` / `today`
