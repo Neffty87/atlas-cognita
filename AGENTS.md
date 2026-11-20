@@ -168,7 +168,14 @@ the working record. State here is dated; re-verify before relying on it.
   great-circle lines, a by-day improvement graph. map.js gained
   `setStyle` / `clearStyles` / `pathOf` (panels copy styles). 117 browser
   tests pass; checked by screenshot on a copy of the log, both themes.
-  **Next:** Tyler uses it and reacts; Stage 3 on his go-ahead.
+- **2026-11-19: stats page round 2** (`docs/decisions.md`, "Stats page,
+  round 2"): rank switch for Recall, word-only key, mix-ups once per
+  question and only from 3 times, faded Recall colours under straight
+  lines, asks per day/week/month. `sketch/progress.html` + `progress.js`:
+  four progress-graph mock-ups on real data, **waiting on Tyler's pick**
+  (whatever he picks moves into stats.js / stats-page.js and replaces
+  "time to the right click, by day"). 117 browser tests pass.
+  **Next:** Tyler picks a progress graph; Stage 3 on his go-ahead.
 
 ## Working agreement
 
@@ -226,6 +233,7 @@ style/                  FROZEN style workshop (don't maintain): /style/ dials, s
                         (copies of the game's CSS from before the restyle)
 data/sets/world/        places.json (scopes + places), shapes.geo.json (built, don't edit by hand)
 sketch/islands.*        comparison page for the map's fit and small islands (2026-11-18)
+sketch/progress.*       four progress-graph options for the stats page, real data (2026-11-19)
 tools/build_data.py     Natural Earth → data/sets/world/ (downloads into .cache/, gitignored)
 tools/serve.py          static server + /api/log + /api/ping, 127.0.0.1:5180
 tests/                  browser tests (index.html, tests.js, fixtures/sets/mini)
@@ -253,6 +261,8 @@ with a script.
   file. `python -I tools/check_stats.py .cache/stats-log.jsonl` counts the
   same numbers independently. `window.geoStats` on the page is
   `{ set, map, history, cur, placeStats, state }`.
+  For long spans, `geo-trainer-long` (5183) serves a 900-day synthetic log
+  (`.cache/long-log.jsonl`; regenerate it if .cache was cleared).
 - Tests: http://127.0.0.1:5181/tests/ (preview config). Every line should say ok;
   `window.testResults` is `{ passed, failed, failures }`.
 - Rebuild data: `python tools/build_data.py` (fails loudly unless 197 askable

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Progress graphs · sketch</title>
+  <link rel="stylesheet" href="../src/tokens.css">
+  <link rel="stylesheet" href="../src/app.css">
+  <link rel="stylesheet" href="../src/stats.css">
+  <script>
+    try {
+      const t = JSON.parse(localStorage.getItem('geo-trainer.settings')).theme;
+      if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+    } catch { /* follow Windows */ }
+  </script>
+  <script src="../vendor/d3.min.js"></script>
+  <style>
+    .sketch-intro { max-width: 760px; font-size: 13px; }
+    .option h2 { font-size: 15px; margin: 0 0 2px; font-weight: 600; }
+    .option .what { font-size: 12px; color: var(--ink-mid); margin: 0 0 10px; max-width: 640px; }
+    .dumbbells { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .dumbbells h3 { font-size: 12px; font-weight: 600; margin: 0 0 4px; }
+    .db-dot-early { fill: var(--paper); stroke: var(--ink-mid); stroke-width: 1.5px; }
+    .db-dot-up { fill: var(--outcome-first); }
+    .db-dot-down { fill: var(--outcome-failed); }
+    .db-line { stroke: var(--chart-faint); stroke-width: 3px; }
+    .known-line { fill: none; stroke: var(--chart-line); stroke-width: 2px; }
+    .seen-line { fill: none; stroke: var(--chart-faint); stroke-width: 2px; stroke-dasharray: 4 3; }
+  </style>
+</head>
+<!-- Sketch (2026-11-19): four candidates to replace "time to the right
+     click, by day" on the stats page. Real data from the log; not
+     maintained once Tyler picks. -->
+<body class="stats-page" data-screen="stats">
+  <header id="top">
+    <div id="title-row">
+      <button id="back" title="Back to the stats page">Stats</button>
+      <h1>Progress graphs: four options</h1>
+      <span id="loaded" class="muted"></span>
+    </div>
+    <div id="filters">
+      <div class="filter"><div class="muted">Region</div><div class="seg" id="f-scope"></div></div>
+    </div>
+  </header>
+  <main>
+    <p class="sketch-intro muted">Mock-ups on your real data, to replace "Time to the right click, by day". Pick one or two (or none). Wording and colours are placeholders.</p>
+    <div id="charts">
+      <section class="block option" id="o1">
+        <div class="block-head"><h2>1. Learning curve</h2>
+          <div class="seg small" id="o1-unit"><button data-u="recall">Recall</button><button data-u="time">Time</button></div></div>
+        <p class="what">Your 1st, 2nd, 3rd… time being asked a country, across all countries. Does each repetition help? Dark line: everything; faint lines: each region.</p>
+        <div class="plot"></div>
+      </section>
+      <section class="block option" id="o2">
+        <h2>2. Countries known over time</h2>
+        <p class="what">How many countries you "knew" at the end of each day: the last 3 times asked, all right on the first click. Dashed: countries asked at least once. Stage 3's strength could replace "known" here.</p>
+        <div class="plot"></div>
+      </section>
+      <section class="block option wide" id="o3">
+        <h2>3. Most improved and slipping</h2>
+        <p class="what">Each country's Recall in its first half of asks (hollow) against its second half (filled). Countries asked at least 6 times.</p>
+        <div class="plot"></div>
+      </section>
+      <section class="block option wide" id="o4">
+        <h2>4. Rolling Recall</h2>
+        <p class="what">Recall over your last 100 asks, ask by ask (dark), and each region over its last 40 (faint). Date marks along the bottom.</p>
+        <div class="plot"></div>
+      </section>
+    </div>
+  </main>
+  <div id="tip" hidden></div>
+  <script type="module" src="progress.js"></script>
+</body>
+</html>

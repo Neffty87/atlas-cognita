@@ -1059,8 +1059,8 @@ group('stats: filter, places, mix-ups, modes', () => {
     eq([egy.asked, egy.rate], [0, null]);
     const fra = stats.get('FRA');
     eq([fra.asked, fra.first, fra.failed, fra.rate], [2, 1, 1, 0.5]);
-    eq(fra.clickedInstead, [{ id: 'DEU', n: 2 }]);
-    eq(stats.get('DEU').clickedFor, [{ id: 'FRA', n: 2 }]);
+    eq(fra.clickedInstead, [{ id: 'DEU', n: 1 }]);   // twice in one question counts once
+    eq(stats.get('DEU').clickedFor, [{ id: 'FRA', n: 1 }]);
     eq(fra.last5, ['first', 'failed']);
   });
   test('troubleOrder puts the place with the most failures first', () => {
@@ -1082,9 +1082,14 @@ group('stats: filter, places, mix-ups, modes', () => {
       logLine({ round: 'r-4', target: 'ESP', clicked: null, correct: false }),
     ]);
     const m = mixUps(h.asks);
-    eq(m.oneWay.map((x) => [x.asked, x.clicked, x.n]), [['FRA', 'DEU', 3], ['DEU', 'FRA', 1]]);
+    // r-3 clicked DEU twice in one question: counted once (Tyler, 2026-11-19)
+    eq(m.oneWay.map((x) => [x.asked, x.clicked, x.n]), [['FRA', 'DEU', 2], ['DEU', 'FRA', 1]]);
     eq(m.bothWays.length, 1);
-    eq([m.bothWays[0].a, m.bothWays[0].b, m.bothWays[0].n, m.bothWays[0].ab, m.bothWays[0].ba], ['DEU', 'FRA', 4, 1, 3]);
+    eq([m.bothWays[0].a, m.bothWays[0].b, m.bothWays[0].n, m.bothWays[0].ab, m.bothWays[0].ba], ['DEU', 'FRA', 3, 1, 2]);
+    // min: only pairs seen that often, and only their directions
+    eq(mixUps(h.asks, { min: 3 }).bothWays.length, 1);
+    eq(mixUps(h.asks, { min: 4 }).bothWays.length, 0);
+    eq(mixUps(h.asks, { min: 4 }).oneWay.length, 0);
   });
   test('byMode tallies results per mode, and a mixed-up first try counts as mixed, not 1', () => {
     const h = readLog([

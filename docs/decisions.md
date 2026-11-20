@@ -837,3 +837,33 @@ Built as planned (PLAN.md, "Stage 2"). Builder's calls:
   them), and stats.css mixes the colours, so both themes work without the
   page knowing any colour. The grid shows the 20 places in the most
   mix-ups, each next to the one it's most mixed up with.
+
+## Stats page, round 2 (Tyler, 2026-11-19)
+
+- **Recall gets By value / By rank** too (Speed already had it); the
+  Mix-ups view follows Recall's choice. Remembered per view.
+- **The map key is words only** (worst / best, least / most, fastest /
+  slowest) on the colour bar: no numbers, no "no data" key.
+- **A mix-up counts once per question**, however many times the same
+  wrong place was clicked in it (stats.js `mixUps`, byPlace's clicked
+  lists). The log check found seven such questions; the worst was Tonga
+  on 2026-11-12 (Australia clicked on all three tries in about 2 s, before
+  the island panels existed), which made the Australia–Tonga line. No
+  sign of testing in the log.
+- **Mix-ups are a pattern from 3 times up** (`MIX_MIN` in stats-page.js):
+  lines, shading, grid and by-country table. A place's own history still
+  lists every wrong click.
+- **Mix-up colours:** exactly the Recall colours, faded towards the land
+  (oklab, so no muddy browns): 25% for a place with no mix-ups, full for
+  the most mixed up. No legend bar of its own.
+- **Straight mix-up lines**; a pair whose short way round crosses the
+  map's edge is drawn as two pieces, out of one edge and in at the other.
+- **Asks per day scales:** per day up to 92 days, per week up to 730, per
+  month beyond (heading says which). Checked on a 900-day synthetic log
+  (`geo-trainer-long` config, port 5183, `.cache/long-log.jsonl`).
+- Fixed: the "Include misses" box filled the row; table columns now have
+  even 18 px gaps.
+- **Progress graph options:** `sketch/progress.html` shows four
+  candidates on real data (learning curve, countries known over time,
+  most improved / slipping, rolling Recall), waiting on Tyler's pick. The
+  current "time to the right click, by day" graph stays until then.

@@ -155,8 +155,9 @@ export function byPlace(asks, places) {
     if (a.outcome === 'failed') p.failed += 1;
     p.last5 = [...p.last5, a.outcome].slice(-5);
     p.lastTime = a.time; p.lastDay = a.day;
-    instead.set(a.target, [...(instead.get(a.target) ?? []), ...a.wrong]);
-    for (const id of a.wrong) if (id) forOthers.set(id, [...(forOthers.get(id) ?? []), a.target]);
+    const once = [...new Set(a.wrong)];  // a place clicked twice in one question counts once
+    instead.set(a.target, [...(instead.get(a.target) ?? []), ...once]);
+    for (const id of once) if (id) forOthers.set(id, [...(forOthers.get(id) ?? []), a.target]);
   }
   for (const p of out.values()) {
     p.rate = rate(p.first, p.asked);
@@ -229,11 +230,13 @@ export function speed(asks) {
 
 // oneWay: asked A, clicked B ({ asked, clicked, n, lastDay }); bothWays: the
 // pair either way round ({ a, b, n, ab, ba, lastDay }, a < b). "I don't know"
-// isn't a mix-up.
-export function mixUps(asks) {
+// isn't a mix-up; a place clicked twice in one question counts once. With
+// `min`, bothWays keeps only pairs seen at least that often (a pattern, not
+// a slip), and oneWay only directions of those pairs.
+export function mixUps(asks, { min = 1 } = {}) {
   const one = new Map();
   for (const x of asks) {
-    for (const c of x.wrong) {
+    for (const c of new Set(x.wrong)) {  // once per question (Tyler, 2026-11-19)
       if (!c) continue;
       const k = x.target + '>' + c;
       if (!one.has(k)) one.set(k, { asked: x.target, clicked: c, n: 0, lastDay: null });
@@ -253,7 +256,10 @@ export function mixUps(asks) {
     if (!p.lastDay || m.lastDay > p.lastDay) p.lastDay = m.lastDay;
   }
   const byN = (x, y) => y.n - x.n || (y.lastDay ?? '').localeCompare(x.lastDay ?? '');
-  return { oneWay: [...one.values()].sort(byN), bothWays: [...both.values()].sort(byN) };
+  const kept = [...both.values()].filter((p) => p.n >= min);
+  const keys = new Set(kept.map((p) => p.a + '|' + p.b));
+  const oneKept = [...one.values()].filter((m) => keys.has([m.asked, m.clicked].sort().join('|')));
+  return { oneWay: oneKept.sort(byN), bothWays: kept.sort(byN) };
 }
 
 // ----- rounds -----

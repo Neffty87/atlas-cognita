@@ -20,6 +20,7 @@ body.stats-page main { padding: 0 16px 48px; }
 .filter > .muted { font-size: 11px; margin-bottom: 3px; }
 .filter button.check { width: auto; padding: 5px 8px; }
 .seg.small button { padding: 2px 7px; font-size: 12px; }
+.block-head button.check { width: auto; padding: 2px 8px; font-size: 12px; }
 button[aria-pressed="true"]:not(.check) { background: var(--look-here); color: var(--on-look-here); border-color: var(--look-here); }
 
 /* ----- the map ----- */
@@ -50,11 +51,11 @@ body.stats-page .place.askable:hover { stroke: var(--selected-line); stroke-widt
 #mapwrap[data-scale="recall"] .v { --v-fill: var(--r-fill); }
 #mapwrap[data-scale="amount"] .v { --v-fill: color-mix(in srgb, var(--amount-hi) calc(var(--a) * 100%), var(--amount-lo)); }
 #mapwrap[data-scale="slow"] .v { --v-fill: color-mix(in srgb, var(--slow-hi) calc(var(--a) * 100%), var(--slow-lo)); }
-#mapwrap[data-scale="mix"] .v { --v-fill: color-mix(in srgb, var(--r-fill) calc(var(--s) * 100%), var(--map-land)); }
+#mapwrap[data-scale="mix"] .v { --v-fill: color-mix(in oklab, var(--r-fill) calc(var(--s) * 100%), var(--map-land)); }
 #mapwrap .place.v, #mapwrap .dot.v .mark { fill: var(--v-fill); }
 
 #mix-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
-#mix-lines path { fill: none; stroke: var(--mixup-line); stroke-linecap: round; stroke-opacity: 0.75; pointer-events: stroke; cursor: pointer; vector-effect: non-scaling-stroke; }
+#mix-lines path { fill: none; stroke: var(--mixup-line); stroke-linecap: round; stroke-opacity: 0.75; pointer-events: stroke; cursor: pointer; }
 #mix-lines path:hover, #mix-lines path.on { stroke-opacity: 1; stroke: var(--selected-line); }
 
 #legend {
@@ -71,7 +72,6 @@ body.stats-page .place.askable:hover { stroke: var(--selected-line); stroke-widt
 .ramp.recall { background: linear-gradient(to right, var(--recall-lo), var(--recall-mid), var(--recall-hi)); }
 .ramp.amount { background: linear-gradient(to right, var(--amount-lo), var(--amount-hi)); }
 .ramp.slow { background: linear-gradient(to right, var(--slow-lo), var(--slow-hi)); }
-.ramp.mix { background: linear-gradient(to right, color-mix(in srgb, var(--recall-mid) 15%, var(--map-land)), var(--recall-mid)); }
 
 #detail {
   position: absolute; top: 10px; right: 10px; bottom: 10px; z-index: 6;
@@ -138,11 +138,11 @@ body.stats-page .place.askable:hover { stroke: var(--selected-line); stroke-widt
 
 /* Tables: regions, places, rounds. */
 table.data { border-collapse: collapse; width: 100%; font-size: 12px; font-variant-numeric: tabular-nums; }
-table.data th { text-align: left; font-weight: normal; color: var(--ink-mid); border-bottom: 1px solid var(--rule); padding: 3px 8px 3px 0; white-space: nowrap; }
+table.data th { text-align: left; font-weight: normal; color: var(--ink-mid); border-bottom: 1px solid var(--rule); padding: 3px 18px 3px 0; white-space: nowrap; }
 table.data th button { border: 0; padding: 0; color: inherit; }
 table.data th button[aria-sort="ascending"]::after { content: " ↑"; }
 table.data th button[aria-sort="descending"]::after { content: " ↓"; }
-table.data td { border-bottom: 1px solid var(--rule); padding: 3px 8px 3px 0; white-space: nowrap; }
+table.data td { border-bottom: 1px solid var(--rule); padding: 3px 18px 3px 0; white-space: nowrap; }
 table.data td.num, table.data th.num { text-align: right; }
 table.data tr.pick { cursor: pointer; }
 table.data tr.pick:hover td { background: var(--cal-empty); }

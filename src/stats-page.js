@@ -30,6 +30,7 @@ const RANGES = [
   { id: 'today', label: 'Today', days: 1 },
 ];
 const MODES = [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']];
+const MIX_MIN = 3;  // a mix-up counts as a pattern from this many questions (Tyler, 2026-11-19)
 const CAP_MS = 40000;  // the improvement graph leaves out answers slower than this (Tyler)
 
 // The map's views, in one list. Stage 3 adds "strength" here (docs/decisions.md,
@@ -40,17 +41,17 @@ const CAP_MS = 40000;  // the improvement graph leaves out answers slower than t
 // colour), rankable offers the switch. Mix-ups: Recall colours, shown
 // stronger the more a place is mixed up (strength).
 const VIEWS = [
-  { id: 'rate', label: 'Recall', scale: 'recall', fmt: (v) => pct(v), ends: ['worst', 'best'],
+  { id: 'rate', label: 'Recall', scale: 'recall', rankable: true, ends: ['worst', 'best'],
     note: 'Share of asks got on the first click, from your worst place to your best.',
     value: (p) => (p.asked ? p.rate : null) },
-  { id: 'asked', label: 'Times asked', scale: 'amount', rank: true, fmt: (v) => `${v}×`, ends: ['least', 'most'],
+  { id: 'asked', label: 'Times asked', scale: 'amount', rank: true, ends: ['least', 'most'],
     note: 'Ranked from least asked to most; equal counts share a colour.',
     value: (p) => p.asked || null },
-  { id: 'speed', label: 'Speed', scale: 'slow', rankable: true, fmt: (v) => secs(v), ends: ['fastest', 'slowest'],
+  { id: 'speed', label: 'Speed', scale: 'slow', rankable: true, ends: ['fastest', 'slowest'],
     note: 'Median time until the right click; redder is slower.',
     value: (p) => p.medianMs },
-  { id: 'mixups', label: 'Mix-ups', scale: 'mix', lines: true, fmt: (v) => pct(v), ends: ['worst', 'best'],
-    note: 'Lines join places clicked for each other (within the region); thicker is more often. Recall colours, stronger the more a place is mixed up.',
+  { id: 'mixups', label: 'Mix-ups', scale: 'mix', lines: true, rankFrom: 'rate', ends: ['worst', 'best'],
+    note: `Lines join places clicked for each other at least ${MIX_MIN} times (within the region); thicker is more often. Recall colours, fainter the fewer mix-ups a place has.`,
     value: (p) => (p.asked ? p.rate : null),
     strength: (p) => mixCount.get(p.id) || 0 },
 ];
@@ -58,7 +59,7 @@ const VIEWS = [
 // ----- state -----
 
 const DEFAULT_STATE = { scope: 'world', range: 'all', modes: MODES.map(([m]) => m), firstOfDay: false,
-                        view: 'rate', unit: 'asks', day: null, speedRank: false, includeMisses: false };
+                        view: 'rate', unit: 'asks', day: null, rank: {}, includeMisses: false };
 function loadState() {
   let s;
   try { s = { ...DEFAULT_STATE, ...JSON.parse(localStorage.getItem(STATE_KEY)), day: null }; }
@@ -183,8 +184,8 @@ function buildFilters() {
   });
   const view = VIEWS.find((v) => v.id === state.view);
   $('#view-rank').hidden = !view?.rankable;
-  seg($('#view-rank'), [['value', 'By value'], ['rank', 'By rank']], (id) => (id === 'rank') === state.speedRank, (id) => {
-    state.speedRank = id === 'rank'; saveState(); buildFilters(); renderMap();
+  seg($('#view-rank'), [['value', 'By value'], ['rank', 'By rank']], (id) => (id === 'rank') === Boolean(state.rank[view.id]), (id) => {
+    state.rank = { ...state.rank, [view.id]: id === 'rank' }; saveState(); buildFilters(); renderMap();
   });
   $('#f-misses').setAttribute('aria-pressed', String(state.includeMisses));
   for (const btn of document.querySelectorAll('#days-unit button')) {
@@ -209,7 +210,7 @@ function renderMap() {
   map.clearStyles();
   const stats = [...placeStats.values()];
   const values = stats.map(view.value).filter((v) => v !== null && v !== undefined);
-  const byRank = view.rank || (view.rankable && state.speedRank);
+  const byRank = view.rank || (view.rankable && state.rank[view.id]) || (view.rankFrom && state.rank[view.rankFrom]);
   const ranks = S.denseRank(values), range = S.stretch(values);
   const at = byRank ? (v) => ranks.get(v) : range.at;
   const strength = view.strength && S.stretch(stats.map(view.strength));
@@ -223,7 +224,7 @@ function renderMap() {
       a = a >= 0.5 ? (a - 0.5) * 2 : a * 2;
     }
     map.setStyle(p.id, '--a', a.toFixed(3));
-    if (strength) map.setStyle(p.id, '--s', (0.12 + 0.88 * (strength.hi > 0 ? view.strength(p) / strength.hi : 0)).toFixed(3));
+    if (strength) map.setStyle(p.id, '--s', (0.25 + 0.75 * (strength.hi > 0 ? view.strength(p) / strength.hi : 0)).toFixed(3));
   }
   if (selected) {
     map.mark(selected, 'selected');
@@ -231,13 +232,9 @@ function renderMap() {
   }
   if (pair) { map.mark(pair.a, 'selected'); map.mark(pair.b, 'selected'); }
   const legend = $('#legend');
-  const end = (i) => (values.length ? `${view.ends[i]} ${view.fmt(i ? range.hi : range.lo)}` : view.ends[i]);
-  legend.replaceChildren(...[
-    el('span', { class: 'key' }, end(0), el('span', { class: 'ramp ' + view.scale }), end(1)),
-    byRank ? el('span', { class: 'key muted' }, 'by rank') : null,
-    view.strength ? el('span', { class: 'key muted' }, 'stronger: more mix-ups') : null,
-    el('span', { class: 'key muted' }, el('span', { class: 'swatch', style: 'background: var(--no-data); outline: 1px solid var(--rule)' }), 'no data'),
-  ].filter(Boolean));
+  // The key: words at the ends only (Tyler). Mix-ups show the Recall bar.
+  legend.replaceChildren(el('span', { class: 'key' }, view.ends[0],
+    el('span', { class: 'ramp ' + (view.scale === 'mix' ? 'recall' : view.scale) }), view.ends[1]));
   drawMixLines();
 }
 
@@ -250,13 +247,25 @@ function drawMixLines() {
   const regional = set.scopes.find((s) => s.id === state.scope)?.regions;
   const top = mixPairs.filter((p) => !regional || (placeStats.has(p.a) && placeStats.has(p.b))).slice(0, 60);
   const max = d3.max(top, (p) => p.n) || 1, min = d3.min(top, (p) => p.n) || 1;
-  // Great circles (the short way round the globe: they leave one edge and
-  // come back on the other), drawn at zoom 1 under the map's transform.
-  const t = map.transform;
-  const g = svg.append('g').attr('transform', `translate(${t.x},${t.y}) scale(${t.k})`);
+  // Straight lines (Tyler). A pair whose short way round the globe crosses
+  // the map's edge gets two pieces: out of one edge, back in at the other.
+  const center = map.center;
+  const rel = (lon) => ((((lon - center) % 360) + 540) % 360) - 180;  // -180..180 from the middle
+  const pieces = (A, B) => {
+    const [la, pa] = [rel(A.anchor[0]), A.anchor[1]], [lb, pb] = [rel(B.anchor[0]), B.anchor[1]];
+    const a = map.project(A.anchor), b2 = map.project(B.anchor);
+    if (!a || !b2) return [];
+    if (Math.abs(la - lb) <= 180) return [[a, b2]];
+    const sideA = la > 0 ? 1 : -1;  // A leaves through this edge, B comes in at the other
+    const t = (180 - Math.abs(la)) / (360 - Math.abs(la - lb));
+    const lat = pa + t * (pb - pa);
+    const edgeA = map.project([center + sideA * 179.9, lat]), edgeB = map.project([center - sideA * 179.9, lat]);
+    return edgeA && edgeB ? [[a, edgeA], [edgeB, b2]] : [];
+  };
+  const g = svg.append('g');
   for (const p of top) {
     const A = set.byId.get(p.a), B = set.byId.get(p.b);
-    const d = A && B && map.pathOf({ type: 'LineString', coordinates: [A.anchor, B.anchor] });
+    const d = A && B && pieces(A, B).map(([u, v]) => `M${u[0]},${u[1]}L${v[0]},${v[1]}`).join('');
     if (!d) continue;
     const on = pair && pair.a === p.a && pair.b === p.b;
     g.append('path')
@@ -468,17 +477,23 @@ function renderDays() {
   const range = dayRange();
   if (!range) { emptyNote(plot); $('.legend-row', box).replaceChildren(); return; }
   let items = S.byDay(cur.asks, cur.rounds, range[0], range[1]).map((d) => ({ ...d, label: dayLabel(d.day) }));
-  if (items.length > 120) {  // long ranges: one column a week
-    const weeks = new Map();
+  // Long spans: a column a week (over 3 months) or a month (over 2 years).
+  const per = items.length > 730 ? 'month' : items.length > 92 ? 'week' : 'day';
+  $('h2', box).textContent = 'Asks per ' + per;
+  if (per !== 'day') {
+    const groups = new Map();
     for (const d of items) {
-      const n = dayNumber(d.day), k = dayFromNumber(n - ((n + 3) % 7));
-      if (!weeks.has(k)) weeks.set(k, { day: k, label: dayLabel(k), week: true, asks: 0, first: 0, later: 0, failed: 0, ms: 0, rounds: 0 });
-      const w = weeks.get(k);
+      const n = dayNumber(d.day);
+      const k = per === 'week' ? dayFromNumber(n - ((n + 3) % 7)) : d.day.slice(0, 7) + '-01';
+      const label = per === 'week' ? dayLabel(k)
+        : new Date(k + 'T12:00:00Z').toLocaleDateString(undefined, { month: 'short', year: 'numeric', timeZone: 'UTC' });
+      if (!groups.has(k)) groups.set(k, { day: k, label, per, asks: 0, first: 0, later: 0, failed: 0, ms: 0, rounds: 0 });
+      const w = groups.get(k);
       for (const f of ['asks', 'first', 'later', 'failed', 'ms', 'rounds']) w[f] += d[f];
     }
-    items = [...weeks.values()].map((w) => ({ ...w, rate: w.asks ? w.first / w.asks : null }));
+    items = [...groups.values()].map((w) => ({ ...w, rate: w.asks ? w.first / w.asks : null }));
   }
-  const when = (d) => (d.week ? 'Week of ' + dayLabel(d.day) : dayLabel(d.day, { weekday: true }));
+  const when = (d) => (d.per === 'week' ? 'Week of ' + dayLabel(d.day) : d.per === 'month' ? d.label : dayLabel(d.day, { weekday: true }));
   if (state.unit === 'minutes') {
     legendRow($('.legend-row', box), []);
     columns(plot, items, { value: (d) => d.ms / 60000, tipOf: (d) => [b(when(d)), `${mins(d.ms)} · ${d.rounds} rounds`] });
@@ -602,8 +617,8 @@ function renderPlaces() {
 // then a table by country, collapsed.
 function renderMixups() {
   const plot = $('#c-mixups .plot');
-  if (!mixPairs.length) return emptyNote(plot, 'No mix-ups in this selection.');
-  const one = S.mixUps(cur.asks).oneWay;
+  if (!mixPairs.length) return emptyNote(plot, `No mix-ups seen ${MIX_MIN} or more times in this selection.`);
+  const one = S.mixUps(cur.asks, { min: MIX_MIN }).oneWay;
   const count = new Map(one.map((m) => [m.asked + '>' + m.clicked, m.n]));
   const between = (a, c) => (count.get(a + '>' + c) ?? 0) + (count.get(c + '>' + a) ?? 0);
   // The places in the most mix-ups, then a greedy order: each next place is
@@ -803,7 +818,7 @@ function update() {
   buildFilters();
   cur = S.applyFilter(history, set, filterArgs());
   placeStats = S.byPlace(cur.asks, S.scopePlaces(set, state.scope));
-  mixPairs = S.mixUps(cur.asks).bothWays;
+  mixPairs = S.mixUps(cur.asks, { min: MIX_MIN }).bothWays;
   mixCount = new Map();
   for (const p of mixPairs) for (const id of [p.a, p.b]) mixCount.set(id, (mixCount.get(id) ?? 0) + p.n);
   if (selected && !placeStats.has(selected)) selected = null;
