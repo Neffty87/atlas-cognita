@@ -16,7 +16,7 @@
 ul.rows { list-style: none; padding: 0; margin: 0; font-size: 12px; }
 ul.rows > li.muted { padding: 4px 2px; }
 ul.rows button {
-  display: grid; grid-template-columns: minmax(0, 1fr) 74px 58px; gap: 8px; align-items: center;
+  display: grid; grid-template-columns: minmax(0, 1fr) 74px minmax(58px, auto); gap: 8px; align-items: center;
   width: 100%; text-align: left; font-size: 12px;
   border: 0; border-bottom: 1px solid var(--rule); padding: 4px 2px;
 }
@@ -128,3 +128,7 @@ body[data-layout="d"] #mapwrap { height: 460px; }
 body[data-layout="d"] #charts { grid-template-columns: minmax(0, 1fr); }
 #c-bar > *, #c-bar .filter > * { flex: none; }
 #c-bar .seg { flex-wrap: nowrap; }
+.spark { height: auto; }
+.spark-line { stroke-width: 1.8px; vector-effect: none; }
+.spark-dot { fill: var(--chart-line); stroke: var(--paper); stroke-width: 1.5px; }
+.spark-box figcaption b { font-weight: 600; color: var(--ink); }

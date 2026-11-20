@@ -69,12 +69,13 @@ function measureAbove() {
   const top = $('#top');
   const h = top && getComputedStyle(top).display !== 'none' ? top.offsetHeight : 0;
   document.body.style.setProperty('--above', h + 'px');
-  document.body.style.setProperty('--sketch', $('#sketch-bar').offsetHeight + 'px');
+  document.body.style.setProperty('--sketch', ($('#sketch-bar')?.offsetHeight ?? 0) + 'px');
 }
 
 // ----- the switch at the top -----
 
 function sketchBar() {
+  if (layout === 'c') { $('#sketch-bar').remove(); return; }  // Tyler picked C (2026-11-20)
   const here = LAYOUTS.find((l) => l.id === layout);
   const go = (id) => { const p = new URLSearchParams(location.search); p.set('layout', id); location.search = p.toString(); };
   $('#sketch-bar').replaceChildren(
@@ -194,7 +195,6 @@ let tablesOpen = false;
 let trendShown = null;  // which chart sits under the calendar (real ones need a redraw when shown)
 const TABLE_IDS = ['c-places', 'c-regions', 'c-rounds', 'c-mixups', 'c-modes', 'c-hours', 'c-speed'];
 const MODE_NAMES = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
-const DAY_MIN = 20;  // a day needs this many asks to count as a worst day (placeholder)
 
 function buildC() {
   const bar = el('footer', { id: 'c-bar' },
@@ -258,23 +258,57 @@ function isMixAsk(a, keys) { return a.wrong.some((c) => c && keys.has(keyOf(a.ta
 // Mix-ups a place is part of, either way round (pairs seen 3+ times).
 function mixCountOf(id) { return pairsHere().reduce((s, p) => s + (p.a === id || p.b === id ? p.n : 0), 0); }
 
-// Places mixed up with each other, joined into groups: Serbia, Slovakia and
-// Slovenia are one group if any two of them are a pair. Total = the group's mix-ups.
+// Places mixed up with each other (round 3, Tyler: a place may be in more
+// than one group). A group is a set of places every two of which have been
+// clicked for each other at least once, where each place has a pattern pair
+// (3+ times) inside the group. Found as the largest such sets (cliques of the
+// "ever mixed up" graph, trimmed to places with a pattern pair inside, then
+// sets inside bigger ones dropped). Total = every mix-up between its places.
+let groupCache = { cur: null, groups: [] };
 function mixGroups() {
-  const parent = new Map();
-  const find = (x) => { while (parent.get(x) !== x) x = parent.get(x); return x; };
-  const pairs = pairsHere();
-  for (const p of pairs) for (const id of [p.a, p.b]) if (!parent.has(id)) parent.set(id, id);
-  for (const p of pairs) parent.set(find(p.a), find(p.b));
-  const groups = new Map();
-  for (const p of pairs) {
-    const r = find(p.a);
-    if (!groups.has(r)) groups.set(r, { ids: new Set(), pairs: [], n: 0 });
-    const grp = groups.get(r);
-    grp.ids.add(p.a); grp.ids.add(p.b); grp.pairs.push(p); grp.n += p.n;
-  }
-  return [...groups.values()].map((x) => ({ ...x, ids: [...x.ids].sort((a, b2) => mixCountOf(b2) - mixCountOf(a)) }))
-    .sort((a, b2) => b2.n - a.n);
+  if (groupCache.cur === g.cur) return groupCache.groups;
+  const all = S.mixUps(g.cur.asks, { min: 1 }).bothWays.filter((p) => g.placeStats.has(p.a) && g.placeStats.has(p.b));
+  const w = new Map(all.map((p) => [keyOf(p.a, p.b), p.n]));
+  const n = (a, b2) => w.get(keyOf(a, b2)) ?? 0;
+  const nodes = [...new Set(all.filter((p) => p.n >= 3).flatMap((p) => [p.a, p.b]))];
+  const found = [];
+  const grow = (R, P, X) => {  // Bron–Kerbosch: every largest set of places all mixed up with each other
+    if (!P.length && !X.length) { found.push(R); return; }
+    for (const v of [...P]) {
+      grow([...R, v], P.filter((u) => n(v, u) >= 1), X.filter((u) => n(v, u) >= 1));
+      P = P.filter((u) => u !== v);
+      X.push(v);
+    }
+  };
+  grow([], nodes, []);
+  let sets = found.map((c) => {
+    for (;;) {
+      const keep = c.filter((a) => c.some((b2) => b2 !== a && n(a, b2) >= 3));
+      if (keep.length === c.length) return c;
+      c = keep;
+    }
+  }).filter((c) => c.length > 1);
+  sets = [...new Map(sets.map((c) => [c.slice().sort().join('|'), c])).values()];
+  sets = sets.filter((c) => !sets.some((d) => d.length > c.length && c.every((x) => d.includes(x))));
+  const groups = sets.map((c) => {
+    const pairs = all.filter((p) => c.includes(p.a) && c.includes(p.b));
+    const inGroup = (id) => pairs.reduce((t, p) => t + (p.a === id || p.b === id ? p.n : 0), 0);
+    return { ids: c.slice().sort((a, b2) => inGroup(b2) - inGroup(a)), pairs: pairs.sort((a, b2) => b2.n - a.n), n: pairs.reduce((t, p) => t + p.n, 0) };
+  }).sort((a, b2) => b2.n - a.n);
+  groupCache = { cur: g.cur, groups };
+  return groups;
+}
+
+// Zoom the map to a group's places (anchors at zoom 1, padded).
+function zoomTo(ids) {
+  const m = g.map, [W, H] = m.size;
+  const pts = ids.map((id) => m.baseXY(g.set.byId.get(id).anchor)).filter(Boolean);
+  if (!pts.length || !W) return;
+  const pad = 50 + Math.max(...ids.map((id) => m.sizeOf(id) ?? 0)) / 2;
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const k = Math.max(1, Math.min(10, W / (x1 - x0 + 2 * pad), H / (y1 - y0 + 2 * pad)));
+  m.setTransform({ x: W / 2 - k * (x0 + x1) / 2, y: H / 2 - k * (y0 + y1) / 2, k }, 700);
 }
 
 // The view's number for a list of asks (a day, an hour block, a mode).
@@ -335,12 +369,12 @@ function mapColumn(scope, view) {
   };
   const placeRow = (p, v, val) => ({ label: p.name, v, val, on: g.selected === p.id, click: () => g.pick(p.id) });
   if (view === 'rate') {
-    out.push(...part('Over time', spark(rollingRecall(g.cur.asks), { lo: null, caption: (w, v) => `Recall over your last ${w} asks: ${pct(v)}` })));
+    out.push(...part('Over time', spark(rollingRecall(g.cur.asks), { view })));
     if (world) out.push(...part('Regions', rows(regionRows((r, asks) => { const v = measure('rate', asks); return { v, frac: v, val: pct(v) }; }))));
     const list = ps.slice().sort((a, b2) => (a.asked ? 0 : 1) - (b2.asked ? 0 : 1) || S.troubleOrder(a, b2));
     out.push(...part(world ? 'Worst places' : 'Countries', rows((world ? list.slice(0, 8) : list).map((p) => ({ ...placeRow(p, p.rate, p.asked ? `${p.first} of ${p.asked}` : 'not asked'), frac: p.rate })))));
   } else if (view === 'speed') {
-    out.push(...part('Over time', spark(rollingMedian(g.cur.asks), { lo: 0, invert: true, caption: (w, v) => `Median time over your last ${w} right answers: ${secs(v)}` })));
+    out.push(...part('Over time', spark(rollingMedian(g.cur.asks), { view })));
     if (world) out.push(...part('Regions', rows(ofMax(regionRows((r, asks) => { const v = measure('speed', asks); return { v, val: secs(v) }; })))));
     const list = ps.slice().sort((a, b2) => (b2.medianMs ?? -1) - (a.medianMs ?? -1));
     out.push(...part(world ? 'Slowest places' : 'Countries', rows(ofMax((world ? list.slice(0, 8) : list).map((p) => placeRow(p, p.medianMs, p.medianMs === null ? 'not asked' : secs(p.medianMs)))))));
@@ -351,7 +385,7 @@ function mapColumn(scope, view) {
       label: grp.ids.map(nameOf).join(' · '), val: `${grp.n}×`,
       on: gp && gp.length === grp.ids.length && grp.ids.every((id) => gp.includes(id)),
       title: grp.pairs.map((p) => `${nameOf(p.a)} – ${nameOf(p.b)}: ${p.n}`).join('\n'),
-      click: () => g.pickGroup(grp.ids),
+      click: () => { g.pickGroup(grp.ids); if (g.pair) zoomTo(grp.ids); else g.map.resetZoom(); },
     })), 'groups')));
     if (world) {
       const pairs = pairsHere();
@@ -377,19 +411,32 @@ function mapColumn(scope, view) {
 function timeColumn(view, s) {
   const keys = mixKeys();
   const out = [el('p', { class: 'muted' }, `${plural(s.daysPlayed, 'day')} played since ${dayLabel(s.firstDay)} · streak ${s.streak.current} (longest ${s.streak.longest}) · ${mins(s.total.ms)} · ${plural(s.total.rounds, 'round')}`)];
-  // Days.
-  const byDay = new Map();
-  for (const a of g.cur.asks) { if (!byDay.has(a.day)) byDay.set(a.day, []); byDay.get(a.day).push(a); }
-  let days = [...byDay].map(([day, asks]) => ({ day, asks, v: measure(view, asks, keys) }));
-  const titles = { rate: 'Worst days', speed: 'Slowest days', asked: 'Busiest days', mixups: 'Most mix-ups' };
-  if (view === 'rate' || view === 'speed') days = days.filter((d) => d.asks.length >= DAY_MIN && d.v !== null);
-  if (view === 'mixups') days = days.filter((d) => d.v > 0);
-  days.sort((a, b2) => (view === 'rate' ? a.v - b2.v : b2.v - a.v));
-  const dayRows = days.slice(0, 5).map((d) => ({
-    label: dayLabel(d.day), v: d.v, val: fmtView(view, d.v), on: g.state.day === d.day,
-    click: () => g.setDay(g.state.day === d.day ? null : d.day),
-  }));
-  out.push(...part(titles[view], view === 'rate' ? rows(dayRows.map((x) => ({ ...x, frac: x.v }))) : rows(ofMax(dayRows))));
+  // Lately: today and the last 7 days against the 7 before (whatever the
+  // time filter says), then the view's number week by week.
+  const f = g.filterArgs();
+  const timeless = S.applyFilter(g.history, g.set, { scope: f.scope, modes: f.modes, firstOfDay: f.firstOfDay }).asks;
+  const t = dayNumber(g.today);
+  const within = (from, to) => timeless.filter((a) => { const d = dayNumber(a.day); return d >= from && d <= to; });
+  const spans = [['Today', within(t, t)], ['Last 7 days', within(t - 6, t)], ['The 7 days before', within(t - 13, t - 7)]]
+    .map(([label, asks]) => ({ label, v: asks.length ? measure(view, asks, keys) : null, title: `${num(asks.length)} asks` }));
+  for (const x of spans) x.val = x.v === null ? 'not played' : fmtView(view, x.v);
+  out.push(...part('Lately', view === 'rate' ? rows(spans.map((x) => ({ ...x, frac: x.v }))) : rows(ofMax(spans))));
+  const [, wk, prev] = spans;
+  if (wk.v !== null && prev.v !== null) {
+    const change = view === 'rate' ? trend(wk.v, prev.v) : view === 'speed' ? speedTrend(wk.v, prev.v)
+      : (wk.v === prev.v ? 'the same' : `${num(Math.abs(wk.v - prev.v))} ${wk.v > prev.v ? 'more' : 'fewer'}`);
+    out.push(el('p', { class: 'muted' }, `Last 7 days against the 7 before: ${change}.`));
+  }
+  const weeks = new Map();
+  for (const a of g.cur.asks) {
+    const d = dayNumber(a.day), monday = dayFromNumber(d - ((d + 3) % 7));
+    if (!weeks.has(monday)) weeks.set(monday, []);
+    weeks.get(monday).push(a);
+  }
+  const weekRows = [...weeks].sort((a, b2) => b2[0].localeCompare(a[0]))
+    .map(([monday, asks]) => ({ label: `Week of ${dayLabel(monday)}`, v: measure(view, asks, keys), title: `${num(asks.length)} asks` }));
+  for (const x of weekRows) x.val = fmtView(view, x.v);
+  out.push(...part('By week', view === 'rate' ? rows(weekRows.map((x) => ({ ...x, frac: x.v }))) : rows(ofMax(weekRows))));
   // Time of day, in 3-hour blocks.
   const blocks = [];
   for (let h = 0; h < 24; h += 3) {
@@ -422,31 +469,40 @@ function rollingMedian(asks) {
   return { w, pts };
 }
 
-// A small line for the column. lo: bottom of the scale (null: a little under the lowest).
-function spark({ w, pts }, { lo = null, caption }) {
+// A small labelled line for the column: the view's rolling value, ask by
+// ask, with its scale on the left, dates along the bottom, and the change
+// from the first point to the last in the caption.
+function spark({ w, pts }, { view }) {
   if (!pts.length) return el('p', { class: 'muted' }, 'Not enough asks yet.');
-  const W = 300, H = 54;
+  const d3 = window.d3;
+  const W = 308, H = 104, m = { t: 6, r: 4, b: 18, l: 36 };
+  const rate = view === 'rate';
   const vs = pts.map((p) => p.v);
-  const bottom = lo ?? Math.max(0, Math.floor(Math.min(...vs) * 10 - 1) / 10);
-  const top = lo === null ? 1 : Math.max(...vs) * 1.1;
-  const x = (k) => (pts.length > 1 ? ((k - pts[0].k) / (pts[pts.length - 1].k - pts[0].k)) * (W - 2) + 1 : W / 2);
-  const y = (v) => H - 2 - ((v - bottom) / (top - bottom || 1)) * (H - 4);
-  const NS = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  svg.setAttribute('preserveAspectRatio', 'none');
-  svg.setAttribute('class', 'spark');
-  for (const v of [bottom, top]) {
-    const l = document.createElementNS(NS, 'path');
-    l.setAttribute('d', `M0,${y(v)}H${W}`);
-    l.setAttribute('class', 'spark-grid');
-    svg.append(l);
-  }
-  const path = document.createElementNS(NS, 'path');
-  path.setAttribute('d', pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.k).toFixed(1)},${y(p.v).toFixed(1)}`).join(''));
-  path.setAttribute('class', 'spark-line');
-  svg.append(path);
-  return el('figure', { class: 'spark-box' }, svg, el('figcaption', { class: 'muted' }, caption(w, pts[pts.length - 1].v)));
+  const y = d3.scaleLinear().domain(rate ? [Math.max(0, Math.floor(Math.min(...vs) * 10 - 0.5) / 10), 1] : [0, Math.max(...vs) * 1.1]).nice(3).range([H - m.b, m.t]);
+  const x = d3.scaleLinear().domain([pts[0].k, pts[pts.length - 1].k || 1]).range([m.l, W - m.r]);
+  const holder = document.createElement('div');
+  const svg = d3.select(holder).append('svg').attr('class', 'spark').attr('viewBox', `0 0 ${W} ${H}`);
+  const fmt = rate ? d3.format('.0%') : (v) => (v / 1000).toFixed(v < 10000 ? 1 : 0) + ' s';
+  svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(3).tickSize(-(W - m.l - m.r)).tickFormat(''));
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(3).tickFormat(fmt).tickSizeOuter(0)).call((gg) => gg.select('.domain').remove());
+  // A tick at the first ask of each day; the first and last days named.
+  const firsts = pts.filter((p, i) => !i || p.day !== pts[i - 1].day);
+  for (const p of firsts) svg.append('line').attr('class', 'grid-tick').attr('x1', x(p.k)).attr('x2', x(p.k)).attr('y1', H - m.b).attr('y2', H - m.b + 3);
+  svg.append('text').attr('class', 'cal-label').attr('x', m.l).attr('y', H - 4).text(dayLabel(pts[0].day));
+  if (pts[pts.length - 1].day !== pts[0].day) svg.append('text').attr('class', 'cal-label').attr('x', W - m.r).attr('y', H - 4).attr('text-anchor', 'end').text(dayLabel(pts[pts.length - 1].day));
+  svg.append('path').attr('class', 'spark-line').attr('d', d3.line().x((p) => x(p.k)).y((p) => y(p.v))(pts));
+  const last = pts[pts.length - 1], first = pts[0];
+  svg.append('circle').attr('class', 'spark-dot').attr('cx', x(last.k)).attr('cy', y(last.v)).attr('r', 3);
+  const change = rate ? trend(last.v, first.v) : speedTrend(last.v, first.v);
+  const what = rate ? `Recall over your last ${w} asks` : `Median time over your last ${w} right answers`;
+  return el('figure', { class: 'spark-box' }, holder.firstChild,
+    el('figcaption', { class: 'muted' }, `${what}: `, el('b', {}, fmtView(view, last.v)), ` (${change} since ${dayLabel(first.day)})`));
+}
+
+// Faster / slower / about the same, from one median time to another.
+function speedTrend(v1, v0) {
+  const d = (v1 - v0) / 1000;
+  return Math.abs(d) < 0.15 ? 'about the same' : d < 0 ? `${(-d).toFixed(1)} s faster` : `${d.toFixed(1)} s slower`;
 }
 
 // ----- the Time screen: a calendar coloured by the view, and a chart under it -----

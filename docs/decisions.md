@@ -1004,3 +1004,37 @@ what changed on `sketch/stats-layout.html?layout=c`:
   view on World and Europe, groups, the place card and back, Time in all
   four views, a day picked from the calendar, Tables and a pick from it.
   117 browser tests pass.
+
+## Stats layout C, round 3 (Tyler, 2026-11-20)
+
+- **The A–D switch is gone from C** (Tyler picked C); A, B and D are still
+  reachable with `?layout=a|b|d`.
+- **The calendar stays at the past year.**
+- **Time column: no best or worst days** (a bad day doesn't tell you what
+  to practise). In their place, current numbers and progress: Lately
+  (today, the last 7 days, the 7 before, by the view, with the change in
+  words; ignores the time filter like the calendar), then By week (newest
+  first). Time of day and By mode stay.
+- **The map column's line is labelled:** its scale on the left, the first
+  and last day along the bottom, a tick at each day's first ask, a dot at
+  the latest value, and the change in the caption ("88% (up 25 points
+  since Nov 12)"; speed: "0.4 s faster").
+- **A mix-up group zooms the map** to its places (padded box around their
+  anchors, animated); clicking it again clears it and zooms back out.
+- **Smarter groups (builder's call, for accuracy):** a group is a set of
+  places every two of which have been clicked for each other at least
+  once, where each place has a pattern pair (3+ times) inside the group.
+  A place can be in more than one group. Found as maximal cliques of the
+  "ever mixed up" graph, trimmed to places with a pattern pair inside;
+  sets inside bigger ones are dropped. The total counts every mix-up
+  between the group's places. On the log as of today: the old 7-place
+  Caribbean chain becomes Antigua and Barbuda · Saint Kitts and Nevis ·
+  Dominica · Saint Lucia · Trinidad and Tobago (25×), Saint Kitts and
+  Nevis · Antigua and Barbuda · Trinidad and Tobago · São Tomé (14×) and
+  Dominica · Jamaica (5×); Oceania splits into two overlapping groups.
+  Rejected: groups where every pair is 3+ (only Serbia · Slovakia ·
+  Slovenia survived as a 3-way).
+- Open: how the filters and the Map/Time and view switches are laid out
+  (the builder proposed options; waiting on Tyler).
+- 117 browser tests pass; checked by script and screenshot at 1024 px.
+

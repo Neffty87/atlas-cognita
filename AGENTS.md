@@ -198,6 +198,9 @@ the working record. State here is dated; re-verify before relying on it.
   mix-up groups, a Map | Time switch (Time: calendar coloured by the view,
   a chart under it, days / time of day / modes in the column), raw tables
   behind Tables. stats-page.js gained `pickGroup` and `setDay` hooks.
+  **Round 3:** no A–D bar on C, labelled trend line, Lately + By week on
+  Time (no worst days), overlapping mix-up groups (cliques) that zoom the
+  map. Next: Tyler picks a filter layout.
 
 ## Working agreement
 
