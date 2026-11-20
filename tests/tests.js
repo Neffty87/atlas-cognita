@@ -15,7 +15,7 @@ import { DEFAULT_SETTINGS, SETTINGS_KEY, TOGGLES, cleanSettings, loadSettings, s
 import { edgeTicks } from '../src/ticks.js';
 import { readLog, localParts, dayNumber } from '../src/history.js';
 import { applyFilter, summary as statsSummary, byDay, byWeek, byPlace, troubleOrder, mixUps, byMode,
-         correctMs, denseRank, stretch, improvement, byRegion } from '../src/stats.js';
+         correctMs, denseRank, stretch, rolling, byRegion } from '../src/stats.js';
 
 // ----- a very small test runner -----
 
@@ -1131,22 +1131,10 @@ group('stats: speed, ranks and improvement (2026-11-19 changes)', () => {
     const eu = byRegion(h.asks, FAKE_SET.places.filter((p) => p.askable)).find((r) => r.region === 'europe');
     eq(eu.perPlace, 1.5);
   });
-  test('improvement: a daily average per place and per region, over 40 s left out, misses only when asked for', () => {
-    const lines = [
-      logLine({ target: 'FRA', day: '2026-11-17', ms: 2000 }),
-      logLine({ target: 'FRA', day: '2026-11-17', round: 'r-2', ms: 4000 }),
-      logLine({ target: 'FRA', day: '2026-11-18', round: 'r-3', ms: 50000 }),       // over 40 s: out
-      logLine({ target: 'DEU', day: '2026-11-17', round: 'r-4', ms: 6000 }),
-      logLine({ target: 'EGY', day: '2026-11-17', round: 'r-5', clicked: null, correct: false, ms: 9000 }),  // "I don't know"
-    ];
-    const h = readLog(lines);
-    const places = FAKE_SET.places.filter((p) => p.askable);
-    const a = improvement(h.asks, places);
-    eq(a.places.get('FRA'), [{ day: '2026-11-17', avg: 3000, n: 2 }]);
-    eq(a.regions.get('europe'), [{ day: '2026-11-17', avg: 4000, n: 3 }]);
-    eq(a.places.has('EGY'), false);
-    const b = improvement(h.asks, places, { includeMisses: true });
-    eq(b.places.get('EGY'), [{ day: '2026-11-17', avg: 9000, n: 1 }]);
+  test('rolling recall: the share of first tries over the last w asks, from the w-th ask on', () => {
+    const list = [true, false, true, true, false].map((firstTry) => ({ firstTry }));
+    eq(rolling(list, 2).map((p) => [p.k, p.v]), [[1, 0.5], [2, 0.5], [3, 1], [4, 0.5]]);
+    eq(rolling(list, 10).map((p) => [p.k, p.v]), [[4, 0.6]]);  // fewer asks than w: one point, all of them
   });
 });
 

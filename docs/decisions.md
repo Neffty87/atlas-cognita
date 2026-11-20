@@ -867,3 +867,20 @@ Built as planned (PLAN.md, "Stage 2"). Builder's calls:
   candidates on real data (learning curve, countries known over time,
   most improved / slipping, rolling Recall), waiting on Tyler's pick. The
   current "time to the right click, by day" graph stays until then.
+
+## Rolling Recall on the stats page (Tyler, 2026-11-19)
+
+Tyler picked option 4 from `sketch/progress.html`. It replaces "time to
+the right click, by day" (removed with its Include misses box and
+`stats.improvement`).
+- Recall over the last 100 asks, ask by ask, for the whole selection (the
+  ink line: white in dark mode, always), and over the last 40 for each
+  region (faint step lines). Short selections get a shorter window (a
+  quarter of their asks, at least 5), and the note says which.
+- **Click a line or its name to focus it:** it turns blue (`--look-here`)
+  and the hover readout follows it; click it again, or All, to go back to
+  All. Not remembered between visits (builder's call).
+- `stats.rolling(list, w)` does the counting (tested). The sketch page
+  stays as it was, frozen.
+- Fixed in passing: the places table made the whole page scroll sideways
+  in a narrow window; tables now scroll inside their own box.

@@ -31,7 +31,6 @@ const RANGES = [
 ];
 const MODES = [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']];
 const MIX_MIN = 3;  // a mix-up counts as a pattern from this many questions (Tyler, 2026-11-19)
-const CAP_MS = 40000;  // the improvement graph leaves out answers slower than this (Tyler)
 
 // The map's views, in one list. Stage 3 adds "strength" here (docs/decisions.md,
 // "Notes for later"). value(place stats) -> number, or null for no data
@@ -59,7 +58,7 @@ const VIEWS = [
 // ----- state -----
 
 const DEFAULT_STATE = { scope: 'world', range: 'all', modes: MODES.map(([m]) => m), firstOfDay: false,
-                        view: 'rate', unit: 'asks', day: null, rank: {}, includeMisses: false };
+                        view: 'rate', unit: 'asks', day: null, rank: {} };
 function loadState() {
   let s;
   try { s = { ...DEFAULT_STATE, ...JSON.parse(localStorage.getItem(STATE_KEY)), day: null }; }
@@ -187,7 +186,6 @@ function buildFilters() {
   seg($('#view-rank'), [['value', 'By value'], ['rank', 'By rank']], (id) => (id === 'rank') === Boolean(state.rank[view.id]), (id) => {
     state.rank = { ...state.rank, [view.id]: id === 'rank' }; saveState(); buildFilters(); renderMap();
   });
-  $('#f-misses').setAttribute('aria-pressed', String(state.includeMisses));
   for (const btn of document.querySelectorAll('#days-unit button')) {
     btn.setAttribute('aria-pressed', String(btn.dataset.unit === state.unit));
   }
@@ -677,90 +675,111 @@ function renderMixups() {
       muted(r.list.map((x) => `${nameOf(x.id)} ${x.n}`).join(', ')))))));
 }
 
-// Improvement: time until the right click per place per day (faint lines)
-// and per region (ink), on calendar days.
-function renderImprove() {
-  const plot = $('#c-improve .plot');
-  const places = S.scopePlaces(set, state.scope);
-  const data = S.improvement(cur.asks, places, { includeMisses: state.includeMisses, capMs: CAP_MS });
-  if (!data.places.size) return emptyNote(plot);
-  plot.replaceChildren();
-  const all = [...data.places.values()].flat();
-  const days = [...new Set(all.map((p) => p.day))].sort();
-  const toDate = (day) => new Date(day + 'T00:00:00Z');
-  let [d0, d1] = [toDate(days[0]), toDate(days[days.length - 1])];
-  if (+d0 === +d1) { d0 = new Date(+d0 - 86400000); d1 = new Date(+d1 + 86400000); }
-  const W = Math.max(plot.clientWidth, 300), H = 300, m = { t: 10, r: 120, b: 24, l: 44 };
-  const svg = d3.select(plot).append('svg').attr('width', W).attr('height', H);
-  const x = d3.scaleUtc().domain([d0, d1]).range([m.l + 6, W - m.r]);
-  const y = d3.scaleLinear().domain([0, (d3.max(all, (p) => p.avg) || 1000) / 1000]).nice(5).range([H - m.b, m.t]);
-  svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat(''));
-  svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`)
-    .call(d3.axisLeft(y).ticks(5).tickFormat((v) => `${v} s`).tickSizeOuter(0)).call((g) => g.select('.domain').remove());
-  const ticks = x.ticks(Math.max(2, Math.min(days.length + 1, Math.floor((W - m.l - m.r) / 80))))
-    .filter((t) => t.getUTCHours() === 0);
-  svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`)
-    .call(d3.axisBottom(x).tickValues(ticks).tickFormat((t) => dayLabel(t.toISOString().slice(0, 10))).tickSizeOuter(0));
-  const px = (p) => x(toDate(p.day)), py = (p) => y(p.avg / 1000);
-  const line = d3.line().x(px).y(py);
+// Rolling Recall (Tyler, 2026-11-19): Recall over the last N asks, ask by
+// ask, for everything in the selection (ink, always) and for each region
+// (faint; steps, since a region's value holds until its next ask). Click a
+// line or its name to focus it: it turns blue and the readout follows it.
+// Click it again, or All, to go back to All.
+let rollFocus = 'all';
+function renderRolling() {
+  const box = $('#c-rolling'), plot = $('.plot', box), note = $('.note', box);
+  const asks = cur.asks;
+  if (asks.length < 2) { note.textContent = ''; return emptyNote(plot); }
+  const win = (n, max) => Math.max(5, Math.min(max, Math.round(n / 4)));  // short selections get a shorter window
+  const pos = new Map(asks.map((a, k) => [a, k]));
+  const n = asks.length;
+  const wAll = win(n, 100);
+  const series = [{ key: 'all', name: 'All', w: wAll,
+    pts: S.rolling(asks, wAll).map((p) => ({ i: p.k, v: p.v, day: asks[p.k].day })) }];
+  const regionOf = new Map(set.places.map((p) => [p.id, p.region]));
+  const regions = [...new Set(S.scopePlaces(set, state.scope).map((p) => p.region))];
+  if (regions.length > 1) {
+    for (const r of regions) {
+      const list = asks.filter((a) => regionOf.get(a.target) === r);
+      if (list.length < 10) continue;
+      const w = win(list.length, 40);
+      const pts = S.rolling(list, w).map((p) => ({ i: pos.get(list[p.k]), v: p.v, day: list[p.k].day }));
+      const last = pts[pts.length - 1];
+      if (last.i < n - 1) pts.push({ ...last, i: n - 1, held: true });  // holds until the end
+      series.push({ key: r, name: regionName(r), w, pts });
+    }
+  }
+  if (!series.some((s) => s.key === rollFocus)) rollFocus = 'all';
+  const wRegion = d3.max(series.slice(1), (s) => s.w);
+  note.textContent = `Recall over your last ${wAll} asks, ask by ask` + (wRegion ? `; each region over its last ${wRegion} or fewer` : '')
+    + '. Click a line or a name to follow it.';
 
-  const faint = svg.append('g');
-  const lineOf = new Map();
-  for (const [id, pts] of data.places) {
-    const g = faint.append('g');
-    g.append('path').attr('class', 'imp-line').attr('d', line(pts));
-    for (const p of pts) g.append('circle').attr('class', 'imp-dot').attr('cx', px(p)).attr('cy', py(p)).attr('r', 1.8);
-    lineOf.set(id, g);
+  plot.replaceChildren();
+  const W = Math.max(plot.clientWidth, 300), H = 280, m = { t: 10, r: 130, b: 24, l: 44 };
+  const svg = d3.select(plot).append('svg').attr('width', W).attr('height', H);
+  const x = d3.scaleLinear().domain([0, Math.max(1, n - 1)]).range([m.l + 6, W - m.r]);
+  const y = d3.scaleLinear().domain([0, 1]).range([H - m.b, m.t]);
+  svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat(''));
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat(d3.format('.0%')).tickSizeOuter(0)).call((g) => g.select('.domain').remove());
+  // A mark where each day starts; dates where there's room.
+  let prevDay = null, lastLabel = -99;
+  asks.forEach((a, k) => {
+    if (a.day === prevDay) return;
+    prevDay = a.day;
+    const px = x(k);
+    svg.append('line').attr('class', 'axis-tick').attr('x1', px).attr('x2', px).attr('y1', H - m.b).attr('y2', H - m.b + 4).style('stroke', 'var(--chart-axis)');
+    if (px - lastLabel > 56) { svg.append('text').attr('class', 'cal-label').attr('x', px).attr('y', H - 6).attr('text-anchor', 'middle').text(dayLabel(a.day)); lastLabel = px; }
+  });
+
+  const stepLine = d3.line().curve(d3.curveStepAfter).x((p) => x(p.i)).y((p) => y(p.v));
+  const allLine = d3.line().x((p) => x(p.i)).y((p) => y(p.v));
+  const regionPaths = new Map();
+  for (const s of series.slice(1)) {
+    regionPaths.set(s.key, svg.append('path').attr('class', 'roll-line' + (s.key === rollFocus ? ' on' : '')).attr('d', stepLine(s.pts)));
   }
-  // Region averages on top, named past their last point. Names that would
-  // touch are spread apart, each with a thin leader back to its line.
-  const avg = svg.append('g');
-  const labels = [];
-  for (const [region, pts] of data.regions) {
-    avg.append('path').attr('class', 'imp-avg').attr('d', line(pts));
-    for (const p of pts) avg.append('circle').attr('class', 'imp-avg-dot').attr('cx', px(p)).attr('cy', py(p)).attr('r', 3.5);
-    const lastP = pts[pts.length - 1];
-    labels.push({ text: regionName(region), x: px(lastP), y: py(lastP), ly: py(lastP) });
-  }
-  labels.sort((p, q) => p.y - q.y);
-  const GAP = 13;
-  for (let i = 1; i < labels.length; i++) labels[i].ly = Math.max(labels[i].ly, labels[i - 1].ly + GAP);
-  const over = labels.length ? labels[labels.length - 1].ly - (H - m.b) : 0;  // keep inside the plot
-  if (over > 0) for (const l of labels) l.ly -= over;
+  svg.append('path').attr('class', 'rate-line').attr('d', allLine(series[0].pts));
+  if (rollFocus !== 'all') regionPaths.get(rollFocus)?.raise();
+
+  // Value of a series at ask k: its latest point at or before k.
+  const at = (s, k) => {
+    const j = d3.bisector((p) => p.i).right(s.pts, k) - 1;
+    return j >= 0 ? s.pts[j] : null;
+  };
+  const focus = (key) => { rollFocus = key === rollFocus ? 'all' : key; renderRolling(); };
+  const marker = svg.append('circle').attr('class', 'roll-marker' + (rollFocus === 'all' ? '' : ' on')).attr('r', 4.5).style('display', 'none');
+  const kAt = (mx) => Math.max(0, Math.min(n - 1, Math.round(x.invert(mx))));
+  svg.append('rect').attr('class', 'roll-hit').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b)
+    .on('mousemove', (e) => {
+      const [mx] = d3.pointer(e);
+      const s = series.find((q) => q.key === rollFocus);
+      const p = at(s, kAt(mx));
+      if (!p) { marker.style('display', 'none'); hideTip(); return; }
+      marker.style('display', null).attr('cx', x(kAt(mx))).attr('cy', y(p.v));
+      showTip(e, b(pct(p.v)), s.name, muted(`last ${s.w} asks${s.key === 'all' ? '' : ' in ' + s.name} · ${dayLabel(asks[kAt(mx)].day)}`));
+    })
+    .on('mouseleave', () => { marker.style('display', 'none'); hideTip(); })
+    .on('click', (e) => {  // the line nearest the pointer, if close
+      const [mx, my] = d3.pointer(e);
+      const k = kAt(mx);
+      let best = null, bestD = 10;
+      for (const s of series) {
+        const p = at(s, k);
+        if (p && Math.abs(y(p.v) - my) < bestD) { best = s; bestD = Math.abs(y(p.v) - my); }
+      }
+      if (best) focus(best.key);
+    });
+
+  // Names at the right, spread apart, each with a thin leader to its line's end.
+  const labels = series.map((s) => {
+    const last = s.pts[s.pts.length - 1];
+    return { s, y: y(last.v), x: x(last.i) };
+  }).sort((p, q) => p.y - q.y);
+  labels.forEach((l, i) => { l.ly = i ? Math.max(l.y, labels[i - 1].ly + 13) : l.y; });
+  const over = labels.length ? labels[labels.length - 1].ly - (H - m.b) : 0;
+  if (over > 0) labels.forEach((l) => { l.ly -= over; });
   const lx = W - m.r + 14;
   for (const l of labels) {
-    avg.append('path').attr('class', 'imp-line').attr('d', `M${l.x + 5},${l.y}L${lx - 10},${l.y}L${lx - 3},${l.ly}`);
-    avg.append('text').attr('class', 'imp-label').attr('x', lx).attr('y', l.ly + 4).text(l.text);
+    svg.append('path').attr('class', 'roll-leader').attr('d', `M${l.x + 4},${l.y}L${lx - 8},${l.y}L${lx - 2},${l.ly}`);
+    svg.append('text')
+      .attr('class', 'roll-label' + (l.s.key === 'all' ? ' all' : '') + (l.s.key === rollFocus && l.s.key !== 'all' ? ' on' : ''))
+      .attr('x', lx).attr('y', l.ly + 4).text(l.s.name)
+      .on('click', () => focus(l.s.key));
   }
-
-  // Hover: the nearest country point lights up that country's line.
-  const points = [...data.places].flatMap(([id, pts]) => pts.map((p) => ({ id, ...p })));
-  const delaunay = d3.Delaunay.from(points, px, py);
-  const ring = svg.append('circle').attr('class', 'imp-hover').attr('r', 6).style('display', 'none');
-  let lit = null;
-  const light = (id) => {
-    if (lit === id) return;
-    if (lit) lineOf.get(lit)?.selectAll('path, circle').classed('on', false);
-    lit = id;
-    if (id) { const g = lineOf.get(id); g.raise(); g.selectAll('path, circle').classed('on', true); }
-  };
-  svg.append('rect').attr('class', 'hit').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r + 10).attr('height', H - m.t - m.b)
-    .on('mousemove', (e) => {
-      const [mx, my] = d3.pointer(e);
-      const i = delaunay.find(mx, my);
-      const p = points[i];
-      if (!p || Math.hypot(px(p) - mx, py(p) - my) > 24) { light(null); ring.style('display', 'none'); hideTip(); return; }
-      light(p.id);
-      ring.style('display', null).attr('cx', px(p)).attr('cy', py(p));
-      showTip(e, b(nameOf(p.id)), muted(dayLabel(p.day, { weekday: true })),
-        muted(`${secs(p.avg)} on average · ${p.n} answer${p.n === 1 ? '' : 's'}`));
-    })
-    .on('mouseleave', () => { light(null); ring.style('display', 'none'); hideTip(); })
-    .on('click', (e) => {
-      const [mx, my] = d3.pointer(e);
-      const p = points[delaunay.find(mx, my)];
-      if (p && Math.hypot(px(p) - mx, py(p) - my) <= 24) { pick(p.id); $('#map-section').scrollIntoView({ behavior: 'smooth' }); }
-    });
 }
 
 function renderRounds() {
@@ -807,7 +826,7 @@ function renderCharts() {
   renderPlaces();
   renderMixups();
   renderRounds();
-  renderImprove();
+  renderRolling();
 }
 
 // ----- everything -----
@@ -832,7 +851,6 @@ async function boot() {
   $('#back').onclick = () => { location.href = 'index.html' + location.search; };
   $('#f-first').onclick = () => { state.firstOfDay = !state.firstOfDay; update(); };
   $('#f-day').onclick = () => { state.day = null; update(); };
-  $('#f-misses').onclick = () => { state.includeMisses = !state.includeMisses; saveState(); buildFilters(); renderImprove(); };
   for (const btn of document.querySelectorAll('#days-unit button')) {
     btn.onclick = () => { state.unit = btn.dataset.unit; saveState(); buildFilters(); renderDays(); };
   }

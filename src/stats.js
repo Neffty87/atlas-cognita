@@ -274,33 +274,18 @@ export function roundList(rounds) {
   }).sort((a, b) => b.time - a.time);
 }
 
-// ----- improvement over time -----
+// ----- rolling recall -----
 
-// Time until the right click, averaged per place per day, and per region
-// per day (over all that region's answers). Asks over capMs are left out;
-// misses ("I don't know" too) are left out unless includeMisses, and then
-// count with the time spent on them. Returns { places: Map id -> [{ day,
-// avg, n }], regions: Map region -> [{ day, avg, n }] }, days in order.
-export function improvement(asks, places, { includeMisses = false, capMs = 40000 } = {}) {
-  const regionOf = new Map(places.map((p) => [p.id, p.region]));
-  const add = (m, k, day, v) => {
-    if (!m.has(k)) m.set(k, new Map());
-    const d = m.get(k);
-    if (!d.has(day)) d.set(day, { day, sum: 0, n: 0 });
-    const x = d.get(day); x.sum += v; x.n += 1;
-  };
-  const byPlace = new Map(), byRegion = new Map();
-  for (const a of asks) {
-    if (!regionOf.has(a.target)) continue;
-    const ok = correctMs(a) !== null;
-    if (!ok && !includeMisses) continue;
-    if (!ok && a.result === 'left') continue;  // walked away: not an answer
-    const v = ok ? correctMs(a) : a.ms;
-    if (!(v <= capMs)) continue;
-    add(byPlace, a.target, a.day, v);
-    add(byRegion, regionOf.get(a.target), a.day, v);
-  }
-  const finish = (m) => new Map([...m].map(([k, d]) => [k, [...d.values()]
-    .sort((x, y) => x.day.localeCompare(y.day)).map(({ day, sum, n }) => ({ day, avg: sum / n, n }))]));
-  return { places: finish(byPlace), regions: finish(byRegion) };
+// Recall over the last `w` asks of `list`, ask by ask (Tyler, 2026-11-19):
+// [{ k (position in list), v (0..1) }], from the w-th ask on (from the last
+// ask when there are fewer than w).
+export function rolling(list, w) {
+  const out = [];
+  let sum = 0;
+  list.forEach((a, k) => {
+    sum += a.firstTry ? 1 : 0;
+    if (k >= w) sum -= list[k - w].firstTry ? 1 : 0;
+    if (k >= Math.min(w, list.length) - 1) out.push({ k, v: sum / Math.min(w, k + 1) });
+  });
+  return out;
 }

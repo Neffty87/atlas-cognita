@@ -175,7 +175,11 @@ the working record. State here is dated; re-verify before relying on it.
   four progress-graph mock-ups on real data, **waiting on Tyler's pick**
   (whatever he picks moves into stats.js / stats-page.js and replaces
   "time to the right click, by day"). 117 browser tests pass.
-  **Next:** Tyler picks a progress graph; Stage 3 on his go-ahead.
+- **2026-11-19: Rolling Recall** (Tyler's pick, option 4) replaces the
+  by-day time graph on the stats page: All in ink, regions faint; click a
+  line or name to focus it (blue, readout follows). `stats.rolling`.
+  The progress sketch is frozen. 117 browser tests pass.
+  **Next:** Tyler uses it and reacts; Stage 3 on his go-ahead.
 
 ## Working agreement
 
@@ -233,7 +237,7 @@ style/                  FROZEN style workshop (don't maintain): /style/ dials, s
                         (copies of the game's CSS from before the restyle)
 data/sets/world/        places.json (scopes + places), shapes.geo.json (built, don't edit by hand)
 sketch/islands.*        comparison page for the map's fit and small islands (2026-11-18)
-sketch/progress.*       four progress-graph options for the stats page, real data (2026-11-19)
+sketch/progress.*       four progress-graph options (2026-11-19; Tyler picked 4, Rolling Recall). Frozen.
 tools/build_data.py     Natural Earth → data/sets/world/ (downloads into .cache/, gitignored)
 tools/serve.py          static server + /api/log + /api/ping, 127.0.0.1:5180
 tests/                  browser tests (index.html, tests.js, fixtures/sets/mini)

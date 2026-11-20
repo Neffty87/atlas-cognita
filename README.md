@@ -45,8 +45,8 @@ move. **Esc** or **Menu** leaves a round.
 - **Filters** at the top: region, time span, modes, and "first ask of the
   day only". Everything below follows them.
 - **Below the map:** today and your streak, a calendar of days played
-  (click a day to see only that day), asks per day, time to the right
-  click by day (a line per country, with region averages), results by
+  (click a day to see only that day), asks per day, rolling Recall
+  (your last 100 asks; click a region's line to follow it), results by
   mode, hour of the day, regions, answer speed, rounds, every place
   (trouble first, sortable) and a grid of your mix-ups.
 

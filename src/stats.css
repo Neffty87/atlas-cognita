@@ -109,6 +109,8 @@ body.stats-page .place.askable:hover { stroke: var(--selected-line); stroke-widt
 .block-head h2.caption { margin: 0; }
 .legend-row { display: flex; gap: 14px; font-size: 11px; margin-bottom: 4px; }
 .plot { position: relative; width: 100%; }
+/* Tables scroll sideways inside their own box when the window is narrow. */
+#c-places .plot, #c-regions .plot, #c-rounds .plot { overflow-x: auto; }
 /* Clear of the sticky filters when a link scrolls a section into view. */
 #map-section, #charts > section { scroll-margin-top: 150px; }
 .plot svg { display: block; overflow: visible; }
@@ -176,15 +178,18 @@ ul.pairs .n { min-width: 26px; text-align: right; font-weight: 600; }
 #tip b { font-weight: 600; }
 #tip .muted { color: var(--ink-mid); }
 
-/* Improvement: every place a faint line, region averages in ink. */
-.imp-line { fill: none; stroke: var(--chart-faint); stroke-width: 1px; stroke-linejoin: round; }
-.imp-line.on { stroke: var(--look-here); stroke-width: 2.5px; }
-.imp-dot { fill: var(--chart-faint); }
-.imp-dot.on { fill: var(--look-here); }
-.imp-avg { fill: none; stroke: var(--chart-line); stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; }
-.imp-avg-dot { fill: var(--chart-line); stroke: var(--paper); stroke-width: 2px; }
-.imp-label { font: 11px var(--font-text); fill: var(--ink); }
-.imp-hover { fill: none; stroke: var(--look-here); stroke-width: 1.5px; }
+/* Rolling Recall: All in ink (always), regions faint; the focused region
+   in blue ("look here"). */
+.roll-line { fill: none; stroke: var(--chart-faint); stroke-width: 1.5px; }
+.roll-line.on { stroke: var(--look-here); stroke-width: 2.5px; }
+.roll-label { font: 11px var(--font-text); fill: var(--ink-mid); cursor: pointer; }
+.roll-label.all { fill: var(--ink); font-weight: 600; }
+.roll-label.on { fill: var(--look-here); font-weight: 600; }
+.roll-label:hover { text-decoration: underline; }
+.roll-leader { fill: none; stroke: var(--chart-faint); stroke-width: 1px; }
+.roll-marker { fill: var(--paper); stroke: var(--ink); stroke-width: 2px; pointer-events: none; }
+.roll-marker.on { stroke: var(--look-here); }
+.roll-hit { fill: transparent; cursor: crosshair; }
 
 /* Mix-ups grid: asked down the side, clicked along the top. */
 .grid-cell { fill: color-mix(in srgb, var(--amount-hi) calc(var(--a) * 100%), var(--amount-lo)); }
