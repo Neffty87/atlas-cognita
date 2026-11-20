@@ -960,3 +960,47 @@ tables and charts all work. Filters are shared with the real page
   when shown). 117 browser tests pass. **The test page plays a round
   through the server it's served from**, so running it on a stats config
   adds lines to that log copy: refresh the copy afterwards.
+
+## Stats layout C, round 2 (Tyler, 2026-11-20)
+
+Tyler likes C best (the map beside numbers that back it up). His notes and
+what changed on `sketch/stats-layout.html?layout=c`:
+- **The column follows the map view.** Recall: rolling Recall line,
+  Regions, Worst places. Speed: rolling median time line, Regions by
+  median time, Slowest places. Mix-ups: groups to work on, then Regions
+  (or Countries) by mix-ups. Times asked: Regions by asks (asks per
+  country on hover), Most asked. Lists are titled by what they are
+  ("Regions", not "Regions, weakest first"); regions stay in their usual
+  order.
+- **In a region, just countries** (no subregions): the region's countries,
+  all of them, worst first by the view (most asked first for Times
+  asked), which also stands in for the standouts.
+- **Standouts show only the worst** (8 places on World).
+- **Mix-ups are totals, either way round**, joined into groups so a 3- or
+  4-way mix-up shows as one row (Serbia · Slovakia · Slovenia, 11×): any
+  two places that are a pair (3+ times) join the same group. The group's
+  pairs are in the row's hover text; a click lights every place in it and
+  the lines between them (stats-page.js `pickGroup`). Builder's note:
+  groups chain, so on the log as of today the Eastern Caribbean group has
+  seven places, São Tomé among them (one pair linked it).
+- **Always-visible region switch** at the top of the column (World and the
+  six regions); a place card has "‹ Back to <region>".
+- **A separate Time screen** (Map | Time in the bar; if Tyler doesn't like
+  it, it can become a scroll below the map). Same shape: column + big
+  picture. The picture is a calendar of the last year coloured by the view
+  (Recall and speed in the Recall colours, asks and mix-ups in the amount
+  blue; grey = played but nothing to show), with a chart under it: Rolling
+  Recall, rolling median time, mix-ups per day, or asks per day. A click
+  on a day filters everything to that day (stats-page.js `setDay`). The
+  column: days played, streak, time, rounds; worst days by the view
+  (days with 20+ asks for Recall and speed; busiest for Times asked); time
+  of day in 3-hour blocks; by mode. Nothing special for little data
+  (Tyler; the calendar's look is his call after seeing it).
+- **Tables** (a button in the bar) holds only the raw lists: places,
+  regions, rounds, the mix-up grid, results by mode in full, hour of day,
+  first-try times. The summary tiles and the old small calendar aren't
+  part of this layout.
+- Checked by script and screenshot at 1024 px, dark and light: every
+  view on World and Europe, groups, the place card and back, Time in all
+  four views, a day picked from the calendar, Tables and a pick from it.
+  117 browser tests pass.

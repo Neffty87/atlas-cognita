@@ -15,7 +15,7 @@ const KEY = 'geo-trainer.stats-sketch';
 const LAYOUTS = [
   { id: 'a', label: 'A · Chapters', what: 'One page in four chapters (Overview, Places, Habits, More); the links in the header jump to each.' },
   { id: 'b', label: 'B · Tabs', what: 'One screen per question. Map has a list beside it, ranked by what the map shows.' },
-  { id: 'c', label: 'C · Map is the page', what: 'The map fills the window; the column drills down World › region › place. Everything else is behind Charts.' },
+  { id: 'c', label: 'C · Map is the page', what: 'Map and Time, each a column of numbers beside a big picture. The column follows the view; raw tables are behind Tables.' },
   { id: 'd', label: 'D · Report', what: 'A written report with the charts it talks about. Links in the text show that place or pair on the map.' },
 ];
 
@@ -183,128 +183,406 @@ function sideList() {
   );
 }
 
-// ----- C: the map is the page -----
+// ----- C: the map is the page (round 2, Tyler 2026-11-20) -----
+// Two screens of the same shape, Map and Time: a column of numbers beside a
+// big picture (the map, or a calendar). The column follows the map view
+// (Recall, Speed, Mix-ups, Times asked) on both screens. The region switch
+// is always at the top of the column. Raw tables are behind Tables.
 
-let moreOpen = false;
+let cScreen = mem.cscreen === 'time' ? 'time' : 'map';
+let tablesOpen = false;
+let trendShown = null;  // which chart sits under the calendar (real ones need a redraw when shown)
+const TABLE_IDS = ['c-places', 'c-regions', 'c-rounds', 'c-mixups', 'c-modes', 'c-hours', 'c-speed'];
+const MODE_NAMES = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
+const DAY_MIN = 20;  // a day needs this many asks to count as a worst day (placeholder)
 
 function buildC() {
-  // The bottom bar takes the view switch and the filters (the region filter
-  // stays hidden in #top: the column's drill-down replaces it).
   const bar = el('footer', { id: 'c-bar' },
+    el('div', { class: 'seg', id: 'c-screens' }, [['map', 'Map'], ['time', 'Time']].map(([id, label]) =>
+      el('button', { 'data-screen': id, onclick: () => setScreen(id) }, label))),
+    el('span', { class: 'sep' }),
     sec('views'), sec('view-rank'),
     el('span', { class: 'sep' }),
     ...['f-range', 'f-modes'].map((id) => sec(id).closest('.filter')),
     sec('f-first'), sec('f-day-wrap'),
-    el('span', { class: 'spacer' }),
-    el('button', { id: 'c-charts', 'aria-pressed': 'false', onclick: () => setMore(!moreOpen) }, 'Charts and tables'),
+    el('button', { id: 'c-tables', 'aria-pressed': 'false', onclick: () => setTables(!tablesOpen) }, 'Tables'),
     sec('back'),
   );
   const col = el('aside', { id: 'col' },
-    el('div', { id: 'crumbs' }),
+    el('div', { id: 'col-scopes', class: 'seg' }),
+    el('div', { id: 'col-back' }),
     el('div', { id: 'level' }),
     sec('detail'),
-    el('p', { class: 'note muted', id: 'col-note' }),
-  );
-  const more = el('div', { id: 'c-more', hidden: true },
-    el('div', { class: 'more-head' }, el('h2', {}, 'Charts and tables'),
-      el('button', { onclick: () => setMore(false) }, 'Back to the map')),
-    sec('summary'), sec('charts'));
-  $('main').replaceChildren(el('div', { id: 'c-stage' }, col, sec('map-section'), more));
+    el('p', { class: 'note muted', id: 'col-note' }));
+  const block = (id) => el('section', { class: 'block', id }, el('h2', { class: 'caption' }), el('div', { class: 'plot' }), el('p', { class: 'note muted' }));
+  const time = el('section', { id: 'c-time' }, block('t-cal'), block('t-trend'), sec('c-rolling'), sec('c-days'));
+  const tables = el('div', { id: 'c-more', hidden: true },
+    el('div', { class: 'more-head' }, el('h2', {}, 'Tables'), el('button', { onclick: () => setTables(false) }, 'Close')),
+    el('div', { class: 'grid2' }, TABLE_IDS.map(sec)));
+  // Still drawn by stats-page.js, but not part of this layout.
+  const unused = el('div', { hidden: true }, sec('summary'), sec('c-calendar'));
+  $('main').replaceChildren(el('div', { id: 'c-stage' }, col, sec('map-section'), time, tables), unused);
   document.body.append(bar);
   sec('detail').classList.remove('panel');
   // A place or pair picked in a table or the mix-up grid: back to the map to see it.
-  more.addEventListener('click', (e) => {
-    if (e.target.closest('tr.pick, ul.pairs li, .grid-cell')) setTimeout(() => { if (g?.selected || g?.pair) setMore(false); }, 0);
+  tables.addEventListener('click', (e) => {
+    if (e.target.closest('tr.pick, ul.pairs li, .grid-cell')) {
+      setTimeout(() => { if (g?.selected || g?.pair) { setTables(false); setScreen('map'); } }, 0);
+    }
   });
+  setScreen(cScreen, { first: true });
 }
 
-function setMore(on) {
-  moreOpen = on;
+function setScreen(id, { first = false } = {}) {
+  cScreen = id;
+  mem.cscreen = id;
+  save();
+  document.body.dataset.cscreen = id;
+  for (const b of sec('c-screens').children) b.setAttribute('aria-pressed', String(b.dataset.screen === id));
+  if (!first && g) { trendShown = null; column(); if (id === 'time') timeScreen(); }
+}
+
+function setTables(on) {
+  tablesOpen = on;
   sec('c-more').hidden = !on;
-  sec('c-charts').setAttribute('aria-pressed', String(on));
-  if (on) { sec('c-more').scrollTop = 0; g?.renderCharts(); }
+  sec('c-tables').setAttribute('aria-pressed', String(on));
+  if (on) { sec('c-more').scrollTop = 0; g?.renderCharts(); trendShown = null; }
 }
 
-function crumbButton(label, onclick) {
-  return onclick ? el('button', { class: 'crumb', onclick }, label) : el('span', { class: 'crumb here' }, label);
+// ----- numbers for the column -----
+
+const keyOf = (a, b2) => (a < b2 ? a + '|' + b2 : b2 + '|' + a);
+function mixKeys() { return new Set(pairsHere().map((p) => keyOf(p.a, p.b))); }
+// An ask with a wrong click that belongs to a mix-up pattern (3+ times).
+function isMixAsk(a, keys) { return a.wrong.some((c) => c && keys.has(keyOf(a.target, c))); }
+// Mix-ups a place is part of, either way round (pairs seen 3+ times).
+function mixCountOf(id) { return pairsHere().reduce((s, p) => s + (p.a === id || p.b === id ? p.n : 0), 0); }
+
+// Places mixed up with each other, joined into groups: Serbia, Slovakia and
+// Slovenia are one group if any two of them are a pair. Total = the group's mix-ups.
+function mixGroups() {
+  const parent = new Map();
+  const find = (x) => { while (parent.get(x) !== x) x = parent.get(x); return x; };
+  const pairs = pairsHere();
+  for (const p of pairs) for (const id of [p.a, p.b]) if (!parent.has(id)) parent.set(id, id);
+  for (const p of pairs) parent.set(find(p.a), find(p.b));
+  const groups = new Map();
+  for (const p of pairs) {
+    const r = find(p.a);
+    if (!groups.has(r)) groups.set(r, { ids: new Set(), pairs: [], n: 0 });
+    const grp = groups.get(r);
+    grp.ids.add(p.a); grp.ids.add(p.b); grp.pairs.push(p); grp.n += p.n;
+  }
+  return [...groups.values()].map((x) => ({ ...x, ids: [...x.ids].sort((a, b2) => mixCountOf(b2) - mixCountOf(a)) }))
+    .sort((a, b2) => b2.n - a.n);
 }
+
+// The view's number for a list of asks (a day, an hour block, a mode).
+function measure(view, asks, keys) {
+  if (view === 'rate') return asks.length ? asks.filter((a) => a.firstTry).length / asks.length : null;
+  if (view === 'speed') { const ms = asks.map(S.correctMs).filter((v) => v !== null); return ms.length ? S.median(ms) : null; }
+  if (view === 'mixups') return asks.filter((a) => isMixAsk(a, keys)).length;
+  return asks.length;
+}
+const fmtView = (view, v) => (v === null || v === undefined ? '–' : view === 'rate' ? pct(v) : view === 'speed' ? secs(v) : num(v));
+
+// Ranked rows: [{ label, v, val (text), frac (0..1), on, click, title }].
+function rows(items, cls = '') {
+  if (!items.length) return el('p', { class: 'muted' }, 'Nothing here yet.');
+  return el('ul', { class: 'rows ' + cls }, items.map((x) => el('li', {}, el('button', { class: x.on ? 'on' : null, onclick: x.click, title: x.title ?? null },
+    el('span', {}, x.label), cls === 'groups' ? null : ratebar(x.frac), el('span', { class: 'val' }, x.val)))));
+}
+const part = (title, ...kids) => [el('h3', {}, title), ...kids];
+// Each value's share of the largest (for bars of amounts and times).
+const ofMax = (items) => { const m = Math.max(...items.map((x) => x.v ?? 0), 0) || 1; for (const x of items) x.frac = (x.v ?? 0) / m; return items; };
+
+function asksByRegion() {
+  const m = new Map();
+  for (const a of g.cur.asks) { const r = g.set.byId.get(a.target)?.region; if (!m.has(r)) m.set(r, []); m.get(r).push(a); }
+  return m;
+}
+const regionScopes = () => g.set.scopes.filter((s) => s.regions?.length === 1);
+
+// ----- the column -----
 
 function column() {
-  const scope = g.state.scope;
-  const place = g.selected && g.set.byId.get(g.selected);
-  const regionScope = place ? scopeOfRegion(place.region) : null;
-  const crumbs = [crumbButton('World', scope === 'world' && !place ? null : () => (scope === 'world' ? g.pick(null) : g.setScope('world')))];
-  if (scope !== 'world') crumbs.push(crumbButton(scopeName(scope), place ? () => g.pick(null) : null));
-  else if (place && regionScope) crumbs.push(crumbButton(regionScope.name, () => g.setScope(regionScope.id)));
-  if (place) crumbs.push(crumbButton(place.name, null));
-  sec('crumbs').replaceChildren(...crumbs.flatMap((c, i) => (i ? [el('span', { class: 'muted' }, ' › '), c] : [c])));
-  sec('crumbs').hidden = crumbs.length === 1;  // World, nothing deeper: the heading says it
-  sec('col-note').textContent = g.views.find((v) => v.id === g.state.view)?.note ?? '';
-
+  const scope = g.state.scope, view = g.state.view;
+  sec('col-scopes').replaceChildren(...g.set.scopes.map((s) => el('button', {
+    'aria-pressed': String(s.id === scope), onclick: () => { if (s.id !== scope) g.setScope(s.id); },
+  }, s.name)));
+  const place = cScreen === 'map' && g.selected && g.set.byId.get(g.selected);
+  sec('col-back').replaceChildren(...(place ? [el('button', { class: 'back', onclick: () => g.pick(null) }, `‹ Back to ${scopeName(scope)}`)] : []));
+  sec('col-note').textContent = cScreen === 'map' && !place ? (g.views.find((v) => v.id === view)?.note ?? '') : '';
   const level = sec('level');
   level.hidden = Boolean(place);
   if (place) return;
   const s = S.summary(g.cur.asks, g.cur.rounds, g.today);
   const n = g.cur.asks.length;
-  const parts = [
-    el('h2', {}, scopeName(scope)),
-    el('p', { class: 'big' }, n ? `${num(n)} asks · Recall ${pct(s.total.rate)}` : 'Nothing asked here yet.'),
-  ];
-  if (n) {
-    parts.push(
-      el('p', { class: 'muted' }, `${plural(s.daysPlayed, 'day')} since ${dayLabel(s.firstDay)} · streak ${s.streak.current} · ${mins(s.total.ms)} played`),
-      el('p', { class: 'muted' }, s.today.asks ? `Today: ${plural(s.today.asks, 'ask')}, Recall ${pct(s.today.rate)}` : 'Not played today.'),
-      spark(g.cur.asks),
-    );
-  }
-  if (scope === 'world' && n) {
-    const regions = S.byRegion(g.cur.asks, S.scopePlaces(g.set, 'world'), g.placeStats).sort((a, b) => (a.rate ?? 2) - (b.rate ?? 2));
-    parts.push(el('h3', {}, 'Regions, weakest first'), el('ul', { class: 'rows' }, regions.map((r) => {
-      const sc = scopeOfRegion(r.region);
-      return el('li', {}, el('button', { onclick: () => sc && g.setScope(sc.id) },
-        el('span', {}, sc?.name ?? r.region), ratebar(r.rate), el('span', { class: 'val' }, pct(r.rate))));
-    })));
-  }
-  const hard = hardest(8);
-  if (hard.length) {
-    parts.push(el('h3', {}, 'Hardest places'), el('ul', { class: 'rows' }, hard.map((p) => el('li', {}, el('button', { onclick: () => g.pick(p.id) },
-      el('span', {}, p.name), ratebar(p.rate), el('span', { class: 'val' }, `${p.first} of ${p.asked}`))))));
-  }
-  const pairs = pairsHere().slice(0, 5);
-  if (pairs.length) {
-    parts.push(el('h3', {}, 'Mixed up'), el('ul', { class: 'rows' }, pairs.map((p) => el('li', {}, el('button', { class: isPair(p) ? 'on' : null, onclick: () => g.pickPair(p) },
-      el('span', {}, `${nameOf(p.a)} ↔ ${nameOf(p.b)}`), el('span', {}), el('span', { class: 'val' }, `${p.n}×`))))));
-  }
-  level.replaceChildren(...parts);
+  const head = [el('h2', {}, scopeName(scope)),
+    el('p', { class: 'big' }, n ? `${num(n)} asks · Recall ${pct(s.total.rate)}` : 'Nothing asked here yet.')];
+  if (g.state.day) head.push(el('p', {}, `Only ${dayLabel(g.state.day)} · `, el('button', { class: 'linkish', onclick: () => g.setDay(null) }, 'show every day')));
+  if (!n) { level.replaceChildren(...head); return; }
+  level.replaceChildren(...head, ...(cScreen === 'map' ? mapColumn(scope, view) : timeColumn(view, s)));
 }
 
-// A small Rolling Recall line for the column.
-function spark(asks) {
-  const n = asks.length;
-  const w = n >= 400 ? 200 : Math.max(5, Math.floor(n / 2));
-  const pts = S.rolling(asks, w);
+function mapColumn(scope, view) {
+  const world = scope === 'world';
+  const ps = [...g.placeStats.values()];
+  const out = [];
+  const regionRows = (fn) => {
+    const byR = asksByRegion();
+    return regionScopes().map((sc) => ({ label: sc.name, click: () => g.setScope(sc.id), ...fn(sc.regions[0], byR.get(sc.regions[0]) ?? [], sc) }));
+  };
+  const placeRow = (p, v, val) => ({ label: p.name, v, val, on: g.selected === p.id, click: () => g.pick(p.id) });
+  if (view === 'rate') {
+    out.push(...part('Over time', spark(rollingRecall(g.cur.asks), { lo: null, caption: (w, v) => `Recall over your last ${w} asks: ${pct(v)}` })));
+    if (world) out.push(...part('Regions', rows(regionRows((r, asks) => { const v = measure('rate', asks); return { v, frac: v, val: pct(v) }; }))));
+    const list = ps.slice().sort((a, b2) => (a.asked ? 0 : 1) - (b2.asked ? 0 : 1) || S.troubleOrder(a, b2));
+    out.push(...part(world ? 'Worst places' : 'Countries', rows((world ? list.slice(0, 8) : list).map((p) => ({ ...placeRow(p, p.rate, p.asked ? `${p.first} of ${p.asked}` : 'not asked'), frac: p.rate })))));
+  } else if (view === 'speed') {
+    out.push(...part('Over time', spark(rollingMedian(g.cur.asks), { lo: 0, invert: true, caption: (w, v) => `Median time over your last ${w} right answers: ${secs(v)}` })));
+    if (world) out.push(...part('Regions', rows(ofMax(regionRows((r, asks) => { const v = measure('speed', asks); return { v, val: secs(v) }; })))));
+    const list = ps.slice().sort((a, b2) => (b2.medianMs ?? -1) - (a.medianMs ?? -1));
+    out.push(...part(world ? 'Slowest places' : 'Countries', rows(ofMax((world ? list.slice(0, 8) : list).map((p) => placeRow(p, p.medianMs, p.medianMs === null ? 'not asked' : secs(p.medianMs)))))));
+  } else if (view === 'mixups') {
+    const groups = mixGroups();
+    const gp = g.pair?.ids;
+    out.push(...part('Mixed up together', rows(groups.map((grp) => ({
+      label: grp.ids.map(nameOf).join(' · '), val: `${grp.n}×`,
+      on: gp && gp.length === grp.ids.length && grp.ids.every((id) => gp.includes(id)),
+      title: grp.pairs.map((p) => `${nameOf(p.a)} – ${nameOf(p.b)}: ${p.n}`).join('\n'),
+      click: () => g.pickGroup(grp.ids),
+    })), 'groups')));
+    if (world) {
+      const pairs = pairsHere();
+      out.push(...part('Regions', rows(ofMax(regionRows((r) => {
+        const v = pairs.reduce((s, p) => s + (g.set.byId.get(p.a)?.region === r || g.set.byId.get(p.b)?.region === r ? p.n : 0), 0);
+        return { v, val: num(v) };
+      })))));
+    } else {
+      const list = ps.map((p) => ({ p, v: mixCountOf(p.id) })).filter((x) => x.v).sort((a, b2) => b2.v - a.v);
+      out.push(...part('Countries', rows(ofMax(list.map(({ p, v }) => placeRow(p, v, num(v)))))));
+    }
+  } else {
+    if (world) out.push(...part('Regions', rows(ofMax(regionRows((r, asks, sc) => {
+      const count = ps.filter((p) => p.region === r).length;
+      return { v: asks.length, val: num(asks.length), title: `${(asks.length / (count || 1)).toFixed(1)} asks per country` };
+    })))));
+    const list = ps.slice().sort((a, b2) => b2.asked - a.asked);
+    out.push(...part(world ? 'Most asked' : 'Countries', rows(ofMax((world ? list.slice(0, 8) : list).map((p) => placeRow(p, p.asked, num(p.asked)))))));
+  }
+  return out;
+}
+
+function timeColumn(view, s) {
+  const keys = mixKeys();
+  const out = [el('p', { class: 'muted' }, `${plural(s.daysPlayed, 'day')} played since ${dayLabel(s.firstDay)} · streak ${s.streak.current} (longest ${s.streak.longest}) · ${mins(s.total.ms)} · ${plural(s.total.rounds, 'round')}`)];
+  // Days.
+  const byDay = new Map();
+  for (const a of g.cur.asks) { if (!byDay.has(a.day)) byDay.set(a.day, []); byDay.get(a.day).push(a); }
+  let days = [...byDay].map(([day, asks]) => ({ day, asks, v: measure(view, asks, keys) }));
+  const titles = { rate: 'Worst days', speed: 'Slowest days', asked: 'Busiest days', mixups: 'Most mix-ups' };
+  if (view === 'rate' || view === 'speed') days = days.filter((d) => d.asks.length >= DAY_MIN && d.v !== null);
+  if (view === 'mixups') days = days.filter((d) => d.v > 0);
+  days.sort((a, b2) => (view === 'rate' ? a.v - b2.v : b2.v - a.v));
+  const dayRows = days.slice(0, 5).map((d) => ({
+    label: dayLabel(d.day), v: d.v, val: fmtView(view, d.v), on: g.state.day === d.day,
+    click: () => g.setDay(g.state.day === d.day ? null : d.day),
+  }));
+  out.push(...part(titles[view], view === 'rate' ? rows(dayRows.map((x) => ({ ...x, frac: x.v }))) : rows(ofMax(dayRows))));
+  // Time of day, in 3-hour blocks.
+  const blocks = [];
+  for (let h = 0; h < 24; h += 3) {
+    const asks = g.cur.asks.filter((a) => a.hour >= h && a.hour < h + 3);
+    if (asks.length) blocks.push({ label: `${String(h).padStart(2, '0')}–${String(h + 3).padStart(2, '0')}`, v: measure(view, asks, keys), asks });
+  }
+  for (const x of blocks) { x.val = fmtView(view, x.v); x.title = `${num(x.asks.length)} asks`; }
+  out.push(...part('Time of day', view === 'rate' ? rows(blocks.map((x) => ({ ...x, frac: x.v }))) : rows(ofMax(blocks))));
+  // Modes.
+  const modes = Object.keys(MODE_NAMES).map((m) => ({ m, asks: g.cur.asks.filter((a) => a.mode === m) })).filter((x) => x.asks.length)
+    .map((x) => ({ label: MODE_NAMES[x.m], v: measure(view, x.asks, keys), title: `${num(x.asks.length)} asks` }));
+  for (const x of modes) x.val = fmtView(view, x.v);
+  out.push(...part('By mode', view === 'rate' ? rows(modes.map((x) => ({ ...x, frac: x.v }))) : rows(ofMax(modes))));
+  return out;
+}
+
+// Rolling Recall and rolling median time, ask by ask (same window rule as
+// the stats page: the last 200, or half when there are fewer than 400).
+const windowOf = (n) => (n >= 400 ? 200 : Math.max(5, Math.floor(n / 2)));
+function rollingRecall(asks) {
+  const w = windowOf(asks.length);
+  return { w, pts: S.rolling(asks, w).map((p) => ({ k: p.k, v: p.v, day: asks[p.k].day })) };
+}
+function rollingMedian(asks) {
+  const right = asks.filter((a) => S.correctMs(a) !== null);
+  const w = windowOf(right.length);
+  const ms = right.map(S.correctMs);
+  const pts = [];
+  for (let k = Math.min(w, ms.length) - 1; k < ms.length; k++) pts.push({ k, v: S.median(ms.slice(Math.max(0, k - w + 1), k + 1)), day: right[k].day });
+  return { w, pts };
+}
+
+// A small line for the column. lo: bottom of the scale (null: a little under the lowest).
+function spark({ w, pts }, { lo = null, caption }) {
+  if (!pts.length) return el('p', { class: 'muted' }, 'Not enough asks yet.');
   const W = 300, H = 54;
+  const vs = pts.map((p) => p.v);
+  const bottom = lo ?? Math.max(0, Math.floor(Math.min(...vs) * 10 - 1) / 10);
+  const top = lo === null ? 1 : Math.max(...vs) * 1.1;
   const x = (k) => (pts.length > 1 ? ((k - pts[0].k) / (pts[pts.length - 1].k - pts[0].k)) * (W - 2) + 1 : W / 2);
-  const lo = Math.max(0, Math.floor(Math.min(...pts.map((p) => p.v)) * 10 - 1) / 10);  // from a little under the lowest to 100%
-  const y = (v) => H - 2 - ((v - lo) / (1 - lo || 1)) * (H - 4);
-  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.k).toFixed(1)},${y(p.v).toFixed(1)}`).join('');
+  const y = (v) => H - 2 - ((v - bottom) / (top - bottom || 1)) * (H - 4);
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('preserveAspectRatio', 'none');
   svg.setAttribute('class', 'spark');
-  for (const v of [lo, 1]) {
+  for (const v of [bottom, top]) {
     const l = document.createElementNS(NS, 'path');
     l.setAttribute('d', `M0,${y(v)}H${W}`);
     l.setAttribute('class', 'spark-grid');
     svg.append(l);
   }
   const path = document.createElementNS(NS, 'path');
-  path.setAttribute('d', d);
+  path.setAttribute('d', pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.k).toFixed(1)},${y(p.v).toFixed(1)}`).join(''));
   path.setAttribute('class', 'spark-line');
   svg.append(path);
-  const last = pts[pts.length - 1];
-  return el('figure', { class: 'spark-box' }, svg,
-    el('figcaption', { class: 'muted' }, last ? `Recall over your last ${w} asks: ${pct(last.v)} (lines at ${pct(lo)} and 100%)` : ''));
+  return el('figure', { class: 'spark-box' }, svg, el('figcaption', { class: 'muted' }, caption(w, pts[pts.length - 1].v)));
+}
+
+// ----- the Time screen: a calendar coloured by the view, and a chart under it -----
+
+const CAL_TITLES = { rate: 'Recall by day', speed: 'Median time to the right click, by day', asked: 'Asks by day', mixups: 'Mix-ups by day' };
+
+function timeScreen() {
+  const view = g.state.view;
+  drawCalendar(view);
+  const want = view === 'rate' ? 'c-rolling' : view === 'asked' ? 'c-days' : 't-trend';
+  for (const id of ['c-rolling', 'c-days', 't-trend']) sec(id).hidden = id !== want;
+  if (want === 't-trend') drawTrend(view);
+  else if (trendShown !== want) g.renderCharts();  // drawn at no width while hidden
+  trendShown = want;
+}
+
+const tip = () => sec('tip');
+function showTip(e, ...lines) {
+  const t = tip();
+  t.replaceChildren(...lines.map((l, i) => el('div', { class: i ? 'muted' : null }, l)));
+  t.firstChild.style.fontWeight = '600';
+  t.hidden = false;
+  const w = t.offsetWidth, h = t.offsetHeight;
+  let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + w > innerWidth - 4) x = e.clientX - 14 - w;
+  if (y + h > innerHeight - 4) y = e.clientY - 14 - h;
+  t.style.transform = `translate(${x}px, ${y}px)`;
+}
+const hideTip = () => { tip().hidden = true; };
+
+// The calendar ignores the time filter (always the last year, like the stats
+// page's); a click on a day shows only that day everywhere.
+function drawCalendar(view) {
+  const box = sec('t-cal'), plot = $('.plot', box);
+  $('h2', box).textContent = CAL_TITLES[view];
+  const { scope, modes, firstOfDay } = g.filterArgs();
+  const all = S.applyFilter(g.history, g.set, { scope, modes, firstOfDay });
+  const keys = mixKeys();
+  const byDay = new Map();
+  for (const a of all.asks) { if (!byDay.has(a.day)) byDay.set(a.day, []); byDay.get(a.day).push(a); }
+  const tNum = dayNumber(g.today), monday = tNum - ((tNum + 3) % 7), weeks = 53, start = monday - (weeks - 1) * 7;
+  const left = 30, top = 18, gap = 3;
+  const W = Math.max(plot.clientWidth, 400);
+  const cell = Math.max(8, Math.min(26, Math.floor((W - left) / weeks) - gap));
+  const days = [];
+  for (let n = start; n < start + weeks * 7; n++) {
+    const day = dayFromNumber(n), asks = byDay.get(day) ?? [];
+    days.push({ n, day, asks, v: n > tNum || !asks.length ? null : measure(view, asks, keys) });
+  }
+  const vals = days.map((d) => d.v).filter((v) => v !== null && (view === 'rate' || view === 'speed' || v > 0));
+  const range = S.stretch(vals);
+  const d3 = window.d3;
+  plot.replaceChildren();
+  const svg = d3.select(plot).append('svg').attr('width', left + weeks * (cell + gap)).attr('height', top + 7 * (cell + gap));
+  ['Mon', '', 'Wed', '', 'Fri', '', 'Sun'].forEach((t, i) => t && svg.append('text').attr('class', 'cal-label')
+    .attr('x', 0).attr('y', top + i * (cell + gap) + cell / 2 + 4).text(t));
+  let lastMonth = null, lastLabelW = -9;
+  days.forEach((d, i) => {
+    const w = Math.floor(i / 7), row = i % 7;
+    if (row === 0 && d.day.slice(5, 7) !== lastMonth) {
+      lastMonth = d.day.slice(5, 7);
+      // A month's name over its first week, if there's room (none for a month already half over in the first column).
+      const room = w - lastLabelW >= 3 && w <= weeks - 2 && !(w === 0 && Number(d.day.slice(8)) > 14);
+      if (room) lastLabelW = w;
+      if (room) svg.append('text').attr('class', 'cal-label').attr('x', left + w * (cell + gap)).attr('y', 11)
+        .text(new Date(d.day + 'T12:00:00Z').toLocaleDateString(undefined, { month: 'short', timeZone: 'UTC' }));
+    }
+    let cls = 'tc', a = null;
+    const shown = d.v !== null && (view === 'rate' || view === 'speed' || d.v > 0);
+    if (d.n > tNum) cls += ' future';
+    else if (shown) {
+      a = vals.length > 1 ? range.at(d.v) : 1;
+      if (view === 'speed') a = 1 - a;  // fast is green
+      if (view === 'rate' || view === 'speed') { cls += a >= 0.5 ? ' half-hi' : ' half-lo'; a = a >= 0.5 ? (a - 0.5) * 2 : a * 2; } else cls += ' amt';
+    } else if (d.asks.length) cls += ' played';
+    if (g.state.day === d.day) cls += ' picked';
+    if (d.n === tNum) cls += ' today';
+    svg.append('rect').attr('class', cls).style('--a', a === null ? null : a.toFixed(3))
+      .attr('x', left + w * (cell + gap)).attr('y', top + row * (cell + gap)).attr('width', cell).attr('height', cell).attr('rx', 2)
+      .on('mousemove', (e) => showTip(e, new Date(d.day + 'T12:00:00Z').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }),
+        d.asks.length ? `${CAL_TITLES[view].split(',')[0].replace(' by day', '')}: ${fmtView(view, d.v)}` : 'not played',
+        d.asks.length ? `${num(d.asks.length)} asks` : ''))
+      .on('mouseleave', hideTip)
+      .on('click', () => { if (d.asks.length) g.setDay(g.state.day === d.day ? null : d.day); });
+  });
+  $('.note', box).textContent = 'The last year, whatever the time filter. Click a day to see only that day (map and column too); click it again for every day.';
+}
+
+// Under the calendar for Speed (rolling median) and Mix-ups (per day).
+function drawTrend(view) {
+  const box = sec('t-trend'), plot = $('.plot', box), d3 = window.d3;
+  plot.replaceChildren();
+  const W = Math.max(plot.clientWidth, 400), H = 240, m = { t: 10, r: 16, b: 24, l: 48 };
+  const svg = d3.select(plot).append('svg').attr('width', W).attr('height', H);
+  const yAxis = (y, fmt) => {
+    svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat(''));
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat(fmt).tickSizeOuter(0)).call((gg) => gg.select('.domain').remove());
+  };
+  if (view === 'speed') {
+    const { w, pts } = rollingMedian(g.cur.asks);
+    $('h2', box).textContent = 'Rolling median time';
+    $('.note', box).textContent = `Median time to the right click over your last ${w} right answers, answer by answer. Lower is faster.`;
+    if (!pts.length) return;
+    const x = d3.scaleLinear().domain([pts[0].k, pts[pts.length - 1].k || 1]).range([m.l, W - m.r]);
+    const y = d3.scaleLinear().domain([0, d3.max(pts, (p) => p.v) * 1.1]).nice().range([H - m.b, m.t]);
+    yAxis(y, (v) => (v / 1000).toFixed(1) + ' s');
+    // A date under the first answer of each day, if there's room.
+    let lastX = -99;
+    pts.forEach((p, i) => {
+      if (i && p.day === pts[i - 1].day) return;
+      const px = x(p.k);
+      svg.append('line').attr('class', 'grid-tick').attr('x1', px).attr('x2', px).attr('y1', H - m.b).attr('y2', H - m.b + 4);
+      if (px - lastX > 44) { svg.append('text').attr('class', 'cal-label').attr('x', px).attr('y', H - 6).attr('text-anchor', 'middle').text(dayLabel(p.day)); lastX = px; }
+    });
+    svg.append('path').attr('class', 'rate-line').attr('d', d3.line().x((p) => x(p.k)).y((p) => y(p.v))(pts));
+  } else {
+    const keys = mixKeys();
+    const by = new Map();
+    for (const a of g.cur.asks) if (isMixAsk(a, keys)) by.set(a.day, (by.get(a.day) ?? 0) + 1);
+    const daysAll = [...new Set(g.cur.asks.map((a) => a.day))].sort();
+    $('h2', box).textContent = 'Mix-ups per day';
+    $('.note', box).textContent = 'Questions with a wrong click on a place it’s mixed up with (pairs seen 3 times or more).';
+    if (!daysAll.length) return;
+    const from = dayNumber(daysAll[0]), to = dayNumber(g.today);
+    const list = [];
+    for (let n = from; n <= to; n++) list.push({ day: dayFromNumber(n), v: by.get(dayFromNumber(n)) ?? 0 });
+    const x = d3.scaleBand().domain(list.map((d) => d.day)).range([m.l, W - m.r]).padding(0.2);
+    const y = d3.scaleLinear().domain([0, d3.max(list, (d) => d.v) || 1]).nice().range([H - m.b, m.t]);
+    yAxis(y, d3.format(',~d'));
+    const every = Math.ceil(list.length / Math.max(1, Math.floor((W - m.l) / 60)));
+    list.forEach((d, i) => {
+      svg.append('rect').attr('class', 'bar').attr('x', x(d.day)).attr('width', x.bandwidth()).attr('y', y(d.v)).attr('height', y(0) - y(d.v))
+        .on('mousemove', (e) => showTip(e, dayLabel(d.day), `${d.v} mix-ups`)).on('mouseleave', hideTip);
+      if (i % every === 0) svg.append('text').attr('class', 'cal-label').attr('x', x(d.day) + x.bandwidth() / 2).attr('y', H - 6).attr('text-anchor', 'middle').text(dayLabel(d.day));
+    });
+  }
 }
 
 // ----- D: a written report -----
@@ -432,7 +710,7 @@ function onChange() {
   const picked = pick && pick !== lastPick;
   lastPick = pick;
   if (layout === 'b') { sideList(); if (picked && tab !== 'map') showTab('map'); }
-  if (layout === 'c') { column(); if (picked && moreOpen) setMore(false); }
+  if (layout === 'c') { column(); if (cScreen === 'time') timeScreen(); }
   if (layout === 'd') report();
 }
 g.onChange(onChange);

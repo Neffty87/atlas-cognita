@@ -193,6 +193,11 @@ the working record. State here is dated; re-verify before relying on it.
   **Waiting on Tyler's pick** (`docs/decisions.md`, "Stats page layouts,
   sketched"). Config `geo-trainer-stats-2` (5184) also serves the log
   copy, for when 5182 is taken.
+  **Round 2 of C** (Tyler's favourite; `docs/decisions.md`, "Stats layout
+  C, round 2"): the column follows the view, a region switch on top,
+  mix-up groups, a Map | Time switch (Time: calendar coloured by the view,
+  a chart under it, days / time of day / modes in the column), raw tables
+  behind Tables. stats-page.js gained `pickGroup` and `setDay` hooks.
 
 ## Working agreement
 

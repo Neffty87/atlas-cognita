@@ -77,7 +77,7 @@ let placeStats = new Map();
 let mixCount = new Map();
 let mixPairs = [];
 let selected = null;   // a place id
-let pair = null;       // { a, b } picked in the mix-ups list
+let pair = null;       // { a, b } picked in the mix-ups list; the layout sketch adds ids (a group of 3+)
 const shown = { places: 25, mixups: 12, rounds: 12 };
 let placeSort = { key: 'trouble', dir: 1 };
 // Told after every map redraw (new numbers, a pick, another view). Only
@@ -232,7 +232,7 @@ function renderMap() {
     map.mark(selected, 'selected');
     for (const { id } of [...(placeStats.get(selected)?.clickedInstead ?? []), ...(placeStats.get(selected)?.clickedFor ?? [])].slice(0, 6)) map.mark(id, 'partner');
   }
-  if (pair) { map.mark(pair.a, 'selected'); map.mark(pair.b, 'selected'); }
+  if (pair) for (const id of pair.ids ?? [pair.a, pair.b]) map.mark(id, 'selected');
   const legend = $('#legend');
   // The key: words at the ends only (Tyler). Mix-ups show the Recall bar.
   legend.replaceChildren(el('span', { class: 'key' }, view.ends[0],
@@ -270,7 +270,7 @@ function drawMixLines() {
     const A = set.byId.get(p.a), B = set.byId.get(p.b);
     const d = A && B && pieces(A, B).map(([u, v]) => `M${u[0]},${u[1]}L${v[0]},${v[1]}`).join('');
     if (!d) continue;
-    const on = pair && pair.a === p.a && pair.b === p.b;
+    const on = pair && (pair.ids ? pair.ids.includes(p.a) && pair.ids.includes(p.b) : pair.a === p.a && pair.b === p.b);
     g.append('path')
       .attr('d', d)
       .attr('class', on ? 'on' : null)
@@ -310,7 +310,19 @@ function pick(id) {
 }
 
 function pickPair(p) {
-  pair = pair && pair.a === p.a && pair.b === p.b ? null : { a: p.a, b: p.b };
+  pair = pair && !pair.ids && pair.a === p.a && pair.b === p.b ? null : { a: p.a, b: p.b };
+  selected = null;
+  if (pair && state.view !== 'mixups') { state.view = 'mixups'; buildFilters(); }
+  renderMap();
+  renderDetail();
+  renderMixups();
+}
+
+// A group of places mixed up with each other (the layout sketch): all of
+// them lit, and every line between them. Picking the same group again clears it.
+function pickGroup(ids) {
+  const same = pair?.ids && pair.ids.length === ids.length && ids.every((id) => pair.ids.includes(id));
+  pair = same ? null : { a: ids[0], b: ids[1], ids: [...ids] };
   selected = null;
   if (pair && state.view !== 'mixups') { state.view = 'mixups'; buildFilters(); }
   renderMap();
@@ -906,7 +918,8 @@ async function boot() {
   window.geoStats = { set, map, get history() { return history; }, get cur() { return cur; }, get placeStats() { return placeStats; }, state,
     // For the layout sketches (sketch/stats-layout.js):
     get selected() { return selected; }, get pair() { return pair; }, get mixPairs() { return mixPairs; }, get today() { return today; },
-    views: VIEWS, filterArgs, pick, pickPair, renderCharts, onChange: (fn) => listeners.push(fn),
+    views: VIEWS, filterArgs, pick, pickPair, pickGroup, renderCharts, onChange: (fn) => listeners.push(fn),
+    setDay: (day) => { state.day = day; update(); },
     setScope: (id) => { state.scope = id; selected = null; pair = null; setMapView(); update(); } };
 }
 
