@@ -80,6 +80,9 @@ let selected = null;   // a place id
 let pair = null;       // { a, b } picked in the mix-ups list
 const shown = { places: 25, mixups: 12, rounds: 12 };
 let placeSort = { key: 'trouble', dir: 1 };
+// Told after every map redraw (new numbers, a pick, another view). Only
+// sketch/stats-layout.js listens (2026-11-20); the page itself doesn't.
+const listeners = [];
 
 // ----- small helpers -----
 
@@ -235,6 +238,7 @@ function renderMap() {
   legend.replaceChildren(el('span', { class: 'key' }, view.ends[0],
     el('span', { class: 'ramp ' + (view.scale === 'mix' ? 'recall' : view.scale) }), view.ends[1]));
   drawMixLines();
+  for (const f of listeners) f();
 }
 
 function drawMixLines() {
@@ -899,7 +903,11 @@ async function boot() {
     boot.t = setTimeout(renderCharts, 150);
   }).observe(document.body);
 
-  window.geoStats = { set, map, get history() { return history; }, get cur() { return cur; }, get placeStats() { return placeStats; }, state };
+  window.geoStats = { set, map, get history() { return history; }, get cur() { return cur; }, get placeStats() { return placeStats; }, state,
+    // For the layout sketches (sketch/stats-layout.js):
+    get selected() { return selected; }, get pair() { return pair; }, get mixPairs() { return mixPairs; }, get today() { return today; },
+    views: VIEWS, filterArgs, pick, pickPair, renderCharts, onChange: (fn) => listeners.push(fn),
+    setScope: (id) => { state.scope = id; selected = null; pair = null; setMapView(); update(); } };
 }
 
 boot();

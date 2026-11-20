@@ -36,6 +36,18 @@
       ],
       "port": 5183,
       "url": "http://127.0.0.1:5183"
+    },
+    {
+      "name": "geo-trainer-stats-2",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "tools/serve.py",
+        "5184",
+        "--log",
+        ".cache/stats-log.jsonl"
+      ],
+      "port": 5184,
+      "url": "http://127.0.0.1:5184"
     }
   ]
 }

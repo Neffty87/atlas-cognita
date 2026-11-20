@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stats layouts · sketch</title>
+  <link rel="stylesheet" href="../src/tokens.css">
+  <link rel="stylesheet" href="../src/app.css">
+  <link rel="stylesheet" href="../src/stats.css">
+  <script>
+    // Before the first paint, so the page doesn't flash the wrong theme.
+    try {
+      const t = JSON.parse(localStorage.getItem('geo-trainer.settings')).theme;
+      if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+    } catch { /* follow Windows */ }
+  </script>
+  <script src="../vendor/d3.min.js"></script>
+  <link rel="stylesheet" href="stats-layout.css">
+</head>
+<!-- Sketch (2026-11-20): the real stats page (src/stats-page.js), its
+     sections rearranged four ways by stats-layout.js (?layout=a|b|c|d).
+     Not maintained once Tyler picks. -->
+<body class="stats-page" data-screen="stats">
+  <nav id="sketch-bar" aria-label="Layout sketches"></nav>
+  <header id="top">
+    <div id="title-row">
+      <button id="back" title="Back to the menu">Menu</button>
+      <h1>Stats</h1>
+      <span id="loaded" class="muted"></span>
+    </div>
+    <div id="filters">
+      <div class="filter"><div class="muted">Region</div><div class="seg" id="f-scope"></div></div>
+      <div class="filter"><div class="muted">Time</div><div class="seg" id="f-range"></div></div>
+      <div class="filter"><div class="muted">Modes</div><div class="seg" id="f-modes"></div></div>
+      <div class="filter"><div class="muted">Count</div>
+        <button class="check" id="f-first" aria-pressed="false" title="Count only the first time each place was asked each day">First ask of the day only</button>
+      </div>
+      <div class="filter" id="f-day-wrap" hidden><div class="muted">Day</div><button id="f-day" title="Show every day again"></button></div>
+    </div>
+  </header>
+
+  <main>
+    <section id="map-section">
+      <div id="map-head">
+        <div class="seg" id="views"></div>
+        <div class="seg small" id="view-rank" hidden></div>
+        <span id="view-note" class="muted"></span>
+      </div>
+      <div id="mapwrap">
+        <div id="map"></div>
+        <svg id="mix-lines" aria-hidden="true"></svg>
+        <svg id="panel-areas" aria-hidden="true"></svg>
+        <div id="panels"></div>
+        <div id="legend"></div>
+        <aside id="detail" class="panel" hidden></aside>
+      </div>
+    </section>
+
+    <section id="summary" class="tiles" aria-label="Summary"></section>
+
+    <div id="charts">
+      <section class="block wide" id="c-calendar"><h2 class="caption">Days played</h2><div class="plot"></div><p class="note muted"></p></section>
+      <section class="block wide" id="c-days">
+        <div class="block-head"><h2 class="caption">Asks per day</h2>
+          <div class="seg small" id="days-unit"><button data-unit="asks">Asks</button><button data-unit="minutes">Minutes</button></div></div>
+        <div class="legend-row"></div><div class="plot"></div>
+      </section>
+      <section class="block wide" id="c-rolling">
+        <h2 class="caption">Rolling Recall</h2>
+        <div class="plot"></div>
+        <p class="note muted"></p>
+      </section>
+      <section class="block" id="c-modes"><h2 class="caption">Results by mode</h2><div class="plot"></div></section>
+      <section class="block" id="c-hours"><h2 class="caption">Hour of the day</h2><div class="plot"></div></section>
+      <section class="block wide" id="c-regions"><h2 class="caption">Regions</h2><div class="plot"></div></section>
+      <section class="block" id="c-speed"><h2 class="caption">Time to a first-try answer</h2><div class="plot"></div></section>
+      <section class="block" id="c-rounds"><h2 class="caption">Rounds</h2><div class="plot"></div></section>
+      <section class="block wide" id="c-places"><h2 class="caption">Places</h2><div class="plot"></div></section>
+      <section class="block wide" id="c-mixups"><h2 class="caption">Mix-ups</h2><div class="plot"></div></section>
+    </div>
+  </main>
+
+  <div id="tip" hidden></div>
+
+  <script type="module" src="stats-layout.js"></script>
+</body>
+</html>

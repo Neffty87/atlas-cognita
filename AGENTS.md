@@ -185,6 +185,14 @@ the working record. State here is dated; re-verify before relying on it.
   200 named by region, Speed in Recall colours, views reordered, thicker
   mix-up lines. 117 browser tests pass.
   **Next:** Tyler uses it and reacts; Stage 3 on his go-ahead.
+- **2026-11-20: stats page layouts sketched** (Tyler: disorganised, not
+  intuitive). `sketch/stats-layout.html?layout=a|b|c|d`: A chapters,
+  B tabs, C map is the page (drill-down column), D written report; all
+  four rearrange the real page's sections and load `src/stats-page.js`,
+  which gained opt-in hooks for it (`geoStats.onChange` and friends).
+  **Waiting on Tyler's pick** (`docs/decisions.md`, "Stats page layouts,
+  sketched"). Config `geo-trainer-stats-2` (5184) also serves the log
+  copy, for when 5182 is taken.
 
 ## Working agreement
 
@@ -243,6 +251,7 @@ style/                  FROZEN style workshop (don't maintain): /style/ dials, s
 data/sets/world/        places.json (scopes + places), shapes.geo.json (built, don't edit by hand)
 sketch/islands.*        comparison page for the map's fit and small islands (2026-11-18)
 sketch/progress.*       four progress-graph options (2026-11-19; Tyler picked 4, Rolling Recall). Frozen.
+sketch/stats-layout.*    four layouts of the stats page on the real page (2026-11-20), waiting on Tyler
 tools/build_data.py     Natural Earth → data/sets/world/ (downloads into .cache/, gitignored)
 tools/serve.py          static server + /api/log + /api/ping, 127.0.0.1:5180
 tests/                  browser tests (index.html, tests.js, fixtures/sets/mini)

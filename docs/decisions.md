@@ -60,6 +60,9 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   inside the region on a region's map, the grid's 20 places and its
   ordering, the improvement graph's label placement. Tyler's round 1
   verdict is below ("Stats page, round 1").
+- **Stats page layout (2026-11-20):** four sketches on
+  `sketch/stats-layout.html`, waiting on Tyler's pick ("Stats page
+  layouts, sketched" below).
 - **Hard mode's buffer:** 8 screen pixels (`MODES.hard.bufferPx`).
 - **Pause look:** a 16 px blur; a revealed answer's blue still shows
   through as a blob.
@@ -900,3 +903,57 @@ the right click, by day" (removed with its Include misses box and
   value or by rank. Map views are now in the order Recall, Speed,
   Mix-ups, Times asked.
 - **Mix-up lines one notch thicker:** 1.6 to 6.2 px (were 0.6 to 5.2).
+
+## Stats page layouts, sketched (2026-11-20)
+
+Tyler: the stats page is functional and interesting but disorganised and
+not fully intuitive; reading it should be clear and organised. The
+builder's read of why: the blocks alternate between four questions (how
+much you play, whether you're improving, which places are trouble,
+breakdowns); lists sit far from the map they belong to (mix-up grid and
+places table about 3,000 px below); the headline numbers are under the
+fold; a few things are said twice or under near-identical names (two
+"speeds"; "First try" beside "Recall"); what each filter covers isn't
+shown.
+
+`sketch/stats-layout.html?layout=a|b|c|d` shows four answers **on the real
+page**: `sketch/stats-layout.js` moves stats.html's sections into a new
+arrangement, then loads `src/stats-page.js`, so filters, map views, picks,
+tables and charts all work. Filters are shared with the real page
+(`geo-trainer.stats`); the sketch remembers its layout and tab
+(`geo-trainer.stats-sketch`).
+- **A · Chapters:** one page under Overview (tiles, Rolling Recall),
+  Places (map, regions, places, mix-ups), Habits (calendar, per day,
+  rounds, hours), More (modes, first-try times); "Go to" links in the
+  header, the current chapter lit.
+- **B · Tabs:** Map / Progress / Habits / Tables, one screen each. The
+  Map tab has a list beside the map ranked by the map's view (hardest,
+  slowest, most asked, or mix-up pairs); picking from Tables jumps back to
+  Map.
+- **C · Map is the page:** like the game: the map fills the window, a bar
+  below holds the view and time / mode filters, a left column drills down
+  World › region › place (headline, small Rolling Recall line, regions
+  weakest first, hardest places, mix-ups; the place card at the bottom
+  level). The region filter is replaced by the drill-down. Everything else
+  is behind "Charts and tables"; a pick there goes back to the map.
+- **D · Report:** one column of sentences with the charts they talk about
+  (Rolling Recall, the map, the calendar), every chart and table in a
+  closed section at the end. Rules (placeholders): last 7 days against
+  the 7 before (ignores the time filter); last N asks against the N
+  before (N = 200, or half when fewer than 400); weakest and strongest
+  region; five hardest places asked 3+ times; places always right (3+
+  asks); top three mix-up pairs; busiest 3 hours; Recall by mode (modes
+  with 30+ asks). Names in the text pick that place or pair on the map.
+- The builder recommended C with D's sentences heading the column; A as
+  the cautious option.
+- `src/stats-page.js` gained opt-in hooks for the sketch only
+  (`geoStats.onChange`, `pick`, `pickPair`, `setScope`, `renderCharts`,
+  `filterArgs`, `views`, and `selected` / `pair` / `mixPairs` / `today`
+  getters); the page itself doesn't use them.
+- Not settled whatever the pick: one name per speed, whether the calendar
+  should follow the time filter, the duplicated streak line.
+- Checked by screenshot at 1024 px (A, B, C dark and light, D) and by
+  script (picks, tab and overlay switches, charts redrawn at full width
+  when shown). 117 browser tests pass. **The test page plays a round
+  through the server it's served from**, so running it on a stats config
+  adds lines to that log copy: refresh the copy afterwards.
