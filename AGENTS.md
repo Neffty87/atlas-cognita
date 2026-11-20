@@ -200,7 +200,9 @@ the working record. State here is dated; re-verify before relying on it.
   behind Tables. stats-page.js gained `pickGroup` and `setDay` hooks.
   **Round 3:** no A–D bar on C, labelled trend line, Lately + By week on
   Time (no worst days), overlapping mix-up groups (cliques) that zoom the
-  map. Next: Tyler picks a filter layout.
+  map. **Round 4:** no bottom bar; views as tabs over the picture with
+  Map | Time, Tables, Stats; region switch + one filter line (opens the
+  filters) in the column; By value / By rank on the map by its key.
 
 ## Working agreement
 

@@ -1034,7 +1034,25 @@ what changed on `sketch/stats-layout.html?layout=c`:
   Dominica · Jamaica (5×); Oceania splits into two overlapping groups.
   Rejected: groups where every pair is 3+ (only Serbia · Slovakia ·
   Slovenia survived as a 3-way).
-- Open: how the filters and the Map/Time and view switches are laid out
-  (the builder proposed options; waiting on Tyler).
 - 117 browser tests pass; checked by script and screenshot at 1024 px.
+
+## Stats layout C, round 4: controls (Tyler, 2026-11-20)
+
+The builder's split, which Tyler's pick follows: **navigation** changes
+what you're looking at (region, Map or Time, the view) and is switched
+often; **filters** narrow which asks count (time range, modes, first ask
+of the day), apply everywhere and rarely change. Tyler picked option 2 of
+three:
+- **No bottom bar.** A tab row over the map or calendar holds the views as
+  tabs (Recall, Speed, Mix-ups, Times asked; the current one underlined in
+  blue), then Map | Time, Tables and Stats on the right.
+- **The column header:** the region switch, then one filter line ("All
+  time · all modes · every ask ▾"). A part that narrows what's counted
+  shows in blue ("Last month", "Normal and Hard only", "first ask of the
+  day", "Only Nov 13"). Clicking the line opens the three filters below
+  it, in place; clicking again closes them.
+- **By value / By rank** moved onto the map, just above its colour key
+  (it only changes the map's colours); hidden on Time.
+- 117 browser tests pass; checked by script and screenshot at 1024 px,
+  light (map, filters open, a filter changed) and dark (Time, Speed).
 

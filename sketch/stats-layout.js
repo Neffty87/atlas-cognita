@@ -197,19 +197,21 @@ const TABLE_IDS = ['c-places', 'c-regions', 'c-rounds', 'c-mixups', 'c-modes', '
 const MODE_NAMES = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 
 function buildC() {
-  const bar = el('footer', { id: 'c-bar' },
+  // Navigation: what you're looking at (the view tabs, Map or Time).
+  const tabs = el('nav', { id: 'c-tabs', 'aria-label': 'Views' },
+    sec('views'),
+    el('span', { class: 'spacer' }),
     el('div', { class: 'seg', id: 'c-screens' }, [['map', 'Map'], ['time', 'Time']].map(([id, label]) =>
       el('button', { 'data-screen': id, onclick: () => setScreen(id) }, label))),
-    el('span', { class: 'sep' }),
-    sec('views'), sec('view-rank'),
-    el('span', { class: 'sep' }),
-    ...['f-range', 'f-modes'].map((id) => sec(id).closest('.filter')),
-    sec('f-first'), sec('f-day-wrap'),
     el('button', { id: 'c-tables', 'aria-pressed': 'false', onclick: () => setTables(!tablesOpen) }, 'Tables'),
     sec('back'),
   );
+  // Filters: which asks count. One line that says what's on; it opens the panel.
   const col = el('aside', { id: 'col' },
     el('div', { id: 'col-scopes', class: 'seg' }),
+    el('button', { id: 'col-filter', 'aria-expanded': 'false', 'aria-controls': 'filter-panel', onclick: () => setFilters(!filtersOpen) }),
+    el('div', { id: 'filter-panel', hidden: true },
+      ...['f-range', 'f-modes', 'f-first'].map((id) => sec(id).closest('.filter')), sec('f-day-wrap')),
     el('div', { id: 'col-back' }),
     el('div', { id: 'level' }),
     sec('detail'),
@@ -221,8 +223,8 @@ function buildC() {
     el('div', { class: 'grid2' }, TABLE_IDS.map(sec)));
   // Still drawn by stats-page.js, but not part of this layout.
   const unused = el('div', { hidden: true }, sec('summary'), sec('c-calendar'));
-  $('main').replaceChildren(el('div', { id: 'c-stage' }, col, sec('map-section'), time, tables), unused);
-  document.body.append(bar);
+  $('main').replaceChildren(el('div', { id: 'c-stage' }, col, tabs, sec('map-section'), time, tables), unused);
+  sec('mapwrap').append(sec('view-rank'));  // By value / By rank sits over the map, by its colour key
   sec('detail').classList.remove('panel');
   // A place or pair picked in a table or the mix-up grid: back to the map to see it.
   tables.addEventListener('click', (e) => {
@@ -241,6 +243,32 @@ function setScreen(id, { first = false } = {}) {
   for (const b of sec('c-screens').children) b.setAttribute('aria-pressed', String(b.dataset.screen === id));
   if (!first && g) { trendShown = null; column(); if (id === 'time') timeScreen(); }
 }
+
+let filtersOpen = false;
+function setFilters(on) {
+  filtersOpen = on;
+  sec('filter-panel').hidden = !on;
+  sec('col-filter').setAttribute('aria-expanded', String(on));
+  if (g) filterLine();
+}
+
+// The filter line: each part in plain ink at its default, in blue when it
+// narrows what's counted.
+const RANGE_WORDS = { all: 'All time', year: 'Last year', '3m': 'Last 3 months', month: 'Last month', week: 'Last week', today: 'Today' };
+function filterLine() {
+  const st = g.state;
+  const modes = Object.keys(MODE_NAMES);
+  const parts = [
+    st.day ? [`Only ${dayLabel(st.day)}`, true] : [RANGE_WORDS[st.range] ?? st.range, st.range !== 'all'],
+    st.modes.length === modes.length ? ['all modes', false] : [andWords(st.modes.map((m) => MODE_NAMES[m])) + ' only', true],
+    st.firstOfDay ? ['first ask of the day', true] : ['every ask', false],
+  ];
+  sec('col-filter').replaceChildren(
+    ...parts.flatMap(([text, changed], i) => [i ? ' · ' : '', el('span', { class: changed ? 'changed' : null }, text)]),
+    el('span', { class: 'chev', 'aria-hidden': 'true' }, filtersOpen ? ' ▴' : ' ▾'));
+  sec('col-filter').title = filtersOpen ? 'Hide the filters' : 'Change the filters';
+}
+const andWords = (xs) => (xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1]);
 
 function setTables(on) {
   tablesOpen = on;
@@ -341,6 +369,7 @@ const regionScopes = () => g.set.scopes.filter((s) => s.regions?.length === 1);
 
 function column() {
   const scope = g.state.scope, view = g.state.view;
+  filterLine();
   sec('col-scopes').replaceChildren(...g.set.scopes.map((s) => el('button', {
     'aria-pressed': String(s.id === scope), onclick: () => { if (s.id !== scope) g.setScope(s.id); },
   }, s.name)));
