@@ -1271,9 +1271,9 @@ group('typing: reading what was typed (src/names.js)', () => {
 group('typing: rounds (game.js)', () => {
   const typed = (extra = {}) => newRound({ id: 'r-1', scope: 'test', targets: PLACES, question: QUESTIONS.name,
                                            now: 0, rng: seeded(7), mode: 'normal', settings: { shuffle: false }, ...extra });
-  test('the name question asks without the name; Hard asks for the pin', () => {
+  test('the name question asks without the name, the same in Hard', () => {
     eq([QUESTIONS.name.prompt(PLACES[0]), QUESTIONS.name.prompt(PLACES[0], { pin: true })],
-       ['Name this country', 'Name the country at the pin']);
+       ['Name this country', 'Name this country']);
     ok(!QUESTIONS.name.prompt(PLACES[0]).includes(PLACES[0].name), 'the prompt gives the answer away');
   });
   test('only Easy forgives a letter', () => {
@@ -1385,6 +1385,8 @@ group('typing: a round on the game page', () => {
     eq([$f('#answer').hidden, doc().activeElement, doc().body.dataset.q], [false, $f('#answer'), 'name']);
     ok($f(`#map path.place[data-id="${target().id}"]`).classList.contains('asked'), 'the asked country is not marked');
     eq($f('#idk kbd').textContent, 'Alt+D');
+    eq([$f('#mode-tag').textContent, $f('#tries').querySelectorAll('i').length, $f('#tries .used'), $f('#score').textContent],
+       ['Type · Normal', 2, null, '–']);
     eq($f('#prompt').textContent, 'Name this country');
     ok(!$f('#hud').textContent.includes(target().name), 'the answer shows on screen');
   });
@@ -1403,6 +1405,7 @@ group('typing: a round on the game page', () => {
     const t = target();
     type(t.name.slice(0, -1));
     eq([geo().round.attempt, $f('#feedback').textContent], [2, 'Close: check the spelling.']);
+    eq([$f('#tries').querySelectorAll('i.used').length, $f('#score').textContent], [1, '100%']);
     $f('#undo').click();
     eq([geo().round.attempt, $f('#answer').value, doc().activeElement], [1, t.name.slice(0, -1), $f('#answer')]);
     key({ key: 'd', code: 'KeyD', altKey: true });
@@ -1435,7 +1438,7 @@ group('typing: a round on the game page', () => {
     const pin = $f('#map .pins circle.pin');
     ok(pin, 'no pin');
     ok(!$f('#map .place.asked'), 'the country is marked as well');
-    eq($f('#prompt').textContent, 'Name the country at the pin');
+    eq($f('#prompt').textContent, 'Name this country');
     const t = target();
     const spot = geo().round.pins[t.id];
     ok(world.pins[t.id].points.some((q) => q[0] === spot[0] && q[1] === spot[1]), 'the pin is not one of its spots');

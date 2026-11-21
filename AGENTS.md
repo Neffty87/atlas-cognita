@@ -243,9 +243,10 @@ the working record. State here is dated; re-verify before relying on it.
   `data/sets/world/pins.json` (`tools/build_pins.py`: 50 km from every
   other place, else one fixed spot), picked inside the region's frame.
   Round 2 (same day): Hard colours nothing during the round, no hover in
-  typing rounds. After a miss the answer is the heading. **Waiting on
-  Tyler:** a bottom bar from `sketch/bar.html` (Today / A / B / C, click
-  and typing rounds; a still picture, not wired to the game). The stats page stays click-only (Tyler: later). 154 browser
+  typing rounds. After a miss the answer is the heading. The bottom bar
+  is Tyler's B from `sketch/bar.html` (now frozen), for click and typing
+  rounds: mode tag, try squares, first-try %, time on the left; the box in
+  the middle; keys on the right. No lat/long readout any more. The stats page stays click-only (Tyler: later). 154 browser
   tests pass (156 after round 2); checked by screenshot. **Next:** Tyler plays it and reacts;
   a Click | Type switch on the stats page when he asks.
 
@@ -274,7 +275,8 @@ focus ring shows when moving by keyboard.
 ## Layout
 
 ```
-index.html              the page: map (+ #ticks, #hud), bottom #bar, menu panel, #end column, saving warning
+index.html              the page: map (+ #ticks, #hud), bottom #bar (#mode-tag #tries #score #timer, #answer, #keys),
+                        menu panel, #end column, saving warning
 play.bat                double-click: starts the server if needed, opens the browser
 tools/make_shortcuts.ps1  makes the Desktop + Start menu "Geography trainer" shortcuts to play.bat
                         (made 2026-11-12; rerun if the folder moves)
@@ -316,7 +318,7 @@ data/sets/world/        places.json (scopes + places), shapes.geo.json, pins.jso
 sketch/islands.*        comparison page for the map's fit and small islands (2026-11-18)
 sketch/progress.*       four progress-graph options (2026-11-19; Tyler picked 4, Rolling Recall). Frozen.
 sketch/stats-layout.*    four layouts of the stats page (2026-11-20); Tyler picked C, now the real page. Frozen.
-sketch/bar.*            four bottom bars on a still round screen (2026-11-21); waiting on Tyler's pick
+sketch/bar.*            four bottom bars on a still round screen (2026-11-21); Tyler picked B (changed). Frozen.
 tools/build_data.py     Natural Earth → data/sets/world/ (downloads into .cache/, gitignored)
 tools/build_pins.py     built shapes + Natural Earth capitals → data/sets/world/pins.json (needs numpy;
                         run without -I, numpy is a user package). Rerun after build_data.py

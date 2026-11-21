@@ -196,23 +196,29 @@ body[data-paused] #panels, body[data-paused] #panel-areas { filter: blur(16px); 
   overflow: hidden;
 }
 #mode-tag { background: var(--tag-bg); color: var(--tag-text); padding: 3px 7px; }
-#timer, #score, #coords { font-variant-numeric: tabular-nums; }
-#coords { margin-left: auto; font-size: 12px; }
-#keys { display: flex; gap: 4px; min-width: 0; }
-/* Typing mode's answer box, in the bar. */
+#timer, #score { font-variant-numeric: tabular-nums; }
+/* Tries as squares, filled as they are used (Tyler's bar B, 2026-11-21). */
+#tries { display: inline-flex; gap: 3px; align-items: center; }
+#tries i { display: inline-block; width: 9px; height: 9px; border: 1px solid var(--ink); }
+#tries i.used { background: var(--ink); }
+#keys { display: flex; gap: 4px; min-width: 0; margin-left: auto; }
+/* Typing mode's answer box, in the middle of the bar. */
 #answer {
   font: inherit; color: var(--ink); background: var(--paper);
   border: 1px solid var(--ink); border-radius: 0; padding: 5px 8px;
-  width: 15em; min-width: 9em; flex: 0 1 15em;
+  width: 26em; min-width: 9em; flex: 0 1 26em; margin: 0 auto;
 }
+#answer:not([hidden]) + #keys { margin-left: 0; }
 #answer::placeholder { color: var(--ink-mid); }
 #answer:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
 #answer:disabled { opacity: 0.45; }
 #keys button { border: 0; padding: 5px 7px; }
 @media (max-width: 900px) {
   #bar { gap: 12px; padding: 0 8px; }
-  #coords { display: none; }
-  #keys { margin-left: auto; }
+  /* A typing round's bar holds the box too: the keys keep only [Alt+Z] etc. (titles say what they do). */
+  body[data-q="name"] #keys .word { display: none; }
+  body[data-q="name"] #keys kbd { margin-right: 0; }
+  body[data-q="name"] #keys { flex-shrink: 0; }  /* the box gives way instead */
 }
 
 /* ----- the box that follows the mouse: only the name to click ----- */

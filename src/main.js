@@ -26,7 +26,7 @@ import { createStore } from './store.js';
 import { loadSet, scopeOf, placesInScope, pinSpots } from './sets.js';
 import { createNames } from './names.js';
 import { THEMES, TOGGLES, loadSettings, saveSettings, applySettings } from './settings.js';
-import { drawTicks, latText, lonText } from './ticks.js';
+import { drawTicks } from './ticks.js';
 import { viewOf } from './layout.js';
 import { createPanels } from './panels.js';
 import { readLog, localParts } from './history.js';
@@ -145,7 +145,10 @@ function setLabel(button, text) {
     kbd.textContent = typingRound() && key.length === 1 ? 'Alt+' + name : name;
     button.append(kbd);
   }
-  button.append(text);
+  const word = document.createElement('span');
+  word.className = 'word';  // dropped in a narrow typing bar (app.css)
+  word.textContent = text;
+  button.append(word);
 }
 function relabelKeys() {
   for (const b of document.querySelectorAll('#keys button[data-key]')) setLabel(b, b.dataset.label ?? b.textContent.trim());
@@ -292,12 +295,6 @@ function redrawTicks() {
   drawTicks($('#ticks'), map, { top, leftGaps });
 }
 
-function showCoords(e) {
-  const r = $('#map').getBoundingClientRect();
-  const lonLat = map.unproject([e.clientX - r.left, e.clientY - r.top]);
-  $('#coords').textContent = lonLat ? `${latText(lonLat[1], 1)}  ${lonText(lonLat[0], 1)}` : '';
-}
-
 function buildMenu() {
   $('#set-name').textContent = set.name;
   const list = $('#scopes');
@@ -355,7 +352,7 @@ function startRound(scopeId, targets = null, roundMode = mode, roundQtype = qtyp
   map.setZoomable(Boolean(scope.zoom) || SETTINGS.zoomInRegions);
   $('#hint').hidden = !map.zoomable;
   if (usesPin()) pickPins();
-  $('#mode-tag').textContent = (round.question.typed ? 'Type · ' : '') + MODE_LABEL[round.mode];
+  $('#mode-tag').textContent = (round.question.typed ? 'Type · ' : 'Click · ') + MODE_LABEL[round.mode];
   syncMarks();
   zoomToQuestion();
   updateBar();
@@ -700,10 +697,16 @@ function updateBar() {
   }
   const s = score(round);
   $('#progress').innerHTML = `<span class="n">${Math.min(round.index + 1, s.total)}</span><span class="of">/${s.total}</span>`;
-  $('#attempts').textContent = round.phase === 'asking'
-    ? `try ${round.attempt} of ${round.settings.maxAttempts}` : '';
-  $('#score').textContent = s.answered
-    ? `${s.firstTry}/${s.answered} first try (${Math.round(s.accuracy * 100)}%)` : 'first try: –';
+  // The bar (Tyler's B, 2026-11-21): mode, tries as squares (filled as
+  // used), first-try percentage, time on the left; the box in the middle in
+  // typing rounds; the keys on the right.
+  const max = round.settings.maxAttempts;
+  const used = round.phase === 'asking' ? round.attempt - 1 : round.phase === 'revealed' ? max : 0;
+  $('#tries').innerHTML = round.phase === 'done' ? ''
+    : Array.from({ length: max }, (_, i) => `<i class="${i < used ? 'used' : ''}"></i>`).join('');
+  $('#tries').title = round.phase === 'asking' ? `Try ${round.attempt} of ${max}` : '';
+  $('#score').textContent = s.answered ? `${Math.round(s.accuracy * 100)}%` : '–';
+  $('#score').title = `Right on the first try, this round: ${s.firstTry} of ${s.answered}`;
   const paused = round.pausedAt !== null;
   $('#idk').disabled = round.phase !== 'asking' || paused;
   $('#undo').disabled = !canUndo(round);
@@ -726,7 +729,7 @@ function endRound() {
   stopTimer();
   feedback('');
   updateBar();
-  $('#attempts').textContent = '';
+  $('#tries').innerHTML = '';
   syncMarks(true);  // the whole round's colours, behind the end screen
   setPin(null);
   renderEnd();
@@ -799,10 +802,7 @@ async function boot() {
   panels = createPanels({
     main: map, set, container: $('#panels'), areas: $('#panel-areas'),
     onClick: onPanelClick, clickRule: panelClickRule,
-    onMove: (e, lonLat) => {
-      moveCursorBox(e);
-      $('#coords').textContent = lonLat ? `${latText(lonLat[1], 1)}  ${lonText(lonLat[0], 1)}` : '';
-    },
+    onMove: (e) => moveCursorBox(e),
   });
   map.onZoom(redrawTicks);
   new ResizeObserver(redrawTicks).observe($('#hud-tl'));  // the question grew or shrank
@@ -812,14 +812,13 @@ async function boot() {
   buildMenu();
 
   $('#map').addEventListener('mousemove', moveCursorBox);
-  $('#map').addEventListener('mousemove', showCoords);
-  $('#map').addEventListener('mouseleave', () => { $('#cursor-box').hidden = true; $('#coords').textContent = ''; });
+  $('#map').addEventListener('mouseleave', () => { $('#cursor-box').hidden = true; });
   $('#idk').onclick = onIdk;
   $('#undo').onclick = onUndo;
   $('#pause').onclick = onPause;
   $('#quit').onclick = showMenu;
   $('#panels-toggle').onclick = () => setPanelsOn(!panelsOn);
-  $('#panels').addEventListener('mouseleave', () => { $('#cursor-box').hidden = true; $('#coords').textContent = ''; });
+  $('#panels').addEventListener('mouseleave', () => { $('#cursor-box').hidden = true; });
   $('#to-menu').onclick = showMenu;
   $('#to-stats').onclick = openStats;
   for (const b of document.querySelectorAll('[data-mode-pick]')) {

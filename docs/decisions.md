@@ -64,7 +64,7 @@ Placeholders, chosen only so the game runs. Each is easy to change.
 - **Typing mode (2026-11-21):** the menu row's words ("Question", "Click"
   / "Type") and its notes; "Name this country" / "Name the country at the
   pin"; the box's placeholder "Name, then Enter"; the mode tag "Type ·
-  Normal"; the feedback ("Close: check the spelling.", "Which one?", "Not
+  Normal" / "Click · Normal"; the feedback ("Close: check the spelling.", "Which one?", "Not
   a country name.", "That's Iran.", "Right: it's spelled Niger.", "Type
   Niger to go on.", "X is already answered."), the end list's "typed for
   X"; the asked country in the reveal blue without the pulse; the pin (a
@@ -1253,3 +1253,19 @@ Built:
   wrong answer, after a miss), so the same bar can be seen in both kinds
   of round. Whether the pick applies to click rounds too is open (Tyler:
   compare first).
+
+### Bottom bar B, in the game (Tyler, 2026-11-21)
+
+Tyler picked B from `sketch/bar.html` (now frozen), with changes, for
+click and typing rounds alike:
+- **Left:** the mode tag ("Click · Normal" / "Type · Normal"), the tries
+  as squares (filled as they're used; all filled after a miss), the
+  first-try percentage as a bare number ("82%"; "–" before the first
+  answer; the tooltip gives "9 of 11"), the time.
+- **Middle:** the answer box in typing rounds (26em, shrinks).
+- **Right:** the keys in today's style, "[Alt+P] Pause" (not B's compact
+  keys). Below 900 px wide a typing round's keys drop their words
+  (`[Alt+Z] [Alt+D] [Alt+P] [Esc]`; tooltips keep them) so the box fits.
+- **Gone:** the lat/long under the mouse, "try 1 of 2", "first try: 9/11".
+- **Hard asks "Name this country"** too (no "at the pin").
+Checked by script and screenshot at 1360 and 760 px; 156 tests pass.
