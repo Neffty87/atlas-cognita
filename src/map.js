@@ -50,6 +50,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
   const areaLayer = zoomLayer.append('g').attr('class', 'areas');
   const dotLayer = svg.append('g').attr('class', 'dots');
   const pinLayer = svg.append('g').attr('class', 'pins');  // typing mode: one pin, drawn in screen pixels
+  const rippleLayer = svg.append('g').attr('class', 'ripples');  // typing mode: "right" rings (ripple)
 
   const areaPaths = areaLayer.selectAll('path')
     .data(features, (f) => f.id)
@@ -88,6 +89,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
       zoomLayer.attr('transform', transform);
       drawDots();
       drawPin();
+      placeRipples();
       for (const fn of zoomListeners) fn(transform);
     })
     .on('end', () => { for (const fn of endListeners) fn(transform); });
@@ -307,6 +309,29 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     pinLayer.append('circle').attr('class', 'pin').attr('cx', x).attr('cy', y).attr('r', settings.pinRadius);
   }
 
+  // A ring that grows out of [lon, lat] and fades (app.css .ripple), for
+  // `ms`; it stays on its spot through a zoom.
+  let ripples = [];  // { lonLat, el }
+  function ripple(lonLat, cls = 'ripple', ms = 700) {
+    const el = document.createElementNS(SVG_NS, 'circle');
+    el.setAttribute('class', cls);
+    el.setAttribute('r', settings.pinRadius + 1);
+    rippleLayer.node().appendChild(el);
+    const r = { lonLat, el };
+    ripples.push(r);
+    placeRipples();
+    setTimeout(() => { el.remove(); ripples = ripples.filter((x) => x !== r); }, ms);
+  }
+  function placeRipples() {
+    for (const { lonLat, el } of ripples) {
+      const b = projection && projection(lonLat);
+      if (!b) continue;
+      const [x, y] = transform.apply(b);
+      el.setAttribute('cx', x);
+      el.setAttribute('cy', y);
+    }
+  }
+
   // ----- highlights -----
 
   function applyMarks(id) {
@@ -504,7 +529,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
 
   return {
     element: svg.node(),
-    setView, setZoomable, resetZoom, ensureVisible, zoomAround, zoomAt, kmPerPx, lookAt, setTransform, setPin,
+    setView, setZoomable, resetZoom, ensureVisible, zoomAround, zoomAt, kmPerPx, lookAt, setTransform, setPin, ripple,
     baseXY: (lonLat) => (projection ? projection(lonLat) : null),  // [x, y] at zoom 1
     sizeOf: (id) => base.get(id)?.size,                             // √area in px at zoom 1
     mark, unmark, setMarks, clearMarks, flash, setStyle, setStyles, clearStyles, pathOf,

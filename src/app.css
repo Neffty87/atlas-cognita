@@ -121,6 +121,12 @@ body[data-screen="game"]:not([data-q="name"]) .dot:not(.tint-1, .tint-2, .tint-3
 .place.asked { fill: var(--answer-reveal) !important; stroke: var(--answer-reveal-line); stroke-width: 2px; }
 .dot.asked .mark { fill: var(--answer-reveal) !important; stroke: var(--answer-reveal-line); r: 6px; }
 .pin { fill: var(--answer-reveal); stroke: var(--answer-reveal-line); stroke-width: 1.5px; pointer-events: none; }
+/* A right answer on plain land (typing Normal, Hard): a green ring grows and fades. */
+.ripple {
+  fill: none; stroke: var(--answer-1); stroke-width: 2.5px; vector-effect: non-scaling-stroke; pointer-events: none;
+  transform-box: fill-box; transform-origin: center; animation: ripple 0.7s ease-out forwards;
+}
+@keyframes ripple { from { transform: scale(1); opacity: 1; } to { transform: scale(5); opacity: 0; } }
 
 /* Degrees where each 10° line meets the left and bottom edges (src/ticks.js). */
 #ticks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
@@ -170,7 +176,7 @@ body[data-paused] #panels, body[data-paused] #panel-areas { filter: blur(16px); 
 /* ----- on the map during a round: the question, the progress ----- */
 
 #hud-tl, #hud-tr { position: absolute; top: 14px; pointer-events: none; }
-#hud-tl { left: 16px; right: 190px; }
+#hud-tl { left: 16px; right: 220px; }
 #hud-tr { right: 16px; text-align: right; }
 #prompt { font-size: 24px; line-height: 1.3; margin-top: 6px; }
 #prompt b { font-weight: 600; }
@@ -179,8 +185,8 @@ body[data-paused] #panels, body[data-paused] #panel-areas { filter: blur(16px); 
 #feedback.wrong { color: var(--text-wrong); }
 #feedback.reveal { color: var(--text-reveal); }
 #progress { font-family: var(--font-big); line-height: 0.8; white-space: nowrap; font-variant-numeric: tabular-nums; }
-#progress .n { font-size: 80px; }
-#progress .of { font-size: 40px; color: var(--ink-mid); }
+#progress .n { font-size: 64px; }   /* Silkscreen: as tall as VT323 at 80px, wider */
+#progress .of { font-size: 28px; color: var(--ink-mid); }
 #hint { margin-top: 8px; font-size: 12px; color: var(--ink-mid); }
 
 /* ----- the bar along the bottom: full ink, a thin quiet rule above ----- */
@@ -201,7 +207,7 @@ body[data-paused] #panels, body[data-paused] #panel-areas { filter: blur(16px); 
 #tries { display: inline-flex; gap: 3px; align-items: center; }
 #tries i { display: inline-block; width: 9px; height: 9px; border: 1px solid var(--ink); }
 #tries i.used { background: var(--ink); }
-#keys { display: flex; gap: 4px; min-width: 0; margin-left: auto; }
+#keys { display: flex; gap: 4px; flex-shrink: 0; margin-left: auto; }  /* the box gives way, not the keys */
 /* Typing mode's answer box, in the middle of the bar. */
 #answer {
   font: inherit; color: var(--ink); background: var(--paper);
@@ -218,7 +224,6 @@ body[data-paused] #panels, body[data-paused] #panel-areas { filter: blur(16px); 
   /* A typing round's bar holds the box too: the keys keep only [Alt+Z] etc. (titles say what they do). */
   body[data-q="name"] #keys .word { display: none; }
   body[data-q="name"] #keys kbd { margin-right: 0; }
-  body[data-q="name"] #keys { flex-shrink: 0; }  /* the box gives way instead */
 }
 
 /* ----- the box that follows the mouse: only the name to click ----- */

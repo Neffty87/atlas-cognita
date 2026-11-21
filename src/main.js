@@ -18,7 +18,7 @@
 // the focus back in the box.
 
 import { createMap, MAP_SETTINGS } from './map.js';
-import { SETTINGS, MODES, MODE_NAMES, MODE_IN_V1, newRound, click, skip, undo, canUndo, pause, resume,
+import { SETTINGS, MODES, MODE_NAMES, MODE_IN_V1, modeRules, newRound, click, skip, undo, canUndo, pause, resume,
          current, score, elapsed, misses, askKey, outcome, endOutcome, shownResults,
          lockedPlaces } from './game.js';
 import { QUESTIONS } from './questions.js';
@@ -64,9 +64,9 @@ const MODE_NOTE = {
     hard: 'Like Normal, with no borders: know where it is, not its shape. A click just outside a country still counts.',
   },
   name: {
-    easy: `${MODES.easy.maxAttempts} tries; one letter off still counts; answered countries stay coloured.`,
-    normal: `${MODES.normal.maxAttempts} tries; the spelling must be right; only the latest answer stays coloured.`,
-    hard: 'Like Normal, with no borders: a pin shows where, and you name the country.',
+    easy: `${modeRules('name', 'easy').maxAttempts} tries; the spelling must be right; only the latest answer stays coloured.`,
+    normal: 'Like Easy, with no borders: only the country to name is outlined.',
+    hard: 'No borders and no outline: a pin shows where, and you name the country.',
   },
 };
 function loadPanelsOn() {
@@ -117,7 +117,8 @@ function updateModeButtons() {
 
 // A typing round is on screen (its keys need Alt; the map can't be clicked).
 const typingRound = () => Boolean(round?.question.typed);
-const usesPin = () => typingRound() && !round.settings.borders;
+const usesPin = () => typingRound() && round.settings.pin;
+const plainTyping = () => typingRound() && !round.settings.borders;  // typing Normal and Hard
 
 const store = createStore({ onStatus: showSaving });
 
@@ -384,7 +385,7 @@ function logEvent(ev) {
   const line = {
     ...lineBase('answer'),
     target: ev.target, clicked: ev.clicked, correct: ev.correct,
-    attempt: ev.attempt, ms: ev.ms, first_today: ev.first_today, left: ev.left,
+    attempt: ev.attempt, tries: round.settings.maxAttempts, ms: ev.ms, first_today: ev.first_today, left: ev.left,
     ...(ev.near ? { near: true } : {}),
     ...(ev.via ? { via: ev.via } : {}),
     ...(ev.typed !== undefined ? { typed: ev.typed } : {}),
@@ -403,9 +404,9 @@ function logEvent(ev) {
 // of a round). Goes over the whole queue, so it also clears what an undo
 // took back.
 function syncMarks(all = false) {
-  // Typing Hard colours nothing during the round (a coloured country would
-  // show its shape on the plain map); the end screen colours them all.
-  const shown = new Set(all ? round.finished : usesPin() ? [] : shownResults(round));
+  // Typing on plain land (Normal, Hard) colours nothing during the round (a
+  // coloured country would show its shape); the end screen colours them all.
+  const shown = new Set(all ? round.finished : plainTyping() ? [] : shownResults(round));
   const locked = new Set(lockedPlaces(round));
   const waiting = round.phase === 'revealed' ? current(round).id : null;
   // Typing mode shows the place being asked: filled blue, or a pin in Hard.
@@ -565,6 +566,13 @@ function onTyped() {
   logEvent(res.event);
   box.value = '';
   if (res.kind === 'correct') {
+    // On plain land nothing stays coloured, so a green ring says "right"
+    // (Tyler, 2026-11-21): from the pin, or the country's label point.
+    if (plainTyping()) {
+      const at = usesPin() ? round.pins[target.id] : target.anchor;
+      const lonLat = [at[0], at[1]];
+      if (!panels.ripple(lonLat, target.id)) map.ripple(lonLat);
+    }
     syncMarks();
     feedback(m.typo ? `Right: it's spelled ${target.name}.` : '');
   } else {

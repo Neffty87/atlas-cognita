@@ -246,7 +246,12 @@ the working record. State here is dated; re-verify before relying on it.
   typing rounds. After a miss the answer is the heading. The bottom bar
   is Tyler's B from `sketch/bar.html` (now frozen), for click and typing
   rounds: mode tag, try squares, first-try %, time on the left; the box in
-  the middle; keys on the right. No lat/long readout any more. The stats page stays click-only (Tyler: later). 154 browser
+  the middle; keys on the right. No lat/long readout any more.
+  Round 3: typing modes are now Easy (2 tries, borders), Normal (plain
+  land, only the asked country outlined), Hard (pin); none forgives a
+  letter (`QUESTION_MODES`, `modeRules`). A green ring (`map.ripple`)
+  marks a right answer on plain land. Lines carry `tries`. The progress
+  number is in Silkscreen. 159 browser tests pass. The stats page stays click-only (Tyler: later). 154 browser
   tests pass (156 after round 2); checked by screenshot. **Next:** Tyler plays it and reacts;
   a Click | Type switch on the stats page when he asks.
 
@@ -390,7 +395,8 @@ with a script.
   coordinates and redrawn on every zoom. Highlights are CSS classes
   (`tint-1/2/3/miss`, `wrong`, `reveal`) applied to both shape and dot.
 - **Rounds.** Three modes (`MODES` in game.js; ids are what the log
-  writes). Easy: 3 tries, answered places locked (`lockedPlaces` → map
+  writes; a question type may change them, `QUESTION_MODES`, read with
+  `modeRules(qtype, mode)`). Easy: 3 tries, answered places locked (`lockedPlaces` → map
   class `off`, pointer-events none; game.js also ignores the click) and
   coloured all round. Normal: 2 tries, answered places clickable, only the
   latest coloured (`shownResults`). Hard: Normal plus `borders: false`

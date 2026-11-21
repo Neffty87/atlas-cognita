@@ -17,6 +17,7 @@
    values (style/workshop-tokens.css, style/roundN/tokens.css), not this. */
 
 @font-face { font-family: "VT323"; src: url("../vendor/fonts/VT323-Regular.ttf") format("truetype"); font-display: block; }
+@font-face { font-family: "Silkscreen"; src: url("../vendor/fonts/Silkscreen-Regular.ttf") format("truetype"); font-display: block; }
 
 /* ===== palette: the colours themselves ===== */
 :root {
@@ -180,7 +181,7 @@
   --outcome-failed: var(--answer-miss);
 
   --font-text: "Cascadia Mono", Consolas, monospace;
-  --font-big: "VT323", monospace;   /* the big progress number */
+  --font-big: "Silkscreen", monospace;   /* the big progress number (VT323 until 2026-11-21: its 5 looked odd) */
 }
 
 /* ===== settings ===== */

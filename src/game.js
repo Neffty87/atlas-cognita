@@ -28,17 +28,35 @@ export const SETTINGS = {
 //                 so you have to know where a country is, not its outline)
 //   bufferPx      a click this many screen pixels outside the asked place
 //                 still counts as it (main.js asks the map; 0 = exact)
-//   forgiveTypo   typing mode: an answer one letter off the asked name
-//                 counts as right (src/names.js)
-// Typing mode (question type "name") uses the same three modes; Hard there
-// shows a pin on plain land instead of the country (main.js).
+// Typing mode (question type "name") changes some of them: QUESTION_MODES.
 // Mode ids are what the log writes. In v1 log lines (before 2026-11-18)
 // "normal" meant today's easy and "hard" today's normal: see MODE_IN_V1.
 export const MODES = {
-  easy: { maxAttempts: 3, lockAnswered: true, tintFor: Infinity, borders: true, bufferPx: 0, forgiveTypo: true },
-  normal: { maxAttempts: 2, lockAnswered: false, tintFor: 1, borders: true, bufferPx: 0, forgiveTypo: false },
-  hard: { maxAttempts: 2, lockAnswered: false, tintFor: 1, borders: false, bufferPx: 8, forgiveTypo: false },
+  easy: { maxAttempts: 3, lockAnswered: true, tintFor: Infinity, borders: true, bufferPx: 0 },
+  normal: { maxAttempts: 2, lockAnswered: false, tintFor: 1, borders: true, bufferPx: 0 },
+  hard: { maxAttempts: 2, lockAnswered: false, tintFor: 1, borders: false, bufferPx: 8 },
 };
+
+// Rules a question type changes, on top of MODES. Typing (Tyler,
+// 2026-11-21, round 3: "make the current normal mode the easy mode"):
+//   easy    2 tries, only the latest answer coloured, borders drawn
+//   normal  the same on plain land: no borders, only the asked country
+//           outlined (and nothing stays coloured; main.js)
+//   hard    plain land with a pin instead of the country
+//   forgiveTypo  an answer one letter off counts as right (src/names.js).
+//                Easy had it until round 3; off everywhere now, kept for later.
+//   pin          show a pin instead of the country
+export const QUESTION_MODES = {
+  name: {
+    easy: { maxAttempts: 2, lockAnswered: false, tintFor: 1, borders: true, forgiveTypo: false },
+    normal: { maxAttempts: 2, lockAnswered: false, tintFor: 1, borders: false, forgiveTypo: false },
+    hard: { forgiveTypo: false, pin: true },
+  },
+};
+
+export function modeRules(qtype, mode) {
+  return { forgiveTypo: false, pin: false, ...MODES[mode], ...QUESTION_MODES[qtype]?.[mode] };
+}
 export const MODE_NAMES = ['easy', 'normal', 'hard'];
 export const MODE_IN_V1 = { normal: 'easy', hard: 'normal' };  // a missing mode in v1 is "normal" too
 
@@ -57,7 +75,7 @@ export function shuffled(items, rng = Math.random) {
 export function newRound({ id, scope, targets, question, now, mode = 'normal', settings = {},
                            rng = Math.random, seenToday = new Set(), set = 'world', replay = false }) {
   if (!MODES[mode]) throw new Error(`no mode "${mode}"`);
-  settings = { ...SETTINGS, ...MODES[mode], ...settings };
+  settings = { ...SETTINGS, ...modeRules(question?.id, mode), ...settings };
   const queue = settings.shuffle ? shuffled(targets, rng) : targets.slice();
   const round = {
     id, scope, set, question, settings, seenToday, mode,

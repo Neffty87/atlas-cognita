@@ -121,7 +121,9 @@ export function readLog(raw, { scopeSizes = null, dayStartHour = 0 } = {}) {
   for (const [key, ls] of byAsk) {
     const f = ls[0];
     const last = ls[ls.length - 1];
-    const maxAttempts = MODES[f.mode]?.maxAttempts ?? 3;
+    // `tries` (2026-11-21) says how many tries the round gave; before it,
+    // every question type had the click modes' numbers.
+    const maxAttempts = f.tries ?? MODES[f.mode]?.maxAttempts ?? 3;
     let result;
     if (last.correct) result = guess.get(key) ? 'guess' : last.attempt;
     // "I don't know" is a line with nothing clicked or typed (typing mode

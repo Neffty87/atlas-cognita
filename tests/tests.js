@@ -5,7 +5,7 @@
 // To add a check: test('what should be true', () => { eq(actual, expected); })
 // inside a group. A test can be async.
 
-import { SETTINGS, MODES, MODE_NAMES, shownResults, lockedPlaces, newRound, click, skip, current, score, misses,
+import { SETTINGS, MODES, MODE_NAMES, modeRules, shownResults, lockedPlaces, newRound, click, skip, current, score, misses,
          elapsed, shuffled, askKey, outcome, endOutcome, undo, canUndo, pause, resume } from '../src/game.js';
 import { QUESTIONS } from '../src/questions.js';
 import { createStore, parseLog, STORE_SETTINGS } from '../src/store.js';
@@ -1276,8 +1276,12 @@ group('typing: rounds (game.js)', () => {
        ['Name this country', 'Name this country']);
     ok(!QUESTIONS.name.prompt(PLACES[0]).includes(PLACES[0].name), 'the prompt gives the answer away');
   });
-  test('only Easy forgives a letter', () => {
-    eq(MODE_NAMES.map((n) => MODES[n].forgiveTypo), [true, false, false]);
+  test('typing modes: Easy is 2 tries with borders, Normal plain land, Hard a pin; none forgives a letter', () => {
+    const r = (m) => modeRules('name', m);
+    eq(MODE_NAMES.map((m) => [r(m).maxAttempts, r(m).borders, r(m).pin, r(m).forgiveTypo, r(m).tintFor]),
+       [[2, true, false, false, 1], [2, false, false, false, 1], [2, false, true, false, 1]]);
+    eq(modeRules('locate', 'easy').maxAttempts, 3);   // click modes as they were
+    eq(typed({ mode: 'easy' }).settings.maxAttempts, 2);
   });
   test('a typed answer logs what was typed; a forgiven typo and the pin too', () => {
     const r = typed();
@@ -1301,6 +1305,12 @@ group('typing: rounds (game.js)', () => {
 });
 
 group('typing: the log (history.js)', () => {
+  test('a round\'s own number of tries (logged as tries) decides a miss', () => {
+    const h = readLog([logLine({ qtype: 'name', mode: 'easy', target: 'FRA', clicked: 'DEU', correct: false, attempt: 2, tries: 2, typed: 'Germany' })]);
+    eq(askFor(h.asks, 'FRA').result, 'miss');
+    const old = readLog([logLine({ qtype: 'name', mode: 'easy', target: 'FRA', clicked: 'DEU', correct: false, attempt: 2, typed: 'Germany' })]);
+    eq(askFor(old.asks, 'FRA').result, 'left');   // before `tries`, easy had 3
+  });
   test('a typed word naming no place is a wrong answer, not "I don\'t know"', () => {
     const h = readLog([
       logLine({ qtype: 'name', mode: 'normal', target: 'FRA', clicked: null, correct: false, typed: 'Frnace' }),
@@ -1425,12 +1435,28 @@ group('typing: a round on the game page', () => {
     for (let i = 0; i < 6; i++) { key({ key: 'Tab' }); seen.push(doc().activeElement.id); }
     eq(seen, ['undo', 'idk', 'pause', 'quit', 'answer', 'undo']);
   });
-  test('Easy forgives one letter and says the spelling', async () => {
+  test('Easy: borders, 2 tries, the spelling must be right', async () => {
     await start('europe', ['DEU', 'FRA'], 'easy');
+    eq([doc().documentElement.dataset.map, $f('#tries').querySelectorAll('i').length], [undefined, 2]);
+    type(target().name.slice(0, -1));
+    eq([geo().round.attempt, geo().round.history[0].event.typo, geo().store.pending >= 0], [2, undefined, true]);
+  });
+  test('Normal: plain land, only the asked country outlined, nothing stays coloured, a green ring for right', async () => {
+    await start('europe', ['DEU', 'FRA'], 'normal');
+    eq(doc().documentElement.dataset.map, 'plain');
     const t = target();
-    type(t.name.slice(0, -1));
-    eq([geo().round.results[t.id], geo().round.history[0].event.typo], [1, true]);
-    ok($f('#feedback').textContent.includes(t.name), $f('#feedback').textContent);
+    ok($f(`#map path.place[data-id="${t.id}"]`).classList.contains('asked'), 'the asked country is not marked');
+    eq(doc().querySelectorAll('#map circle.pin').length, 0);
+    type(t.name);
+    eq(doc().querySelectorAll('#map .place[class*="tint-"]').length, 0);
+    eq(doc().querySelectorAll('#map circle.ripple').length, 1);
+    await wait(800);
+    eq(doc().querySelectorAll('#map circle.ripple').length, 0);
+  });
+  test('Easy keeps its colours and has no ring', async () => {
+    await start('europe', ['DEU', 'FRA'], 'easy');
+    type(target().name);
+    eq([doc().querySelectorAll('#map circle.ripple').length, doc().querySelectorAll('#map .place.tint-1').length], [0, 1]);
   });
   test('Hard: no borders, a pin instead of the country, logged with the answer', async () => {
     await start('africa', ['NGA', 'KEN'], 'hard');

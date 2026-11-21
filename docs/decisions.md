@@ -64,7 +64,7 @@ Placeholders, chosen only so the game runs. Each is easy to change.
 - **Typing mode (2026-11-21):** the menu row's words ("Question", "Click"
   / "Type") and its notes; "Name this country" / "Name the country at the
   pin"; the box's placeholder "Name, then Enter"; the mode tag "Type ·
-  Normal" / "Click · Normal"; the feedback ("Close: check the spelling.", "Which one?", "Not
+  Normal" / "Click · Normal"; the green ring (0.7 s, grows 5x); the feedback ("Close: check the spelling.", "Which one?", "Not
   a country name.", "That's Iran.", "Right: it's spelled Niger.", "Type
   Niger to go on.", "X is already answered."), the end list's "typed for
   X"; the asked country in the reveal blue without the pulse; the pin (a
@@ -1269,3 +1269,29 @@ click and typing rounds alike:
 - **Gone:** the lat/long under the mouse, "try 1 of 2", "first try: 9/11".
 - **Hard asks "Name this country"** too (no "at the pin").
 Checked by script and screenshot at 1360 and 760 px; 156 tests pass.
+
+### Typing mode, round 3 (Tyler, 2026-11-21)
+
+- **Modes reshuffled** (typing only; click modes unchanged), in
+  `QUESTION_MODES` in game.js, read through `modeRules(qtype, mode)`:
+  - **Easy** = the old typing Normal: 2 tries, borders, only the latest
+    answer coloured, the spelling must be right.
+  - **Normal** = the same on plain land: no borders, only the asked
+    country outlined (filled blue, as before), nothing stays coloured.
+  - **Hard** = the pin, as before.
+  - Nothing forgives a letter now (Tyler said to make the old Normal the
+    Easy; the old Easy was the only one that did). `forgiveTypo` and
+    names.js keep the rule, off, in case it comes back.
+- **Log:** answer lines carry `tries` (how many tries the round gave), so
+  a reader doesn't have to know which rules a mode had on a given day.
+  Reader rule: `tries`, else the click modes' numbers (true of every line
+  before it, typing included).
+- **A green ring for right answers on plain land** (Tyler picked it from:
+  green ring, a trail of dots, the country flashing green, a name tag): a
+  ring grows out of the pin (Hard) or the country's label point (Normal)
+  and fades in 0.7 s (`map.ripple`, `panels.ripple`, `.ripple` in app.css).
+  It shows no shape. Easy keeps its colours and has no ring.
+- **The big progress number is in Silkscreen** (VT323's 5 looked odd),
+  64 / 28 px; the top-left text keeps 220 px clear of it.
+- The keys never shrink now; the box gives way (it overflowed by 34 px at
+  1024 px wide).

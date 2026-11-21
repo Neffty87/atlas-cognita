@@ -177,6 +177,28 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
     return true;
   }
 
+  // The "right" ring (map.ripple) in the panel that shows [lon, lat] on
+  // place `id`, moved with the island's enlargement. Says whether one did.
+  function ripple(lonLat, id, ms = 700) {
+    for (const p of panels) {
+      let xy = p.map.baseXY(lonLat);
+      const [W, H] = p.map.size;
+      if (!xy || xy[0] < 0 || xy[0] > W || xy[1] < 0 || xy[1] > H) continue;
+      const s = (p.scales.get(id) || []).find(({ box: [x0, y0, x1, y1] }) =>
+        xy[0] >= x0 - 1 && xy[0] <= x1 + 1 && xy[1] >= y0 - 1 && xy[1] <= y1 + 1);
+      if (s) xy = [s.cx + s.k * (xy[0] - s.cx), s.cy + s.k * (xy[1] - s.cy)];
+      const c = document.createElementNS(SVG_NS, 'circle');
+      c.setAttribute('class', 'ripple');
+      c.setAttribute('cx', xy[0]);
+      c.setAttribute('cy', xy[1]);
+      c.setAttribute('r', MAP_SETTINGS.pinRadius + 1);
+      p.el.querySelector('.enlarged').appendChild(c);
+      setTimeout(() => c.remove(), ms);
+      return true;
+    }
+    return false;
+  }
+
   // lonLat: [lon, lat], or null for none; id: the place it is on. Says
   // whether a panel shows it (then the main map leaves it out).
   function setPin(lonLat, id = null) {
@@ -230,6 +252,7 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
   return {
     show,
     setPin,
+    ripple,
     has: (scopeId) => panelsOf(set, scopeId).length > 0,
     get panels() { return panels; },
   };
