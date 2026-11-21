@@ -203,6 +203,10 @@ the working record. State here is dated; re-verify before relying on it.
   map. **Round 4:** no bottom bar; views as tabs over the picture with
   Map | Time, Tables, Stats; region switch + one filter line (opens the
   filters) in the column; By value / By rank on the map by its key.
+  **Round 5:** the column is the same on Map and Time (By mode moved
+  into it; the Time column is gone); view tabs on top of the column,
+  Map | Time on the left over the picture; region and filters are icon
+  buttons that open panels under the title; Time screen centred.
 
 ## Working agreement
 

@@ -197,21 +197,27 @@ const TABLE_IDS = ['c-places', 'c-regions', 'c-rounds', 'c-mixups', 'c-modes', '
 const MODE_NAMES = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 
 function buildC() {
-  // Navigation: what you're looking at (the view tabs, Map or Time).
-  const tabs = el('nav', { id: 'c-tabs', 'aria-label': 'Views' },
-    sec('views'),
-    el('span', { class: 'spacer' }),
+  // Over the picture: Map or Time (left), Tables and Menu (right).
+  const tabs = el('nav', { id: 'c-tabs', 'aria-label': 'Screens' },
     el('div', { class: 'seg', id: 'c-screens' }, [['map', 'Map'], ['time', 'Time']].map(([id, label]) =>
       el('button', { 'data-screen': id, onclick: () => setScreen(id) }, label))),
+    el('span', { class: 'spacer' }),
     el('button', { id: 'c-tables', 'aria-pressed': 'false', onclick: () => setTables(!tablesOpen) }, 'Tables'),
     sec('back'),
   );
-  // Filters: which asks count. One line that says what's on; it opens the panel.
+  // The column (round 5): the view tabs on top, then the region's name with
+  // two icon buttons (region, filters) that open small panels under it.
+  // The column says the same on Map and Time.
   const col = el('aside', { id: 'col' },
-    el('div', { id: 'col-scopes', class: 'seg' }),
-    el('button', { id: 'col-filter', 'aria-expanded': 'false', 'aria-controls': 'filter-panel', onclick: () => setFilters(!filtersOpen) }),
-    el('div', { id: 'filter-panel', hidden: true },
+    sec('views'),
+    el('div', { id: 'col-head' },
+      el('h2', { id: 'col-title' }),
+      iconButton('col-region', 'region-panel', 'globe', () => setPop(pop === 'region' ? null : 'region')),
+      iconButton('col-filter', 'filter-panel', 'filter', () => setPop(pop === 'filter' ? null : 'filter'))),
+    el('div', { id: 'region-panel', class: 'pop', hidden: true }, el('div', { id: 'col-scopes', class: 'seg' })),
+    el('div', { id: 'filter-panel', class: 'pop', hidden: true },
       ...['f-range', 'f-modes', 'f-first'].map((id) => sec(id).closest('.filter')), sec('f-day-wrap')),
+    el('p', { id: 'col-on' }),
     el('div', { id: 'col-back' }),
     el('div', { id: 'level' }),
     sec('detail'),
@@ -241,19 +247,32 @@ function setScreen(id, { first = false } = {}) {
   save();
   document.body.dataset.cscreen = id;
   for (const b of sec('c-screens').children) b.setAttribute('aria-pressed', String(b.dataset.screen === id));
-  if (!first && g) { trendShown = null; column(); if (id === 'time') timeScreen(); }
+  if (!first && g) { trendShown = null; if (id === 'time') timeScreen(); }
 }
 
-let filtersOpen = false;
-function setFilters(on) {
-  filtersOpen = on;
-  sec('filter-panel').hidden = !on;
-  sec('col-filter').setAttribute('aria-expanded', String(on));
-  if (g) filterLine();
+// Small line icons, drawn in the text colour.
+const ICONS = {
+  globe: '<circle cx="8" cy="8" r="6.2"/><ellipse cx="8" cy="8" rx="2.7" ry="6.2"/><path d="M1.8 8h12.4"/>',
+  filter: '<path d="M2 3h12l-4.6 5.3v4.3l-2.8 1.4V8.3z"/>',
+};
+function iconButton(id, controls, icon, onclick) {
+  const b = el('button', { id, class: 'icon', 'aria-expanded': 'false', 'aria-controls': controls, onclick });
+  b.innerHTML = `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round">${ICONS[icon]}</svg>`;
+  return b;
 }
 
-// The filter line: each part in plain ink at its default, in blue when it
-// narrows what's counted.
+// Which small panel is open under the column's title (one at a time).
+let pop = null;
+function setPop(which) {
+  pop = which;
+  for (const [name, btn, panel] of [['region', 'col-region', 'region-panel'], ['filter', 'col-filter', 'filter-panel']]) {
+    sec(panel).hidden = pop !== name;
+    sec(btn).setAttribute('aria-expanded', String(pop === name));
+  }
+}
+
+// What the filters narrow, in blue under the title (nothing at the
+// defaults); the filter icon turns blue too. Its tooltip names every part.
 const RANGE_WORDS = { all: 'All time', year: 'Last year', '3m': 'Last 3 months', month: 'Last month', week: 'Last week', today: 'Today' };
 function filterLine() {
   const st = g.state;
@@ -263,10 +282,14 @@ function filterLine() {
     st.modes.length === modes.length ? ['all modes', false] : [andWords(st.modes.map((m) => MODE_NAMES[m])) + ' only', true],
     st.firstOfDay ? ['first ask of the day', true] : ['every ask', false],
   ];
-  sec('col-filter').replaceChildren(
-    ...parts.flatMap(([text, changed], i) => [i ? ' · ' : '', el('span', { class: changed ? 'changed' : null }, text)]),
-    el('span', { class: 'chev', 'aria-hidden': 'true' }, filtersOpen ? ' ▴' : ' ▾'));
-  sec('col-filter').title = filtersOpen ? 'Hide the filters' : 'Change the filters';
+  const on = parts.filter(([, changed]) => changed).map(([text]) => text);
+  const btn = sec('col-filter');
+  btn.classList.toggle('on', on.length > 0);
+  btn.title = 'Filters: ' + parts.map(([text]) => text).join(' · ');
+  sec('col-on').hidden = !on.length;
+  sec('col-on').replaceChildren(on.join(' · '),
+    ...(st.day ? [' · ', el('button', { class: 'linkish', onclick: () => g.setDay(null) }, 'show every day')] : []));
+  sec('col-region').title = 'Region: ' + scopeName(st.scope);
 }
 const andWords = (xs) => (xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1]);
 
@@ -370,22 +393,30 @@ const regionScopes = () => g.set.scopes.filter((s) => s.regions?.length === 1);
 function column() {
   const scope = g.state.scope, view = g.state.view;
   filterLine();
+  sec('col-title').textContent = scopeName(scope);
   sec('col-scopes').replaceChildren(...g.set.scopes.map((s) => el('button', {
-    'aria-pressed': String(s.id === scope), onclick: () => { if (s.id !== scope) g.setScope(s.id); },
+    'aria-pressed': String(s.id === scope), onclick: () => { setPop(null); if (s.id !== scope) g.setScope(s.id); },
   }, s.name)));
-  const place = cScreen === 'map' && g.selected && g.set.byId.get(g.selected);
+  const place = g.selected && g.set.byId.get(g.selected);
   sec('col-back').replaceChildren(...(place ? [el('button', { class: 'back', onclick: () => g.pick(null) }, `‹ Back to ${scopeName(scope)}`)] : []));
-  sec('col-note').textContent = cScreen === 'map' && !place ? (g.views.find((v) => v.id === view)?.note ?? '') : '';
+  sec('col-note').textContent = place ? '' : (g.views.find((v) => v.id === view)?.note ?? '');
   const level = sec('level');
   level.hidden = Boolean(place);
   if (place) return;
   const s = S.summary(g.cur.asks, g.cur.rounds, g.today);
   const n = g.cur.asks.length;
-  const head = [el('h2', {}, scopeName(scope)),
-    el('p', { class: 'big' }, n ? `${num(n)} asks · Recall ${pct(s.total.rate)}` : 'Nothing asked here yet.')];
-  if (g.state.day) head.push(el('p', {}, `Only ${dayLabel(g.state.day)} · `, el('button', { class: 'linkish', onclick: () => g.setDay(null) }, 'show every day')));
-  if (!n) { level.replaceChildren(...head); return; }
-  level.replaceChildren(...head, ...(cScreen === 'map' ? mapColumn(scope, view) : timeColumn(view, s)));
+  const head = el('p', { class: 'big' }, n ? `${num(n)} asks · Recall ${pct(s.total.rate)}` : 'Nothing asked here yet.');
+  level.replaceChildren(head, ...(n ? mapColumn(scope, view) : []));
+}
+
+// By mode, under every view (round 5: the one part of the old Time column
+// worth keeping, so it moved here).
+function modeRows(view) {
+  const keys = mixKeys();
+  const modes = Object.keys(MODE_NAMES).map((m) => ({ m, asks: g.cur.asks.filter((a) => a.mode === m) })).filter((x) => x.asks.length)
+    .map((x) => ({ label: MODE_NAMES[x.m], v: measure(view, x.asks, keys), title: `${num(x.asks.length)} asks` }));
+  for (const x of modes) x.val = fmtView(view, x.v);
+  return part('By mode', view === 'rate' ? rows(modes.map((x) => ({ ...x, frac: x.v }))) : rows(ofMax(modes)));
 }
 
 function mapColumn(scope, view) {
@@ -434,51 +465,7 @@ function mapColumn(scope, view) {
     const list = ps.slice().sort((a, b2) => b2.asked - a.asked);
     out.push(...part(world ? 'Most asked' : 'Countries', rows(ofMax((world ? list.slice(0, 8) : list).map((p) => placeRow(p, p.asked, num(p.asked)))))));
   }
-  return out;
-}
-
-function timeColumn(view, s) {
-  const keys = mixKeys();
-  const out = [el('p', { class: 'muted' }, `${plural(s.daysPlayed, 'day')} played since ${dayLabel(s.firstDay)} · streak ${s.streak.current} (longest ${s.streak.longest}) · ${mins(s.total.ms)} · ${plural(s.total.rounds, 'round')}`)];
-  // Lately: today and the last 7 days against the 7 before (whatever the
-  // time filter says), then the view's number week by week.
-  const f = g.filterArgs();
-  const timeless = S.applyFilter(g.history, g.set, { scope: f.scope, modes: f.modes, firstOfDay: f.firstOfDay }).asks;
-  const t = dayNumber(g.today);
-  const within = (from, to) => timeless.filter((a) => { const d = dayNumber(a.day); return d >= from && d <= to; });
-  const spans = [['Today', within(t, t)], ['Last 7 days', within(t - 6, t)], ['The 7 days before', within(t - 13, t - 7)]]
-    .map(([label, asks]) => ({ label, v: asks.length ? measure(view, asks, keys) : null, title: `${num(asks.length)} asks` }));
-  for (const x of spans) x.val = x.v === null ? 'not played' : fmtView(view, x.v);
-  out.push(...part('Lately', view === 'rate' ? rows(spans.map((x) => ({ ...x, frac: x.v }))) : rows(ofMax(spans))));
-  const [, wk, prev] = spans;
-  if (wk.v !== null && prev.v !== null) {
-    const change = view === 'rate' ? trend(wk.v, prev.v) : view === 'speed' ? speedTrend(wk.v, prev.v)
-      : (wk.v === prev.v ? 'the same' : `${num(Math.abs(wk.v - prev.v))} ${wk.v > prev.v ? 'more' : 'fewer'}`);
-    out.push(el('p', { class: 'muted' }, `Last 7 days against the 7 before: ${change}.`));
-  }
-  const weeks = new Map();
-  for (const a of g.cur.asks) {
-    const d = dayNumber(a.day), monday = dayFromNumber(d - ((d + 3) % 7));
-    if (!weeks.has(monday)) weeks.set(monday, []);
-    weeks.get(monday).push(a);
-  }
-  const weekRows = [...weeks].sort((a, b2) => b2[0].localeCompare(a[0]))
-    .map(([monday, asks]) => ({ label: `Week of ${dayLabel(monday)}`, v: measure(view, asks, keys), title: `${num(asks.length)} asks` }));
-  for (const x of weekRows) x.val = fmtView(view, x.v);
-  out.push(...part('By week', view === 'rate' ? rows(weekRows.map((x) => ({ ...x, frac: x.v }))) : rows(ofMax(weekRows))));
-  // Time of day, in 3-hour blocks.
-  const blocks = [];
-  for (let h = 0; h < 24; h += 3) {
-    const asks = g.cur.asks.filter((a) => a.hour >= h && a.hour < h + 3);
-    if (asks.length) blocks.push({ label: `${String(h).padStart(2, '0')}–${String(h + 3).padStart(2, '0')}`, v: measure(view, asks, keys), asks });
-  }
-  for (const x of blocks) { x.val = fmtView(view, x.v); x.title = `${num(x.asks.length)} asks`; }
-  out.push(...part('Time of day', view === 'rate' ? rows(blocks.map((x) => ({ ...x, frac: x.v }))) : rows(ofMax(blocks))));
-  // Modes.
-  const modes = Object.keys(MODE_NAMES).map((m) => ({ m, asks: g.cur.asks.filter((a) => a.mode === m) })).filter((x) => x.asks.length)
-    .map((x) => ({ label: MODE_NAMES[x.m], v: measure(view, x.asks, keys), title: `${num(x.asks.length)} asks` }));
-  for (const x of modes) x.val = fmtView(view, x.v);
-  out.push(...part('By mode', view === 'rate' ? rows(modes.map((x) => ({ ...x, frac: x.v }))) : rows(ofMax(modes))));
+  out.push(...modeRows(view));
   return out;
 }
 

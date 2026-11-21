@@ -1056,3 +1056,23 @@ three:
 - 117 browser tests pass; checked by script and screenshot at 1024 px,
   light (map, filters open, a filter changed) and dark (Time, Speed).
 
+
+## Stats layout C, round 5 (Tyler, 2026-11-20)
+
+- **The column says the same on Map and Time.** The Time column (Lately,
+  By week, Time of day, the summary line) is gone: none of it was worth
+  keeping except **By mode**, which now sits at the bottom of the column
+  under every view. A place picked shows its detail on either screen.
+- **The view tabs (Recall, Speed, Mix-ups, Times asked) are the top of the
+  column.** Over the picture: Map | Time on the left, Tables and Stats on
+  the right.
+- **Region and filters are icon buttons** (a globe and a funnel) beside
+  the region's name. Each opens a small panel under the name, one at a
+  time; picking a region closes it. The funnel turns blue when a filter
+  narrows the count, and the narrowed parts are named in blue under the
+  name ("Last month · Normal and Hard only"; with a day picked, "Only Nov 13
+  · show every day"). The tooltips name the current region and filters.
+  (Builder's call: the blue line, so a filtered count is never hidden.)
+- **The Time screen is centred top to bottom.**
+- 117 browser tests pass; checked by script and screenshot at 1360 px,
+  light (Time, filters open) and dark (Map, Mix-ups, region panel).

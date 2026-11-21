@@ -74,7 +74,6 @@ ul.rows.groups button > span:first-child { white-space: normal; }
 .spark-box figcaption { font-size: 11px; margin-top: 2px; }
 body[data-layout="c"] #detail { position: static; width: auto; padding: 0; border: 0; margin-top: 6px; }
 body[data-layout="c"] #detail .close { display: none; }
-body[data-cscreen="time"] #detail { display: none; }
 body[data-layout="c"] #map-section, #c-time { grid-column: 2; grid-row: 2; }
 body[data-layout="c"] #map-section { margin: 0; min-height: 0; }
 body[data-layout="c"] #map-head { display: none; }
@@ -120,37 +119,48 @@ body[data-layout="d"] #charts { grid-template-columns: minmax(0, 1fr); }
 .spark-dot { fill: var(--chart-line); stroke: var(--paper); stroke-width: 1.5px; }
 .spark-box figcaption b { font-weight: 600; color: var(--ink); }
 
-/* Round 4 (option 2): navigation as a tab row over the picture; filters as
-   one line in the column that opens a small panel. */
+/* Round 4/5: Map | Time over the picture (left), Tables and Menu (right);
+   the view tabs on top of the column; region and filters as icon buttons
+   that open small panels under the column's title. */
 #c-tabs {
   grid-column: 2; grid-row: 1;
   display: flex; align-items: center; gap: 10px;
+  height: 41px; box-sizing: border-box;
   padding: 0 16px; border-bottom: 1px solid var(--rule);
   font-size: 13px; white-space: nowrap; overflow: hidden;
 }
 #c-tabs > * { flex: none; }
 #c-tabs .spacer { flex: 1; }
-#c-tabs #views { gap: 2px; align-self: stretch; }
-#c-tabs #views button {
-  border: 0; border-bottom: 2px solid transparent; background: none;
-  padding: 11px 10px 9px; font-size: 14px; color: var(--ink-mid);
-}
-#c-tabs #views button:hover { color: var(--ink); }
-#c-tabs #views button[aria-pressed="true"] { background: none; color: var(--ink); font-weight: 600; border-bottom-color: var(--look-here); }
 #c-tabs .seg button, #c-tabs > button { padding: 3px 8px; font-size: 12px; }
 #mapwrap #view-rank { position: absolute; left: 10px; bottom: 46px; z-index: 4; }
 #mapwrap #view-rank button { padding: 2px 7px; font-size: 11px; }
-#col-filter {
-  display: block; width: 100%; text-align: left;
-  margin: 10px 0 0; padding: 5px 8px;
-  border: 1px solid var(--rule); background: none;
-  font-size: 12px; color: var(--ink-mid); white-space: normal;
+#col > #views {
+  display: flex; gap: 0; margin: -12px -16px 0; padding: 0 8px;
+  height: 41px; box-sizing: border-box; border-bottom: 1px solid var(--rule);
 }
-#col-filter:hover { border-color: var(--ink-mid); color: var(--ink); }
-#col-filter .changed { color: var(--look-here); font-weight: 600; }
-#col-filter .chev { color: var(--ink-mid); }
-#filter-panel { border: 1px solid var(--rule); border-top: 0; padding: 8px 8px 10px; display: grid; gap: 8px; }
-#filter-panel[hidden] { display: none; }
+#col > #views button {
+  flex: 1 1 auto; border: 0; border-bottom: 2px solid transparent; background: none;
+  padding: 2px 4px 0; font-size: 13px; color: var(--ink-mid); white-space: nowrap;
+}
+#col > #views button:hover { color: var(--ink); }
+#col > #views button[aria-pressed="true"] { background: none; color: var(--ink); font-weight: 600; border-bottom-color: var(--look-here); }
+#col-head { display: flex; align-items: center; gap: 2px; margin-top: 12px; }
+#col-head h2 { margin: 0 auto 0 0; }
+button.icon {
+  display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0;
+  border: 1px solid transparent; background: none; color: var(--ink-mid);
+}
+button.icon:hover { color: var(--ink); border-color: var(--rule); }
+button.icon[aria-expanded="true"] { color: var(--ink); border-color: var(--ink-mid); }
+button.icon.on { color: var(--look-here); }
+#col p#col-on { margin: 0; font-size: 12px; color: var(--look-here); font-weight: 600; }
+#col-on .linkish { font-weight: 400; color: var(--ink-mid); }
+.pop { border: 1px solid var(--rule); padding: 8px 8px 10px; margin: 6px 0 4px; display: grid; gap: 8px; }
+.pop[hidden] { display: none; }
+#region-panel #col-scopes { display: flex; flex-wrap: wrap; gap: 4px; }
+#region-panel #col-scopes button { margin: 0; border-left-width: 1px; }
 #filter-panel .filter > .muted { font-size: 11px; margin-bottom: 3px; }
 #filter-panel .seg button { padding: 3px 7px; font-size: 12px; }
 #filter-panel button.check { width: auto; padding: 3px 0; font-size: 12px; }
+/* The Time screen sits in the middle of its height. */
+#c-time { justify-content: safe center; }
