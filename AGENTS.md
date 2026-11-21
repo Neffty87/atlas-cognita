@@ -207,6 +207,9 @@ the working record. State here is dated; re-verify before relying on it.
   into it; the Time column is gone); view tabs on top of the column,
   Map | Time on the left over the picture; region and filters are icon
   buttons that open panels under the title; Time screen centred.
+  **Round 6:** view tabs as plain joined buttons in a sticky bar; the
+  title opens the region panel; a click outside closes panels; shorter
+  captions; row hover keeps ink text.
 
 ## Working agreement
 

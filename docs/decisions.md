@@ -1076,3 +1076,24 @@ three:
 - **The Time screen is centred top to bottom.**
 - 117 browser tests pass; checked by script and screenshot at 1360 px,
   light (Time, filters open) and dark (Map, Mix-ups, region panel).
+
+## Stats layout C, round 6 (Tyler, 2026-11-20)
+
+- **The view tabs are ordinary buttons** (joined, like Map | Time), and
+  their bar stays put at the top of the column while it scrolls. The line
+  between the column and the map stays.
+- **The region's name opens the region panel**, like the globe. A click
+  anywhere outside the open panel (and its title row) closes it.
+- **Over time** captions say only the latest value ("Recall over your last
+  200 asks: 84%"), no change since the first day.
+- **No note at the bottom of the column** (the map view's explanation that
+  sat under By mode).
+- **Row hover** (mix-up groups and every other list in the column): a
+  light grey fill with the text in ink; no light underline. Before, the
+  game's button hover turned the text paper-coloured and the bottom rule ink.
+- **Shorter notes on Time:** "The past year. Click a day to see only that
+  day." under the calendar; "Over your last 200 asks. Click a line to follow
+  it." under Rolling Recall; "Over your last N right answers. Lower is
+  faster." (Speed); "Questions with a wrong click on a place it's often
+  mixed up with." (Mix-ups).
+- 117 browser tests pass; checked by script and screenshot, dark.

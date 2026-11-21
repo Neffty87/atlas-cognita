@@ -211,7 +211,7 @@ function buildC() {
   const col = el('aside', { id: 'col' },
     sec('views'),
     el('div', { id: 'col-head' },
-      el('h2', { id: 'col-title' }),
+      el('h2', {}, el('button', { id: 'col-title', class: 'title-btn', title: 'Change the region', onclick: () => setPop(pop === 'region' ? null : 'region') })),
       iconButton('col-region', 'region-panel', 'globe', () => setPop(pop === 'region' ? null : 'region')),
       iconButton('col-filter', 'filter-panel', 'filter', () => setPop(pop === 'filter' ? null : 'filter'))),
     el('div', { id: 'region-panel', class: 'pop', hidden: true }, el('div', { id: 'col-scopes', class: 'seg' })),
@@ -220,8 +220,7 @@ function buildC() {
     el('p', { id: 'col-on' }),
     el('div', { id: 'col-back' }),
     el('div', { id: 'level' }),
-    sec('detail'),
-    el('p', { class: 'note muted', id: 'col-note' }));
+    sec('detail'));
   const block = (id) => el('section', { class: 'block', id }, el('h2', { class: 'caption' }), el('div', { class: 'plot' }), el('p', { class: 'note muted' }));
   const time = el('section', { id: 'c-time' }, block('t-cal'), block('t-trend'), sec('c-rolling'), sec('c-days'));
   const tables = el('div', { id: 'c-more', hidden: true },
@@ -238,6 +237,11 @@ function buildC() {
       setTimeout(() => { if (g?.selected || g?.pair) { setTables(false); setScreen('map'); } }, 0);
     }
   });
+  document.addEventListener('click', (e) => {
+    if (pop && !e.target.closest('#col-head, #region-panel, #filter-panel')) setPop(null);
+  }, true);
+  // Rolling Recall's note, shorter than the stats page's (which is hidden here).
+  sec('c-rolling').append(el('p', { class: 'note muted', id: 'c-rolling-note' }));
   setScreen(cScreen, { first: true });
 }
 
@@ -399,7 +403,6 @@ function column() {
   }, s.name)));
   const place = g.selected && g.set.byId.get(g.selected);
   sec('col-back').replaceChildren(...(place ? [el('button', { class: 'back', onclick: () => g.pick(null) }, `‹ Back to ${scopeName(scope)}`)] : []));
-  sec('col-note').textContent = place ? '' : (g.views.find((v) => v.id === view)?.note ?? '');
   const level = sec('level');
   level.hidden = Boolean(place);
   if (place) return;
@@ -507,18 +510,11 @@ function spark({ w, pts }, { view }) {
   svg.append('text').attr('class', 'cal-label').attr('x', m.l).attr('y', H - 4).text(dayLabel(pts[0].day));
   if (pts[pts.length - 1].day !== pts[0].day) svg.append('text').attr('class', 'cal-label').attr('x', W - m.r).attr('y', H - 4).attr('text-anchor', 'end').text(dayLabel(pts[pts.length - 1].day));
   svg.append('path').attr('class', 'spark-line').attr('d', d3.line().x((p) => x(p.k)).y((p) => y(p.v))(pts));
-  const last = pts[pts.length - 1], first = pts[0];
+  const last = pts[pts.length - 1];
   svg.append('circle').attr('class', 'spark-dot').attr('cx', x(last.k)).attr('cy', y(last.v)).attr('r', 3);
-  const change = rate ? trend(last.v, first.v) : speedTrend(last.v, first.v);
   const what = rate ? `Recall over your last ${w} asks` : `Median time over your last ${w} right answers`;
   return el('figure', { class: 'spark-box' }, holder.firstChild,
-    el('figcaption', { class: 'muted' }, `${what}: `, el('b', {}, fmtView(view, last.v)), ` (${change} since ${dayLabel(first.day)})`));
-}
-
-// Faster / slower / about the same, from one median time to another.
-function speedTrend(v1, v0) {
-  const d = (v1 - v0) / 1000;
-  return Math.abs(d) < 0.15 ? 'about the same' : d < 0 ? `${(-d).toFixed(1)} s faster` : `${d.toFixed(1)} s slower`;
+    el('figcaption', { class: 'muted' }, `${what}: `, el('b', {}, fmtView(view, last.v))));
 }
 
 // ----- the Time screen: a calendar coloured by the view, and a chart under it -----
@@ -533,6 +529,7 @@ function timeScreen() {
   if (want === 't-trend') drawTrend(view);
   else if (trendShown !== want) g.renderCharts();  // drawn at no width while hidden
   trendShown = want;
+  sec('c-rolling-note').textContent = `Over your last ${windowOf(g.cur.asks.length)} asks. Click a line to follow it.`;
 }
 
 const tip = () => sec('tip');
@@ -604,7 +601,7 @@ function drawCalendar(view) {
       .on('mouseleave', hideTip)
       .on('click', () => { if (d.asks.length) g.setDay(g.state.day === d.day ? null : d.day); });
   });
-  $('.note', box).textContent = 'The last year, whatever the time filter. Click a day to see only that day (map and column too); click it again for every day.';
+  $('.note', box).textContent = 'The past year. Click a day to see only that day.';
 }
 
 // Under the calendar for Speed (rolling median) and Mix-ups (per day).
@@ -620,7 +617,7 @@ function drawTrend(view) {
   if (view === 'speed') {
     const { w, pts } = rollingMedian(g.cur.asks);
     $('h2', box).textContent = 'Rolling median time';
-    $('.note', box).textContent = `Median time to the right click over your last ${w} right answers, answer by answer. Lower is faster.`;
+    $('.note', box).textContent = `Over your last ${w} right answers. Lower is faster.`;
     if (!pts.length) return;
     const x = d3.scaleLinear().domain([pts[0].k, pts[pts.length - 1].k || 1]).range([m.l, W - m.r]);
     const y = d3.scaleLinear().domain([0, d3.max(pts, (p) => p.v) * 1.1]).nice().range([H - m.b, m.t]);
@@ -640,7 +637,7 @@ function drawTrend(view) {
     for (const a of g.cur.asks) if (isMixAsk(a, keys)) by.set(a.day, (by.get(a.day) ?? 0) + 1);
     const daysAll = [...new Set(g.cur.asks.map((a) => a.day))].sort();
     $('h2', box).textContent = 'Mix-ups per day';
-    $('.note', box).textContent = 'Questions with a wrong click on a place it’s mixed up with (pairs seen 3 times or more).';
+    $('.note', box).textContent = 'Questions with a wrong click on a place it’s often mixed up with.';
     if (!daysAll.length) return;
     const from = dayNumber(daysAll[0]), to = dayNumber(g.today);
     const list = [];
