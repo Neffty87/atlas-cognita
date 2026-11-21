@@ -60,9 +60,6 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   inside the region on a region's map, the grid's 20 places and its
   ordering, the improvement graph's label placement. Tyler's round 1
   verdict is below ("Stats page, round 1").
-- **Stats page layout (2026-11-20):** four sketches on
-  `sketch/stats-layout.html`, waiting on Tyler's pick ("Stats page
-  layouts, sketched" below).
 - **Hard mode's buffer:** 8 screen pixels (`MODES.hard.bufferPx`).
 - **Pause look:** a 16 px blur; a revealed answer's blue still shows
   through as a blob.
@@ -1113,3 +1110,20 @@ three:
 - **Over time captions:** "Rolling Recall over 200 asks: 88%" and
   "Rolling median over 200 correct answers: 2.8 s".
 - 117 browser tests pass; checked by script and screenshot, light.
+
+## Stats layout C is the stats page (Tyler, 2026-11-21)
+
+- **Outlines drawn whole.** Neighbouring countries share an edge, and a
+  shape drawn later covers its half of an earlier shape's stroke, so a
+  hovered or picked country's outline showed only in part (Brazil, Turkey,
+  DR Congo). `map.js` now draws the place under the mouse, and every place
+  with an outline mark (`MAP_SETTINGS.outlineClasses`: the game's tints,
+  wrong, reveal; the stats page's partner, selected, in that order, the
+  last on top), after its neighbours. Colour-only marks don't move a place.
+  Applies to the game and the island panels too. A test checks it.
+- **Layout C is the real stats page** (`stats.html`): `src/stats-layout.js`
+  and `src/stats-layout.css` are sketch C after round 7, with A, B and D
+  removed; the Menu button goes back to the menu. The "Layout sketches"
+  link is gone. The sketch (`sketch/stats-layout.*`) is frozen.
+- 118 browser tests pass; checked on a copy of the log by script and
+  screenshot (dark, South America, Brazil picked; Time screen).

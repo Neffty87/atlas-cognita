@@ -20,6 +20,9 @@ export const MAP_SETTINGS = {
   maxZoom: 40,
   padding: 16,         // space around a fitted view, in pixels
   clickSlopPx: 4,      // a drag shorter than this still counts as a click
+  // Marks that draw an outline (in the stylesheets), lowest first: a place
+  // with one is drawn over its neighbours so the whole outline shows.
+  outlineClasses: ['tint-1', 'tint-2', 'tint-3', 'tint-miss', 'wrong', 'partner', 'reveal', 'selected'],
 };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -47,6 +50,19 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     .attr('data-id', (f) => f.id);
   const pathById = new Map();
   areaPaths.each(function (f) { pathById.set(f.id, this); });
+
+  // Neighbours share an edge, and a path drawn later covers its half of an
+  // earlier one's stroke, so a highlighted outline could show only in part
+  // (2026-11-21, Brazil on the stats page). The place under the mouse and
+  // every place with an outline mark are drawn last (in the order of
+  // outlineClasses), so their whole outline shows.
+  const outlineClasses = settings.outlineClasses ?? MAP_SETTINGS.outlineClasses;
+  const raise = (el) => { if (el && el.parentNode.lastChild !== el) el.parentNode.appendChild(el); };
+  const raiseMarked = () => {
+    for (const c of outlineClasses) for (const [id, set] of marks) if (set.has(c)) raise(pathById.get(id));
+  };
+  areaLayer.on('mouseover', (event) => raise(event.target.closest('.place')));
+  areaLayer.on('mouseout', raiseMarked);
 
   let width = 0, height = 0;
   let projection = null;
@@ -256,6 +272,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
       const p = placeById.get(id);
       el.setAttribute('class', ['place', p.askable ? 'askable' : 'other', ...cls].join(' '));
       applyStyle(el, id);
+      if (cls.some((c) => outlineClasses.includes(c))) raiseMarked();
     }
     const g = dotEls.get(id);
     if (g) { g.setAttribute('class', ['dot', ...cls].join(' ')); applyStyle(g, id); }

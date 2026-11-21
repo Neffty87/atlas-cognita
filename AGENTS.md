@@ -213,6 +213,12 @@ the working record. State here is dated; re-verify before relying on it.
   **Round 7:** Asks per day key and switch under the chart, shorter
   outcome words, centred view tabs, Rolling Recall / Rolling median
   captions.
+- **2026-11-21: layout C is the stats page.** `stats.html` loads
+  `src/stats-layout.js` (+ `src/stats-layout.css`), which moves the page's
+  sections into place, imports `src/stats-page.js`, and draws the column and
+  Time screen from `window.geoStats`. The sketch is frozen. `map.js` draws
+  hovered places and places with an outline mark (`outlineClasses`) over
+  their neighbours, so whole outlines show. 118 browser tests pass.
 
 ## Working agreement
 
@@ -254,8 +260,10 @@ src/history.js          THE log reader (Stage 2): raw lines -> asks + rounds, ev
                         ("Log review" in docs/decisions.md). Stats and the Stage 3 tracker use it.
 src/stats.js            numbers for the stats page from asks/rounds (filter, summary, streaks,
                         by day/week/place/region/mode/hour, speed, mix-ups, rounds). No drawing.
-stats.html              the stats page, off the menu (src/stats-page.js draws it, src/stats.css
-                        styles it on top of app.css). Map views are the VIEWS list in stats-page.js.
+stats.html              the stats page, off the menu. src/stats-layout.js arranges it (column beside
+                        the map, Map | Time, region and filter icons) and loads src/stats-page.js,
+                        which fills it; src/stats.css + src/stats-layout.css style it on top of
+                        app.css. Map views are the VIEWS list in stats-page.js.
 src/game.js             rounds: queue, attempts, "I don't know" (skip), undo, pause, mix-ups, score,
                         misses, log-event fields. SETTINGS and MODES live here.
 src/questions.js        question types (only "locate")
@@ -271,7 +279,7 @@ style/                  FROZEN style workshop (don't maintain): /style/ dials, s
 data/sets/world/        places.json (scopes + places), shapes.geo.json (built, don't edit by hand)
 sketch/islands.*        comparison page for the map's fit and small islands (2026-11-18)
 sketch/progress.*       four progress-graph options (2026-11-19; Tyler picked 4, Rolling Recall). Frozen.
-sketch/stats-layout.*    four layouts of the stats page on the real page (2026-11-20), waiting on Tyler
+sketch/stats-layout.*    four layouts of the stats page (2026-11-20); Tyler picked C, now the real page. Frozen.
 tools/build_data.py     Natural Earth → data/sets/world/ (downloads into .cache/, gitignored)
 tools/serve.py          static server + /api/log + /api/ping, 127.0.0.1:5180
 tests/                  browser tests (index.html, tests.js, fixtures/sets/mini)

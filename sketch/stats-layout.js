@@ -3,7 +3,8 @@
 // src/stats-page.js, which fills them as usual: filters, map views, picks,
 // tables and charts all still work. ?layout=a|b|c|d (remembered). Words, the
 // report's rules and every threshold here are placeholders (Tyler's call).
-// Not maintained once Tyler picks; what he picks moves into the real page.
+// FROZEN (2026-11-21): Tyler picked C; it is the real stats page now
+// (src/stats-layout.js). Don't maintain this sketch.
 
 import * as S from '../src/stats.js';
 import { dayNumber, dayFromNumber } from '../src/history.js';

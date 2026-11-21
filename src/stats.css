@@ -16,8 +16,6 @@ body.stats-page main { padding: 0 16px 48px; }
 #title-row { display: flex; align-items: baseline; gap: 14px; }
 #title-row h1 { margin: 0; font-size: 20px; font-weight: 600; }
 #loaded { font-size: 12px; margin-left: auto; }
-#sketch-link { font-size: 12px; color: var(--ink-mid); }
-#sketch-link:hover { color: var(--look-here); }
 #filters { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 8px; align-items: flex-end; }
 .filter > .muted { font-size: 11px; margin-bottom: 3px; }
 .filter button.check { width: auto; padding: 5px 8px; }

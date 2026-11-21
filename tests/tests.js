@@ -488,6 +488,18 @@ group('map: every askable place can be clicked', () => {
     worldMap.clearMarks();
     ok(!stage.querySelector('.dot[data-id="VAT"]').classList.contains('tint-2'));
   });
+  test('a place with an outline mark, or under the mouse, is drawn over its neighbours', () => {
+    const path = (id) => stage.querySelector(`path.place[data-id="${id}"]`);
+    const last = () => path('BRA').parentNode.lastElementChild.getAttribute('data-id');
+    worldMap.mark('BRA', 'selected');
+    worldMap.mark('PER', 'v');  // a colour-only mark doesn't move it
+    eq(last(), 'BRA');
+    path('PER').dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    eq(last(), 'PER');
+    path('PER').dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+    eq(last(), 'BRA');
+    worldMap.clearMarks();
+  });
 });
 
 group('map: clicks with a buffer', () => {

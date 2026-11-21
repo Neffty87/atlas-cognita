@@ -1,0 +1,530 @@
+// The stats page's layout (Tyler's pick of the 2026-11-20 sketches, "C",
+// after seven rounds; docs/decisions.md, "Stats layout C"). It moves
+// stats.html's sections into place, then loads stats-page.js, which fills
+// them as usual, and draws the column and the Time screen from its numbers
+// (window.geoStats). Map | Time and the view live on the page; the
+// region and the filters open from icon buttons in the column.
+
+import * as S from './stats.js';
+import { dayNumber, dayFromNumber } from './history.js';
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const KEY = 'geo-trainer.stats-layout';
+
+let mem = {};
+try { mem = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* not remembered */ }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch { /* not remembered */ } };
+
+// ----- small helpers (as in stats-page.js) -----
+
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat()) if (k !== null && k !== undefined && k !== false) e.append(k instanceof Node ? k : String(k));
+  return e;
+}
+const sec = (id) => document.getElementById(id);
+const pct = (r) => (r === null || r === undefined ? '–' : Math.round(r * 100) + '%');
+const secs = (ms) => (ms === null || ms === undefined ? '–' : (ms / 1000).toFixed(1) + ' s');
+const num = (n) => n.toLocaleString();
+function dayLabel(day) {
+  return new Date(day + 'T12:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+}
+const ratebar = (r) => el('span', { class: 'ratebar' }, el('i', { style: `width:${Math.round((r ?? 0) * 100)}%` }));
+
+let g = null;  // window.geoStats, once the page has booted
+const nameOf = (id) => g.set.byId.get(id)?.name ?? id;
+const scopeName = (id) => g.set.scopes.find((s) => s.id === id)?.name ?? id;
+const pairsHere = () => g.mixPairs.filter((p) => g.placeStats.has(p.a) && g.placeStats.has(p.b));
+
+// ----- the page -----
+// Two screens of the same shape, Map and Time: a column of numbers beside a
+// big picture (the map, or a calendar). The column follows the map view
+// (Recall, Speed, Mix-ups, Times asked) on both screens. The region switch
+// is always at the top of the column. Raw tables are behind Tables.
+
+let cScreen = mem.cscreen === 'time' ? 'time' : 'map';
+let tablesOpen = false;
+let trendShown = null;  // which chart sits under the calendar (real ones need a redraw when shown)
+const TABLE_IDS = ['c-places', 'c-regions', 'c-rounds', 'c-mixups', 'c-modes', 'c-hours', 'c-speed'];
+const MODE_NAMES = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
+
+function buildC() {
+  // Over the picture: Map or Time (left), Tables and Menu (right).
+  const tabs = el('nav', { id: 'c-tabs', 'aria-label': 'Screens' },
+    el('div', { class: 'seg', id: 'c-screens' }, [['map', 'Map'], ['time', 'Time']].map(([id, label]) =>
+      el('button', { 'data-screen': id, onclick: () => setScreen(id) }, label))),
+    el('span', { class: 'spacer' }),
+    el('button', { id: 'c-tables', 'aria-pressed': 'false', onclick: () => setTables(!tablesOpen) }, 'Tables'),
+    sec('back'),
+  );
+  // The column (round 5): the view tabs on top, then the region's name with
+  // two icon buttons (region, filters) that open small panels under it.
+  // The column says the same on Map and Time.
+  const col = el('aside', { id: 'col' },
+    sec('views'),
+    el('div', { id: 'col-head' },
+      el('h2', {}, el('button', { id: 'col-title', class: 'title-btn', title: 'Change the region', onclick: () => setPop(pop === 'region' ? null : 'region') })),
+      iconButton('col-region', 'region-panel', 'globe', () => setPop(pop === 'region' ? null : 'region')),
+      iconButton('col-filter', 'filter-panel', 'filter', () => setPop(pop === 'filter' ? null : 'filter'))),
+    el('div', { id: 'region-panel', class: 'pop', hidden: true }, el('div', { id: 'col-scopes', class: 'seg' })),
+    el('div', { id: 'filter-panel', class: 'pop', hidden: true },
+      ...['f-range', 'f-modes', 'f-first'].map((id) => sec(id).closest('.filter')), sec('f-day-wrap')),
+    el('p', { id: 'col-on' }),
+    el('div', { id: 'col-back' }),
+    el('div', { id: 'level' }),
+    sec('detail'));
+  const block = (id) => el('section', { class: 'block', id }, el('h2', { class: 'caption' }), el('div', { class: 'plot' }), el('p', { class: 'note muted' }));
+  const time = el('section', { id: 'c-time' }, block('t-cal'), block('t-trend'), sec('c-rolling'), sec('c-days'));
+  const tables = el('div', { id: 'c-more', hidden: true },
+    el('div', { class: 'more-head' }, el('h2', {}, 'Tables'), el('button', { onclick: () => setTables(false) }, 'Close')),
+    el('div', { class: 'grid2' }, TABLE_IDS.map(sec)));
+  // Still drawn by stats-page.js, but not part of this layout.
+  const unused = el('div', { hidden: true }, sec('summary'), sec('c-calendar'));
+  $('main').replaceChildren(el('div', { id: 'c-stage' }, col, tabs, sec('map-section'), time, tables), unused);
+  sec('mapwrap').append(sec('view-rank'));  // By value / By rank sits over the map, by its colour key
+  sec('detail').classList.remove('panel');
+  // A place or pair picked in a table or the mix-up grid: back to the map to see it.
+  tables.addEventListener('click', (e) => {
+    if (e.target.closest('tr.pick, ul.pairs li, .grid-cell')) {
+      setTimeout(() => { if (g?.selected || g?.pair) { setTables(false); setScreen('map'); } }, 0);
+    }
+  });
+  document.addEventListener('click', (e) => {
+    if (pop && !e.target.closest('#col-head, #region-panel, #filter-panel')) setPop(null);
+  }, true);
+  // Rolling Recall's note, shorter than the stats page's (which is hidden here).
+  sec('c-rolling').append(el('p', { class: 'note muted', id: 'c-rolling-note' }));
+  // Asks per day: the colour key and the Asks | Minutes switch go under the chart.
+  const days = sec('c-days');
+  $('.plot', days).after(el('div', { class: 'days-foot' }, $('.legend-row', days), sec('days-unit')));
+  setScreen(cScreen, { first: true });
+}
+
+function setScreen(id, { first = false } = {}) {
+  cScreen = id;
+  mem.cscreen = id;
+  save();
+  document.body.dataset.cscreen = id;
+  for (const b of sec('c-screens').children) b.setAttribute('aria-pressed', String(b.dataset.screen === id));
+  if (!first && g) { trendShown = null; if (id === 'time') timeScreen(); }
+}
+
+// Small line icons, drawn in the text colour.
+const ICONS = {
+  globe: '<circle cx="8" cy="8" r="6.2"/><ellipse cx="8" cy="8" rx="2.7" ry="6.2"/><path d="M1.8 8h12.4"/>',
+  filter: '<path d="M2 3h12l-4.6 5.3v4.3l-2.8 1.4V8.3z"/>',
+};
+function iconButton(id, controls, icon, onclick) {
+  const b = el('button', { id, class: 'icon', 'aria-expanded': 'false', 'aria-controls': controls, onclick });
+  b.innerHTML = `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round">${ICONS[icon]}</svg>`;
+  return b;
+}
+
+// Which small panel is open under the column's title (one at a time).
+let pop = null;
+function setPop(which) {
+  pop = which;
+  for (const [name, btn, panel] of [['region', 'col-region', 'region-panel'], ['filter', 'col-filter', 'filter-panel']]) {
+    sec(panel).hidden = pop !== name;
+    sec(btn).setAttribute('aria-expanded', String(pop === name));
+  }
+}
+
+// What the filters narrow, in blue under the title (nothing at the
+// defaults); the filter icon turns blue too. Its tooltip names every part.
+const RANGE_WORDS = { all: 'All time', year: 'Last year', '3m': 'Last 3 months', month: 'Last month', week: 'Last week', today: 'Today' };
+function filterLine() {
+  const st = g.state;
+  const modes = Object.keys(MODE_NAMES);
+  const parts = [
+    st.day ? [`Only ${dayLabel(st.day)}`, true] : [RANGE_WORDS[st.range] ?? st.range, st.range !== 'all'],
+    st.modes.length === modes.length ? ['all modes', false] : [andWords(st.modes.map((m) => MODE_NAMES[m])) + ' only', true],
+    st.firstOfDay ? ['first ask of the day', true] : ['every ask', false],
+  ];
+  const on = parts.filter(([, changed]) => changed).map(([text]) => text);
+  const btn = sec('col-filter');
+  btn.classList.toggle('on', on.length > 0);
+  btn.title = 'Filters: ' + parts.map(([text]) => text).join(' · ');
+  sec('col-on').hidden = !on.length;
+  sec('col-on').replaceChildren(on.join(' · '),
+    ...(st.day ? [' · ', el('button', { class: 'linkish', onclick: () => g.setDay(null) }, 'show every day')] : []));
+  sec('col-region').title = 'Region: ' + scopeName(st.scope);
+}
+const andWords = (xs) => (xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1]);
+
+function setTables(on) {
+  tablesOpen = on;
+  sec('c-more').hidden = !on;
+  sec('c-tables').setAttribute('aria-pressed', String(on));
+  if (on) { sec('c-more').scrollTop = 0; g?.renderCharts(); trendShown = null; }
+}
+
+// ----- numbers for the column -----
+
+const keyOf = (a, b2) => (a < b2 ? a + '|' + b2 : b2 + '|' + a);
+function mixKeys() { return new Set(pairsHere().map((p) => keyOf(p.a, p.b))); }
+// An ask with a wrong click that belongs to a mix-up pattern (3+ times).
+function isMixAsk(a, keys) { return a.wrong.some((c) => c && keys.has(keyOf(a.target, c))); }
+// Mix-ups a place is part of, either way round (pairs seen 3+ times).
+function mixCountOf(id) { return pairsHere().reduce((s, p) => s + (p.a === id || p.b === id ? p.n : 0), 0); }
+
+// Places mixed up with each other (round 3, Tyler: a place may be in more
+// than one group). A group is a set of places every two of which have been
+// clicked for each other at least once, where each place has a pattern pair
+// (3+ times) inside the group. Found as the largest such sets (cliques of the
+// "ever mixed up" graph, trimmed to places with a pattern pair inside, then
+// sets inside bigger ones dropped). Total = every mix-up between its places.
+let groupCache = { cur: null, groups: [] };
+function mixGroups() {
+  if (groupCache.cur === g.cur) return groupCache.groups;
+  const all = S.mixUps(g.cur.asks, { min: 1 }).bothWays.filter((p) => g.placeStats.has(p.a) && g.placeStats.has(p.b));
+  const w = new Map(all.map((p) => [keyOf(p.a, p.b), p.n]));
+  const n = (a, b2) => w.get(keyOf(a, b2)) ?? 0;
+  const nodes = [...new Set(all.filter((p) => p.n >= 3).flatMap((p) => [p.a, p.b]))];
+  const found = [];
+  const grow = (R, P, X) => {  // Bron–Kerbosch: every largest set of places all mixed up with each other
+    if (!P.length && !X.length) { found.push(R); return; }
+    for (const v of [...P]) {
+      grow([...R, v], P.filter((u) => n(v, u) >= 1), X.filter((u) => n(v, u) >= 1));
+      P = P.filter((u) => u !== v);
+      X.push(v);
+    }
+  };
+  grow([], nodes, []);
+  let sets = found.map((c) => {
+    for (;;) {
+      const keep = c.filter((a) => c.some((b2) => b2 !== a && n(a, b2) >= 3));
+      if (keep.length === c.length) return c;
+      c = keep;
+    }
+  }).filter((c) => c.length > 1);
+  sets = [...new Map(sets.map((c) => [c.slice().sort().join('|'), c])).values()];
+  sets = sets.filter((c) => !sets.some((d) => d.length > c.length && c.every((x) => d.includes(x))));
+  const groups = sets.map((c) => {
+    const pairs = all.filter((p) => c.includes(p.a) && c.includes(p.b));
+    const inGroup = (id) => pairs.reduce((t, p) => t + (p.a === id || p.b === id ? p.n : 0), 0);
+    return { ids: c.slice().sort((a, b2) => inGroup(b2) - inGroup(a)), pairs: pairs.sort((a, b2) => b2.n - a.n), n: pairs.reduce((t, p) => t + p.n, 0) };
+  }).sort((a, b2) => b2.n - a.n);
+  groupCache = { cur: g.cur, groups };
+  return groups;
+}
+
+// Zoom the map to a group's places (anchors at zoom 1, padded).
+function zoomTo(ids) {
+  const m = g.map, [W, H] = m.size;
+  const pts = ids.map((id) => m.baseXY(g.set.byId.get(id).anchor)).filter(Boolean);
+  if (!pts.length || !W) return;
+  const pad = 50 + Math.max(...ids.map((id) => m.sizeOf(id) ?? 0)) / 2;
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const k = Math.max(1, Math.min(10, W / (x1 - x0 + 2 * pad), H / (y1 - y0 + 2 * pad)));
+  m.setTransform({ x: W / 2 - k * (x0 + x1) / 2, y: H / 2 - k * (y0 + y1) / 2, k }, 700);
+}
+
+// The view's number for a list of asks (a day, an hour block, a mode).
+function measure(view, asks, keys) {
+  if (view === 'rate') return asks.length ? asks.filter((a) => a.firstTry).length / asks.length : null;
+  if (view === 'speed') { const ms = asks.map(S.correctMs).filter((v) => v !== null); return ms.length ? S.median(ms) : null; }
+  if (view === 'mixups') return asks.filter((a) => isMixAsk(a, keys)).length;
+  return asks.length;
+}
+const fmtView = (view, v) => (v === null || v === undefined ? '–' : view === 'rate' ? pct(v) : view === 'speed' ? secs(v) : num(v));
+
+// Ranked rows: [{ label, v, val (text), frac (0..1), on, click, title }].
+function rows(items, cls = '') {
+  if (!items.length) return el('p', { class: 'muted' }, 'Nothing here yet.');
+  return el('ul', { class: 'rows ' + cls }, items.map((x) => el('li', {}, el('button', { class: x.on ? 'on' : null, onclick: x.click, title: x.title ?? null },
+    el('span', {}, x.label), cls === 'groups' ? null : ratebar(x.frac), el('span', { class: 'val' }, x.val)))));
+}
+const part = (title, ...kids) => [el('h3', {}, title), ...kids];
+// Each value's share of the largest (for bars of amounts and times).
+const ofMax = (items) => { const m = Math.max(...items.map((x) => x.v ?? 0), 0) || 1; for (const x of items) x.frac = (x.v ?? 0) / m; return items; };
+
+function asksByRegion() {
+  const m = new Map();
+  for (const a of g.cur.asks) { const r = g.set.byId.get(a.target)?.region; if (!m.has(r)) m.set(r, []); m.get(r).push(a); }
+  return m;
+}
+const regionScopes = () => g.set.scopes.filter((s) => s.regions?.length === 1);
+
+// ----- the column -----
+
+function column() {
+  const scope = g.state.scope, view = g.state.view;
+  filterLine();
+  sec('col-title').textContent = scopeName(scope);
+  sec('col-scopes').replaceChildren(...g.set.scopes.map((s) => el('button', {
+    'aria-pressed': String(s.id === scope), onclick: () => { setPop(null); if (s.id !== scope) g.setScope(s.id); },
+  }, s.name)));
+  const place = g.selected && g.set.byId.get(g.selected);
+  sec('col-back').replaceChildren(...(place ? [el('button', { class: 'back', onclick: () => g.pick(null) }, `‹ Back to ${scopeName(scope)}`)] : []));
+  const level = sec('level');
+  level.hidden = Boolean(place);
+  if (place) return;
+  const s = S.summary(g.cur.asks, g.cur.rounds, g.today);
+  const n = g.cur.asks.length;
+  const head = el('p', { class: 'big' }, n ? `${num(n)} asks · Recall ${pct(s.total.rate)}` : 'Nothing asked here yet.');
+  level.replaceChildren(head, ...(n ? mapColumn(scope, view) : []));
+}
+
+// By mode, under every view (round 5: the one part of the old Time column
+// worth keeping, so it moved here).
+function modeRows(view) {
+  const keys = mixKeys();
+  const modes = Object.keys(MODE_NAMES).map((m) => ({ m, asks: g.cur.asks.filter((a) => a.mode === m) })).filter((x) => x.asks.length)
+    .map((x) => ({ label: MODE_NAMES[x.m], v: measure(view, x.asks, keys), title: `${num(x.asks.length)} asks` }));
+  for (const x of modes) x.val = fmtView(view, x.v);
+  return part('By mode', view === 'rate' ? rows(modes.map((x) => ({ ...x, frac: x.v }))) : rows(ofMax(modes)));
+}
+
+function mapColumn(scope, view) {
+  const world = scope === 'world';
+  const ps = [...g.placeStats.values()];
+  const out = [];
+  const regionRows = (fn) => {
+    const byR = asksByRegion();
+    return regionScopes().map((sc) => ({ label: sc.name, click: () => g.setScope(sc.id), ...fn(sc.regions[0], byR.get(sc.regions[0]) ?? [], sc) }));
+  };
+  const placeRow = (p, v, val) => ({ label: p.name, v, val, on: g.selected === p.id, click: () => g.pick(p.id) });
+  if (view === 'rate') {
+    out.push(...part('Over time', spark(rollingRecall(g.cur.asks), { view })));
+    if (world) out.push(...part('Regions', rows(regionRows((r, asks) => { const v = measure('rate', asks); return { v, frac: v, val: pct(v) }; }))));
+    const list = ps.slice().sort((a, b2) => (a.asked ? 0 : 1) - (b2.asked ? 0 : 1) || S.troubleOrder(a, b2));
+    out.push(...part(world ? 'Worst places' : 'Countries', rows((world ? list.slice(0, 8) : list).map((p) => ({ ...placeRow(p, p.rate, p.asked ? `${p.first} of ${p.asked}` : 'not asked'), frac: p.rate })))));
+  } else if (view === 'speed') {
+    out.push(...part('Over time', spark(rollingMedian(g.cur.asks), { view })));
+    if (world) out.push(...part('Regions', rows(ofMax(regionRows((r, asks) => { const v = measure('speed', asks); return { v, val: secs(v) }; })))));
+    const list = ps.slice().sort((a, b2) => (b2.medianMs ?? -1) - (a.medianMs ?? -1));
+    out.push(...part(world ? 'Slowest places' : 'Countries', rows(ofMax((world ? list.slice(0, 8) : list).map((p) => placeRow(p, p.medianMs, p.medianMs === null ? 'not asked' : secs(p.medianMs)))))));
+  } else if (view === 'mixups') {
+    const groups = mixGroups();
+    const gp = g.pair?.ids;
+    out.push(...part('Mixed up together', rows(groups.map((grp) => ({
+      label: grp.ids.map(nameOf).join(' · '), val: `${grp.n}×`,
+      on: gp && gp.length === grp.ids.length && grp.ids.every((id) => gp.includes(id)),
+      title: grp.pairs.map((p) => `${nameOf(p.a)} – ${nameOf(p.b)}: ${p.n}`).join('\n'),
+      click: () => { g.pickGroup(grp.ids); if (g.pair) zoomTo(grp.ids); else g.map.resetZoom(); },
+    })), 'groups')));
+    if (world) {
+      const pairs = pairsHere();
+      out.push(...part('Regions', rows(ofMax(regionRows((r) => {
+        const v = pairs.reduce((s, p) => s + (g.set.byId.get(p.a)?.region === r || g.set.byId.get(p.b)?.region === r ? p.n : 0), 0);
+        return { v, val: num(v) };
+      })))));
+    } else {
+      const list = ps.map((p) => ({ p, v: mixCountOf(p.id) })).filter((x) => x.v).sort((a, b2) => b2.v - a.v);
+      out.push(...part('Countries', rows(ofMax(list.map(({ p, v }) => placeRow(p, v, num(v)))))));
+    }
+  } else {
+    if (world) out.push(...part('Regions', rows(ofMax(regionRows((r, asks, sc) => {
+      const count = ps.filter((p) => p.region === r).length;
+      return { v: asks.length, val: num(asks.length), title: `${(asks.length / (count || 1)).toFixed(1)} asks per country` };
+    })))));
+    const list = ps.slice().sort((a, b2) => b2.asked - a.asked);
+    out.push(...part(world ? 'Most asked' : 'Countries', rows(ofMax((world ? list.slice(0, 8) : list).map((p) => placeRow(p, p.asked, num(p.asked)))))));
+  }
+  out.push(...modeRows(view));
+  return out;
+}
+
+// Rolling Recall and rolling median time, ask by ask (same window rule as
+// the stats page: the last 200, or half when there are fewer than 400).
+const windowOf = (n) => (n >= 400 ? 200 : Math.max(5, Math.floor(n / 2)));
+function rollingRecall(asks) {
+  const w = windowOf(asks.length);
+  return { w, pts: S.rolling(asks, w).map((p) => ({ k: p.k, v: p.v, day: asks[p.k].day })) };
+}
+function rollingMedian(asks) {
+  const right = asks.filter((a) => S.correctMs(a) !== null);
+  const w = windowOf(right.length);
+  const ms = right.map(S.correctMs);
+  const pts = [];
+  for (let k = Math.min(w, ms.length) - 1; k < ms.length; k++) pts.push({ k, v: S.median(ms.slice(Math.max(0, k - w + 1), k + 1)), day: right[k].day });
+  return { w, pts };
+}
+
+// A small labelled line for the column: the view's rolling value, ask by
+// ask, with its scale on the left, dates along the bottom, and the change
+// from the first point to the last in the caption.
+function spark({ w, pts }, { view }) {
+  if (!pts.length) return el('p', { class: 'muted' }, 'Not enough asks yet.');
+  const d3 = window.d3;
+  const W = 308, H = 104, m = { t: 6, r: 4, b: 18, l: 36 };
+  const rate = view === 'rate';
+  const vs = pts.map((p) => p.v);
+  const y = d3.scaleLinear().domain(rate ? [Math.max(0, Math.floor(Math.min(...vs) * 10 - 0.5) / 10), 1] : [0, Math.max(...vs) * 1.1]).nice(3).range([H - m.b, m.t]);
+  const x = d3.scaleLinear().domain([pts[0].k, pts[pts.length - 1].k || 1]).range([m.l, W - m.r]);
+  const holder = document.createElement('div');
+  const svg = d3.select(holder).append('svg').attr('class', 'spark').attr('viewBox', `0 0 ${W} ${H}`);
+  const fmt = rate ? d3.format('.0%') : (v) => (v / 1000).toFixed(v < 10000 ? 1 : 0) + ' s';
+  svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(3).tickSize(-(W - m.l - m.r)).tickFormat(''));
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(3).tickFormat(fmt).tickSizeOuter(0)).call((gg) => gg.select('.domain').remove());
+  // A tick at the first ask of each day; the first and last days named.
+  const firsts = pts.filter((p, i) => !i || p.day !== pts[i - 1].day);
+  for (const p of firsts) svg.append('line').attr('class', 'grid-tick').attr('x1', x(p.k)).attr('x2', x(p.k)).attr('y1', H - m.b).attr('y2', H - m.b + 3);
+  svg.append('text').attr('class', 'cal-label').attr('x', m.l).attr('y', H - 4).text(dayLabel(pts[0].day));
+  if (pts[pts.length - 1].day !== pts[0].day) svg.append('text').attr('class', 'cal-label').attr('x', W - m.r).attr('y', H - 4).attr('text-anchor', 'end').text(dayLabel(pts[pts.length - 1].day));
+  svg.append('path').attr('class', 'spark-line').attr('d', d3.line().x((p) => x(p.k)).y((p) => y(p.v))(pts));
+  const last = pts[pts.length - 1];
+  svg.append('circle').attr('class', 'spark-dot').attr('cx', x(last.k)).attr('cy', y(last.v)).attr('r', 3);
+  const what = rate ? `Rolling Recall over ${w} asks` : `Rolling median over ${w} correct answers`;
+  return el('figure', { class: 'spark-box' }, holder.firstChild,
+    el('figcaption', { class: 'muted' }, `${what}: `, el('b', {}, fmtView(view, last.v))));
+}
+
+// ----- the Time screen: a calendar coloured by the view, and a chart under it -----
+
+const CAL_TITLES = { rate: 'Recall by day', speed: 'Median time to the right click, by day', asked: 'Asks by day', mixups: 'Mix-ups by day' };
+
+function timeScreen() {
+  const view = g.state.view;
+  drawCalendar(view);
+  const want = view === 'rate' ? 'c-rolling' : view === 'asked' ? 'c-days' : 't-trend';
+  for (const id of ['c-rolling', 'c-days', 't-trend']) sec(id).hidden = id !== want;
+  if (want === 't-trend') drawTrend(view);
+  else if (trendShown !== want) g.renderCharts();  // drawn at no width while hidden
+  trendShown = want;
+  sec('c-rolling-note').textContent = `Over your last ${windowOf(g.cur.asks.length)} asks. Click a line to follow it.`;
+}
+
+const tip = () => sec('tip');
+function showTip(e, ...lines) {
+  const t = tip();
+  t.replaceChildren(...lines.map((l, i) => el('div', { class: i ? 'muted' : null }, l)));
+  t.firstChild.style.fontWeight = '600';
+  t.hidden = false;
+  const w = t.offsetWidth, h = t.offsetHeight;
+  let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + w > innerWidth - 4) x = e.clientX - 14 - w;
+  if (y + h > innerHeight - 4) y = e.clientY - 14 - h;
+  t.style.transform = `translate(${x}px, ${y}px)`;
+}
+const hideTip = () => { tip().hidden = true; };
+
+// The calendar ignores the time filter (always the last year, like the stats
+// page's); a click on a day shows only that day everywhere.
+function drawCalendar(view) {
+  const box = sec('t-cal'), plot = $('.plot', box);
+  $('h2', box).textContent = CAL_TITLES[view];
+  const { scope, modes, firstOfDay } = g.filterArgs();
+  const all = S.applyFilter(g.history, g.set, { scope, modes, firstOfDay });
+  const keys = mixKeys();
+  const byDay = new Map();
+  for (const a of all.asks) { if (!byDay.has(a.day)) byDay.set(a.day, []); byDay.get(a.day).push(a); }
+  const tNum = dayNumber(g.today), monday = tNum - ((tNum + 3) % 7), weeks = 53, start = monday - (weeks - 1) * 7;
+  const left = 30, top = 18, gap = 3;
+  const W = Math.max(plot.clientWidth, 400);
+  const cell = Math.max(8, Math.min(26, Math.floor((W - left) / weeks) - gap));
+  const days = [];
+  for (let n = start; n < start + weeks * 7; n++) {
+    const day = dayFromNumber(n), asks = byDay.get(day) ?? [];
+    days.push({ n, day, asks, v: n > tNum || !asks.length ? null : measure(view, asks, keys) });
+  }
+  const vals = days.map((d) => d.v).filter((v) => v !== null && (view === 'rate' || view === 'speed' || v > 0));
+  const range = S.stretch(vals);
+  const d3 = window.d3;
+  plot.replaceChildren();
+  const svg = d3.select(plot).append('svg').attr('width', left + weeks * (cell + gap)).attr('height', top + 7 * (cell + gap));
+  ['Mon', '', 'Wed', '', 'Fri', '', 'Sun'].forEach((t, i) => t && svg.append('text').attr('class', 'cal-label')
+    .attr('x', 0).attr('y', top + i * (cell + gap) + cell / 2 + 4).text(t));
+  let lastMonth = null, lastLabelW = -9;
+  days.forEach((d, i) => {
+    const w = Math.floor(i / 7), row = i % 7;
+    if (row === 0 && d.day.slice(5, 7) !== lastMonth) {
+      lastMonth = d.day.slice(5, 7);
+      // A month's name over its first week, if there's room (none for a month already half over in the first column).
+      const room = w - lastLabelW >= 3 && w <= weeks - 2 && !(w === 0 && Number(d.day.slice(8)) > 14);
+      if (room) lastLabelW = w;
+      if (room) svg.append('text').attr('class', 'cal-label').attr('x', left + w * (cell + gap)).attr('y', 11)
+        .text(new Date(d.day + 'T12:00:00Z').toLocaleDateString(undefined, { month: 'short', timeZone: 'UTC' }));
+    }
+    let cls = 'tc', a = null;
+    const shown = d.v !== null && (view === 'rate' || view === 'speed' || d.v > 0);
+    if (d.n > tNum) cls += ' future';
+    else if (shown) {
+      a = vals.length > 1 ? range.at(d.v) : 1;
+      if (view === 'speed') a = 1 - a;  // fast is green
+      if (view === 'rate' || view === 'speed') { cls += a >= 0.5 ? ' half-hi' : ' half-lo'; a = a >= 0.5 ? (a - 0.5) * 2 : a * 2; } else cls += ' amt';
+    } else if (d.asks.length) cls += ' played';
+    if (g.state.day === d.day) cls += ' picked';
+    if (d.n === tNum) cls += ' today';
+    svg.append('rect').attr('class', cls).style('--a', a === null ? null : a.toFixed(3))
+      .attr('x', left + w * (cell + gap)).attr('y', top + row * (cell + gap)).attr('width', cell).attr('height', cell).attr('rx', 2)
+      .on('mousemove', (e) => showTip(e, new Date(d.day + 'T12:00:00Z').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }),
+        d.asks.length ? `${CAL_TITLES[view].split(',')[0].replace(' by day', '')}: ${fmtView(view, d.v)}` : 'not played',
+        d.asks.length ? `${num(d.asks.length)} asks` : ''))
+      .on('mouseleave', hideTip)
+      .on('click', () => { if (d.asks.length) g.setDay(g.state.day === d.day ? null : d.day); });
+  });
+  $('.note', box).textContent = 'The past year. Click a day to see only that day.';
+}
+
+// Under the calendar for Speed (rolling median) and Mix-ups (per day).
+function drawTrend(view) {
+  const box = sec('t-trend'), plot = $('.plot', box), d3 = window.d3;
+  plot.replaceChildren();
+  const W = Math.max(plot.clientWidth, 400), H = 240, m = { t: 10, r: 16, b: 24, l: 48 };
+  const svg = d3.select(plot).append('svg').attr('width', W).attr('height', H);
+  const yAxis = (y, fmt) => {
+    svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat(''));
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat(fmt).tickSizeOuter(0)).call((gg) => gg.select('.domain').remove());
+  };
+  if (view === 'speed') {
+    const { w, pts } = rollingMedian(g.cur.asks);
+    $('h2', box).textContent = 'Rolling median time';
+    $('.note', box).textContent = `Over your last ${w} right answers. Lower is faster.`;
+    if (!pts.length) return;
+    const x = d3.scaleLinear().domain([pts[0].k, pts[pts.length - 1].k || 1]).range([m.l, W - m.r]);
+    const y = d3.scaleLinear().domain([0, d3.max(pts, (p) => p.v) * 1.1]).nice().range([H - m.b, m.t]);
+    yAxis(y, (v) => (v / 1000).toFixed(1) + ' s');
+    // A date under the first answer of each day, if there's room.
+    let lastX = -99;
+    pts.forEach((p, i) => {
+      if (i && p.day === pts[i - 1].day) return;
+      const px = x(p.k);
+      svg.append('line').attr('class', 'grid-tick').attr('x1', px).attr('x2', px).attr('y1', H - m.b).attr('y2', H - m.b + 4);
+      if (px - lastX > 44) { svg.append('text').attr('class', 'cal-label').attr('x', px).attr('y', H - 6).attr('text-anchor', 'middle').text(dayLabel(p.day)); lastX = px; }
+    });
+    svg.append('path').attr('class', 'rate-line').attr('d', d3.line().x((p) => x(p.k)).y((p) => y(p.v))(pts));
+  } else {
+    const keys = mixKeys();
+    const by = new Map();
+    for (const a of g.cur.asks) if (isMixAsk(a, keys)) by.set(a.day, (by.get(a.day) ?? 0) + 1);
+    const daysAll = [...new Set(g.cur.asks.map((a) => a.day))].sort();
+    $('h2', box).textContent = 'Mix-ups per day';
+    $('.note', box).textContent = 'Questions where a wrong click went to a place that has been clicked for the asked place, or the other way round, 3 or more times.';
+    if (!daysAll.length) return;
+    const from = dayNumber(daysAll[0]), to = dayNumber(g.today);
+    const list = [];
+    for (let n = from; n <= to; n++) list.push({ day: dayFromNumber(n), v: by.get(dayFromNumber(n)) ?? 0 });
+    const x = d3.scaleBand().domain(list.map((d) => d.day)).range([m.l, W - m.r]).padding(0.2);
+    const y = d3.scaleLinear().domain([0, d3.max(list, (d) => d.v) || 1]).nice().range([H - m.b, m.t]);
+    yAxis(y, d3.format(',~d'));
+    const every = Math.ceil(list.length / Math.max(1, Math.floor((W - m.l) / 60)));
+    list.forEach((d, i) => {
+      svg.append('rect').attr('class', 'bar').attr('x', x(d.day)).attr('width', x.bandwidth()).attr('y', y(d.v)).attr('height', y(0) - y(d.v))
+        .on('mousemove', (e) => showTip(e, dayLabel(d.day), `${d.v} mix-ups`)).on('mouseleave', hideTip);
+      if (i % every === 0) svg.append('text').attr('class', 'cal-label').attr('x', x(d.day) + x.bandwidth() / 2).attr('y', H - 6).attr('text-anchor', 'middle').text(dayLabel(d.day));
+    });
+  }
+}
+
+// ----- start -----
+
+buildC();
+await import('./stats-page.js');
+g = await new Promise((resolve) => {
+  const t = setInterval(() => { if (window.geoStats) { clearInterval(t); resolve(window.geoStats); } }, 30);
+});
+function onChange() {
+  column();
+  if (cScreen === 'time') timeScreen();
+}
+g.onChange(onChange);
+onChange();

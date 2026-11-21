@@ -1,0 +1,120 @@
+/* The stats page's layout (src/stats-layout.js), on top of stats.css.
+   Token names only. */
+
+/* Shared: a two-column grid like #charts, and ranked rows (name, bar, value). */
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 36px; }
+.grid2 > .wide { grid-column: 1 / -1; }
+@media (max-width: 900px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+ul.rows { list-style: none; padding: 0; margin: 0; font-size: 12px; }
+ul.rows > li.muted { padding: 4px 2px; }
+ul.rows button {
+  display: grid; grid-template-columns: minmax(0, 1fr) 74px minmax(58px, auto); gap: 8px; align-items: center;
+  width: 100%; text-align: left; font-size: 12px;
+  border: 0; border-bottom: 1px solid var(--rule); padding: 4px 2px;
+}
+ul.rows button > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+ul.rows button:hover:not(:disabled), ul.rows button.on { background: var(--cal-empty); color: var(--ink); border-color: var(--rule); }
+ul.rows button.on { font-weight: 600; }
+ul.rows .val { text-align: right; color: var(--ink-mid); font-variant-numeric: tabular-nums; }
+ul.rows .ratebar { width: 74px; margin: 0; }
+
+/* ----- C: the map is the page (round 2: Map and Time screens) ----- */
+
+body.stats-page { height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+body.stats-page #top { display: none; }
+body.stats-page main { padding: 0; flex: 1; min-height: 0; }
+#c-stage { position: relative; display: grid; grid-template-columns: 340px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); height: 100%; }
+#col { grid-column: 1; grid-row: 1 / -1; position: relative; overflow: auto; padding: 12px 16px 20px; border-right: 1px solid var(--rule); font-size: 13px; }
+#col-scopes button { padding: 2px 7px; font-size: 12px; margin-bottom: 4px; }
+#col-back .back { margin: 8px 0 4px; padding: 3px 8px; font-size: 12px; }
+#col h2 { margin: 10px 0 2px; font-size: 20px; font-weight: 600; }
+#col h3 { margin: 18px 0 6px; font-size: 13px; font-weight: 600; }
+#col p { margin: 2px 0; }
+#col p.big { font-size: 15px; font-weight: 600; margin: 4px 0; }
+#col .note { margin-top: 18px; }
+#col .linkish { border: 0; padding: 0; font-size: inherit; text-decoration: underline; text-underline-offset: 3px; }
+#col .linkish:hover { color: var(--look-here); }
+ul.rows.groups button { grid-template-columns: minmax(0, 1fr) auto; }
+ul.rows.groups button > span:first-child { white-space: normal; }
+.spark-box { margin: 4px 0 0; }
+.spark { display: block; width: 100%; height: 54px; }
+.spark-line { fill: none; stroke: var(--chart-line); stroke-width: 1.6px; vector-effect: non-scaling-stroke; }
+.spark-grid { stroke: var(--chart-grid); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.spark-box figcaption { font-size: 11px; margin-top: 2px; }
+body.stats-page #detail { position: static; width: auto; padding: 0; border: 0; margin-top: 6px; }
+body.stats-page #detail .close { display: none; }
+body.stats-page #map-section, #c-time { grid-column: 2; grid-row: 2; }
+body.stats-page #map-section { margin: 0; min-height: 0; }
+body.stats-page #map-head { display: none; }
+body.stats-page #mapwrap { height: 100%; border: 0; }
+body[data-cscreen="time"] #map-section, body[data-cscreen="map"] #c-time { visibility: hidden; }
+body[data-cscreen="time"] #view-rank { display: none !important; }
+#c-time { overflow: auto; padding: 14px 20px 30px; display: flex; flex-direction: column; gap: 26px; }
+#c-time > [hidden] { display: none; }
+#c-time .block h2.caption { margin: 0 0 8px; }
+.tc { fill: var(--cal-empty); }
+.tc.future { fill: none; }
+.tc.played { fill: var(--no-data); }
+.tc.half-lo { fill: color-mix(in srgb, var(--recall-mid) calc(var(--a) * 100%), var(--recall-lo)); }
+.tc.half-hi { fill: color-mix(in srgb, var(--recall-hi) calc(var(--a) * 100%), var(--recall-mid)); }
+.tc.amt { fill: color-mix(in srgb, var(--amount-hi) calc(var(--a) * 100%), var(--amount-lo)); }
+.tc.today { stroke: var(--ink-mid); stroke-width: 1px; }
+.tc:hover, .tc.picked { stroke: var(--selected-line); stroke-width: 2px; }
+.grid-tick { stroke: var(--chart-grid); }
+#c-more { position: absolute; inset: 0; z-index: 12; overflow: auto; background: var(--paper); padding: 12px 16px 40px; }
+#c-more .more-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 14px; }
+#c-more .more-head h2 { margin: 0; font-size: 18px; font-weight: 600; }
+@media (max-width: 900px) { #c-stage { grid-template-columns: 260px minmax(0, 1fr); } }
+
+.spark { height: auto; }
+.spark-line { stroke-width: 1.8px; vector-effect: none; }
+.spark-dot { fill: var(--chart-line); stroke: var(--paper); stroke-width: 1.5px; }
+.spark-box figcaption b { font-weight: 600; color: var(--ink); }
+
+/* Round 4/5: Map | Time over the picture (left), Tables and Menu (right);
+   the view tabs on top of the column; region and filters as icon buttons
+   that open small panels under the column's title. */
+#c-tabs {
+  grid-column: 2; grid-row: 1;
+  display: flex; align-items: center; gap: 10px;
+  height: 41px; box-sizing: border-box;
+  padding: 0 16px; border-bottom: 1px solid var(--rule);
+  font-size: 13px; white-space: nowrap; overflow: hidden;
+}
+#c-tabs > * { flex: none; }
+#c-tabs .spacer { flex: 1; }
+#c-tabs .seg button, #c-tabs > button { padding: 3px 8px; font-size: 12px; }
+#mapwrap #view-rank { position: absolute; left: 10px; bottom: 46px; z-index: 4; }
+#mapwrap #view-rank button { padding: 2px 7px; font-size: 11px; }
+#col > #views {
+  position: sticky; top: -12px; z-index: 3; background: var(--paper);
+  display: flex; align-items: center; justify-content: center; margin: -12px -16px 0; padding: 0 16px;
+  height: 41px; box-sizing: border-box; border-bottom: 1px solid var(--rule);
+}
+#col > #views button { padding: 3px 8px; font-size: 12px; }
+#col-head { display: flex; align-items: center; gap: 2px; margin-top: 12px; }
+#col-head h2 { margin: 0 auto 0 0; }
+button.icon {
+  display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0;
+  border: 1px solid transparent; background: none; color: var(--ink-mid);
+}
+button.icon:hover { color: var(--ink); border-color: var(--rule); }
+button.icon[aria-expanded="true"] { color: var(--ink); border-color: var(--ink-mid); }
+button.icon.on { color: var(--look-here); }
+#col p#col-on { margin: 0; font-size: 12px; color: var(--look-here); font-weight: 600; }
+#col-on .linkish { font-weight: 400; color: var(--ink-mid); }
+.pop { border: 1px solid var(--rule); padding: 8px 8px 10px; margin: 6px 0 4px; display: grid; gap: 8px; }
+.pop[hidden] { display: none; }
+#region-panel #col-scopes { display: flex; flex-wrap: wrap; gap: 4px; }
+#region-panel #col-scopes button { margin: 0; border-left-width: 1px; }
+#filter-panel .filter > .muted { font-size: 11px; margin-bottom: 3px; }
+#filter-panel .seg button { padding: 3px 7px; font-size: 12px; }
+#filter-panel button.check { width: auto; padding: 3px 0; font-size: 12px; }
+/* The Time screen sits in the middle of its height. */
+#c-time { justify-content: safe center; }
+#col-head h2 { min-width: 0; }
+button.title-btn { border: 0; padding: 0; background: none; font: inherit; color: inherit; text-align: left; }
+button.title-btn:hover:not(:disabled) { background: none; color: var(--look-here); }
+#c-rolling > .note:not(#c-rolling-note) { display: none; }
+#c-days .days-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+#c-days .days-foot .legend-row { margin: 0; }

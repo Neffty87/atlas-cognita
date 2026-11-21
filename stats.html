@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="src/tokens.css">
   <link rel="stylesheet" href="src/app.css">
   <link rel="stylesheet" href="src/stats.css">
+  <link rel="stylesheet" href="src/stats-layout.css">
   <script>
     // Before the first paint, so the page doesn't flash the wrong theme.
     try {
@@ -17,14 +18,14 @@
   <script src="vendor/d3.min.js"></script>
 </head>
 <!-- The stats page: reads the click log (never writes it). Off the main
-     menu, not a screen of the game. Layout and wording are placeholders. -->
+     menu, not a screen of the game. src/stats-layout.js moves these sections
+     into the page's layout (a column beside the map or the Time screen), then
+     loads src/stats-page.js to fill them. -->
 <body class="stats-page" data-screen="stats">
   <header id="top">
     <div id="title-row">
       <button id="back" title="Back to the menu">Menu</button>
       <h1>Stats</h1>
-      <!-- While Tyler picks a layout (2026-11-20); remove once the pick is built. -->
-      <a id="sketch-link" href="sketch/stats-layout.html" class="muted">Layout sketches</a>
       <span id="loaded" class="muted"></span>
     </div>
     <div id="filters">
@@ -81,6 +82,6 @@
 
   <div id="tip" hidden></div>
 
-  <script type="module" src="src/stats-page.js"></script>
+  <script type="module" src="src/stats-layout.js"></script>
 </body>
 </html>
