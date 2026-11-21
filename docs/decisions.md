@@ -1239,3 +1239,17 @@ Built:
   place drawn as a dot even at 3x, or in Hard a pin less than 8 px from
   another place at 3x. Centred on the label point, or the pin. The asked
   dot is drawn bigger (6 px), so Micronesia can be found at 8x.
+- **After a miss, the answer is the heading** (Tyler's pick of three):
+  "Name this country" turns into the country's name in blue; under it, in
+  ink, "You typed Poland. Type Germany to go on." ("Type Germany to go
+  on." after "I don't know"). The region line ("is in Western Europe") is
+  for click rounds only.
+- **Bottom bar: sketched, waiting on Tyler.** `sketch/bar.html` draws the
+  round screen still (real map, the game's own styles; nothing plays) with
+  four bars: Today; A Quiet (no lat/long, no first-try counter, tries as
+  squares); B Box in the middle (wider box, one "Alt+" and short key
+  words); C Box and keys only (mode, tries and time under the progress
+  number). Switches for Click / Type, mode and moment (typing, after a
+  wrong answer, after a miss), so the same bar can be seen in both kinds
+  of round. Whether the pick applies to click rounds too is open (Tyler:
+  compare first).

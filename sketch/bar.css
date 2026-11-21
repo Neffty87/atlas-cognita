@@ -1,0 +1,36 @@
+/* Bottom bar sketch (2026-11-21). Only what the variants add; everything
+   else is the game's own app.css. Token names only. */
+
+/* tries as squares: filled = used */
+.tries { display: inline-flex; gap: 3px; align-items: center; }
+.tries i { display: inline-block; width: 9px; height: 9px; border: 1px solid var(--ink); }
+.tries i.used { background: var(--ink); }
+
+#keys.push { margin-left: auto; }
+
+/* B: the box wider and in the middle; compact keys */
+#answer.middle { flex: 0 1 26em; width: 26em; margin: 0 auto; }
+#keys.compact { align-items: center; gap: 2px; }
+#keys.compact kbd::before, #keys.compact kbd::after { content: none; }
+#keys.compact kbd { margin-right: 4px; color: var(--ink); font-weight: 600; }
+#keys.compact .key-group { display: inline-flex; align-items: center; margin-right: 14px; }
+#keys.compact .lead { color: var(--ink-mid); margin-right: 4px; }
+#keys.compact .dotsep { color: var(--ink-mid); }
+#keys.compact button { padding: 5px 4px; }
+
+/* C: a wide box; status under the progress number */
+#answer.wide { flex: 0 1 28em; width: 28em; }
+#hud-status { display: flex; gap: 10px; justify-content: flex-end; align-items: center; margin-top: 10px; font-size: 13px; color: var(--ink); }
+#hud-status:empty { display: none; }
+#hud-status .tag { background: var(--tag-bg); color: var(--tag-text); padding: 3px 7px; }
+
+/* the sketch's own switches, over the map above the bar */
+#sketch-switch {
+  position: fixed; bottom: 56px; left: 50%; transform: translateX(-50%);
+  background: var(--paper); border: 1px solid var(--rule); padding: 8px 10px;
+  font-size: 12px; display: grid; gap: 5px; z-index: 10; max-width: 560px;
+}
+#sketch-switch .row { display: flex; gap: 8px; align-items: center; }
+#sketch-switch .row > .muted { width: 60px; }
+#sketch-switch button { padding: 3px 7px; }
+#sketch-note { margin: 2px 0 0; }

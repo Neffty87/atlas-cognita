@@ -1407,6 +1407,7 @@ group('typing: a round on the game page', () => {
     eq([geo().round.attempt, $f('#answer').value, doc().activeElement], [1, t.name.slice(0, -1), $f('#answer')]);
     key({ key: 'd', code: 'KeyD', altKey: true });
     eq([geo().round.phase, doc().activeElement], ['revealed', $f('#answer')]);
+    eq([$f('#prompt .answer').textContent, $f('#feedback').textContent], [t.name, `Type ${t.name} to go on.`]);
     type('Nope');
     eq(geo().round.phase, 'revealed');
     type(t.name);

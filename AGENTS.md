@@ -243,7 +243,9 @@ the working record. State here is dated; re-verify before relying on it.
   `data/sets/world/pins.json` (`tools/build_pins.py`: 50 km from every
   other place, else one fixed spot), picked inside the region's frame.
   Round 2 (same day): Hard colours nothing during the round, no hover in
-  typing rounds. The stats page stays click-only (Tyler: later). 154 browser
+  typing rounds. After a miss the answer is the heading. **Waiting on
+  Tyler:** a bottom bar from `sketch/bar.html` (Today / A / B / C, click
+  and typing rounds; a still picture, not wired to the game). The stats page stays click-only (Tyler: later). 154 browser
   tests pass (156 after round 2); checked by screenshot. **Next:** Tyler plays it and reacts;
   a Click | Type switch on the stats page when he asks.
 
@@ -314,6 +316,7 @@ data/sets/world/        places.json (scopes + places), shapes.geo.json, pins.jso
 sketch/islands.*        comparison page for the map's fit and small islands (2026-11-18)
 sketch/progress.*       four progress-graph options (2026-11-19; Tyler picked 4, Rolling Recall). Frozen.
 sketch/stats-layout.*    four layouts of the stats page (2026-11-20); Tyler picked C, now the real page. Frozen.
+sketch/bar.*            four bottom bars on a still round screen (2026-11-21); waiting on Tyler's pick
 tools/build_data.py     Natural Earth → data/sets/world/ (downloads into .cache/, gitignored)
 tools/build_pins.py     built shapes + Natural Earth capitals → data/sets/world/pins.json (needs numpy;
                         run without -I, numpy is a user package). Rerun after build_data.py

@@ -549,7 +549,7 @@ function onTyped() {
       afterMove();
     } else {
       box.select();
-      feedback(`Type ${target.name} to go on.`, 'reveal', true);
+      feedback(`Type ${target.name} to go on.`, '', true);
     }
     return;
   }
@@ -576,7 +576,7 @@ function onTyped() {
       : m.kind === 'ambiguous' ? 'Which one?'
       : m.kind === 'close' ? 'Close: check the spelling.'
       : 'Not a country name.';
-    if (res.revealed) { syncMarks(); reveal(res.target, said); }
+    if (res.revealed) { syncMarks(); reveal(res.target, `You typed ${text}.`); }
     else feedback(said, 'wrong');
   }
   afterMove();
@@ -625,9 +625,13 @@ function onUndo() {
 
 // The blue line after a miss names the region, so the answer can be found
 // (it matters most on the whole world, for islands).
+// In a typing round the country is already on screen, so instead the
+// answer becomes the heading, in blue (updateBar), and the line under it
+// says what was typed and what to do (Tyler, 2026-11-21).
 function reveal(target, said) {
   map.ensureVisible(target.id);
-  feedback(`${said} ${target.name} is in ${whereIs(target)}.`.trim(), 'reveal', true);
+  if (typingRound()) feedback(`${said} Type ${target.name} to go on.`.trim(), '', true);
+  else feedback(`${said} ${target.name} is in ${whereIs(target)}.`.trim(), 'reveal', true);
 }
 
 function whereIs(place) {
@@ -690,7 +694,7 @@ function updateBar() {
   const target = current(round);
   if (target) {
     $('#prompt').innerHTML = round.question.typed
-      ? round.question.prompt(target, { pin: usesPin() })
+      ? (round.phase === 'revealed' ? `<span class="answer">${target.name}</span>` : round.question.prompt(target, { pin: usesPin() }))
       : round.question.prompt(target).replace(target.name, `<b>${target.name}</b>`);
     $('#cursor-target').textContent = target.name;
   }

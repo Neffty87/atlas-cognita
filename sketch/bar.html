@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bottom bar · sketch</title>
+  <link rel="stylesheet" href="../src/tokens.css">
+  <link rel="stylesheet" href="../src/app.css">
+  <link rel="stylesheet" href="bar.css">
+  <script>
+    // Before the first paint, so the page doesn't flash the wrong theme.
+    try {
+      const t = JSON.parse(localStorage.getItem('geo-trainer.settings')).theme;
+      if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+    } catch { /* follow Windows */ }
+  </script>
+  <script src="../vendor/d3.min.js"></script>
+</head>
+<!-- Sketch (2026-11-21): the round screen, still, with four bottom bars
+     (today's, A, B, C) for click and typing rounds. Looks like the game but
+     doesn't play: the switches only redraw it. Not maintained once Tyler
+     picks. -->
+<body data-screen="game">
+  <div id="play">
+    <div id="row">
+      <div id="mapwrap">
+        <div id="map"></div>
+        <svg id="ticks" aria-hidden="true"></svg>
+        <div id="hud">
+          <div id="hud-tl">
+            <div id="caption" class="caption">Geography trainer · Europe</div>
+            <div id="prompt"></div>
+            <div id="feedback"></div>
+          </div>
+          <div id="hud-tr">
+            <div id="progress"><span class="n">12</span><span class="of">/45</span></div>
+            <div id="hud-status"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="bar"></div>
+  </div>
+
+  <div id="sketch-switch">
+    <div class="row"><span class="muted">Bar</span><span class="seg" data-pick="bar"></span></div>
+    <div class="row"><span class="muted">Question</span><span class="seg" data-pick="q"></span></div>
+    <div class="row"><span class="muted">Mode</span><span class="seg" data-pick="mode"></span></div>
+    <div class="row"><span class="muted">Moment</span><span class="seg" data-pick="moment"></span></div>
+    <p id="sketch-note" class="muted"></p>
+  </div>
+
+  <script type="module" src="bar.js"></script>
+</body>
+</html>
