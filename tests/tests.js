@@ -1324,15 +1324,15 @@ group('typing: pins (data/sets/world/pins.json)', () => {
     eq(missing, []);
     eq(Object.values(world.pins).filter((p) => p.fixed && p.points.length !== 1).length, 0);
   });
-  test('random pins are at least 75 km from every other place; places without such a spot are fixed', () => {
-    const near = Object.entries(world.pins).filter(([, p]) => !p.fixed && p.points.some((q) => q[2] < 75)).map(([id]) => id);
+  test('random pins are at least 50 km from every other place; places without such a spot are fixed', () => {
+    const near = Object.entries(world.pins).filter(([, p]) => !p.fixed && p.points.some((q) => q[2] < 50)).map(([id]) => id);
     eq(near, []);
     for (const id of ['VAT', 'MCO', 'SMR', 'LIE', 'AND', 'SGP', 'LUX']) ok(world.pins[id].fixed, id + ' is not fixed');
     for (const id of ['FRA', 'BRA', 'NGA']) ok(!world.pins[id].fixed, id + ' is fixed');
   });
   test("a big country's pins keep away from the small states inside it", () => {
     const far = (big, small) => Math.min(...world.pins[big].points.map((q) => km(q, world.pins[small].points[0])));
-    ok(far('ITA', 'VAT') >= 75 && far('ITA', 'SMR') >= 75 && far('ZAF', 'LSO') >= 75, 'a pin sits by a small state');
+    ok(far('ITA', 'VAT') >= 50 && far('ITA', 'SMR') >= 50 && far('ZAF', 'LSO') >= 50, 'a pin sits by a small state');
   });
   test('each pin is on its own country', () => {
     const f = new Map(world.shapes.features.map((x) => [x.id, x]));
@@ -1440,13 +1440,25 @@ group('typing: a round on the game page', () => {
     ok(world.pins[t.id].points.some((q) => q[0] === spot[0] && q[1] === spot[1]), 'the pin is not one of its spots');
     type(t.name);
     eq(geo().round.history[0].event.pin, [spot[0], spot[1]]);
+    eq(doc().querySelectorAll('#map .place[class*="tint-"]').length, 0);   // answered, but not coloured
   });
-  test('a World typing round zooms in on each question', async () => {
-    await start('world', ['BEL', 'BRA'], 'normal');
-    const t = target();
-    ok(geo().map.k > 1 || t.id === 'BRA', 'did not zoom in on ' + t.id);
-    type(t.name);
-    ok(geo().map.k > 1 || target().id === 'BRA', 'did not zoom for the next question');
+  test("Hard on the Europe map: Russia's pin is in the frame", async () => {
+    for (let i = 0; i < 5; i++) {
+      await start('europe', ['RUS'], 'hard');
+      const [x, y] = geo().map.project(geo().round.pins.RUS);
+      const [w, h] = geo().map.size;
+      ok(x > 0 && x < w && y > 0 && y < h, `off the map at ${Math.round(x)}, ${Math.round(y)}`);
+    }
+  });
+  test('the mouse does not touch places in a typing round', async () => {
+    const r = $f('#map').getBoundingClientRect();
+    const [x, y] = geo().map.project(world.byId.get('UKR').anchor);
+    ok(!doc().elementFromPoint(r.left + x, r.top + y).closest('.place'), 'a place is under the mouse');
+  });
+  test('a World typing round zooms to one of two depths: 3x, or 8x for small places', async () => {
+    const depth = async (id, mode) => { await start('world', [id], mode); return Math.round(geo().map.k * 10) / 10; };
+    eq([await depth('BRA', 'normal'), await depth('BEL', 'normal'), await depth('FSM', 'normal'), await depth('MCO', 'normal')], [3, 3, 8, 8]);
+    eq([await depth('BRA', 'hard'), await depth('MCO', 'hard'), await depth('FSM', 'hard')], [3, 8, 3]);
   });
   test('in Oceania Hard, a pin on an island in a panel shows there, not on the main map; Alt+I moves it back', async () => {
     await start('oceania', ['TON'], 'hard');

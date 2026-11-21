@@ -17,7 +17,7 @@
 // bar's buttons, wrapping around, and Undo, I don't know and Resume put
 // the focus back in the box.
 
-import { createMap } from './map.js';
+import { createMap, MAP_SETTINGS } from './map.js';
 import { SETTINGS, MODES, MODE_NAMES, MODE_IN_V1, newRound, click, skip, undo, canUndo, pause, resume,
          current, score, elapsed, misses, askKey, outcome, endOutcome, shownResults,
          lockedPlaces } from './game.js';
@@ -342,15 +342,7 @@ function startRound(scopeId, targets = null, roundMode = mode, roundQtype = qtyp
     seenToday,
     replay: Boolean(targets),  // only "Replay misses" passes its own places
   });
-  // Typing Hard: each place's pin, picked now from its safe spots
-  // (data/sets/<set>/pins.json), so an undo goes back to the same one.
   round.pins = {};
-  if (round.question.typed && !round.settings.borders) {
-    for (const p of round.queue) {
-      const spots = pinSpots(set, p.id);
-      round.pins[p.id] = spots[Math.floor(Math.random() * spots.length)];
-    }
-  }
   zoomedFor = null;
   map.clearMarks();
   setPin(null);
@@ -362,6 +354,7 @@ function startRound(scopeId, targets = null, roundMode = mode, roundQtype = qtyp
   map.setView(viewFor(scope));
   map.setZoomable(Boolean(scope.zoom) || SETTINGS.zoomInRegions);
   $('#hint').hidden = !map.zoomable;
+  if (usesPin()) pickPins();
   $('#mode-tag').textContent = (round.question.typed ? 'Type · ' : '') + MODE_LABEL[round.mode];
   syncMarks();
   zoomToQuestion();
@@ -413,7 +406,9 @@ function logEvent(ev) {
 // of a round). Goes over the whole queue, so it also clears what an undo
 // took back.
 function syncMarks(all = false) {
-  const shown = new Set(all ? round.finished : shownResults(round));
+  // Typing Hard colours nothing during the round (a coloured country would
+  // show its shape on the plain map); the end screen colours them all.
+  const shown = new Set(all ? round.finished : usesPin() ? [] : shownResults(round));
   const locked = new Set(lockedPlaces(round));
   const waiting = round.phase === 'revealed' ? current(round).id : null;
   // Typing mode shows the place being asked: filled blue, or a pin in Hard.
@@ -437,6 +432,24 @@ function syncMarks(all = false) {
   }
 }
 
+// Typing Hard: each place's pin, picked at the start of the round from its
+// safe spots (data/sets/<set>/pins.json), so an undo goes back to the same
+// one. Only spots inside the region's frame (Russia's stay in Europe on the
+// Europe map), PIN_EDGE_PX in from its edges; if none are, the nearest to
+// the middle.
+const PIN_EDGE_PX = 24;
+function pickPins() {
+  const [w, h] = map.size;
+  const inFrame = ([x, y]) => x >= PIN_EDGE_PX && x <= w - PIN_EDGE_PX && y >= PIN_EDGE_PX && y <= h - PIN_EDGE_PX;
+  for (const p of round.queue) {
+    const spots = pinSpots(set, p.id).map((s) => ({ s, xy: map.baseXY([s[0], s[1]]) })).filter((o) => o.xy);
+    const inside = spots.filter((o) => inFrame(o.xy));
+    const pool = inside.length ? inside
+      : [spots.reduce((a, b) => (Math.hypot(a.xy[0] - w / 2, a.xy[1] - h / 2) <= Math.hypot(b.xy[0] - w / 2, b.xy[1] - h / 2) ? a : b))];
+    round.pins[p.id] = pool[Math.floor(Math.random() * pool.length)].s;
+  }
+}
+
 // The pin ([lon, lat, …] or null): in an island panel when one shows it,
 // else on the main map.
 function setPin(spot, id = null) {
@@ -444,31 +457,32 @@ function setPin(spot, id = null) {
   map.setPin(panels.setPin(lonLat, id) ? null : lonLat);
 }
 
-// World typing rounds zoom to each new question: in Easy and Normal until
-// the country is easy to see, in Hard until the pin is about 12 px from any
-// other place. Only when the question changes, so a zoom of your own stays
-// while you answer.
-const TYPING_ZOOM = { minPx: 40, fill: 0.6, pinClearPx: 12 };
+// World typing rounds zoom to each new question, to one of two depths
+// (Tyler, 2026-11-21: consistent, not a different zoom per country):
+//   near  for most countries
+//   close for small ones: a country drawn as a dot even at the near depth,
+//         or in Hard a pin closer than pinClearPx to another place there.
+// Centred on the country's label point, or the pin in Hard. Only when the
+// question changes, so a zoom of your own stays while you answer.
+const TYPING_ZOOM = { near: 3, close: 8, pinClearPx: 8 };
 function zoomToQuestion() {
   const t = current(round);
   if (!t || !typingRound() || !map.zoomable) return;
   const key = round.id + '|' + round.index;
   if (zoomedFor === key) return;
   zoomedFor = key;
+  const { near, close, pinClearPx } = TYPING_ZOOM;
+  let small, at;
   if (usesPin()) {
     const [lon, lat, km] = round.pins[t.id];
-    const kpp = map.kmPerPx([lon, lat], 1);
-    const k = km && kpp ? (TYPING_ZOOM.pinClearPx * kpp) / km : 1;
-    map.zoomAt([lon, lat], k);
+    const kpp = map.kmPerPx([lon, lat], near);
+    small = Boolean(km !== null && kpp && km / kpp < pinClearPx);
+    at = [lon, lat];
   } else {
-    const el = $(`#map path.place[data-id="${CSS.escape(t.id)}"]`);
-    const size = map.sizeOf(t.id) || 1;
-    const [w, h] = map.size;
-    const b = el?.getBBox();
-    let k = TYPING_ZOOM.minPx / size;
-    if (b) k = Math.min(k, (TYPING_ZOOM.fill * w) / Math.max(b.width, 1), (TYPING_ZOOM.fill * h) / Math.max(b.height, 1));
-    map.zoomAround(t.id, Math.max(1, k));
+    small = (map.sizeOf(t.id) || 0) * near < MAP_SETTINGS.dotBelowPx;
+    at = t.anchor;
   }
+  map.zoomAt(at, small ? close : near);
 }
 
 function focusBox() {

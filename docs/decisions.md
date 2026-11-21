@@ -68,10 +68,10 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   a country name.", "That's Iran.", "Right: it's spelled Niger.", "Type
   Niger to go on.", "X is already answered."), the end list's "typed for
   X"; the asked country in the reveal blue without the pulse; the pin (a
-  5 px blue dot); the alternate names (`ALIASES` in `src/names.js`); the
-  75 km pin distance and the small-island list (`tools/build_pins.py`);
-  how far World rounds zoom (`TYPING_ZOOM` in main.js: a country about
-  40 px across, at most 60% of the screen; a pin 12 px clear).
+  5 px blue dot; an asked dot drawn at 6 px); the alternate names
+  (`ALIASES` in `src/names.js`); the small-island list
+  (`tools/build_pins.py`); the two World zoom depths (`TYPING_ZOOM` in
+  main.js: 3x, 8x for small places).
 - **Pause look:** a 16 px blur; a revealed answer's blue still shows
   through as a blob.
 
@@ -1215,3 +1215,27 @@ Built:
   World Hard (light, zoomed to Luxembourg's pin), Oceania Hard (pin in the
   panel). Alt+D checked with a real key press in the app's preview browser,
   not in Tyler's own browser.
+
+### Typing mode, round 2 (Tyler, 2026-11-21)
+
+- **Hard colours nothing during the round**: an answered country stayed
+  green, which showed its shape on the plain map. The end screen still
+  colours them all. (The revealed answer and a wrong answer's flash still
+  show their shapes, as in click Hard.)
+- **Pins stay in the region's frame**: Russia's pins could be in Siberia on
+  the Europe map. Pins are now picked after the map is drawn, from the
+  spots at least 24 px inside the frame (`pickPins`, `PIN_EDGE_PX`); none
+  inside → the spot nearest the middle.
+- **The mouse doesn't touch places in typing rounds**: hovering still
+  raised a place over its neighbours (map.js), which drew its outline.
+  Places, dots and panel islands take no pointer events in typing rounds
+  (app.css); zoom and drag still work.
+- **Pin gap 50 km** (was 75): 16 countries now have a fixed pin (city
+  states and microstates, Luxembourg, Singapore, Palestine, Gambia,
+  Brunei, Bahrain, Saint Kitts and Nevis, Israel, Kosovo, Slovenia,
+  Montenegro). 60 spots kept per country (was 40).
+- **World zoom: two depths** (Tyler: consistent; Micronesia didn't zoom,
+  Monaco and Liechtenstein zoomed far too much). 3x for most; 8x for a
+  place drawn as a dot even at 3x, or in Hard a pin less than 8 px from
+  another place at 3x. Centred on the label point, or the pin. The asked
+  dot is drawn bigger (6 px), so Micronesia can be found at 8x.

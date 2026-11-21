@@ -84,8 +84,13 @@ svg.map { display: block; position: absolute; inset: 0; user-select: none; }
 /* Hover only lightens places not yet answered, so an answer's colour shows at once.
    Typing rounds (body[data-q="name"]) have no hover: it would show the borders. */
 body[data-screen="game"]:not([data-q="name"]) .place.askable:not(.tint-1, .tint-2, .tint-3, .tint-miss):hover { fill: var(--map-land-hover); }
-body[data-screen="menu"] .place, body[data-screen="end"] .place, body[data-q="name"] .place,
-body[data-q="name"] .dot .hit { cursor: default; }
+body[data-screen="menu"] .place, body[data-screen="end"] .place { cursor: default; }
+/* Typing rounds: the mouse doesn't touch places at all (map.js would draw a
+   hovered place over its neighbours, which shows its outline). Zoom and
+   drag still work: they listen on the whole map. */
+body[data-q="name"] svg.map .areas, body[data-q="name"] svg.map .dots,
+body[data-q="name"] .island-panel .enlarged path { pointer-events: none; }
+body[data-q="name"] .island-panel { cursor: default !important; }
 
 .dot .hit { fill: transparent; cursor: pointer; }
 .dot .mark { fill: var(--map-dot); stroke: var(--map-dot-ring); stroke-width: var(--map-dot-ring-w); pointer-events: none; }
@@ -114,7 +119,7 @@ body[data-screen="game"]:not([data-q="name"]) .dot:not(.tint-1, .tint-2, .tint-3
 /* Typing mode: the country to name (Easy, Normal), blue without the pulse;
    in Hard a pin on plain land instead (map.setPin, panels too). */
 .place.asked { fill: var(--answer-reveal) !important; stroke: var(--answer-reveal-line); stroke-width: 2px; }
-.dot.asked .mark { fill: var(--answer-reveal) !important; stroke: var(--answer-reveal-line); }
+.dot.asked .mark { fill: var(--answer-reveal) !important; stroke: var(--answer-reveal-line); r: 6px; }
 .pin { fill: var(--answer-reveal); stroke: var(--answer-reveal-line); stroke-width: 1.5px; pointer-events: none; }
 
 /* Degrees where each 10° line meets the left and bottom edges (src/ticks.js). */

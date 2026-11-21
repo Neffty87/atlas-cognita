@@ -239,10 +239,12 @@ the working record. State here is dated; re-verify before relying on it.
   the country (blue; a pin on plain land in Hard) and you type its name in
   a box in the bar. Menu row "Question: Click | Type". Easy forgives one
   letter; keys are Alt + the usual letter; World rounds zoom to each
-  question. Hard's pins come from `data/sets/world/pins.json`
-  (`tools/build_pins.py`: 75 km from every other place, else one fixed
-  spot). The stats page stays click-only (Tyler: later). 154 browser
-  tests pass; checked by screenshot. **Next:** Tyler plays it and reacts;
+  question (3x, or 8x for small places). Hard's pins come from
+  `data/sets/world/pins.json` (`tools/build_pins.py`: 50 km from every
+  other place, else one fixed spot), picked inside the region's frame.
+  Round 2 (same day): Hard colours nothing during the round, no hover in
+  typing rounds. The stats page stays click-only (Tyler: later). 154 browser
+  tests pass (156 after round 2); checked by screenshot. **Next:** Tyler plays it and reacts;
   a Click | Type switch on the stats page when he asks.
 
 ## Working agreement
@@ -450,9 +452,10 @@ with a script.
   { typed, typo, pin })`. The asked place has the `asked` mark (Easy,
   Normal) or, in Hard, a pin (`map.setPin`; `panels.setPin` draws it in an
   island panel instead when one shows it). Pins are picked per round at
-  start (`round.pins`, from `pinSpots`), so undo keeps them. World rounds
-  zoom per question (`zoomToQuestion`, `TYPING_ZOOM`). `body[data-q="name"]`
-  turns hover off; map and panel clicks are ignored; the mouse box is
+  start (`pickPins`: `round.pins`, from `pinSpots`, inside the frame), so
+  undo keeps them. World rounds zoom per question to 3x or 8x
+  (`zoomToQuestion`, `TYPING_ZOOM`). `body[data-q="name"]`
+  turns pointer events on places off (app.css); map and panel clicks are ignored; the mouse box is
   hidden. After a miss, typing the shown name moves on (not logged).
 - **Island panels** (`src/panels.js`, data in `src/layout.js`). Each panel
   is its own `createMap` (no dots) over the shapes near its box, shaped to
