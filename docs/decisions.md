@@ -1097,3 +1097,17 @@ three:
   faster." (Speed); "Questions with a wrong click on a place it's often
   mixed up with." (Mix-ups).
 - 117 browser tests pass; checked by script and screenshot, dark.
+
+## Stats layout C, round 7 (Tyler, 2026-11-20)
+
+- **Asks per day (Time screen):** the colour key and the Asks | Minutes
+  switch sit under the chart (key left, switch right).
+- **Outcome key words** (stats page and sketch): "First try", "2nd or 3rd
+  try", "Missed". The groups are unchanged: mixed-up first tries still
+  count with 2nd/3rd tries, "I don't know" and guesses with missed.
+- **View tabs centred** in their bar.
+- **Mix-ups per day has no caption** (the builder wrote how it's counted
+  in the chat; Tyler decides whether it goes back).
+- **Over time captions:** "Rolling Recall over 200 asks: 88%" and
+  "Rolling median over 200 correct answers: 2.8 s".
+- 117 browser tests pass; checked by script and screenshot, light.

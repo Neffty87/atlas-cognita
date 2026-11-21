@@ -242,6 +242,9 @@ function buildC() {
   }, true);
   // Rolling Recall's note, shorter than the stats page's (which is hidden here).
   sec('c-rolling').append(el('p', { class: 'note muted', id: 'c-rolling-note' }));
+  // Asks per day: the colour key and the Asks | Minutes switch go under the chart.
+  const days = sec('c-days');
+  $('.plot', days).after(el('div', { class: 'days-foot' }, $('.legend-row', days), sec('days-unit')));
   setScreen(cScreen, { first: true });
 }
 
@@ -512,7 +515,7 @@ function spark({ w, pts }, { view }) {
   svg.append('path').attr('class', 'spark-line').attr('d', d3.line().x((p) => x(p.k)).y((p) => y(p.v))(pts));
   const last = pts[pts.length - 1];
   svg.append('circle').attr('class', 'spark-dot').attr('cx', x(last.k)).attr('cy', y(last.v)).attr('r', 3);
-  const what = rate ? `Recall over your last ${w} asks` : `Median time over your last ${w} right answers`;
+  const what = rate ? `Rolling Recall over ${w} asks` : `Rolling median over ${w} correct answers`;
   return el('figure', { class: 'spark-box' }, holder.firstChild,
     el('figcaption', { class: 'muted' }, `${what}: `, el('b', {}, fmtView(view, last.v))));
 }
@@ -637,7 +640,7 @@ function drawTrend(view) {
     for (const a of g.cur.asks) if (isMixAsk(a, keys)) by.set(a.day, (by.get(a.day) ?? 0) + 1);
     const daysAll = [...new Set(g.cur.asks.map((a) => a.day))].sort();
     $('h2', box).textContent = 'Mix-ups per day';
-    $('.note', box).textContent = 'Questions with a wrong click on a place it’s often mixed up with.';
+    $('.note', box).textContent = '';
     if (!daysAll.length) return;
     const from = dayNumber(daysAll[0]), to = dayNumber(g.today);
     const list = [];

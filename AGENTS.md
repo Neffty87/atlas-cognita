@@ -210,6 +210,9 @@ the working record. State here is dated; re-verify before relying on it.
   **Round 6:** view tabs as plain joined buttons in a sticky bar; the
   title opens the region panel; a click outside closes panels; shorter
   captions; row hover keeps ink text.
+  **Round 7:** Asks per day key and switch under the chart, shorter
+  outcome words, centred view tabs, Rolling Recall / Rolling median
+  captions.
 
 ## Working agreement
 

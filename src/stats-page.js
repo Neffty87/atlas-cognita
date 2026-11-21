@@ -433,7 +433,7 @@ function legendRow(container, keys) {
 }
 
 const OUTCOME_KEYS = [['first', 'seg-first'], ['later', 'seg-later'], ['failed', 'seg-failed']];
-const OUTCOME_WORDS = { first: 'First try', later: '2nd or 3rd try, or mixed up', failed: "Missed, didn't know, or a guess" };
+const OUTCOME_WORDS = { first: 'First try', later: '2nd or 3rd try', failed: 'Missed' };
 
 function dayRange() {
   const days = [...cur.asks.map((a) => a.day), ...cur.rounds.map((r) => r.day)].sort();
