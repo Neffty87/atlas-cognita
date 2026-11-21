@@ -247,7 +247,7 @@ the working record. State here is dated; re-verify before relying on it.
   is Tyler's B from `sketch/bar.html` (now frozen), for click and typing
   rounds: mode tag, first-try %, time on the left; the box in the middle;
   keys on the right. No lat/long readout and no tries shown any more.
-  Oceania's south-east panel box is 23.4°S to 7.6°S (shorter).
+  Oceania's south-east panel box is 24.4°S to 6°S (shorter).
   Round 3: typing modes are now Easy (2 tries, borders), Normal (plain
   land, only the asked country outlined), Hard (pin); only Easy forgives
   a letter (`QUESTION_MODES`, `modeRules`). A green ring (`map.ripple`)

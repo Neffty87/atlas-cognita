@@ -48,11 +48,11 @@ export const LAYOUT = {
         // Marshall Islands, Nauru, Kiribati's Gilbert Islands, above the strip.
         { box: [[159.8, -3.6], [177.8, 15.2]], at: { left: 16 }, above: 0, width: [190, 15, 260], enlarge: 1.9 },
         // Vanuatu, Fiji, Tuvalu, Tonga, Samoa, bottom-right. Shortened
-        // (Tyler, 2026-11-21): 23.4°S to 7.6°S keeps every country (Tonga
-        // to 21.5°S, Tuvalu from 8.5°S) and drops open sea, the south of
-        // New Caledonia and Kiribati's Phoenix Islands (Kiribati is asked
-        // on Tarawa, in the panel above the strip).
-        { box: [[162.25, -23.4], [-167.25, -7.6]], at: { right: 16, bottom: 16 }, width: [300, 26.4, 456],
+        // (Tyler, 2026-11-21: 26.35°S-1.55°S was too tall, 23.4°S-7.6°S a
+        // little short): 24.4°S to 6°S keeps every country (Tonga to
+        // 21.5°S, Tuvalu from 8.5°S) and leaves out Kiribati's Phoenix
+        // Islands (Kiribati is asked on Tarawa, in the panel above the strip).
+        { box: [[162.25, -24.4], [-167.25, -6]], at: { right: 16, bottom: 16 }, width: [300, 26.4, 456],
           enlarge: 1.4, enlargeById: { TUV: 2.2 } },
       ],
     },
