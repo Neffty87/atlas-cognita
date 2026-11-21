@@ -21,11 +21,12 @@ export const MAP_SETTINGS = {
   hitRadius: 11,       // click area around a dot, in screen pixels
   minTargetPx: 10,     // smallest acceptable click target (checked by the tests)
   maxZoom: 40,
+  pinRadius: 5,        // typing mode's pin (setPin), in screen pixels
   padding: 16,         // space around a fitted view, in pixels
   clickSlopPx: 4,      // a drag shorter than this still counts as a click
   // Marks that draw an outline (in the stylesheets), lowest first: a place
   // with one is drawn over its neighbours so the whole outline shows.
-  outlineClasses: ['tint-1', 'tint-2', 'tint-3', 'tint-miss', 'wrong', 'partner', 'reveal', 'selected'],
+  outlineClasses: ['tint-1', 'tint-2', 'tint-3', 'tint-miss', 'wrong', 'partner', 'asked', 'reveal', 'selected'],
 };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -48,6 +49,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
   const graticule = zoomLayer.append('path').attr('class', 'graticule'); // shown only if the look gives it a colour
   const areaLayer = zoomLayer.append('g').attr('class', 'areas');
   const dotLayer = svg.append('g').attr('class', 'dots');
+  const pinLayer = svg.append('g').attr('class', 'pins');  // typing mode: one pin, drawn in screen pixels
 
   const areaPaths = areaLayer.selectAll('path')
     .data(features, (f) => f.id)
@@ -85,6 +87,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
       transform = event.transform;
       zoomLayer.attr('transform', transform);
       drawDots();
+      drawPin();
       for (const fn of zoomListeners) fn(transform);
     })
     .on('end', () => { for (const fn of endListeners) fn(transform); });
@@ -222,6 +225,24 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     svg.call(zoom.transform, zoom.constrain()(t, [[0, 0], [width, height]], zoom.translateExtent()));
   }
 
+  // Zoom by k with [lon, lat] in the middle of the screen (kept inside the
+  // map's edges, like a drag).
+  function zoomAt(lonLat, k) {
+    const b = projection && projection(lonLat);
+    if (!b) return;
+    k = Math.max(1, Math.min(settings.maxZoom, k));
+    const t = d3.zoomIdentity.translate(width / 2, height / 2).scale(k).translate(-b[0], -b[1]);
+    svg.call(zoom.transform, zoom.constrain()(t, [[0, 0], [width, height]], zoom.translateExtent()));
+  }
+
+  // Ground distance (km) covered by one screen pixel at [lon, lat], at zoom k.
+  function kmPerPx(lonLat, k = transform.k) {
+    const b = projection && projection(lonLat);
+    if (!b) return null;
+    const next = projection.invert([b[0] + 1, b[1]]);
+    return next ? (d3.geoDistance(lonLat, next) * 6371) / k : null;
+  }
+
   // Zoom back out if a place's anchor is off screen.
   function ensureVisible(id) {
     const b = base.get(id);
@@ -267,6 +288,23 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     }
     for (const [id, g] of dotEls) if (!next.has(id)) g.remove();
     dotEls = next;
+  }
+
+  // ----- the pin (typing mode, Hard) -----
+
+  let pin = null;  // [lon, lat] or null
+
+  function setPin(lonLat) {
+    pin = lonLat ? [lonLat[0], lonLat[1]] : null;
+    drawPin();
+  }
+
+  function drawPin() {
+    pinLayer.selectAll('*').remove();
+    const b = pin && projection && projection(pin);
+    if (!b) return;
+    const [x, y] = transform.apply(b);
+    pinLayer.append('circle').attr('class', 'pin').attr('cx', x).attr('cy', y).attr('r', settings.pinRadius);
   }
 
   // ----- highlights -----
@@ -466,7 +504,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
 
   return {
     element: svg.node(),
-    setView, setZoomable, resetZoom, ensureVisible, zoomAround, lookAt, setTransform,
+    setView, setZoomable, resetZoom, ensureVisible, zoomAround, zoomAt, kmPerPx, lookAt, setTransform, setPin,
     baseXY: (lonLat) => (projection ? projection(lonLat) : null),  // [x, y] at zoom 1
     sizeOf: (id) => base.get(id)?.size,                             // √area in px at zoom 1
     mark, unmark, setMarks, clearMarks, flash, setStyle, setStyles, clearStyles, pathOf,
@@ -478,6 +516,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     onZoomEnd: (fn) => endListeners.push(fn),
     clickTargets, project, unproject, distanceTo, resolveClick,
     get zoomable() { return zoomable; },
+    get pin() { return pin ? pin.slice() : null; },
     get center() { return view ? view.center || 0 : 0; },  // the projection's central longitude
     get k() { return transform.k; },                         // the current zoom
     get transform() { return { x: transform.x, y: transform.y, k: transform.k }; },

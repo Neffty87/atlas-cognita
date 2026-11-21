@@ -9,7 +9,8 @@ import { SETTINGS, MODES, MODE_NAMES, shownResults, lockedPlaces, newRound, clic
          elapsed, shuffled, askKey, outcome, endOutcome, undo, canUndo, pause, resume } from '../src/game.js';
 import { QUESTIONS } from '../src/questions.js';
 import { createStore, parseLog, STORE_SETTINGS } from '../src/store.js';
-import { loadSet, placesInScope } from '../src/sets.js';
+import { loadSet, placesInScope, pinSpots } from '../src/sets.js';
+import { createNames, nameKey, editDistance } from '../src/names.js';
 import { createMap, MAP_SETTINGS, clipConvex, hitCells, distanceToRings } from '../src/map.js';
 import { DEFAULT_SETTINGS, SETTINGS_KEY, TOGGLES, cleanSettings, loadSettings, saveSettings, applySettings } from '../src/settings.js';
 import { edgeTicks } from '../src/ticks.js';
@@ -771,6 +772,7 @@ group('a round on the game page', () => {
     frame = document.createElement('iframe');
     frame.style.cssText = 'position:absolute;left:-5000px;top:0;width:1200px;height:760px';
     frame.src = '../index.html';
+    localStorage.removeItem('geo-trainer.question');  // click rounds, whatever was picked last
     document.body.appendChild(frame);
     for (let i = 0; i < 100 && !frame.contentWindow?.geo; i++) await wait(50);
     ok(geo(), 'the game did not start');
@@ -1222,6 +1224,248 @@ group('stats: speed, ranks and improvement (2026-11-19 changes)', () => {
   });
   test('rolling window: half the asks, from 5 up to the cap', () => {
     eq([rollingWindow(4), rollingWindow(30), rollingWindow(399), rollingWindow(5000), rollingWindow(100, 40)], [5, 15, 199, 200, 40]);
+  });
+});
+
+// ----- typing mode (question type "name", 2026-11-21) -----
+
+group('typing: reading what was typed (src/names.js)', () => {
+  const names = createNames(world.places);
+  const m = (text, target, forgive = false) => names.match(text, target, { forgive });
+  test('capitals, accents, punctuation, spaces, "&", "St" and a leading "The" don\'t matter', () => {
+    eq(nameKey("  Côte d'Ivoire "), 'cotedivoire');
+    eq([m('cote divoire', 'CIV').kind, m('ST. LUCIA', 'LCA').kind, m('Gambia', 'GMB').kind,
+        m('Trinidad & Tobago', 'TTO').kind, m('guinea bissau', 'GNB').kind, m('Sao Tome and Principe', 'STP').kind],
+       ['right', 'right', 'right', 'right', 'right', 'right']);
+  });
+  test('other full names count; short forms do not', () => {
+    eq([m('Ivory Coast', 'CIV').kind, m('USA', 'USA').kind, m('Czech Republic', 'CZE').kind, m('DRC', 'COD').kind,
+        m('Holy See', 'VAT').kind, m('Turkiye', 'TUR').kind],
+       ['right', 'right', 'right', 'right', 'right', 'right']);
+    eq([m('Bosnia', 'BIH').kind, m('Trinidad', 'TTO').kind, m('Holland', 'NLD').kind], ['unknown', 'unknown', 'unknown']);
+  });
+  test("another place's name is that place, territories too", () => {
+    eq(m('Iran', 'IRQ'), { kind: 'other', id: 'IRN' });
+    eq(m('Niger', 'NGA'), { kind: 'other', id: 'NER' });
+    eq(m('Greenland', 'CAN'), { kind: 'other', id: 'GRL' });
+  });
+  test('Congo and Korea are ambiguous', () => {
+    eq(m('Congo', 'COG').kind, 'ambiguous');
+    eq(m('korea', 'KOR').ids, ['KOR', 'PRK']);
+  });
+  test('one letter off: forgiven only when asked to (Easy), and never as close to another country', () => {
+    eq([editDistance('niger', 'nigr'), editDistance('chile', 'chiel'), editDistance('iran', 'iraq')], [1, 1, 1]);
+    eq(m('Nigr', 'NER', true), { kind: 'right', id: 'NER', typo: true });
+    eq(m('Chiel', 'CHL', true), { kind: 'right', id: 'CHL', typo: true });
+    eq(m('Nigr', 'NER').kind, 'close');
+    eq(m('Nige', 'NER', true).typo, true);          // the territory Niue is as close, but is never asked
+    eq(m('Ira', 'IRN', true).kind, 'close');         // as close to Iraq
+    eq(m('Iraq', 'IRN', true), { kind: 'other', id: 'IRQ' });
+    eq(m('Nigeriaa', 'NER', true).kind, 'unknown');
+  });
+  test('nothing typed is nothing', () => {
+    eq(m('  ', 'FRA').kind, 'empty');
+  });
+});
+
+group('typing: rounds (game.js)', () => {
+  const typed = (extra = {}) => newRound({ id: 'r-1', scope: 'test', targets: PLACES, question: QUESTIONS.name,
+                                           now: 0, rng: seeded(7), mode: 'normal', settings: { shuffle: false }, ...extra });
+  test('the name question asks without the name; Hard asks for the pin', () => {
+    eq([QUESTIONS.name.prompt(PLACES[0]), QUESTIONS.name.prompt(PLACES[0], { pin: true })],
+       ['Name this country', 'Name the country at the pin']);
+    ok(!QUESTIONS.name.prompt(PLACES[0]).includes(PLACES[0].name), 'the prompt gives the answer away');
+  });
+  test('only Easy forgives a letter', () => {
+    eq(MODE_NAMES.map((n) => MODES[n].forgiveTypo), [true, false, false]);
+  });
+  test('a typed answer logs what was typed; a forgiven typo and the pin too', () => {
+    const r = typed();
+    const res = click(r, 'AAA', 10, { typed: 'Place AA', typo: true, pin: [1, 2] });
+    eq([res.kind, res.event.typed, res.event.typo, res.event.pin], ['correct', 'Place AA', true, [1, 2]]);
+  });
+  test('words that name no place use a try, are logged with clicked null, and are no mix-up', () => {
+    const r = typed();
+    const res = click(r, null, 10, { typed: 'Zzz' });
+    eq([res.kind, res.event.clicked, res.event.typed, r.attempt, r.wrongFor], ['wrong', null, 'Zzz', 2, {}]);
+    eq(click(r, null, 20, { typed: 'Congo' }).revealed, true);
+  });
+  test('another place named in the round is a mix-up, like a wrong click', () => {
+    const r = typed();
+    click(r, 'BBB', 10, { typed: 'Place BBB' });
+    eq(r.wrongFor, { BBB: ['AAA'] });
+  });
+  test('"I don\'t know" in Hard logs the pin', () => {
+    eq(skip(typed({ mode: 'hard' }), 5, { pin: [3, 4] }).event.pin, [3, 4]);
+  });
+});
+
+group('typing: the log (history.js)', () => {
+  test('a typed word naming no place is a wrong answer, not "I don\'t know"', () => {
+    const h = readLog([
+      logLine({ qtype: 'name', mode: 'normal', target: 'FRA', clicked: null, correct: false, typed: 'Frnace' }),
+      logLine({ qtype: 'name', mode: 'normal', target: 'FRA', clicked: null, correct: false, attempt: 2, typed: 'xx' }),
+      logLine({ qtype: 'name', mode: 'normal', target: 'DEU', clicked: null, correct: false }),
+    ]);
+    eq([askFor(h.asks, 'FRA').result, askFor(h.asks, 'DEU').result], ['miss', 'idk']);
+    eq(askFor(h.asks, 'FRA').clicks.map((c) => c.typed), ['Frnace', 'xx']);
+  });
+  test('the stats keep click answers and typing answers apart', () => {
+    const h = readLog([logLine({ target: 'FRA' }), logLine({ qtype: 'name', target: 'DEU', round: 'r-2', typed: 'Germany', clicked: 'DEU' })]);
+    eq(applyFilter(h, FAKE_SET).asks.map((a) => a.target), ['FRA']);
+    eq(applyFilter(h, FAKE_SET, { qtype: 'name' }).asks.map((a) => a.target), ['DEU']);
+  });
+});
+
+group('typing: pins (data/sets/world/pins.json)', () => {
+  const km = ([lon1, lat1], [lon2, lat2]) => d3.geoDistance([lon1, lat1], [lon2, lat2]) * 6371;
+  test('every askable place has pins; a fixed one has exactly one', () => {
+    const missing = world.places.filter((p) => p.askable && !world.pins[p.id]?.points.length).map((p) => p.id);
+    eq(missing, []);
+    eq(Object.values(world.pins).filter((p) => p.fixed && p.points.length !== 1).length, 0);
+  });
+  test('random pins are at least 75 km from every other place; places without such a spot are fixed', () => {
+    const near = Object.entries(world.pins).filter(([, p]) => !p.fixed && p.points.some((q) => q[2] < 75)).map(([id]) => id);
+    eq(near, []);
+    for (const id of ['VAT', 'MCO', 'SMR', 'LIE', 'AND', 'SGP', 'LUX']) ok(world.pins[id].fixed, id + ' is not fixed');
+    for (const id of ['FRA', 'BRA', 'NGA']) ok(!world.pins[id].fixed, id + ' is fixed');
+  });
+  test("a big country's pins keep away from the small states inside it", () => {
+    const far = (big, small) => Math.min(...world.pins[big].points.map((q) => km(q, world.pins[small].points[0])));
+    ok(far('ITA', 'VAT') >= 75 && far('ITA', 'SMR') >= 75 && far('ZAF', 'LSO') >= 75, 'a pin sits by a small state');
+  });
+  test('each pin is on its own country', () => {
+    const f = new Map(world.shapes.features.map((x) => [x.id, x]));
+    const off = Object.entries(world.pins).filter(([id, p]) => !p.points.every((q) => d3.geoContains(f.get(id), [q[0], q[1]])));
+    eq(off.map(([id]) => id), []);
+  });
+  test('small island countries put the pin on the island with the capital', () => {
+    ok(world.pins.KIR.points.every((q) => km(q, [173.02, 1.34]) < 60), 'Kiribati is not on Tarawa');
+    ok(world.pins.FSM.points.every((q) => km(q, [158.15, 6.92]) < 40), 'Micronesia is not on Pohnpei');
+  });
+  test('a set without pins puts the pin on the anchor', () => {
+    eq(pinSpots({ pins: null, byId: new Map([['X', { anchor: [5, 6] }]]) }, 'X'), [[5, 6, null]]);
+  });
+});
+
+group('typing: a round on the game page', () => {
+  let frame;
+  const doc = () => frame.contentDocument;
+  const $f = (sel) => doc().querySelector(sel);
+  const geo = () => frame.contentWindow.geo;
+  const key = (o) => doc().activeElement.dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...o }));
+  function type(text) {
+    $f('#answer').value = text;
+    $f('#answer').dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+  }
+  const target = () => geo().round.queue[geo().round.index];
+  async function openGame() {
+    frame?.remove();
+    frame = document.createElement('iframe');
+    frame.style.cssText = 'position:absolute;left:-5000px;top:0;width:1200px;height:760px';
+    frame.src = '../index.html';
+    document.body.appendChild(frame);
+    for (let i = 0; i < 100 && !frame.contentWindow?.geo; i++) await wait(50);
+    ok(geo(), 'the game did not start');
+  }
+  const start = async (scope, ids, mode) => {
+    geo().startRound(scope, ids && ids.map((id) => world.byId.get(id)), mode, 'name');
+    await wait(60);
+  };
+
+  test('the menu has Click | Type, remembered', async () => {
+    await openGame();
+    $f('[data-qtype-pick="name"]').click();
+    eq(frame.contentWindow.localStorage.getItem('geo-trainer.question'), 'name');
+    ok($f('[data-qtype-pick="name"]').classList.contains('pressed'), 'Type is not shown as picked');
+    $f('[data-qtype-pick="locate"]').click();
+  });
+  test('Normal: the country is blue, the box has the focus, keys say Alt, no mouse box', async () => {
+    await start('europe', ['DEU', 'FRA', 'ESP'], 'normal');
+    eq([$f('#answer').hidden, doc().activeElement, doc().body.dataset.q], [false, $f('#answer'), 'name']);
+    ok($f(`#map path.place[data-id="${target().id}"]`).classList.contains('asked'), 'the asked country is not marked');
+    eq($f('#idk kbd').textContent, 'Alt+D');
+    eq($f('#prompt').textContent, 'Name this country');
+    ok(!$f('#hud').textContent.includes(target().name), 'the answer shows on screen');
+  });
+  test('the right name moves on and is logged; a map click does nothing', async () => {
+    const first = target();
+    const r = $f('#map').getBoundingClientRect();
+    const [x, y] = geo().map.project(first.anchor);
+    doc().elementFromPoint(r.left + x, r.top + y).dispatchEvent(new frame.contentWindow.MouseEvent('click', { bubbles: true, clientX: r.left + x, clientY: r.top + y }));
+    eq(geo().round.history.length, 0);
+    type(first.name.toUpperCase());
+    eq(geo().round.results[first.id], 1);
+    eq(geo().round.history[0].event.typed, first.name.toUpperCase());
+    eq($f('#answer').value, '');
+  });
+  test('a near miss uses a try in Normal; Undo puts the text back; Alt+D is "I don\'t know"', async () => {
+    const t = target();
+    type(t.name.slice(0, -1));
+    eq([geo().round.attempt, $f('#feedback').textContent], [2, 'Close: check the spelling.']);
+    $f('#undo').click();
+    eq([geo().round.attempt, $f('#answer').value, doc().activeElement], [1, t.name.slice(0, -1), $f('#answer')]);
+    key({ key: 'd', code: 'KeyD', altKey: true });
+    eq([geo().round.phase, doc().activeElement], ['revealed', $f('#answer')]);
+    type('Nope');
+    eq(geo().round.phase, 'revealed');
+    type(t.name);
+    eq(geo().round.phase, 'asking');
+  });
+  test('a plain letter elsewhere goes to the box; Tab goes round the box and the buttons', async () => {
+    $f('#pause').focus();
+    key({ key: 'g', code: 'KeyG' });
+    eq(geo().round.pausedAt, null);
+    eq(doc().activeElement, $f('#answer'));
+    const seen = [];
+    for (let i = 0; i < 6; i++) { key({ key: 'Tab' }); seen.push(doc().activeElement.id); }
+    eq(seen, ['undo', 'idk', 'pause', 'quit', 'answer', 'undo']);
+  });
+  test('Easy forgives one letter and says the spelling', async () => {
+    await start('europe', ['DEU', 'FRA'], 'easy');
+    const t = target();
+    type(t.name.slice(0, -1));
+    eq([geo().round.results[t.id], geo().round.history[0].event.typo], [1, true]);
+    ok($f('#feedback').textContent.includes(t.name), $f('#feedback').textContent);
+  });
+  test('Hard: no borders, a pin instead of the country, logged with the answer', async () => {
+    await start('africa', ['NGA', 'KEN'], 'hard');
+    eq(doc().documentElement.dataset.map, 'plain');
+    const pin = $f('#map .pins circle.pin');
+    ok(pin, 'no pin');
+    ok(!$f('#map .place.asked'), 'the country is marked as well');
+    eq($f('#prompt').textContent, 'Name the country at the pin');
+    const t = target();
+    const spot = geo().round.pins[t.id];
+    ok(world.pins[t.id].points.some((q) => q[0] === spot[0] && q[1] === spot[1]), 'the pin is not one of its spots');
+    type(t.name);
+    eq(geo().round.history[0].event.pin, [spot[0], spot[1]]);
+  });
+  test('a World typing round zooms in on each question', async () => {
+    await start('world', ['BEL', 'BRA'], 'normal');
+    const t = target();
+    ok(geo().map.k > 1 || t.id === 'BRA', 'did not zoom in on ' + t.id);
+    type(t.name);
+    ok(geo().map.k > 1 || target().id === 'BRA', 'did not zoom for the next question');
+  });
+  test('in Oceania Hard, a pin on an island in a panel shows there, not on the main map; Alt+I moves it back', async () => {
+    await start('oceania', ['TON'], 'hard');
+    ok(doc().querySelector('.island-panel .enlarged circle.pin'), 'no pin in the panel');
+    eq(doc().querySelectorAll('#map circle.pin').length, 0);
+    key({ key: 'i', code: 'KeyI', altKey: true });
+    eq([doc().querySelectorAll('.island-panel').length, doc().querySelectorAll('#map circle.pin').length], [0, 1]);
+    key({ key: 'i', code: 'KeyI', altKey: true });
+  });
+  test('end screen: a mix-up reads "typed for"; the pin and the box are gone', async () => {
+    await start('europe', ['DEU', 'FRA'], 'normal');
+    const [first, second] = geo().round.queue;
+    type(second.name);                        // mixed up
+    type(first.name);
+    type(second.name);
+    await wait(50);
+    ok($f('#misses').textContent.includes('typed for ' + first.name), $f('#misses').textContent);
+    eq([$f('#answer').hidden, doc().querySelectorAll('circle.pin').length, doc().body.dataset.q], [true, 0, 'name']);
+    frame.remove();
   });
 });
 

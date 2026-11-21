@@ -58,6 +58,8 @@ def main(path):
     marks = [d for d in lines if d.get('type') == 'mark']
     dropped = {(u['session'], u['of_seq']) for u in undos if u.get('of_seq') is not None}
     live = [d for d in answers if (d['session'], d.get('seq')) not in dropped]
+    # the stats page shows click answers only (qtype "locate"; typing mode is "name")
+    live = [d for d in live if d.get('qtype', 'locate') == 'locate']
 
     # guess marks: latest wins per session+round+target
     guess = {}

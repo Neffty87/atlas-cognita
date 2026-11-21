@@ -8,7 +8,9 @@
 // An ask is one place asked once in one round, with all its clicks:
 //   { key, session, round, roundKey, time, ts, tz, day, hour,
 //     set, layer, qtype, scope, mode, replay, target,
-//     clicks: [{ clicked, correct, attempt, ms, near, via }],
+//     clicks: [{ clicked, correct, attempt, ms, near, via, typed, typo }],
+//                  (typed: what was typed, in typing mode, else null; clicked
+//                  is then the place it named, or null for none)
 //     result,      1 | 2 | 3 (right on that try) | 'miss' (ran out of tries)
 //                  | 'idk' ("I don't know" / Skip) | 'guess' (right, marked a
 //                  guess: a failure) | 'left' (walked away mid-question)
@@ -16,7 +18,8 @@
 //     firstTry,    right on the first click, not a guess, not mixed up
 //     outcome,     'first' | 'later' (2nd / 3rd try, or a mixed-up first try)
 //                  | 'failed' (miss, idk, guess, left)
-//     wrong,       the places clicked instead, in order (null = "I don't know")
+//     wrong,       the places clicked instead, in order (null = "I don't know",
+//                  or typed text that named no place)
 //     ms,          time on the question (sum of its clicks' ms)
 //     firstMs,     the first click's ms
 //     near, panel, firstOfDay, left }
@@ -121,7 +124,10 @@ export function readLog(raw, { scopeSizes = null, dayStartHour = 0 } = {}) {
     const maxAttempts = MODES[f.mode]?.maxAttempts ?? 3;
     let result;
     if (last.correct) result = guess.get(key) ? 'guess' : last.attempt;
-    else if (last.clicked === null || last.clicked === undefined) result = 'idk';
+    // "I don't know" is a line with nothing clicked or typed (typing mode
+    // writes `typed` on every answer, so a typed word naming no place is a
+    // wrong answer, not an "I don't know").
+    else if ((last.clicked === null || last.clicked === undefined) && last.typed === undefined) result = 'idk';
     else result = last.attempt >= maxAttempts ? 'miss' : 'left';
     const { day, hour } = localParts(f.time, f.tz, dayStartHour);
     asks.push({
@@ -130,7 +136,8 @@ export function readLog(raw, { scopeSizes = null, dayStartHour = 0 } = {}) {
       set: f.set, layer: f.layer, qtype: f.qtype, scope: f.scope, mode: f.mode, replay: false,
       target: f.target,
       clicks: ls.map((l) => ({ clicked: l.clicked ?? null, correct: Boolean(l.correct), attempt: l.attempt,
-                               ms: l.ms ?? 0, near: Boolean(l.near), via: l.via ?? null })),
+                               ms: l.ms ?? 0, near: Boolean(l.near), via: l.via ?? null,
+                               typed: l.typed ?? null, typo: Boolean(l.typo) })),
       result, mixedWith: [],
       wrong: ls.filter((l) => !l.correct).map((l) => l.clicked ?? null),
       ms: ls.reduce((s, l) => s + (l.ms ?? 0), 0),

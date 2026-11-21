@@ -22,7 +22,9 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 //   onMove(e, lonLat)   the mouse moved over a panel (lonLat or null)
 export function createPanels({ main, set, container, areas, onClick, clickRule = () => ({}), onMove = () => {} },
                              d3 = window.d3) {
-  let panels = [];               // { el, map, def, data, ids (its places), enlarged: Map id -> [path] }
+  let panels = [];               // { el, map, def, data, ids (its places), enlarged: Map id -> [path],
+                                 //   scales: Map id -> [{ box, cx, cy, k }] (how each piece was enlarged) }
+  let pin = null;                // typing mode's pin: { lonLat, id }, shown in the panels too
 
   // ----- mirror the main map's highlights -----
 
@@ -94,7 +96,7 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
     let [[w], [e]] = def.box;
     if (e < w) e += 360;
     map.setView({ center: (w + e) / 2, view: def.box });
-    const p = { el, map, def, data, ids: new Set(data.places.map((q) => q.id)), enlarged: new Map() };
+    const p = { el, map, def, data, ids: new Set(data.places.map((q) => q.id)), enlarged: new Map(), scales: new Map() };
     map.onClick((under, ev) => { const { id, near: n } = resolve(p, under, ev); if (id) onClick(id, n); });
     const svg = el.querySelector('.enlarged');
     svg.addEventListener('click', (ev) => {
@@ -112,6 +114,7 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
     });
     drawEnlarged(p, svg);
     for (const id of p.ids) copyPlace(p, id);
+    drawPin(p);
     return p;
   }
 
@@ -135,6 +138,8 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
         if (k <= 1.05) continue;
         const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
         for (const ring of rings) d += 'M' + ring.map(([x, y]) => `${cx + k * (x - cx)},${cy + k * (y - cy)}`).join('L') + 'Z';
+        if (!p.scales.has(f.id)) p.scales.set(f.id, []);
+        p.scales.get(f.id).push({ box: [x0, y0, x1, y1], cx, cy, k });
       }
       if (!d) continue;
       const base = ['place', place?.askable ? 'askable' : 'other', ISLAND_COUNTRIES.has(f.id) ? 'islandish' : ''].join(' ').trim();
@@ -147,6 +152,38 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
       if (!p.enlarged.has(f.id)) p.enlarged.set(f.id, []);
       p.enlarged.get(f.id).push(path);
     }
+  }
+
+  // ----- the pin (typing mode, Hard) -----
+
+  // Drawn over the enlarged islands; on an enlarged island it moves with the
+  // enlargement, so it stays on the same spot of the island.
+  function drawPin(p) {
+    const svg = p.el.querySelector('.enlarged');
+    svg.querySelector('.pin')?.remove();
+    if (!pin) return false;
+    let xy = p.map.baseXY(pin.lonLat);
+    const [W, H] = p.map.size;
+    if (!xy || xy[0] < 0 || xy[0] > W || xy[1] < 0 || xy[1] > H) return false;
+    const s = (p.scales.get(pin.id) || []).find(({ box: [x0, y0, x1, y1] }) =>
+      xy[0] >= x0 - 1 && xy[0] <= x1 + 1 && xy[1] >= y0 - 1 && xy[1] <= y1 + 1);
+    if (s) xy = [s.cx + s.k * (xy[0] - s.cx), s.cy + s.k * (xy[1] - s.cy)];
+    const c = document.createElementNS(SVG_NS, 'circle');
+    c.setAttribute('class', 'pin');
+    c.setAttribute('cx', xy[0]);
+    c.setAttribute('cy', xy[1]);
+    c.setAttribute('r', MAP_SETTINGS.pinRadius);
+    svg.appendChild(c);
+    return true;
+  }
+
+  // lonLat: [lon, lat], or null for none; id: the place it is on. Says
+  // whether a panel shows it (then the main map leaves it out).
+  function setPin(lonLat, id = null) {
+    pin = lonLat ? { lonLat, id } : null;
+    let shown = false;
+    for (const p of panels) shown = drawPin(p) || shown;
+    return shown;
   }
 
   // ----- the dashed line on the main map: exactly what each panel shows -----
@@ -192,6 +229,7 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
 
   return {
     show,
+    setPin,
     has: (scopeId) => panelsOf(set, scopeId).length > 0,
     get panels() { return panels; },
   };

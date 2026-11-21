@@ -10,6 +10,12 @@
 // The menu and end screen have no keys: Tab / Shift+Tab move between their
 // buttons (wrapping around inside the panel), and Enter or Space presses one.
 // Each screen puts focus on its most likely button when it opens.
+//
+// Typing rounds (question type "name", 2026-11-21) type into the box in the
+// bar, so the keys are Alt + the same letter (shown as [Alt+D]); Esc is
+// still the menu, and Enter answers. Tab moves between the box and the
+// bar's buttons, wrapping around, and Undo, I don't know and Resume put
+// the focus back in the box.
 
 import { createMap } from './map.js';
 import { SETTINGS, MODES, MODE_NAMES, MODE_IN_V1, newRound, click, skip, undo, canUndo, pause, resume,
@@ -17,7 +23,8 @@ import { SETTINGS, MODES, MODE_NAMES, MODE_IN_V1, newRound, click, skip, undo, c
          lockedPlaces } from './game.js';
 import { QUESTIONS } from './questions.js';
 import { createStore } from './store.js';
-import { loadSet, scopeOf, placesInScope } from './sets.js';
+import { loadSet, scopeOf, placesInScope, pinSpots } from './sets.js';
+import { createNames } from './names.js';
 import { THEMES, TOGGLES, loadSettings, saveSettings, applySettings } from './settings.js';
 import { drawTicks, latText, lonText } from './ticks.js';
 import { viewOf } from './layout.js';
@@ -27,7 +34,7 @@ import { readLog, localParts } from './history.js';
 const $ = (sel) => document.querySelector(sel);
 const params = new URLSearchParams(location.search);
 const SET_NAME = params.get('set') || 'world';
-const QTYPE = 'locate';
+const QTYPES = ['locate', 'name'];  // click, type (the menu's Question row)
 const TINTS = ['tint-1', 'tint-2', 'tint-3', 'tint-miss'];
 
 // A session names every line it writes, and session + seq is a line's
@@ -37,11 +44,13 @@ const TINTS = ['tint-1', 'tint-2', 'tint-3', 'tint-miss'];
 const session = 's-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6).padEnd(4, '0');
 let roundCount = 0;
 let seq = 0;  // numbers every log line of this session, so an undo line can point at one
-let set, map, panels, round, timerId, feedbackTimer;
+let set, map, panels, round, timerId, feedbackTimer, names;
 let panelsOn = loadPanelsOn();  // island panels shown (I), remembered in this browser
 let seenToday = new Set();
 let dayKey = today();
 let mode = loadMode();
+let qtype = loadQtype();
+let zoomedFor = null;    // the question World's typing zoom was last set for
 let lastScopeId = null;  // the menu focuses this region's button when it opens
 let view = applySettings(loadSettings());  // theme and map elements (menu, "Settings")
 
@@ -49,9 +58,16 @@ let view = applySettings(loadSettings());  // theme and map elements (menu, "Set
 // geo-trainer.mode is the old two-mode key, read once with the old meanings.
 const MODE_LABEL = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 const MODE_NOTE = {
-  easy: `${MODES.easy.maxAttempts} tries; answered countries stay coloured and can't be clicked again.`,
-  normal: `${MODES.normal.maxAttempts} tries; answered countries stay clickable and stay coloured only until the next answer.`,
-  hard: 'Like Normal, with no borders: know where it is, not its shape. A click just outside a country still counts.',
+  locate: {
+    easy: `${MODES.easy.maxAttempts} tries; answered countries stay coloured and can't be clicked again.`,
+    normal: `${MODES.normal.maxAttempts} tries; answered countries stay clickable and stay coloured only until the next answer.`,
+    hard: 'Like Normal, with no borders: know where it is, not its shape. A click just outside a country still counts.',
+  },
+  name: {
+    easy: `${MODES.easy.maxAttempts} tries; one letter off still counts; answered countries stay coloured.`,
+    normal: `${MODES.normal.maxAttempts} tries; the spelling must be right; only the latest answer stays coloured.`,
+    hard: 'Like Normal, with no borders: a pin shows where, and you name the country.',
+  },
 };
 function loadPanelsOn() {
   try { return localStorage.getItem('geo-trainer.panels') !== 'off'; } catch { return true; }
@@ -69,6 +85,17 @@ function loadMode() {
     return MODE_IN_V1[localStorage.getItem('geo-trainer.mode')] || 'normal';
   } catch { return 'normal'; }
 }
+function loadQtype() {
+  try {
+    const q = localStorage.getItem('geo-trainer.question');
+    return QTYPES.includes(q) ? q : 'locate';
+  } catch { return 'locate'; }
+}
+function setQtype(q) {
+  qtype = q;
+  try { localStorage.setItem('geo-trainer.question', q); } catch { /* not remembered */ }
+  updateModeButtons();
+}
 function setMode(m) {
   mode = m;
   try { localStorage.setItem('geo-trainer.difficulty', m); } catch { /* not remembered */ }
@@ -80,8 +107,17 @@ function updateModeButtons() {
     b.classList.toggle('pressed', on);
     b.setAttribute('aria-pressed', String(on));
   }
-  $('#mode-note').textContent = MODE_NOTE[mode];
+  for (const b of document.querySelectorAll('[data-qtype-pick]')) {
+    const on = b.dataset.qtypePick === qtype;
+    b.classList.toggle('pressed', on);
+    b.setAttribute('aria-pressed', String(on));
+  }
+  $('#mode-note').textContent = MODE_NOTE[qtype][mode];
 }
+
+// A typing round is on screen (its keys need Alt; the map can't be clicked).
+const typingRound = () => Boolean(round?.question.typed);
+const usesPin = () => typingRound() && !round.settings.borders;
 
 const store = createStore({ onStatus: showSaving });
 
@@ -98,16 +134,21 @@ function nowIso() {
 
 const KEY_NAMES = { Escape: 'Esc', ' ': 'Space' };
 
-// Set a button's text, after its key: [D] I don't know.
+// Set a button's text, after its key: [D] I don't know ([Alt+D] in typing rounds).
 function setLabel(button, text) {
   const key = (button.dataset.key || '').split(' ')[0];
+  button.dataset.label = text;
   button.innerHTML = '';
   if (key) {
     const kbd = document.createElement('kbd');
-    kbd.textContent = KEY_NAMES[key] || key.toUpperCase();
+    const name = KEY_NAMES[key] || key.toUpperCase();
+    kbd.textContent = typingRound() && key.length === 1 ? 'Alt+' + name : name;
     button.append(kbd);
   }
   button.append(text);
+}
+function relabelKeys() {
+  for (const b of document.querySelectorAll('#keys button[data-key]')) setLabel(b, b.dataset.label ?? b.textContent.trim());
 }
 
 // Tab inside an open panel cycles through its buttons instead of leaving it.
@@ -123,10 +164,39 @@ function wrapTab(e) {
   else if (e.shiftKey && at === first) { e.preventDefault(); last.focus(); }
 }
 
+// In a typing round, Tab goes round the answer box and the bar's buttons.
+function wrapBarTab(e) {
+  const box = $('#answer');
+  const items = [box, ...$('#keys').querySelectorAll('button')]
+    .filter((b) => !b.disabled && b.offsetParent !== null);
+  if (!items.length) return;
+  e.preventDefault();
+  const i = items.indexOf(document.activeElement);
+  const next = i < 0 ? (e.shiftKey ? items.length - 1 : 0) : (i + (e.shiftKey ? -1 : 1) + items.length) % items.length;
+  items[next].focus();
+}
+
 function onKey(e) {
-  if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey) return wrapTab(e);
-  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
-  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  const typing = document.body.dataset.screen === 'game' && typingRound();
+  if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey) return typing ? wrapBarTab(e) : wrapTab(e);
+  if (e.ctrlKey || e.metaKey || e.repeat) return;
+  let key;
+  if (typing) {
+    const box = $('#answer');
+    if (e.key === 'Escape') key = 'Escape';
+    else if (e.altKey) {
+      const letter = /^Key([A-Z])$/.exec(e.code);  // by position, so Alt never changes the letter
+      if (!letter) return;
+      key = letter[1].toLowerCase();
+    } else {
+      // A letter typed anywhere else goes into the box.
+      if (e.target !== box && e.key.length === 1 && !box.disabled) box.focus();
+      return;
+    }
+  } else {
+    if (e.altKey) return;
+    key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  }
   for (const b of document.querySelectorAll('button[data-key]')) {
     if (b.disabled || b.offsetParent === null) continue;  // hidden or unusable
     if (b.dataset.key.split(' ').includes(key)) {
@@ -150,6 +220,9 @@ function show(screen) {
   setPaused(Boolean(screen === 'game' && round && round.pausedAt !== null));  // a new round is never paused
   if (screen === 'game' && round && !round.settings.borders) document.documentElement.dataset.map = 'plain';
   else delete document.documentElement.dataset.map;
+  if (screen !== 'menu' && typingRound()) document.body.dataset.q = 'name';
+  else delete document.body.dataset.q;
+  $('#answer').hidden = !(screen === 'game' && typingRound());
   document.body.dataset.screen = screen;
   showPanels();
 }
@@ -160,6 +233,7 @@ function showPanels() {
   const screen = document.body.dataset.screen;
   const has = Boolean(round && panels.has(round.scope));
   panels.show(round?.scope, has && panelsOn && (screen === 'game' || screen === 'end'));
+  if (screen === 'game' && usesPin() && round.phase !== 'done') setPin(round.pins[current(round).id], current(round).id);
   const b = $('#panels-toggle');
   b.hidden = !has;
   b.classList.toggle('pressed', has && panelsOn);
@@ -241,6 +315,8 @@ function buildMenu() {
 function showMenu() {
   stopTimer();
   round = null;
+  setPin(null);
+  relabelKeys();
   map.clearMarks();
   show('menu');
   map.setView(viewFor(set.scopes[0]));
@@ -250,7 +326,7 @@ function showMenu() {
 
 // ----- a round -----
 
-function startRound(scopeId, targets = null, roundMode = mode) {
+function startRound(scopeId, targets = null, roundMode = mode, roundQtype = qtype) {
   const scope = scopeOf(set, scopeId);
   if (today() !== dayKey) { dayKey = today(); seenToday = new Set(); }
   roundCount += 1;
@@ -260,22 +336,38 @@ function startRound(scopeId, targets = null, roundMode = mode) {
     scope: scopeId,
     set: set.id,
     targets: targets || placesInScope(set, scopeId),
-    question: QUESTIONS[QTYPE],
+    question: QUESTIONS[roundQtype],
     now: performance.now(),
     mode: roundMode,
     seenToday,
     replay: Boolean(targets),  // only "Replay misses" passes its own places
   });
+  // Typing Hard: each place's pin, picked now from its safe spots
+  // (data/sets/<set>/pins.json), so an undo goes back to the same one.
+  round.pins = {};
+  if (round.question.typed && !round.settings.borders) {
+    for (const p of round.queue) {
+      const spots = pinSpots(set, p.id);
+      round.pins[p.id] = spots[Math.floor(Math.random() * spots.length)];
+    }
+  }
+  zoomedFor = null;
   map.clearMarks();
+  setPin(null);
   feedback('');
+  relabelKeys();
+  $('#answer').value = '';
   $('#caption').textContent = $('#end-caption').textContent = `Geography trainer · ${scope.name}`;
   show('game');  // first, so the map is fitted to the space left above the bar
   map.setView(viewFor(scope));
   map.setZoomable(Boolean(scope.zoom) || SETTINGS.zoomInRegions);
   $('#hint').hidden = !map.zoomable;
-  $('#mode-tag').textContent = MODE_LABEL[round.mode];
+  $('#mode-tag').textContent = (round.question.typed ? 'Type · ' : '') + MODE_LABEL[round.mode];
+  syncMarks();
+  zoomToQuestion();
   updateBar();
   startTimer();
+  focusBox();
 }
 
 // The fields every log line shares, for the current round. Added
@@ -305,6 +397,9 @@ function logEvent(ev) {
     attempt: ev.attempt, ms: ev.ms, first_today: ev.first_today, left: ev.left,
     ...(ev.near ? { near: true } : {}),
     ...(ev.via ? { via: ev.via } : {}),
+    ...(ev.typed !== undefined ? { typed: ev.typed } : {}),
+    ...(ev.typo ? { typo: true } : {}),
+    ...(ev.pin ? { pin: ev.pin } : {}),
   };
   store.save(line);
   lineOf.set(ev, line);
@@ -321,6 +416,12 @@ function syncMarks(all = false) {
   const shown = new Set(all ? round.finished : shownResults(round));
   const locked = new Set(lockedPlaces(round));
   const waiting = round.phase === 'revealed' ? current(round).id : null;
+  // Typing mode shows the place being asked: filled blue, or a pin in Hard.
+  const asked = typingRound() && round.phase !== 'done' && !usesPin() ? current(round).id : null;
+  if (usesPin()) {
+    const t = current(round);
+    setPin(t && round.phase !== 'done' ? round.pins[t.id] : null, t?.id);
+  }
   for (const { id } of round.queue) {
     for (const t of TINTS) map.unmark(id, t);
     const o = all ? endOutcome(round, id) : outcome(round, id);
@@ -331,13 +432,54 @@ function syncMarks(all = false) {
     else map.unmark(id, 'off');
     if (id === waiting) map.mark(id, 'reveal');
     else map.unmark(id, 'reveal');
+    if (id === asked) map.mark(id, 'asked');
+    else map.unmark(id, 'asked');
   }
+}
+
+// The pin ([lon, lat, …] or null): in an island panel when one shows it,
+// else on the main map.
+function setPin(spot, id = null) {
+  const lonLat = spot ? [spot[0], spot[1]] : null;
+  map.setPin(panels.setPin(lonLat, id) ? null : lonLat);
+}
+
+// World typing rounds zoom to each new question: in Easy and Normal until
+// the country is easy to see, in Hard until the pin is about 12 px from any
+// other place. Only when the question changes, so a zoom of your own stays
+// while you answer.
+const TYPING_ZOOM = { minPx: 40, fill: 0.6, pinClearPx: 12 };
+function zoomToQuestion() {
+  const t = current(round);
+  if (!t || !typingRound() || !map.zoomable) return;
+  const key = round.id + '|' + round.index;
+  if (zoomedFor === key) return;
+  zoomedFor = key;
+  if (usesPin()) {
+    const [lon, lat, km] = round.pins[t.id];
+    const kpp = map.kmPerPx([lon, lat], 1);
+    const k = km && kpp ? (TYPING_ZOOM.pinClearPx * kpp) / km : 1;
+    map.zoomAt([lon, lat], k);
+  } else {
+    const el = $(`#map path.place[data-id="${CSS.escape(t.id)}"]`);
+    const size = map.sizeOf(t.id) || 1;
+    const [w, h] = map.size;
+    const b = el?.getBBox();
+    let k = TYPING_ZOOM.minPx / size;
+    if (b) k = Math.min(k, (TYPING_ZOOM.fill * w) / Math.max(b.width, 1), (TYPING_ZOOM.fill * h) / Math.max(b.height, 1));
+    map.zoomAround(t.id, Math.max(1, k));
+  }
+}
+
+function focusBox() {
+  const box = $('#answer');
+  if (typingRound() && !box.hidden && !box.disabled) box.focus();
 }
 
 // under: the place under the pointer (null for the sea). In hard mode a
 // click just outside the asked place still counts (map.resolveClick).
 function onMapClick(under, event, xy) {
-  if (!round || round.phase === 'done' || round.pausedAt !== null) return;
+  if (!round || round.phase === 'done' || round.pausedAt !== null || typingRound()) return;
   const { id, near } = map.resolveClick(under, xy, {
     bufferPx: round.settings.bufferPx, prefer: current(round).id,
   });
@@ -346,7 +488,7 @@ function onMapClick(under, event, xy) {
 
 // A click in an island panel (already turned into a place by the panel).
 function onPanelClick(id, near) {
-  if (!round || round.phase === 'done' || round.pausedAt !== null) return;
+  if (!round || round.phase === 'done' || round.pausedAt !== null || typingRound()) return;
   answer(id, near, 'panel');
 }
 
@@ -375,14 +517,68 @@ function answer(id, near, via = null) {
   afterMove();
 }
 
+// A typed answer (Enter in the box). After a miss the answer is shown and
+// typing it moves on (not logged). Feedback wording is a placeholder.
+function onTyped() {
+  if (!round || round.phase === 'done' || round.pausedAt !== null) return;
+  const box = $('#answer');
+  const text = box.value.trim();
+  const target = current(round);
+  if (round.phase === 'revealed') {
+    const m = names.match(text, target.id);
+    if (m.kind === 'empty') return;
+    if (m.kind === 'right' && !m.typo) {
+      box.value = '';
+      click(round, target.id, performance.now());
+      syncMarks();
+      feedback('');
+      afterMove();
+    } else {
+      box.select();
+      feedback(`Type ${target.name} to go on.`, 'reveal', true);
+    }
+    return;
+  }
+  const m = names.match(text, target.id, { forgive: round.settings.forgiveTypo });
+  if (m.kind === 'empty') return;
+  const id = m.kind === 'right' ? target.id : m.kind === 'other' ? m.id : null;
+  const pin = round.pins[target.id];
+  const res = click(round, id, performance.now(), {
+    typed: text, typo: m.kind === 'right' && m.typo, pin: pin ? [pin[0], pin[1]] : null,
+  });
+  if (res.kind === 'ignored') {  // Easy: a country already answered this round
+    box.select();
+    if (id) feedback(`${set.byId.get(id).name} is already answered.`);
+    return;
+  }
+  logEvent(res.event);
+  box.value = '';
+  if (res.kind === 'correct') {
+    syncMarks();
+    feedback(m.typo ? `Right: it's spelled ${target.name}.` : '');
+  } else {
+    if (id) map.flash(id, 'wrong', SETTINGS.wrongFlashMs);
+    const said = m.kind === 'other' ? `That's ${set.byId.get(id).name}.`
+      : m.kind === 'ambiguous' ? 'Which one?'
+      : m.kind === 'close' ? 'Close: check the spelling.'
+      : 'Not a country name.';
+    if (res.revealed) { syncMarks(); reveal(res.target, said); }
+    else feedback(said, 'wrong');
+  }
+  afterMove();
+}
+
 function onIdk() {
   if (!round) return;
-  const res = skip(round, performance.now());
+  const pin = round.pins[current(round)?.id];
+  const res = skip(round, performance.now(), { pin: pin ? [pin[0], pin[1]] : null });
   if (res.kind === 'ignored') return;
   logEvent(res.event);
   syncMarks();
   reveal(res.target, '');
   afterMove();
+  $('#answer').value = '';
+  focusBox();
 }
 
 // Undo takes back the last click or "I don't know" (not a pause). The log
@@ -400,10 +596,17 @@ function onUndo() {
   if (round.phase === 'revealed') reveal(current(round), '');
   else {
     const what = res.undid === 'skipped' ? '"I don\'t know"'
+      : line?.typed !== undefined ? `"${line.typed}"`
       : set.byId.get(line?.clicked)?.name || 'that';
     feedback(`Took back ${what}.`);
   }
   afterMove();
+  // A taken-back typed answer comes back into the box, to be fixed.
+  if (typingRound()) {
+    $('#answer').value = res.undid !== 'next' && line?.typed !== undefined ? line.typed : '';
+    focusBox();
+    $('#answer').select();
+  }
 }
 
 // The blue line after a miss names the region, so the answer can be found
@@ -437,10 +640,12 @@ function onPause() {
   if (round.pausedAt === null) pause(round, now); else resume(round, now);
   setPaused(round.pausedAt !== null);
   updateBar();
+  focusBox();
 }
 
 function afterMove() {
   if (round.phase === 'done') return endRound();
+  zoomToQuestion();
   updateBar();
 }
 
@@ -457,7 +662,7 @@ function feedback(text, kind = '', sticky = false) {
 
 function moveCursorBox(e) {
   const box = $('#cursor-box');
-  box.hidden = !(round && round.phase !== 'done' && round.pausedAt === null);
+  box.hidden = !(round && round.phase !== 'done' && round.pausedAt === null && !typingRound());
   if (box.hidden) return;
   const gap = 16;
   const w = box.offsetWidth, h = box.offsetHeight;
@@ -470,7 +675,9 @@ function moveCursorBox(e) {
 function updateBar() {
   const target = current(round);
   if (target) {
-    $('#prompt').innerHTML = round.question.prompt(target).replace(target.name, `<b>${target.name}</b>`);
+    $('#prompt').innerHTML = round.question.typed
+      ? round.question.prompt(target, { pin: usesPin() })
+      : round.question.prompt(target).replace(target.name, `<b>${target.name}</b>`);
     $('#cursor-target').textContent = target.name;
   }
   const s = score(round);
@@ -482,6 +689,7 @@ function updateBar() {
   const paused = round.pausedAt !== null;
   $('#idk').disabled = round.phase !== 'asking' || paused;
   $('#undo').disabled = !canUndo(round);
+  $('#answer').disabled = paused || round.phase === 'done';
   updateTimer();
 }
 
@@ -502,6 +710,7 @@ function endRound() {
   updateBar();
   $('#attempts').textContent = '';
   syncMarks(true);  // the whole round's colours, behind the end screen
+  setPin(null);
   renderEnd();
   show('end');
   ($('#replay').hidden ? $('#again') : $('#replay')).focus();
@@ -518,7 +727,7 @@ function renderEnd() {
     const o = endOutcome(round, p.id);
     const swatch = o === 'mixed' ? 2 : typeof o === 'number' ? o : 'miss';
     const note = o === 'mixed'
-      ? 'clicked for ' + round.wrongFor[p.id].map((id) => set.byId.get(id).name).join(', ')
+      ? (round.question.typed ? 'typed for ' : 'clicked for ') + round.wrongFor[p.id].map((id) => set.byId.get(id).name).join(', ')
       : o === 'miss' ? 'missed' : `${o} tries`;
     const li = document.createElement('li');
     li.innerHTML = `<span class="tint-swatch tint-${swatch}"></span>${p.name} <span class="muted">${note}</span>`;
@@ -527,8 +736,8 @@ function renderEnd() {
   $('#misses-title').hidden = !missed.length;
   $('#replay').hidden = !missed.length;
   setLabel($('#replay'), `Replay misses (${missed.length})`);
-  $('#replay').onclick = () => startRound(round.scope, misses(round), round.mode);
-  $('#again').onclick = () => startRound(round.scope, null, round.mode);
+  $('#replay').onclick = () => startRound(round.scope, misses(round), round.mode, round.question.id);
+  $('#again').onclick = () => startRound(round.scope, null, round.mode, round.question.id);
 }
 
 // ----- saving status -----
@@ -567,6 +776,7 @@ async function boot() {
     return;
   }
   map = createMap($('#map'), { places: set.places, shapes: set.shapes });
+  names = createNames(set.places);
   map.onClick(onMapClick);
   panels = createPanels({
     main: map, set, container: $('#panels'), areas: $('#panel-areas'),
@@ -597,6 +807,12 @@ async function boot() {
   for (const b of document.querySelectorAll('[data-mode-pick]')) {
     if (MODE_NAMES.includes(b.dataset.modePick)) b.onclick = () => setMode(b.dataset.modePick);
   }
+  for (const b of document.querySelectorAll('[data-qtype-pick]')) {
+    if (QTYPES.includes(b.dataset.qtypePick)) b.onclick = () => setQtype(b.dataset.qtypePick);
+  }
+  $('#answer').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); onTyped(); }
+  });
   updateModeButtons();
   document.addEventListener('keydown', onKey);
   window.addEventListener('pagehide', () => store.flushOnExit());
@@ -614,7 +830,7 @@ async function boot() {
     showSaving({ saving: false, pending: store.pending });
   }
 
-  window.geo = { set, map, panels, store, get round() { return round; }, startRound, showMenu };
+  window.geo = { set, map, panels, store, names, get round() { return round; }, startRound, showMenu };
 }
 
 boot();

@@ -81,14 +81,16 @@ svg.map { display: block; position: absolute; inset: 0; user-select: none; }
 .place.other { fill: var(--map-other); }
 /* Answered and locked (easy mode): clicks pass through to the sea and are ignored. */
 .place.off, .dot.off { pointer-events: none; }
-/* Hover only lightens places not yet answered, so an answer's colour shows at once. */
-body[data-screen="game"] .place.askable:not(.tint-1, .tint-2, .tint-3, .tint-miss):hover { fill: var(--map-land-hover); }
-body[data-screen="menu"] .place, body[data-screen="end"] .place { cursor: default; }
+/* Hover only lightens places not yet answered, so an answer's colour shows at once.
+   Typing rounds (body[data-q="name"]) have no hover: it would show the borders. */
+body[data-screen="game"]:not([data-q="name"]) .place.askable:not(.tint-1, .tint-2, .tint-3, .tint-miss):hover { fill: var(--map-land-hover); }
+body[data-screen="menu"] .place, body[data-screen="end"] .place, body[data-q="name"] .place,
+body[data-q="name"] .dot .hit { cursor: default; }
 
 .dot .hit { fill: transparent; cursor: pointer; }
 .dot .mark { fill: var(--map-dot); stroke: var(--map-dot-ring); stroke-width: var(--map-dot-ring-w); pointer-events: none; }
-body[data-screen="game"] .dot:hover .mark { stroke-width: calc(var(--map-dot-ring-w) + 0.8px); }
-body[data-screen="game"] .dot:not(.tint-1, .tint-2, .tint-3, .tint-miss):hover .mark { fill: var(--map-dot-hover); }
+body[data-screen="game"]:not([data-q="name"]) .dot:hover .mark { stroke-width: calc(var(--map-dot-ring-w) + 0.8px); }
+body[data-screen="game"]:not([data-q="name"]) .dot:not(.tint-1, .tint-2, .tint-3, .tint-miss):hover .mark { fill: var(--map-dot-hover); }
 
 .place.tint-1, .dot.tint-1 .mark { fill: var(--answer-1); }
 .place.tint-2, .dot.tint-2 .mark { fill: var(--answer-2); }
@@ -109,6 +111,11 @@ body[data-screen="game"] .dot:not(.tint-1, .tint-2, .tint-3, .tint-miss):hover .
 }
 .dot.reveal .mark { fill: var(--answer-reveal) !important; stroke: var(--answer-reveal-line); animation: pulse 2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.4; } }
+/* Typing mode: the country to name (Easy, Normal), blue without the pulse;
+   in Hard a pin on plain land instead (map.setPin, panels too). */
+.place.asked { fill: var(--answer-reveal) !important; stroke: var(--answer-reveal-line); stroke-width: 2px; }
+.dot.asked .mark { fill: var(--answer-reveal) !important; stroke: var(--answer-reveal-line); }
+.pin { fill: var(--answer-reveal); stroke: var(--answer-reveal-line); stroke-width: 1.5px; pointer-events: none; }
 
 /* Degrees where each 10° line meets the left and bottom edges (src/ticks.js). */
 #ticks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
@@ -186,6 +193,15 @@ body[data-paused] #panels, body[data-paused] #panel-areas { filter: blur(16px); 
 #timer, #score, #coords { font-variant-numeric: tabular-nums; }
 #coords { margin-left: auto; font-size: 12px; }
 #keys { display: flex; gap: 4px; min-width: 0; }
+/* Typing mode's answer box, in the bar. */
+#answer {
+  font: inherit; color: var(--ink); background: var(--paper);
+  border: 1px solid var(--ink); border-radius: 0; padding: 5px 8px;
+  width: 15em; min-width: 9em; flex: 0 1 15em;
+}
+#answer::placeholder { color: var(--ink-mid); }
+#answer:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
+#answer:disabled { opacity: 0.45; }
 #keys button { border: 0; padding: 5px 7px; }
 @media (max-width: 900px) {
   #bar { gap: 12px; padding: 0 8px; }
@@ -245,7 +261,8 @@ body[data-paused] #panels, body[data-paused] #panel-areas { filter: blur(16px); 
 #scopes button { display: flex; justify-content: space-between; border-color: transparent; padding: 6px 8px; }
 #scopes .count { color: var(--ink-mid); }
 #scopes button:hover .count { color: inherit; }
-#mode-row { margin-top: 14px; border-top: 1px solid var(--rule); padding-top: 14px; }
+#qtype-row { margin-top: 14px; border-top: 1px solid var(--rule); padding-top: 14px; }
+#mode-row { margin-top: 12px; }
 #mode-note { margin: 8px 0 0; font-size: 12px; }
 #stats-row { margin-top: 14px; border-top: 1px solid var(--rule); padding-top: 14px; }
 #stats-note { margin: 8px 0 0; font-size: 12px; }

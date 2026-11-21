@@ -61,6 +61,17 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   ordering, the improvement graph's label placement. Tyler's round 1
   verdict is below ("Stats page, round 1").
 - **Hard mode's buffer:** 8 screen pixels (`MODES.hard.bufferPx`).
+- **Typing mode (2026-11-21):** the menu row's words ("Question", "Click"
+  / "Type") and its notes; "Name this country" / "Name the country at the
+  pin"; the box's placeholder "Name, then Enter"; the mode tag "Type ·
+  Normal"; the feedback ("Close: check the spelling.", "Which one?", "Not
+  a country name.", "That's Iran.", "Right: it's spelled Niger.", "Type
+  Niger to go on.", "X is already answered."), the end list's "typed for
+  X"; the asked country in the reveal blue without the pulse; the pin (a
+  5 px blue dot); the alternate names (`ALIASES` in `src/names.js`); the
+  75 km pin distance and the small-island list (`tools/build_pins.py`);
+  how far World rounds zoom (`TYPING_ZOOM` in main.js: a country about
+  40 px across, at most 60% of the screen; a pin 12 px clear).
 - **Pause look:** a 16 px blur; a revealed answer's blue still shows
   through as a blob.
 
@@ -1131,3 +1142,76 @@ three:
   link is gone. The sketch (`sketch/stats-layout.*`) is frozen.
 - 118 browser tests pass; checked on a copy of the log by script and
   screenshot (dark, South America, Brazil picked; Time screen).
+
+## Typing mode (Tyler, 2026-11-21)
+
+A second question type, `name`: the map shows a country and you type its
+name in a box in the bar. Picked on the menu with a new "Question: Click |
+Type" row above Mode (remembered, `geo-trainer.question`). The log writes
+`qtype: "name"`, so click and typing answers stay apart; the stats page
+stays click-only for now (Tyler: later), and `tools/check_stats.py` counts
+`locate` only, like the page.
+
+Tyler's answers:
+- **Modes mirror the click modes.** Easy: 3 tries, answered countries stay
+  coloured (and naming one again does nothing). Normal: 2 tries, only the
+  latest coloured. Hard: Normal on plain land with a pin instead of the
+  country.
+- **Typos:** Easy forgives an answer one letter off (missing, extra, wrong
+  or two swapped), logged `typo: true`. Normal and Hard don't. Never when
+  the text is exactly another place's name ("Iran" for Iraq is a wrong
+  answer and a mix-up), and not when another country's name is just as
+  close ("Ira"). Territories don't count as rivals ("Nige" is Niger, though
+  Niue is as close).
+- **Everything but the answer uses a try** in Normal and Hard, ambiguous
+  names too ("Congo", "Korea": "Which one?").
+- **Short forms don't count** ("Bosnia", "Trinidad", "Holland"); full
+  alternate names do (`ALIASES`). Capitals, accents, punctuation, spaces,
+  "&", "St" and a leading "The" don't matter.
+- **After a miss or "I don't know"** the name shows and you type it to go
+  on (not logged).
+- **Keys:** Alt + the same letters (Alt+Z, Alt+D, Alt+P, Alt+I), Esc for
+  the menu, Enter answers. Tab goes round the box and the bar's buttons;
+  Undo, I don't know and Resume put the focus back in the box; a letter
+  typed elsewhere goes into the box. Undo puts the taken-back text back in
+  the box.
+- **The box sits in the bottom bar.** No mouse box or hover highlight in
+  typing rounds (they'd give the answer away); map clicks do nothing.
+- **World rounds zoom in on every question**, all three modes.
+- **Hard's pins** (after two rounds of proposals; no neighbour forgiveness,
+  Tyler dropped it): a random spot at least **75 km** from every other
+  place on the map (country or territory, across water too), so the pin
+  is never ambiguous; a country with no such spot gets one fixed pin, its
+  spot farthest from every other place (35 countries: the city states and
+  microstates, Luxembourg, Singapore, Gambia, Israel, Belgium,
+  Switzerland, Rwanda, …). City states therefore always show the same spot,
+  and a big neighbour's pins stay 75 km from them (Italy's never near the
+  Vatican). Small island countries (dots in their region) put the pin on
+  the island with the capital; other island-only countries anywhere on any
+  island, bigger islands more often; countries with a land border on their
+  biggest piece.
+
+Built:
+- `tools/build_pins.py` (numpy) writes `data/sets/world/pins.json` from the
+  built shapes and Natural Earth's populated places (capitals): per
+  country up to 40 random spots (`[lon, lat, km to the nearest other
+  place]`) or one fixed spot. Distances are on the globe, from points
+  every 4 km along every other place's edge. Random spots keep 12 km in
+  from the coast where they can. Seeded, so rebuilding gives the same file.
+  Rerun it after `build_data.py`.
+- `src/names.js`: reading what was typed (`createNames(places).match`).
+- `game.js`: `MODES.*.forgiveTypo`; `click` takes `typed`, `typo`, `pin`;
+  a typed answer naming no place is `clicked: null` with `typed` set.
+- **Log (still v2):** typing answer lines add `typed` (the text), `typo:
+  true` when forgiven, and in Hard `pin: [lon, lat]` (also on "I don't
+  know"). **Reader rule: "I don't know" is `clicked: null` with no
+  `typed`;** a line with `typed` and `clicked: null` is a wrong answer
+  (history.js does this).
+- `map.js`: `setPin`, `zoomAt`, `kmPerPx`, the `asked` mark (an outline
+  class). `panels.js`: `setPin`; a pin on an island a panel shows is drawn
+  there (moved with the island's enlargement), not on the main map.
+- 154 browser tests and 9 server tests pass. Checked by screenshot at
+  1360 x 800: Europe Normal (dark), Africa Hard (dark), World Easy and
+  World Hard (light, zoomed to Luxembourg's pin), Oceania Hard (pin in the
+  panel). Alt+D checked with a real key press in the app's preview browser,
+  not in Tyler's own browser.

@@ -28,12 +28,16 @@ export const SETTINGS = {
 //                 so you have to know where a country is, not its outline)
 //   bufferPx      a click this many screen pixels outside the asked place
 //                 still counts as it (main.js asks the map; 0 = exact)
+//   forgiveTypo   typing mode: an answer one letter off the asked name
+//                 counts as right (src/names.js)
+// Typing mode (question type "name") uses the same three modes; Hard there
+// shows a pin on plain land instead of the country (main.js).
 // Mode ids are what the log writes. In v1 log lines (before 2026-11-18)
 // "normal" meant today's easy and "hard" today's normal: see MODE_IN_V1.
 export const MODES = {
-  easy: { maxAttempts: 3, lockAnswered: true, tintFor: Infinity, borders: true, bufferPx: 0 },
-  normal: { maxAttempts: 2, lockAnswered: false, tintFor: 1, borders: true, bufferPx: 0 },
-  hard: { maxAttempts: 2, lockAnswered: false, tintFor: 1, borders: false, bufferPx: 8 },
+  easy: { maxAttempts: 3, lockAnswered: true, tintFor: Infinity, borders: true, bufferPx: 0, forgiveTypo: true },
+  normal: { maxAttempts: 2, lockAnswered: false, tintFor: 1, borders: true, bufferPx: 0, forgiveTypo: false },
+  hard: { maxAttempts: 2, lockAnswered: false, tintFor: 1, borders: false, bufferPx: 8, forgiveTypo: false },
 };
 export const MODE_NAMES = ['easy', 'normal', 'hard'];
 export const MODE_IN_V1 = { normal: 'easy', hard: 'normal' };  // a missing mode in v1 is "normal" too
@@ -196,14 +200,18 @@ function answerEvent(round, target, clickedId, correct, now) {
   return ev;
 }
 
-// A click on a place. `near`: the click was just outside the place, inside
-// its buffer (the event gets near: true). Returns { kind, target, event? }:
+// A click on a place, or a typed answer. `near`: the click was just outside
+// the place, inside its buffer (the event gets near: true). A typed answer
+// passes `typed` (the text; clickedId is the place it names, or null when
+// it names none or is ambiguous), `typo` (forgiven one letter off) and, in
+// Hard, `pin` ([lon, lat] shown); all three go into the event. Returns
+// { kind, target, event? }:
 //   'correct' / 'wrong'  an answer (with `event` to log); `revealed: true` if
 //                        that was the last attempt
 //   'next'               clicked the shown answer, moving on (nothing to log)
 //   'ignored'            nothing happens (wrong place while revealed, an
 //                        answered place when those are locked, paused, or done)
-export function click(round, clickedId, now, { near = false } = {}) {
+export function click(round, clickedId, now, { near = false, typed, typo = false, pin = null } = {}) {
   const target = current(round);
   if (!target || round.pausedAt !== null) return { kind: 'ignored' };
   if (round.phase === 'revealed') {
@@ -218,13 +226,16 @@ export function click(round, clickedId, now, { near = false } = {}) {
   const h = remember(round, correct ? 'correct' : 'wrong', target);
   const event = answerEvent(round, target, clickedId, correct, now);
   if (near) event.near = true;
+  if (typed !== undefined) event.typed = typed;
+  if (typo) event.typo = true;
+  if (pin) event.pin = pin;
   h.event = event;
   if (correct) {
     finish(round, target, round.attempt);
     advance(round, now);
     return { kind: 'correct', target, event };
   }
-  if (round.queue.some((p) => p.id === clickedId)) (round.wrongFor[clickedId] ||= []).push(target.id);
+  if (clickedId !== null && round.queue.some((p) => p.id === clickedId)) (round.wrongFor[clickedId] ||= []).push(target.id);
   if (round.attempt >= round.settings.maxAttempts) {
     finish(round, target, 0);
     round.phase = 'revealed';
@@ -236,11 +247,12 @@ export function click(round, clickedId, now, { near = false } = {}) {
 
 // "I don't know": logged as an answer with clicked: null, then the answer is
 // shown like after the last miss.
-export function skip(round, now) {
+export function skip(round, now, { pin = null } = {}) {
   const target = current(round);
   if (!target || round.phase !== 'asking' || round.pausedAt !== null) return { kind: 'ignored' };
   const h = remember(round, 'skipped', target);
   const event = answerEvent(round, target, null, false, now);
+  if (pin) event.pin = pin;
   h.event = event;
   finish(round, target, 0);
   round.phase = 'revealed';

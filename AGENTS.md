@@ -234,6 +234,16 @@ the working record. State here is dated; re-verify before relying on it.
   remembered stats state is checked field by field. Launch configs take
   the port from `PORT`. 124 browser tests and 9 server tests
   (`python tools/test_serve.py`) pass; stats numbers match check_stats.py.
+- **2026-11-21: typing mode** (Tyler's spec, worked out in conversation;
+  `docs/decisions.md`, "Typing mode"). Question type `name`: the map shows
+  the country (blue; a pin on plain land in Hard) and you type its name in
+  a box in the bar. Menu row "Question: Click | Type". Easy forgives one
+  letter; keys are Alt + the usual letter; World rounds zoom to each
+  question. Hard's pins come from `data/sets/world/pins.json`
+  (`tools/build_pins.py`: 75 km from every other place, else one fixed
+  spot). The stats page stays click-only (Tyler: later). 154 browser
+  tests pass; checked by screenshot. **Next:** Tyler plays it and reacts;
+  a Click | Type switch on the stats page when he asks.
 
 ## Working agreement
 
@@ -243,7 +253,10 @@ placeholder listed under "Waiting on Tyler" in `docs/decisions.md`. Commit
 after each working step (see PLAN.md); never push or rewrite history unless
 asked. `log/clicks.jsonl` is Tyler's data: never commit it, never edit it.
 
-**In a round, every action other than clicking the map has a key.** When
+**In a round, every action other than clicking the map has a key.** In
+typing rounds the keys are Alt + the same letter (the box takes plain
+letters), Esc is still the menu, Enter answers, and Tab goes round the box
+and the bar's buttons (`wrapBarTab`). When
 adding a button to the round, give it a `data-key` (see the top of
 `src/main.js`); the key shows on the button and pressing it clicks the
 visible button that has it. Current keys: Z or Backspace (undo), D (I
@@ -281,10 +294,11 @@ stats.html              the stats page, off the menu. src/stats-layout.js arrang
                         app.css. Map views are the VIEWS list in stats-page.js, which exports
                         `ready` (resolves to window.geoStats) for stats-layout.js to wait on.
 src/ui.js               el() and the number formats, shared by stats-page.js and stats-layout.js
+src/names.js            typing mode: what was typed -> a place (normalising, ALIASES, AMBIGUOUS, one-letter typos)
 src/game.js             rounds: queue, attempts, "I don't know" (skip), undo, pause, mix-ups, score,
                         misses, log-event fields. SETTINGS and MODES live here.
-src/questions.js        question types (only "locate")
-src/sets.js             loadSet(name), placesInScope(set, scope)
+src/questions.js        question types: "locate" (click) and "name" (type; typed: true)
+src/sets.js             loadSet(name) (+ pins.json if there), placesInScope(set, scope), pinSpots(set, id)
 src/store.js            the only code that talks to storage (POST/GET /api/log); at-least-once delivery
 src/tokens.css          named values: palette, then roles for Notebook light (:root) and dark
                         (prefers-color-scheme unless data-theme="light", and data-theme="dark"),
@@ -293,11 +307,14 @@ src/app.css             the game's styles, using token names only (a test checks
 style/                  FROZEN style workshop (don't maintain): /style/ dials, sketches.html (round 8),
                         round5/ to round7/; they load stage1-app.css + workshop-tokens.css
                         (copies of the game's CSS from before the restyle)
-data/sets/world/        places.json (scopes + places), shapes.geo.json (built, don't edit by hand)
+data/sets/world/        places.json (scopes + places), shapes.geo.json, pins.json (typing Hard's pins);
+                        all built, don't edit by hand
 sketch/islands.*        comparison page for the map's fit and small islands (2026-11-18)
 sketch/progress.*       four progress-graph options (2026-11-19; Tyler picked 4, Rolling Recall). Frozen.
 sketch/stats-layout.*    four layouts of the stats page (2026-11-20); Tyler picked C, now the real page. Frozen.
 tools/build_data.py     Natural Earth → data/sets/world/ (downloads into .cache/, gitignored)
+tools/build_pins.py     built shapes + Natural Earth capitals → data/sets/world/pins.json (needs numpy;
+                        run without -I, numpy is a user package). Rerun after build_data.py
 tools/serve.py          static server + /api/log + /api/ping, 127.0.0.1:5180. Serves only PUBLIC
                         (top-level names); refuses other Hosts, other Origins' POSTs, a shared port
 tools/test_serve.py     checks for serve.py (stdlib unittest, scratch log, free port)
@@ -335,7 +352,7 @@ with a script.
 - Tests: http://127.0.0.1:5181/tests/ (preview config). Every line should say ok;
   `window.testResults` is `{ passed, failed, failures }`.
 - Rebuild data: `python tools/build_data.py` (fails loudly unless 197 askable
-  places all have shapes).
+  places all have shapes), then `python tools/build_pins.py` (about 30 s).
 - Debugging: `window.geo` is `{ set, map, store, round, startRound, showMenu }`.
 - If the browser pane is hidden, screenshots time out and the map may measure
   itself at the wrong size until it's shown; use `javascript_tool` instead.
@@ -414,6 +431,11 @@ with a script.
     wins; match by session + round + target (+ `of_ts`). **A guess counts
     as a failure** (Tyler, 2026-11-12); the Stage 3 tracker must treat it as
     one.
+  - typing answers (qtype `name`, 2026-11-21): `typed` (the text),
+    `typo: true` (forgiven, Easy), `pin: [lon, lat]` (Hard, also on "I
+    don't know"); `clicked` is the place the text named, or null.
+    **"I don't know" is `clicked: null` without `typed`**; with `typed` it
+    is a wrong answer.
   "I don't know" (and the old Skip) logs `clicked: null`. `ms` counts from
   the prompt, or from the previous wrong click. `first_today` uses the log
   read at boot plus this session's asks, keyed by set|layer|qtype|target,
@@ -422,6 +444,16 @@ with a script.
   UTC), `round_ms` (round clock, pauses left out), `replay: true` in a
   "Replay misses" round. Reading rules and rules for later changes:
   `docs/decisions.md`, "Log review".
+- **Typing mode** (qtype `name`, main.js `onTyped`). `names.match(text,
+  target, { forgive })` (src/names.js) says right / other / ambiguous /
+  close / unknown; main.js turns it into `click(round, id|null, now,
+  { typed, typo, pin })`. The asked place has the `asked` mark (Easy,
+  Normal) or, in Hard, a pin (`map.setPin`; `panels.setPin` draws it in an
+  island panel instead when one shows it). Pins are picked per round at
+  start (`round.pins`, from `pinSpots`), so undo keeps them. World rounds
+  zoom per question (`zoomToQuestion`, `TYPING_ZOOM`). `body[data-q="name"]`
+  turns hover off; map and panel clicks are ignored; the mouse box is
+  hidden. After a miss, typing the shown name moves on (not logged).
 - **Island panels** (`src/panels.js`, data in `src/layout.js`). Each panel
   is its own `createMap` (no dots) over the shapes near its box, shaped to
   the box. The main map is the one record of highlights: `createPanels`
