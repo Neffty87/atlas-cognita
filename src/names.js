@@ -110,3 +110,16 @@ export function createNames(places, { aliases = ALIASES, ambiguous = AMBIGUOUS }
 
   return { match, keysOf: (id) => (keysOf.get(id) || []).slice() };
 }
+
+// Typed capitals (capitals rounds, 2026-11-21): the same rules, over the
+// capitals layer. Each country's capital is its name; its other spellings
+// (`aliases`) and other capitals (`also`: Cape Town for South Africa) count
+// too. "other" is then another country's capital. Names with "City" need
+// it ("Kuwait" is the country, not Kuwait City; Tyler).
+export function createCapitalNames(set) {
+  const caps = set.layers?.capital?.places || {};
+  const places = Object.entries(caps).map(([id, c]) => ({ id, name: c.name, askable: true }));
+  const aliases = Object.fromEntries(Object.entries(caps).map(([id, c]) =>
+    [id, [...(c.aliases || []), ...(c.also || []).map((a) => a.name)]]));
+  return createNames(places, { aliases, ambiguous: {} });
+}

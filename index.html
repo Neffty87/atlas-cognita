@@ -55,6 +55,14 @@
             <h1>Geography trainer</h1>
             <p class="muted"><span id="set-name"></span> · pick a region</p>
             <div id="scopes"></div>
+            <div id="layer-row" role="group" aria-labelledby="layer-label">
+              <div id="layer-label" class="muted">Quiz</div>
+              <div class="seg">
+                <button data-layer-pick="location" aria-pressed="false" title="The countries themselves">Countries</button>
+                <button data-layer-pick="capital" aria-pressed="false" title="Each country's capital">Capitals</button>
+              </div>
+              <p id="layer-note" class="muted" hidden>Capitals rounds aren't saved yet.</p>
+            </div>
             <div id="qtype-row" role="group" aria-labelledby="qtype-label">
               <div id="qtype-label" class="muted">Question</div>
               <div class="seg">

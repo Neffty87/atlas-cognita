@@ -1,0 +1,139 @@
+"""The capitals layer: each askable country's capital, where it is, and the
+other names that count when typed.
+
+Reads the built data/sets/world/places.json and Natural Earth's populated
+places (downloaded once into .cache/natural-earth/, as build_data.py does).
+Writes data/sets/world/layers/capital.json:
+  { "set": "world", "layer": "capital", "name": "Capitals",
+    "places": { "<country id>": {
+        "name": "Nairobi",            the capital asked for and shown (its dot, its pin)
+        "at": [lon, lat],
+        "also": [{"name", "at"}],     other cities that count as this country's capital
+                                      (not drawn; typing one is right)
+        "aliases": ["..."] } } }      other spellings that count when typed
+
+A question is about the country (the log's target is the country id), so
+a country has one question whatever its number of capitals. Natural
+Earth's own pick is wrong or out of date for some, and the names need
+hand work, so FIXES below overrides it; every entry there is a call for
+Tyler (docs/decisions.md, "Capitals").
+
+Usage: python tools/build_capitals.py
+"""
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from build_data import fetch, OUT  # noqa: E402
+
+# Natural Earth names the capital this way; "name" replaces its name, "at"
+# its position (for one it lacks or puts elsewhere), "pick" says which of
+# its capitals to use. "also" lists other cities that count (by name, from
+# Natural Earth, or with their own "at").
+# Rule (builder's placeholder): the official capital is shown; where the
+# government sits in another city, or the constitution names more than
+# one, those count too. Old capitals don't.
+FIXES = {
+    "AND": {"name": "Andorra la Vella"},
+    "BDI": {"name": "Gitega", "at": [29.9246, -3.4271], "also": ["Bujumbura"]},  # capital since 2019
+    "BEN": {"pick": "Porto-Novo", "also": ["Cotonou"]},
+    "BOL": {"pick": "Sucre", "also": ["La Paz"]},
+    "CHL": {"pick": "Santiago"},
+    "CIV": {"pick": "Yamoussoukro", "also": ["Abidjan"]},
+    "COL": {"name": "Bogotá"},
+    "DNK": {"name": "Copenhagen"},
+    "ISR": {"pick": "Jerusalem"},
+    "JPN": {"pick": "Tokyo"},
+    "KAZ": {"name": "Astana"},  # Natural Earth still has Nur-Sultan (2019-2022)
+    "LKA": {"pick": "Sri Jayawardenepura Kotte", "also": ["Colombo"]},
+    "MAR": {"pick": "Rabat"},
+    "MMR": {"pick": "Naypyidaw"},
+    "MYS": {"pick": "Kuala Lumpur", "also": ["Putrajaya"]},
+    "NGA": {"pick": "Abuja"},
+    "NLD": {"pick": "Amsterdam", "also": ["The Hague"]},
+    "NRU": {"name": "Yaren", "at": [166.9209, -0.5477]},  # no official capital; the government sits here
+    "PHL": {"pick": "Manila"},
+    "PLW": {"name": "Ngerulmud"},  # Natural Earth names the state, Melekeok
+    "PSE": {"name": "Ramallah", "at": [35.2034, 31.9038],
+            "also": [{"name": "East Jerusalem", "at": [35.2345, 31.7857]}]},
+    "SWZ": {"pick": "Mbabane", "also": ["Lobamba"]},
+    "TZA": {"pick": "Dodoma"},
+    "USA": {"name": "Washington, D.C."},
+    # The drawn Vatican (Natural Earth 1:50m) sits about 1.5 km west of the
+    # real one; the dot goes on the drawn shape, where the Rome panel shows it.
+    "VAT": {"at": [12.434, 41.902]},
+    "ZAF": {"pick": "Pretoria", "also": ["Cape Town", "Bloemfontein"]},
+}
+
+# Other spellings that count when typed (no short forms: "Kuwait" is not
+# Kuwait City). Accents, punctuation, spaces and "St" don't matter anyway.
+ALIASES = {
+    "CHE": ["Berne"],
+    "KAZ": ["Nur-Sultan"],
+    "KIR": ["South Tarawa"],
+    "MNG": ["Ulan Bator"],
+    "UKR": ["Kiev"],
+    "USA": ["Washington"],
+    "XKX": ["Prishtina"],
+}
+
+
+def main():
+    places = json.load(open(os.path.join(OUT, "places.json"), encoding="utf-8"))
+    askable = [p for p in places["places"] if p["askable"]]
+
+    found = {}  # country id -> {city name: [lon, lat]}
+    for f in fetch("ne_50m_populated_places"):
+        p = f["properties"]
+        if p.get("FEATURECLA") not in ("Admin-0 capital", "Admin-0 capital alt"):
+            continue
+        cid = "XKX" if p["ADM0_A3"] == "KOS" else p["ADM0_A3"]
+        lon, lat = f["geometry"]["coordinates"]
+        found.setdefault(cid, {})[p["NAME"]] = [round(lon, 4), round(lat, 4)]
+
+    out, problems = {}, []
+    for p in askable:
+        cid, fix, ne = p["id"], FIXES.get(p["id"], {}), found.get(p["id"], {})
+        if "pick" in fix:
+            if fix["pick"] not in ne:
+                problems.append(f"{cid}: no {fix['pick']} in Natural Earth")
+                continue
+            ne_name = fix["pick"]
+        elif len(ne) == 1:
+            ne_name = next(iter(ne))
+        elif "at" in fix:
+            ne_name = None
+        else:
+            problems.append(f"{cid} {p['name']}: Natural Earth has {sorted(ne) or 'none'}; add a fix")
+            continue
+        at = fix.get("at") or ne.get(ne_name)
+        name = fix.get("name") or ne_name
+        also = []
+        for a in fix.get("also", []):
+            if isinstance(a, dict):
+                also.append(a)
+            elif a in ne:
+                also.append({"name": a, "at": ne[a]})
+            else:
+                problems.append(f"{cid}: no {a} in Natural Earth")
+        entry = {"name": " ".join(name.split()), "at": at}
+        if also:
+            entry["also"] = also
+        if ALIASES.get(cid):
+            entry["aliases"] = ALIASES[cid]
+        out[cid] = entry
+
+    if problems:
+        sys.exit("capitals:\n  " + "\n  ".join(problems))
+    os.makedirs(os.path.join(OUT, "layers"), exist_ok=True)
+    path = os.path.join(OUT, "layers", "capital.json")
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump({"set": places["set"], "layer": "capital", "name": "Capitals", "places": out},
+                  fh, ensure_ascii=False, indent=1)
+        fh.write("\n")
+    print(f"{len(out)} capitals -> {os.path.relpath(path)}")
+
+
+if __name__ == "__main__":
+    main()

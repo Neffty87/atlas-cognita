@@ -255,6 +255,19 @@ the working record. State here is dated; re-verify before relying on it.
   number is in Silkscreen. 159 browser tests pass. The stats page stays click-only (Tyler: later). 154 browser
   tests pass (156 after round 2); checked by screenshot. **Next:** Tyler plays it and reacts;
   a Click | Type switch on the stats page when he asks.
+- **2026-11-21: capitals** (layer `capital`; `docs/decisions.md`,
+  "Capitals"). Menu row "Quiz: Countries | Capitals". Click rounds click
+  the capital's dot (`map.setPoints`, panels too; countries can't be
+  clicked and have no dots); Hard hides the dots and judges by distance
+  (`map.resolvePoint`, 12 px), and a click on nothing is a wrong answer
+  logged with `at`. Typing rounds put a pin on the capital
+  (`LAYER_MODES` in game.js). Close-up panels for Rome/Vatican,
+  Kinshasa/Brazzaville, Jerusalem/Ramallah (`layerPanels` in layout.js).
+  Data: `data/sets/world/layers/capital.json` from
+  `tools/build_capitals.py`. **Capitals answers are not saved**
+  (`PAUSED_LAYERS` in main.js) until Tyler says to start. 173 browser
+  tests pass. **Next:** Tyler plays it; his calls on which capitals count,
+  wording and look.
 
 ## Working agreement
 
@@ -306,11 +319,14 @@ stats.html              the stats page, off the menu. src/stats-layout.js arrang
                         app.css. Map views are the VIEWS list in stats-page.js, which exports
                         `ready` (resolves to window.geoStats) for stats-layout.js to wait on.
 src/ui.js               el() and the number formats, shared by stats-page.js and stats-layout.js
-src/names.js            typing mode: what was typed -> a place (normalising, ALIASES, AMBIGUOUS, one-letter typos)
+src/names.js            typing mode: what was typed -> a place (normalising, ALIASES, AMBIGUOUS, one-letter typos);
+                        createCapitalNames(set) for capitals
 src/game.js             rounds: queue, attempts, "I don't know" (skip), undo, pause, mix-ups, score,
                         misses, log-event fields. SETTINGS and MODES live here.
-src/questions.js        question types: "locate" (click) and "name" (type; typed: true)
-src/sets.js             loadSet(name) (+ pins.json if there), placesInScope(set, scope), pinSpots(set, id)
+src/questions.js        question types: "locate" (click) and "name" (type; typed: true), per layer
+                        (QUESTIONS for countries, CAPITAL_QUESTIONS; questionFor(layer, qtype))
+src/sets.js             loadSet(name) (+ pins.json and layers/<id>.json if there), placesInScope(set, scope,
+                        layer), capitalOf(set, id), pinSpots(set, id)
 src/store.js            the only code that talks to storage (POST/GET /api/log); at-least-once delivery
 src/tokens.css          named values: palette, then roles for Notebook light (:root) and dark
                         (prefers-color-scheme unless data-theme="light", and data-theme="dark"),
@@ -319,13 +335,14 @@ src/app.css             the game's styles, using token names only (a test checks
 style/                  FROZEN style workshop (don't maintain): /style/ dials, sketches.html (round 8),
                         round5/ to round7/; they load stage1-app.css + workshop-tokens.css
                         (copies of the game's CSS from before the restyle)
-data/sets/world/        places.json (scopes + places), shapes.geo.json, pins.json (typing Hard's pins);
-                        all built, don't edit by hand
+data/sets/world/        places.json (scopes + places), shapes.geo.json, pins.json (typing Hard's pins),
+                        layers/capital.json (capitals); all built, don't edit by hand
 sketch/islands.*        comparison page for the map's fit and small islands (2026-11-18)
 sketch/progress.*       four progress-graph options (2026-11-19; Tyler picked 4, Rolling Recall). Frozen.
 sketch/stats-layout.*    four layouts of the stats page (2026-11-20); Tyler picked C, now the real page. Frozen.
 sketch/bar.*            four bottom bars on a still round screen (2026-11-21); Tyler picked B (changed). Frozen.
 tools/build_data.py     Natural Earth → data/sets/world/ (downloads into .cache/, gitignored)
+tools/build_capitals.py places.json + Natural Earth capitals + hand FIXES/ALIASES → layers/capital.json
 tools/build_pins.py     built shapes + Natural Earth capitals → data/sets/world/pins.json (needs numpy;
                         run without -I, numpy is a user package). Rerun after build_data.py
 tools/serve.py          static server + /api/log + /api/ping, 127.0.0.1:5180. Serves only PUBLIC

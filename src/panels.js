@@ -9,22 +9,32 @@
 // their own middle), so they can be seen and clicked; a click within
 // PANEL_SETTINGS.bufferPx of an island counts, and the mouse becomes a hand
 // wherever it would.
+//
+// Points (setPoints: the capitals) are drawn over each panel too, moved
+// with their island's enlargement like the pin, with click areas cut
+// between neighbours. A layer can add panels of its own (layout.js,
+// layerPanels: Rome and the Vatican close up for capitals).
 
-import { createMap, MAP_SETTINGS } from './map.js';
+import { createMap, MAP_SETTINGS, hitCells } from './map.js';
 import { PANEL_SETTINGS, ISLAND_COUNTRIES, panelsOf } from './layout.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 // main: the main map. container: where the panels go. areas: an <svg> over
 // the main map for the dashed lines.
-//   onClick(id, near)   a place was clicked in a panel
-//   clickRule()         { bufferPx, prefer } for the current question
+//   onClick(id, near, lonLat)  a place was clicked in a panel; id null with
+//                       lonLat: a click on nothing that counts (points judged
+//                       by distance, capitals Hard)
+//   clickRule()         { bufferPx, prefer, points } for the current question;
+//                       points: 'shown' (click a dot), 'hidden' (by distance)
+//                       or absent (click places)
 //   onMove(e, lonLat)   the mouse moved over a panel (lonLat or null)
 export function createPanels({ main, set, container, areas, onClick, clickRule = () => ({}), onMove = () => {} },
                              d3 = window.d3) {
   let panels = [];               // { el, map, def, data, ids (its places), enlarged: Map id -> [path],
                                  //   scales: Map id -> [{ box, cx, cy, k }] (how each piece was enlarged) }
   let pin = null;                // typing mode's pin: { lonLat, id }, shown in the panels too
+  let points = [];               // { id, lonLat }: the main map's points, drawn in the panels too
 
   // ----- mirror the main map's highlights -----
 
@@ -41,6 +51,8 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
       el.setAttribute('class', [el.dataset.base, ...cls].join(' '));
       styleEl(el, style);
     }
+    const pt = p.pointEls?.get(id);
+    if (pt) { pt.setAttribute('class', ['point', ...cls].join(' ')); styleEl(pt, style); }
   }
   const styleEl = (el, style) => { el.removeAttribute('style'); for (const [k, v] of Object.entries(style)) el.style.setProperty(k, v); };
   main.onChange((id) => { for (const p of panels) if (p.ids.has(id)) copyPlace(p, id); });
@@ -74,12 +86,34 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
   }
 
   // Where a click at clientX/Y on a panel lands, as a place (or null).
+  // With points: the dot under the mouse ('shown'), or by distance ('hidden').
   function resolve(p, under, e) {
     const r = p.el.querySelector('.panel-map').getBoundingClientRect();
-    const { bufferPx = 0, prefer = null } = clickRule();
-    return p.map.resolveClick(under, [e.clientX - r.left, e.clientY - r.top], {
+    const xy = [e.clientX - r.left, e.clientY - r.top];
+    const { bufferPx = 0, prefer = null, points: mode } = clickRule();
+    if (mode === 'shown') return { id: e.target.closest?.('.point')?.getAttribute('data-id') ?? null, near: false, xy };
+    if (mode === 'hidden') return { ...pointAt(p, xy, Math.max(PANEL_SETTINGS.bufferPx, bufferPx), prefer), xy };
+    return p.map.resolveClick(under, xy, {
       bufferPx: Math.max(PANEL_SETTINGS.bufferPx, bufferPx), prefer: bufferPx ? prefer : null,
     });
+  }
+
+  // The point a click counts as, by distance (map.resolvePoint's rule, on
+  // the panel's own drawn spots).
+  function pointAt(p, xy, bufferPx, prefer) {
+    const d = (q) => Math.hypot(q.x - xy[0], q.y - xy[1]);
+    const r = MAP_SETTINGS.pointRadius;
+    const asked = p.pointXY.find((q) => q.id === prefer);
+    if (asked && d(asked) <= bufferPx) return { id: prefer, near: d(asked) > r };
+    let best = null;
+    for (const q of p.pointXY) if (d(q) <= bufferPx && (!best || d(q) < d(best))) best = q;
+    return best ? { id: best.id, near: d(best) > r } : { id: null, near: false };
+  }
+
+  // A click handed back: a place, or (points by distance) nothing at a spot.
+  function clicked(p, res) {
+    if (res.id) onClick(res.id, res.near, null);
+    else if (clickRule().points === 'hidden' && res.xy) onClick(null, false, p.map.unproject(res.xy));
   }
 
   function build(def) {
@@ -96,26 +130,73 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
     let [[w], [e]] = def.box;
     if (e < w) e += 360;
     map.setView({ center: (w + e) / 2, view: def.box });
-    const p = { el, map, def, data, ids: new Set(data.places.map((q) => q.id)), enlarged: new Map(), scales: new Map() };
-    map.onClick((under, ev) => { const { id, near: n } = resolve(p, under, ev); if (id) onClick(id, n); });
+    const p = { el, map, def, data, ids: new Set(data.places.map((q) => q.id)), enlarged: new Map(), scales: new Map(),
+                pointEls: new Map(), pointXY: [] };
+    map.onClick((under, ev) => clicked(p, resolve(p, under, ev)));
     const svg = el.querySelector('.enlarged');
     svg.addEventListener('click', (ev) => {
       const under = ev.target.closest('[data-id]')?.getAttribute('data-id');
       if (!under) return;
       ev.stopPropagation();
-      const { id, near: n } = resolve(p, under, ev);
-      if (id) onClick(id, n);
+      clicked(p, resolve(p, under, ev));
     });
     el.addEventListener('mousemove', (ev) => {
       const under = ev.target.closest('[data-id]')?.getAttribute('data-id') || null;
-      el.style.cursor = resolve(p, under, ev).id ? 'pointer' : '';
+      el.style.cursor = clickRule().points !== 'hidden' && resolve(p, under, ev).id ? 'pointer' : '';
       const r = el.querySelector('.panel-map').getBoundingClientRect();
       onMove(ev, map.unproject([ev.clientX - r.left, ev.clientY - r.top]));
     });
     drawEnlarged(p, svg);
+    drawPoints(p);
     for (const id of p.ids) copyPlace(p, id);
     drawPin(p);
     return p;
+  }
+
+  // Where a [lon, lat] on place `id` is drawn in a panel (moved with the
+  // island's enlargement), or null when the panel doesn't show it.
+  function spotIn(p, lonLat, id) {
+    let xy = p.map.baseXY(lonLat);
+    const [W, H] = p.map.size;
+    if (!xy || xy[0] < 0 || xy[0] > W || xy[1] < 0 || xy[1] > H) return null;
+    const s = (p.scales.get(id) || []).find(({ box: [x0, y0, x1, y1] }) =>
+      xy[0] >= x0 - 1 && xy[0] <= x1 + 1 && xy[1] >= y0 - 1 && xy[1] <= y1 + 1);
+    if (s) xy = [s.cx + s.k * (xy[0] - s.cx), s.cy + s.k * (xy[1] - s.cy)];
+    return xy;
+  }
+
+  // ----- points (capitals) -----
+
+  function drawPoints(p) {
+    const svg = p.el.querySelector('.enlarged');
+    for (const g of p.pointEls.values()) g.remove();
+    p.pointEls = new Map();
+    p.pointXY = [];
+    for (const { id, lonLat } of points) {
+      const xy = spotIn(p, lonLat, id);
+      if (xy) p.pointXY.push({ id, x: xy[0], y: xy[1] });
+    }
+    const [W, H] = p.map.size;
+    const cells = hitCells(p.pointXY, MAP_SETTINGS.pointHitRadius, [-20, -20, W + 20, H + 20], d3);
+    p.pointXY.forEach(({ id, x, y }, i) => {
+      const g = document.createElementNS(SVG_NS, 'g');
+      g.setAttribute('data-id', id);
+      g.innerHTML = '<path class="hit"></path><circle class="mark"></circle>';
+      g.firstChild.setAttribute('d', 'M' + cells[i].map((pt) => pt.join(',')).join('L') + 'Z');
+      const c = g.lastChild;
+      c.setAttribute('cx', x);
+      c.setAttribute('cy', y);
+      c.setAttribute('r', MAP_SETTINGS.pointRadius);
+      svg.insertBefore(g, svg.querySelector('.pin'));  // under the pin
+      p.pointEls.set(id, g);
+      p.ids.add(id);
+      copyPlace(p, id);
+    });
+  }
+
+  function setPoints(list) {
+    points = (list || []).map(({ id, lonLat }) => ({ id, lonLat }));
+    for (const p of panels) drawPoints(p);
   }
 
   // Small islands drawn again bigger, in place: towards enlargeTo px, at most
@@ -162,12 +243,8 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
     const svg = p.el.querySelector('.enlarged');
     svg.querySelector('.pin')?.remove();
     if (!pin) return false;
-    let xy = p.map.baseXY(pin.lonLat);
-    const [W, H] = p.map.size;
-    if (!xy || xy[0] < 0 || xy[0] > W || xy[1] < 0 || xy[1] > H) return false;
-    const s = (p.scales.get(pin.id) || []).find(({ box: [x0, y0, x1, y1] }) =>
-      xy[0] >= x0 - 1 && xy[0] <= x1 + 1 && xy[1] >= y0 - 1 && xy[1] <= y1 + 1);
-    if (s) xy = [s.cx + s.k * (xy[0] - s.cx), s.cy + s.k * (xy[1] - s.cy)];
+    const xy = spotIn(p, pin.lonLat, pin.id);
+    if (!xy) return false;
     const c = document.createElementNS(SVG_NS, 'circle');
     c.setAttribute('class', 'pin');
     c.setAttribute('cx', xy[0]);
@@ -179,16 +256,13 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
 
   // The "right" ring (map.ripple) in the panel that shows [lon, lat] on
   // place `id`, moved with the island's enlargement. Says whether one did.
-  function ripple(lonLat, id, ms = 700) {
+  // cls: 'ripple miss' for a click on nothing (capitals, Hard).
+  function ripple(lonLat, id, ms = 700, cls = 'ripple') {
     for (const p of panels) {
-      let xy = p.map.baseXY(lonLat);
-      const [W, H] = p.map.size;
-      if (!xy || xy[0] < 0 || xy[0] > W || xy[1] < 0 || xy[1] > H) continue;
-      const s = (p.scales.get(id) || []).find(({ box: [x0, y0, x1, y1] }) =>
-        xy[0] >= x0 - 1 && xy[0] <= x1 + 1 && xy[1] >= y0 - 1 && xy[1] <= y1 + 1);
-      if (s) xy = [s.cx + s.k * (xy[0] - s.cx), s.cy + s.k * (xy[1] - s.cy)];
+      const xy = spotIn(p, lonLat, id);
+      if (!xy) continue;
       const c = document.createElementNS(SVG_NS, 'circle');
-      c.setAttribute('class', 'ripple');
+      c.setAttribute('class', cls);
       c.setAttribute('cx', xy[0]);
       c.setAttribute('cy', xy[1]);
       c.setAttribute('r', MAP_SETTINGS.pinRadius + 1);
@@ -232,12 +306,12 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
 
   // ----- showing -----
 
-  // Show the panels for a scope (none if it has none, or on is false).
-  function show(scopeId, on = true) {
+  // Show the panels for a scope and layer (none if it has none, or on is false).
+  function show(scopeId, on = true, layer = 'location') {
     container.replaceChildren();
     panels = [];
     if (on) {
-      for (const def of panelsOf(set, scopeId)) {
+      for (const def of panelsOf(set, scopeId, layer)) {
         const p = build(def);
         if (def.above !== undefined) {
           const below = panels[def.above].el;
@@ -252,8 +326,9 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
   return {
     show,
     setPin,
+    setPoints,
     ripple,
-    has: (scopeId) => panelsOf(set, scopeId).length > 0,
+    has: (scopeId, layer = 'location') => panelsOf(set, scopeId, layer).length > 0,
     get panels() { return panels; },
   };
 }

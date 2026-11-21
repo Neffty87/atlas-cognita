@@ -54,8 +54,35 @@ export const QUESTION_MODES = {
   },
 };
 
-export function modeRules(qtype, mode) {
-  return { forgiveTypo: false, pin: false, ...MODES[mode], ...QUESTION_MODES[qtype]?.[mode] };
+// Rules a layer changes, on top of those (2026-11-21, capitals; the
+// builder's first try, for Tyler to play):
+//   capital, click  you click the capital's dot. Easy and Normal show every
+//                   capital in the region as a dot; Hard shows none on
+//                   plain land: a click within bufferPx of a capital counts
+//                   as it, and a click near none is a wrong answer.
+//   capital, type   the pin sits on the capital in every mode; Easy and
+//                   Normal also show the country (filled; outlined on plain
+//                   land), Hard only the pin.
+//   points       click mode shows the capitals' dots (false: hidden, Hard)
+//   markAsked    typing mode fills or outlines the asked country
+export const LAYER_MODES = {
+  capital: {
+    locate: {
+      easy: { points: true },
+      normal: { points: true },
+      hard: { points: false, bufferPx: 12 },
+    },
+    name: {
+      easy: { pin: true, markAsked: true },
+      normal: { pin: true, markAsked: true },
+      hard: { pin: true, markAsked: false },
+    },
+  },
+};
+
+export function modeRules(qtype, mode, layer = 'location') {
+  const rules = { forgiveTypo: false, pin: false, ...MODES[mode], ...QUESTION_MODES[qtype]?.[mode] };
+  return { markAsked: !rules.pin, ...rules, ...LAYER_MODES[layer]?.[qtype]?.[mode] };
 }
 export const MODE_NAMES = ['easy', 'normal', 'hard'];
 export const MODE_IN_V1 = { normal: 'easy', hard: 'normal' };  // a missing mode in v1 is "normal" too
@@ -75,7 +102,7 @@ export function shuffled(items, rng = Math.random) {
 export function newRound({ id, scope, targets, question, now, mode = 'normal', settings = {},
                            rng = Math.random, seenToday = new Set(), set = 'world', replay = false }) {
   if (!MODES[mode]) throw new Error(`no mode "${mode}"`);
-  settings = { ...SETTINGS, ...modeRules(question?.id, mode), ...settings };
+  settings = { ...SETTINGS, ...modeRules(question?.id, mode, question?.layer), ...settings };
   const queue = settings.shuffle ? shuffled(targets, rng) : targets.slice();
   const round = {
     id, scope, set, question, settings, seenToday, mode,
@@ -222,14 +249,16 @@ function answerEvent(round, target, clickedId, correct, now) {
 // the place, inside its buffer (the event gets near: true). A typed answer
 // passes `typed` (the text; clickedId is the place it names, or null when
 // it names none or is ambiguous), `typo` (forgiven one letter off) and, in
-// Hard, `pin` ([lon, lat] shown); all three go into the event. Returns
+// Hard, `pin` ([lon, lat] shown); all three go into the event. `at`
+// ([lon, lat]): a click on nothing that still counts as a wrong answer
+// (capitals, Hard: clickedId null; the event gets at). Returns
 // { kind, target, event? }:
 //   'correct' / 'wrong'  an answer (with `event` to log); `revealed: true` if
 //                        that was the last attempt
 //   'next'               clicked the shown answer, moving on (nothing to log)
 //   'ignored'            nothing happens (wrong place while revealed, an
 //                        answered place when those are locked, paused, or done)
-export function click(round, clickedId, now, { near = false, typed, typo = false, pin = null } = {}) {
+export function click(round, clickedId, now, { near = false, typed, typo = false, pin = null, at = null } = {}) {
   const target = current(round);
   if (!target || round.pausedAt !== null) return { kind: 'ignored' };
   if (round.phase === 'revealed') {
@@ -247,6 +276,7 @@ export function click(round, clickedId, now, { near = false, typed, typo = false
   if (typed !== undefined) event.typed = typed;
   if (typo) event.typo = true;
   if (pin) event.pin = pin;
+  if (at) event.at = at;
   h.event = event;
   if (correct) {
     finish(round, target, round.attempt);

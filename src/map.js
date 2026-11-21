@@ -14,6 +14,11 @@
 // Clicks are reported as (id under the pointer or null for the sea, event,
 // [x, y] on screen). resolveClick turns that into the place a click counts
 // as when clicks get a buffer (see there).
+//
+// Points (setPoints, 2026-11-21: the capitals) are dots at a [lon, lat]
+// that belong to a place: they carry its id, so its marks and styles show
+// on them and a click on one reports that id. Each has a click area cut
+// between neighbours like the dots'. resolvePoint is their buffer rule.
 
 export const MAP_SETTINGS = {
   dotBelowPx: 10,      // an area whose size (square root of its area) is below this gets a dot
@@ -22,6 +27,8 @@ export const MAP_SETTINGS = {
   minTargetPx: 10,     // smallest acceptable click target (checked by the tests)
   maxZoom: 40,
   pinRadius: 5,        // typing mode's pin (setPin), in screen pixels
+  pointRadius: 3.5,    // a point (setPoints: a capital), in screen pixels
+  pointHitRadius: 11,  // click area around a point, in screen pixels
   padding: 16,         // space around a fitted view, in pixels
   clickSlopPx: 4,      // a drag shorter than this still counts as a click
   // Marks that draw an outline (in the stylesheets), lowest first: a place
@@ -49,6 +56,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
   const graticule = zoomLayer.append('path').attr('class', 'graticule'); // shown only if the look gives it a colour
   const areaLayer = zoomLayer.append('g').attr('class', 'areas');
   const dotLayer = svg.append('g').attr('class', 'dots');
+  const pointLayer = svg.append('g').attr('class', 'points');  // setPoints: drawn in screen pixels
   const pinLayer = svg.append('g').attr('class', 'pins');  // typing mode: one pin, drawn in screen pixels
   const rippleLayer = svg.append('g').attr('class', 'ripples');  // typing mode: "right" rings (ripple)
 
@@ -88,6 +96,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
       transform = event.transform;
       zoomLayer.attr('transform', transform);
       drawDots();
+      drawPoints();
       drawPin();
       placeRipples();
       for (const fn of zoomListeners) fn(transform);
@@ -292,6 +301,68 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     dotEls = next;
   }
 
+  // ----- points (capitals): dots at a [lon, lat], carrying a place's id -----
+
+  let points = [];          // { id, lonLat }
+  let pointEls = new Map(); // id -> <g>, for points on screen now
+
+  function setPoints(list) {
+    points = (list || []).map(({ id, lonLat }) => ({ id, lonLat: [lonLat[0], lonLat[1]] }));
+    drawPoints();
+  }
+
+  function pointsOnScreen() {
+    const out = [];
+    if (!projection) return out;
+    for (const { id, lonLat } of points) {
+      const b = projection(lonLat);
+      if (!b) continue;
+      const [x, y] = transform.apply(b);
+      if (x < -50 || x > width + 50 || y < -50 || y > height + 50) continue;
+      out.push({ id, x, y });
+    }
+    return out;
+  }
+
+  function drawPoints() {
+    const shown = pointsOnScreen();
+    const cells = hitCells(shown, settings.pointHitRadius ?? MAP_SETTINGS.pointHitRadius, [-60, -60, width + 60, height + 60], d3);
+    const next = new Map();
+    shown.forEach(({ id, x, y }, i) => {
+      let g = pointEls.get(id);
+      if (!g) {
+        g = document.createElementNS(SVG_NS, 'g');
+        g.setAttribute('data-id', id);
+        g.innerHTML = '<path class="hit"></path><circle class="mark"></circle>';
+        pointLayer.node().appendChild(g);
+      }
+      g.setAttribute('class', ['point', ...(marks.get(id) || [])].join(' '));
+      applyStyle(g, id);
+      const c = g.lastChild;
+      c.setAttribute('cx', x);
+      c.setAttribute('cy', y);
+      c.setAttribute('r', settings.pointRadius ?? MAP_SETTINGS.pointRadius);
+      g.firstChild.setAttribute('d', 'M' + cells[i].map((pt) => pt.join(',')).join('L') + 'Z');
+      next.set(id, g);
+    });
+    for (const [id, g] of pointEls) if (!next.has(id)) g.remove();
+    pointEls = next;
+  }
+
+  // What a click at screen point xy counts as, when points are judged by
+  // distance (capitals, Hard: no dots to click): `prefer` (the one asked
+  // for) if it is within bufferPx, else the nearest point within bufferPx,
+  // else nothing. near: the click was off the dot itself.
+  function resolvePoint(xy, { bufferPx = 0, prefer = null } = {}) {
+    const r = settings.pointRadius ?? MAP_SETTINGS.pointRadius;
+    const shown = pointsOnScreen().map((p) => ({ ...p, d: Math.hypot(p.x - xy[0], p.y - xy[1]) }));
+    const asked = prefer && shown.find((p) => p.id === prefer);
+    if (asked && asked.d <= bufferPx) return { id: prefer, near: asked.d > r };
+    let best = null;
+    for (const p of shown) if (p.d <= bufferPx && (!best || p.d < best.d)) best = p;
+    return best ? { id: best.id, near: best.d > r } : { id: null, near: false };
+  }
+
   // ----- the pin (typing mode, Hard) -----
 
   let pin = null;  // [lon, lat] or null
@@ -345,6 +416,8 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     }
     const g = dotEls.get(id);
     if (g) { g.setAttribute('class', ['dot', ...cls].join(' ')); applyStyle(g, id); }
+    const pt = pointEls.get(id);
+    if (pt) { pt.setAttribute('class', ['point', ...cls].join(' ')); applyStyle(pt, id); }
     for (const fn of changeListeners) fn(id);
   }
 
@@ -530,6 +603,8 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
   return {
     element: svg.node(),
     setView, setZoomable, resetZoom, ensureVisible, zoomAround, zoomAt, kmPerPx, lookAt, setTransform, setPin, ripple,
+    setPoints, resolvePoint,
+    get points() { return points.map((p) => ({ id: p.id, lonLat: p.lonLat.slice() })); },
     baseXY: (lonLat) => (projection ? projection(lonLat) : null),  // [x, y] at zoom 1
     sizeOf: (id) => base.get(id)?.size,                             // √area in px at zoom 1
     mark, unmark, setMarks, clearMarks, flash, setStyle, setStyles, clearStyles, pathOf,

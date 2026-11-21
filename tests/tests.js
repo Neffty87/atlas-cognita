@@ -7,10 +7,10 @@
 
 import { SETTINGS, MODES, MODE_NAMES, modeRules, shownResults, lockedPlaces, newRound, click, skip, current, score, misses,
          elapsed, shuffled, askKey, outcome, endOutcome, undo, canUndo, pause, resume } from '../src/game.js';
-import { QUESTIONS } from '../src/questions.js';
+import { QUESTIONS, CAPITAL_QUESTIONS } from '../src/questions.js';
 import { createStore, parseLog, STORE_SETTINGS } from '../src/store.js';
 import { loadSet, placesInScope, pinSpots } from '../src/sets.js';
-import { createNames, nameKey, editDistance } from '../src/names.js';
+import { createNames, createCapitalNames, nameKey, editDistance } from '../src/names.js';
 import { createMap, MAP_SETTINGS, clipConvex, hitCells, distanceToRings } from '../src/map.js';
 import { DEFAULT_SETTINGS, SETTINGS_KEY, TOGGLES, cleanSettings, loadSettings, saveSettings, applySettings } from '../src/settings.js';
 import { edgeTicks } from '../src/ticks.js';
@@ -38,6 +38,11 @@ function ok(value, message = 'expected this to be true') {
   if (!value) throw new Error(message);
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// The game pages tested below share this origin's localStorage: a round
+// starts with the remembered quiz (Countries or Capitals), so start from
+// Countries, as the older tests expect.
+try { localStorage.removeItem('geo-trainer.layer'); } catch { /* none */ }
 
 // A repeatable random number generator, so shuffles are the same every run.
 function seeded(seed) {
@@ -1512,6 +1517,179 @@ group('typing: a round on the game page', () => {
     await wait(50);
     ok($f('#misses').textContent.includes('typed for ' + first.name), $f('#misses').textContent);
     eq([$f('#answer').hidden, doc().querySelectorAll('circle.pin').length, doc().body.dataset.q], [true, 0, 'name']);
+    frame.remove();
+  });
+});
+
+// ----- capitals (layer "capital", 2026-11-21) -----
+
+group('capitals: data and rules', () => {
+  const caps = world.layers.capital?.places || {};
+  test('every askable country has a capital with a name and a spot', () => {
+    const askable = world.places.filter((p) => p.askable);
+    eq(askable.filter((p) => !(caps[p.id]?.name && caps[p.id]?.at?.length === 2)).map((p) => p.id), []);
+    eq(placesInScope(world, 'world', 'capital').length, 197);
+  });
+  test('capital names: "City" is needed, other capitals and spellings count, another capital is a mix-up', () => {
+    const n = createCapitalNames(world);
+    eq(n.match('Nairobi', 'KEN').kind, 'right');
+    eq(n.match('Kuwait', 'KWT').kind, 'unknown');
+    eq(n.match('kuwait city', 'KWT').kind, 'right');
+    eq([n.match('Cape Town', 'ZAF').kind, n.match('Kiev', 'UKR').kind, n.match('Bogota', 'COL').kind], ['right', 'right', 'right']);
+    eq(n.match('Tokyo', 'IND'), { kind: 'other', id: 'JPN' });
+    eq(n.match('Nairbi', 'KEN', { forgive: true }).typo, true);
+    eq(n.match('Nairbi', 'KEN').kind, 'close');
+  });
+  test('capital click modes: dots in Easy and Normal, none in Hard with a 12 px reach', () => {
+    const r = (m) => modeRules('locate', m, 'capital');
+    eq(MODE_NAMES.map((m) => [r(m).maxAttempts, r(m).points, r(m).borders, r(m).bufferPx]),
+       [[3, true, true, 0], [2, true, true, 0], [2, false, false, 12]]);
+  });
+  test('capital typing modes: a pin on the capital in every mode; the country shown in Easy and Normal', () => {
+    const r = (m) => modeRules('name', m, 'capital');
+    eq(MODE_NAMES.map((m) => [r(m).pin, r(m).markAsked, r(m).borders, r(m).forgiveTypo]),
+       [[true, true, true, true], [true, true, false, false], [true, false, false, false]]);
+    eq(MODE_NAMES.map((m) => modeRules('name', m).markAsked), [true, true, false]);   // countries as they were
+  });
+  test('a click on nothing (capitals Hard) uses a try, logs where, and is a miss in the log, not "I don\'t know"', () => {
+    const r = newRound({ id: 'r-1', scope: 'test', targets: PLACES, question: CAPITAL_QUESTIONS.locate,
+                         now: 0, mode: 'hard', settings: { shuffle: false } });
+    const res = click(r, null, 10, { at: [1.5, 2.5] });
+    eq([res.kind, res.event.clicked, res.event.at, r.attempt], ['wrong', null, [1.5, 2.5], 2]);
+    const h = readLog([
+      logLine({ layer: 'capital', mode: 'hard', target: 'FRA', clicked: null, correct: false, attempt: 2, tries: 2, at: [1, 2] }),
+      logLine({ layer: 'capital', mode: 'hard', target: 'DEU', clicked: null, correct: false, tries: 2 }),
+    ]);
+    eq([askFor(h.asks, 'FRA').result, askFor(h.asks, 'DEU').result], ['miss', 'idk']);
+  });
+  test('the stats page leaves capitals answers out', () => {
+    const h = readLog([logLine({ target: 'FRA' }), logLine({ layer: 'capital', target: 'DEU', round: 'r-2', clicked: 'DEU' })]);
+    eq(applyFilter(h, FAKE_SET).asks.map((a) => a.target), ['FRA']);
+  });
+});
+
+group('capitals: a round on the game page', () => {
+  let frame;
+  const doc = () => frame.contentDocument;
+  const $f = (sel) => doc().querySelector(sel);
+  const geo = () => frame.contentWindow.geo;
+  const target = () => geo().round.queue[geo().round.index];
+  const saved = [];
+  async function openGame() {
+    frame?.remove();
+    frame = document.createElement('iframe');
+    frame.style.cssText = 'position:absolute;left:-5000px;top:0;width:1200px;height:760px';
+    frame.src = '../index.html';
+    document.body.appendChild(frame);
+    for (let i = 0; i < 100 && !frame.contentWindow?.geo; i++) await wait(50);
+    ok(geo(), 'the game did not start');
+    const store = geo().store;
+    const real = store.save.bind(store);
+    store.save = (line) => { saved.push(line); return real(line); };
+  }
+  const start = async (scope, ids, mode, qtype = 'locate') => {
+    geo().startRound(scope, ids && ids.map((id) => world.byId.get(id)), mode, qtype, 'capital');
+    await wait(60);
+  };
+  // A click at a screen point of the main map, through real hit-testing.
+  function clickAt([x, y]) {
+    const r = $f('#map').getBoundingClientRect();
+    const el = doc().elementFromPoint(r.left + x, r.top + y);
+    el.dispatchEvent(new frame.contentWindow.MouseEvent('click', { bubbles: true, clientX: r.left + x, clientY: r.top + y }));
+    return el;
+  }
+  const capAt = (id) => geo().map.project(world.layers.capital.places[id].at);
+  function type(text) {
+    $f('#answer').value = text;
+    $f('#answer').dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+  }
+
+  test('the menu has Countries | Capitals, remembered, with a "not saved" note', async () => {
+    await openGame();
+    $f('[data-layer-pick="capital"]').click();
+    eq(frame.contentWindow.localStorage.getItem('geo-trainer.layer'), 'capital');
+    eq($f('#layer-note').hidden, false);
+    $f('[data-layer-pick="location"]').click();
+    eq($f('#layer-note').hidden, true);
+  });
+  test('Normal: every capital in the region is a dot, the countries have none, and clicking the dot answers', async () => {
+    await start('europe', null, 'normal');
+    eq(doc().querySelectorAll('#map .point').length, placesInScope(world, 'europe').length);
+    eq(getComputedStyle($f('#map .dots')).display, 'none');
+    const t = target();
+    ok($f('#prompt').textContent.includes(world.layers.capital.places[t.id].name), $f('#prompt').textContent);
+    eq($f('#mode-tag').textContent, 'Capitals · Click · Normal · not saved');
+    ok(clickAt(capAt(t.id)).closest('.point'), 'no dot under the mouse');
+    eq(geo().round.results[t.id], 1);
+  });
+  test('a click on a country (off any dot) does nothing; another dot is a wrong answer naming that capital', async () => {
+    await start('europe', ['FRA', 'DEU'], 'normal');
+    const t = target();
+    const other = t.id === 'FRA' ? 'DEU' : 'FRA';
+    clickAt(geo().map.project([-1.5, 38]));   // south-east Spain, away from Madrid's dot
+    eq(geo().round.history.length, 0);
+    clickAt(capAt(other));
+    eq([geo().round.attempt, geo().round.wrongFor[other]], [2, [t.id]]);
+    ok($f('#feedback').textContent.includes(world.layers.capital.places[other].name), $f('#feedback').textContent);
+  });
+  test('every capital can be clicked, on the main map or in a panel, in every region', async () => {
+    const missed = [];
+    for (const scope of world.scopes.map((s) => s.id)) {
+      await start(scope, null, 'normal');
+      const r = $f('#map').getBoundingClientRect();
+      for (const p of placesInScope(world, scope)) {
+        const [x, y] = capAt(p.id);
+        const el = doc().elementFromPoint(r.left + x, r.top + y);
+        if (el?.closest('.point')?.getAttribute('data-id') === p.id) continue;
+        const inPanel = [...doc().querySelectorAll(`.island-panel .point[data-id="${p.id}"] circle`)].some((c) => {
+          const b = c.getBoundingClientRect();
+          return doc().elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)?.closest('.point')?.getAttribute('data-id') === p.id;
+        });
+        if (!inPanel) missed.push(`${scope}:${p.id}`);
+      }
+    }
+    eq(missed, []);
+  });
+  test('close-up panels: Rome and the Vatican, Kinshasa and Brazzaville, Jerusalem and Ramallah', async () => {
+    const inPanels = async (scope) => {
+      await start(scope, null, 'easy');
+      return [...doc().querySelectorAll('.island-panel .point')].map((g) => g.getAttribute('data-id')).sort();
+    };
+    eq(await inPanels('europe'), ['ITA', 'VAT']);
+    eq(await inPanels('africa'), ['COD', 'COG']);
+    eq(await inPanels('asia'), ['ISR', 'PSE']);
+    eq(await inPanels('world'), ['COD', 'COG', 'ISR', 'ITA', 'PSE', 'VAT']);
+  });
+  test('Hard: no dots, plain land; near the capital counts, a click on nothing is a wrong answer', async () => {
+    await start('africa', ['KEN', 'NGA'], 'hard');
+    eq(doc().documentElement.dataset.map, 'plain');
+    eq([...doc().querySelectorAll('#map .point .mark')].filter((c) => getComputedStyle(c).display !== 'none').length, 0);
+    const t = target();
+    clickAt(geo().map.project([15, 22]));   // the Sahara, far from any capital
+    const ev = geo().round.history[0].event;
+    eq([ev.clicked, ev.at.length, geo().round.attempt], [null, 2, 2]);
+    const [x, y] = capAt(t.id);
+    clickAt([x + 8, y]);
+    eq([geo().round.results[t.id], geo().round.history[1].event.near], [2, true]);
+  });
+  test('typing: a pin on the capital; the country name is said to be the country; another capital is a mix-up', async () => {
+    await start('asia', ['KWT', 'JPN'], 'normal', 'name');
+    const t = target();
+    const other = t.id === 'KWT' ? 'JPN' : 'KWT';
+    eq([$f('#prompt').textContent, Boolean($f('#map circle.pin')), Boolean($f(`#map .place.asked[data-id="${t.id}"]`))],
+       ['Name this capital', true, true]);
+    eq(doc().querySelectorAll('#map .point').length, 0);
+    type(world.byId.get(t.id).name);
+    eq($f('#feedback').textContent, "That's the country: name its capital.");
+    type(world.layers.capital.places[other].name);
+    eq([geo().round.phase, geo().round.wrongFor[other]], ['revealed', [t.id]]);
+    type(world.layers.capital.places[t.id].name);
+    type(world.layers.capital.places[other].name);
+    await wait(50);
+    ok($f('#misses').textContent.includes('typed for ' + world.layers.capital.places[t.id].name), $f('#misses').textContent);
+  });
+  test('nothing from a capitals round reaches the log (paused)', async () => {
+    eq(saved.filter((l) => l.layer === 'capital').length, 0);
     frame.remove();
   });
 });

@@ -16,15 +16,21 @@
 // still the menu, and Enter answers. Tab moves between the box and the
 // bar's buttons, wrapping around, and Undo, I don't know and Resume put
 // the focus back in the box.
+//
+// Capitals (layer "capital", 2026-11-21): the same rounds about each
+// country's capital. Click rounds click the capital's dot (map.setPoints;
+// the countries can't be clicked); typing rounds show a pin on the capital
+// and you type its name. Their answers are NOT saved yet (PAUSED_LAYERS):
+// Tyler is trying out the look, and says when to start saving.
 
 import { createMap, MAP_SETTINGS } from './map.js';
 import { SETTINGS, MODES, MODE_NAMES, MODE_IN_V1, modeRules, newRound, click, skip, undo, canUndo, pause, resume,
          current, score, elapsed, misses, askKey, outcome, endOutcome, shownResults,
          lockedPlaces } from './game.js';
-import { QUESTIONS } from './questions.js';
+import { questionFor, LAYERS } from './questions.js';
 import { createStore } from './store.js';
-import { loadSet, scopeOf, placesInScope, pinSpots } from './sets.js';
-import { createNames } from './names.js';
+import { loadSet, scopeOf, placesInScope, pinSpots, capitalOf } from './sets.js';
+import { createNames, createCapitalNames } from './names.js';
 import { THEMES, TOGGLES, loadSettings, saveSettings, applySettings } from './settings.js';
 import { drawTicks } from './ticks.js';
 import { viewOf } from './layout.js';
@@ -36,6 +42,10 @@ const params = new URLSearchParams(location.search);
 const SET_NAME = params.get('set') || 'world';
 const QTYPES = ['locate', 'name'];  // click, type (the menu's Question row)
 const TINTS = ['tint-1', 'tint-2', 'tint-3', 'tint-miss'];
+// Layers whose answers aren't written to the log (Tyler, 2026-11-21:
+// "pause data collection on capitals until I tell you"). The round works
+// as usual; only store.save is skipped. Empty this to start saving.
+const PAUSED_LAYERS = new Set(['capital']);
 
 // A session names every line it writes, and session + seq is a line's
 // identity (readers drop repeats by it), so two sessions must never share
@@ -44,12 +54,13 @@ const TINTS = ['tint-1', 'tint-2', 'tint-3', 'tint-miss'];
 const session = 's-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6).padEnd(4, '0');
 let roundCount = 0;
 let seq = 0;  // numbers every log line of this session, so an undo line can point at one
-let set, map, panels, round, timerId, feedbackTimer, names;
+let set, map, panels, round, timerId, feedbackTimer, names, capitalNames;
 let panelsOn = loadPanelsOn();  // island panels shown (I), remembered in this browser
 let seenToday = new Set();
 let dayKey = today();
 let mode = loadMode();
 let qtype = loadQtype();
+let layer = loadLayer();
 let zoomedFor = null;    // the question World's typing zoom was last set for
 let lastScopeId = null;  // the menu focuses this region's button when it opens
 let view = applySettings(loadSettings());  // theme and map elements (menu, "Settings")
@@ -57,7 +68,18 @@ let view = applySettings(loadSettings());  // theme and map elements (menu, "Set
 // The chosen mode is remembered in this browser (a convenience only).
 // geo-trainer.mode is the old two-mode key, read once with the old meanings.
 const MODE_LABEL = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
+const LAYER_LABEL = { location: 'Countries', capital: 'Capitals' };
 const MODE_NOTE = {
+  'capital|locate': {
+    easy: `${MODES.easy.maxAttempts} tries; every capital is a dot; answered ones stay coloured and can't be clicked again.`,
+    normal: `${MODES.normal.maxAttempts} tries; every capital is a dot; only the latest answer stays coloured.`,
+    hard: 'No borders and no dots: click where the capital is. A click near another capital counts as that one.',
+  },
+  'capital|name': {
+    easy: `${modeRules('name', 'easy', 'capital').maxAttempts} tries; one letter off still counts; the country is shown with a pin on its capital.`,
+    normal: 'No borders: the country is outlined, with a pin on its capital; the spelling must be right.',
+    hard: 'No borders and no outline: only a pin on the capital.',
+  },
   locate: {
     easy: `${MODES.easy.maxAttempts} tries; answered countries stay coloured and can't be clicked again.`,
     normal: `${MODES.normal.maxAttempts} tries; answered countries stay clickable and stay coloured only until the next answer.`,
@@ -91,6 +113,17 @@ function loadQtype() {
     return QTYPES.includes(q) ? q : 'locate';
   } catch { return 'locate'; }
 }
+function loadLayer() {
+  try {
+    const l = localStorage.getItem('geo-trainer.layer');
+    return LAYERS.includes(l) ? l : 'location';
+  } catch { return 'location'; }
+}
+function setLayer(l) {
+  layer = l;
+  try { localStorage.setItem('geo-trainer.layer', l); } catch { /* not remembered */ }
+  updateModeButtons();
+}
 function setQtype(q) {
   qtype = q;
   try { localStorage.setItem('geo-trainer.question', q); } catch { /* not remembered */ }
@@ -112,13 +145,29 @@ function updateModeButtons() {
     b.classList.toggle('pressed', on);
     b.setAttribute('aria-pressed', String(on));
   }
-  $('#mode-note').textContent = MODE_NOTE[qtype][mode];
+  for (const b of document.querySelectorAll('[data-layer-pick]')) {
+    const on = b.dataset.layerPick === layer;
+    b.classList.toggle('pressed', on);
+    b.setAttribute('aria-pressed', String(on));
+  }
+  $('#mode-note').textContent = MODE_NOTE[layer === 'location' ? qtype : `${layer}|${qtype}`][mode];
+  $('#layer-note').hidden = !PAUSED_LAYERS.has(layer);
 }
 
 // A typing round is on screen (its keys need Alt; the map can't be clicked).
 const typingRound = () => Boolean(round?.question.typed);
 const usesPin = () => typingRound() && round.settings.pin;
 const plainTyping = () => typingRound() && !round.settings.borders;  // typing Normal and Hard
+// A click round on points (capitals): 'shown' (Easy, Normal: click a dot),
+// 'hidden' (Hard: judged by distance), or null (click places).
+const pointsMode = () => (round?.question.points ? (round.settings.points ? 'shown' : 'hidden') : null);
+const roundLayer = () => round?.question.layer ?? 'location';
+
+// What is clicked or typed for a place in this round: its name, or its capital's.
+function answerOf(place, r = round) {
+  if (!place) return '';
+  return r?.question.layer === 'capital' ? capitalOf(set, place.id)?.name ?? place.name : place.name;
+}
 
 const store = createStore({ onStatus: showSaving });
 
@@ -224,6 +273,13 @@ function show(screen) {
   setPaused(Boolean(screen === 'game' && round && round.pausedAt !== null));  // a new round is never paused
   if (screen === 'game' && round && !round.settings.borders) document.documentElement.dataset.map = 'plain';
   else delete document.documentElement.dataset.map;
+  // Capitals rounds: no country dots, and in click rounds dots for the
+  // capitals; in Hard they're hidden until answered (app.css).
+  const root = document.documentElement;
+  if (screen !== 'menu' && round && roundLayer() !== 'location') root.dataset.layer = roundLayer();
+  else delete root.dataset.layer;
+  if (screen === 'game' && pointsMode() === 'hidden') root.dataset.points = 'hidden';
+  else delete root.dataset.points;
   if (screen !== 'menu' && typingRound()) document.body.dataset.q = 'name';
   else delete document.body.dataset.q;
   $('#answer').hidden = !(screen === 'game' && typingRound());
@@ -235,8 +291,8 @@ function show(screen) {
 // end screen (so the colours show there too). I hides or shows them.
 function showPanels() {
   const screen = document.body.dataset.screen;
-  const has = Boolean(round && panels.has(round.scope));
-  panels.show(round?.scope, has && panelsOn && (screen === 'game' || screen === 'end'));
+  const has = Boolean(round && panels.has(round.scope, roundLayer()));
+  panels.show(round?.scope, has && panelsOn && (screen === 'game' || screen === 'end'), roundLayer());
   if (screen === 'game' && usesPin() && round.phase !== 'done') setPin(round.pins[current(round).id], current(round).id);
   const b = $('#panels-toggle');
   b.hidden = !has;
@@ -314,6 +370,7 @@ function showMenu() {
   stopTimer();
   round = null;
   setPin(null);
+  setPoints(null);
   relabelKeys();
   map.clearMarks();
   show('menu');
@@ -324,8 +381,9 @@ function showMenu() {
 
 // ----- a round -----
 
-function startRound(scopeId, targets = null, roundMode = mode, roundQtype = qtype) {
+function startRound(scopeId, targets = null, roundMode = mode, roundQtype = qtype, roundLayerId = layer) {
   const scope = scopeOf(set, scopeId);
+  if (roundLayerId !== 'location' && !set.layers?.[roundLayerId]) roundLayerId = 'location';  // a set without that layer
   if (today() !== dayKey) { dayKey = today(); seenToday = new Set(); }
   roundCount += 1;
   lastScopeId = scopeId;
@@ -333,8 +391,8 @@ function startRound(scopeId, targets = null, roundMode = mode, roundQtype = qtyp
     id: 'r-' + roundCount,
     scope: scopeId,
     set: set.id,
-    targets: targets || placesInScope(set, scopeId),
-    question: QUESTIONS[roundQtype],
+    targets: targets || placesInScope(set, scopeId, roundLayerId),
+    question: questionFor(roundLayerId, roundQtype),
     now: performance.now(),
     mode: roundMode,
     seenToday,
@@ -347,13 +405,20 @@ function startRound(scopeId, targets = null, roundMode = mode, roundQtype = qtyp
   feedback('');
   relabelKeys();
   $('#answer').value = '';
+  // Click rounds on capitals: every capital in the region is a dot (a
+  // replay too, so the answer isn't one of a few).
+  setPoints(round.question.points
+    ? placesInScope(set, scopeId, roundLayerId).map((p) => ({ id: p.id, lonLat: capitalOf(set, p.id).at }))
+    : null);
   $('#caption').textContent = $('#end-caption').textContent = `Geography trainer · ${scope.name}`;
   show('game');  // first, so the map is fitted to the space left above the bar
   map.setView(viewFor(scope));
   map.setZoomable(Boolean(scope.zoom) || SETTINGS.zoomInRegions);
   $('#hint').hidden = !map.zoomable;
   if (usesPin()) pickPins();
-  $('#mode-tag').textContent = (round.question.typed ? 'Type · ' : 'Click · ') + MODE_LABEL[round.mode];
+  $('#mode-tag').textContent = (roundLayer() === 'location' ? '' : LAYER_LABEL[roundLayer()] + ' · ')
+    + (round.question.typed ? 'Type · ' : 'Click · ') + MODE_LABEL[round.mode]
+    + (PAUSED_LAYERS.has(roundLayer()) ? ' · not saved' : '');
   syncMarks();
   zoomToQuestion();
   updateBar();
@@ -391,10 +456,16 @@ function logEvent(ev) {
     ...(ev.typed !== undefined ? { typed: ev.typed } : {}),
     ...(ev.typo ? { typo: true } : {}),
     ...(ev.pin ? { pin: ev.pin } : {}),
+    ...(ev.at ? { at: ev.at } : {}),
   };
-  store.save(line);
+  save(line);
   lineOf.set(ev, line);
   return line;
+}
+
+// Every log line goes through here: a paused layer's lines are dropped.
+function save(line) {
+  if (!PAUSED_LAYERS.has(line.layer)) store.save(line);
 }
 
 // Colour answered places by how they came out. In easy mode they're all
@@ -410,7 +481,7 @@ function syncMarks(all = false) {
   const locked = new Set(lockedPlaces(round));
   const waiting = round.phase === 'revealed' ? current(round).id : null;
   // Typing mode shows the place being asked: filled blue, or a pin in Hard.
-  const asked = typingRound() && round.phase !== 'done' && !usesPin() ? current(round).id : null;
+  const asked = typingRound() && round.phase !== 'done' && round.settings.markAsked ? current(round).id : null;
   if (usesPin()) {
     const t = current(round);
     setPin(t && round.phase !== 'done' ? round.pins[t.id] : null, t?.id);
@@ -437,6 +508,10 @@ function syncMarks(all = false) {
 // the middle.
 const PIN_EDGE_PX = 24;
 function pickPins() {
+  if (roundLayer() === 'capital') {  // on the capital itself
+    for (const p of round.queue) round.pins[p.id] = [...capitalOf(set, p.id).at, null];
+    return;
+  }
   const [w, h] = map.size;
   const inFrame = ([x, y]) => x >= PIN_EDGE_PX && x <= w - PIN_EDGE_PX && y >= PIN_EDGE_PX && y <= h - PIN_EDGE_PX;
   for (const p of round.queue) {
@@ -455,6 +530,12 @@ function setPin(spot, id = null) {
   map.setPin(panels.setPin(lonLat, id) ? null : lonLat);
 }
 
+// The capitals' dots, on the main map and in the panels (null: none).
+function setPoints(list) {
+  map.setPoints(list);
+  panels.setPoints(list);
+}
+
 // World typing rounds zoom to each new question, to one of two depths
 // (Tyler, 2026-11-21: consistent, not a different zoom per country):
 //   near  for most countries
@@ -471,11 +552,14 @@ function zoomToQuestion() {
   zoomedFor = key;
   const { near, close, pinClearPx } = TYPING_ZOOM;
   let small, at;
-  if (usesPin()) {
+  if (usesPin() && round.pins[t.id][2] !== null) {
     const [lon, lat, km] = round.pins[t.id];
     const kpp = map.kmPerPx([lon, lat], near);
-    small = Boolean(km !== null && kpp && km / kpp < pinClearPx);
+    small = Boolean(kpp && km / kpp < pinClearPx);
     at = [lon, lat];
+  } else if (usesPin()) {  // a capital's pin: small by the country's size
+    small = (map.sizeOf(t.id) || 0) * near < MAP_SETTINGS.dotBelowPx;
+    at = round.pins[t.id].slice(0, 2);
   } else {
     small = (map.sizeOf(t.id) || 0) * near < MAP_SETTINGS.dotBelowPx;
     at = t.anchor;
@@ -490,29 +574,43 @@ function focusBox() {
 
 // under: the place under the pointer (null for the sea). In hard mode a
 // click just outside the asked place still counts (map.resolveClick).
+// Capitals click rounds: the dot under the mouse (Easy, Normal; the
+// countries can't be clicked), or in Hard the capital within bufferPx,
+// and a click near none is a wrong answer at that spot.
 function onMapClick(under, event, xy) {
   if (!round || round.phase === 'done' || round.pausedAt !== null || typingRound()) return;
+  const pm = pointsMode();
+  if (pm === 'shown') return answer(under, false);
+  if (pm === 'hidden') {
+    const { id, near } = map.resolvePoint(xy, { bufferPx: round.settings.bufferPx, prefer: current(round).id });
+    return answer(id, near, null, id ? null : map.unproject(xy));
+  }
   const { id, near } = map.resolveClick(under, xy, {
     bufferPx: round.settings.bufferPx, prefer: current(round).id,
   });
   answer(id, near);
 }
 
-// A click in an island panel (already turned into a place by the panel).
-function onPanelClick(id, near) {
+// A click in an island panel (already turned into a place by the panel;
+// null with lonLat: a click on nothing, capitals Hard).
+function onPanelClick(id, near, lonLat) {
   if (!round || round.phase === 'done' || round.pausedAt !== null || typingRound()) return;
-  answer(id, near, 'panel');
+  answer(id, near, 'panel', id ? null : lonLat);
 }
 
 // The rule for clicks in panels: Hard's buffer, and the asked place winning overlaps.
 function panelClickRule() {
-  return round && round.phase !== 'done' ? { bufferPx: round.settings.bufferPx, prefer: current(round)?.id } : {};
+  return round && round.phase !== 'done'
+    ? { bufferPx: round.settings.bufferPx, prefer: current(round)?.id, points: pointsMode() } : {};
 }
 
 // via: 'panel' when the click was in an island panel (logged as via).
-function answer(id, near, via = null) {
-  if (!id) return;
-  const res = click(round, id, performance.now(), { near });
+// at: [lon, lat] of a click on nothing that still counts (capitals, Hard).
+function answer(id, near, via = null, at = null) {
+  if (!id && !at) return;
+  if (!id && round.phase === 'revealed') return;  // only the shown answer moves on
+  const lonLat = at ? [Math.round(at[0] * 1000) / 1000, Math.round(at[1] * 1000) / 1000] : null;
+  const res = click(round, id, performance.now(), { near, at: lonLat });
   if (res.kind === 'ignored') return;
   if (res.event && via) res.event.via = via;
   if (res.event) logEvent(res.event);
@@ -522,9 +620,12 @@ function answer(id, near, via = null) {
     feedback('');
   } else if (res.kind === 'wrong') {
     const clicked = set.byId.get(id);
-    map.flash(id, 'wrong', SETTINGS.wrongFlashMs);
-    if (res.revealed) { syncMarks(); reveal(res.target, `That's ${clicked.name}.`); }
-    else feedback(`That's ${clicked.name}.`, 'wrong');
+    if (id) map.flash(id, 'wrong', SETTINGS.wrongFlashMs);
+    else if (!(via === 'panel' && panels.ripple(lonLat, null, 700, 'ripple miss'))) map.ripple(lonLat, 'ripple miss');
+    const said = !id ? 'No capital there.'
+      : roundLayer() === 'capital' ? `That's ${answerOf(clicked)}, ${clicked.name}.` : `That's ${clicked.name}.`;
+    if (res.revealed) { syncMarks(); reveal(res.target, said); }
+    else feedback(said, 'wrong');
   }
   afterMove();
 }
@@ -536,8 +637,9 @@ function onTyped() {
   const box = $('#answer');
   const text = box.value.trim();
   const target = current(round);
+  const reader = roundLayer() === 'capital' ? capitalNames : names;
   if (round.phase === 'revealed') {
-    const m = names.match(text, target.id);
+    const m = reader.match(text, target.id);
     if (m.kind === 'empty') return;
     if (m.kind === 'right' && !m.typo) {
       box.value = '';
@@ -547,11 +649,11 @@ function onTyped() {
       afterMove();
     } else {
       box.select();
-      feedback(`Type ${target.name} to go on.`, '', true);
+      feedback(`Type ${answerOf(target)} to go on.`, '', true);
     }
     return;
   }
-  const m = names.match(text, target.id, { forgive: round.settings.forgiveTypo });
+  const m = reader.match(text, target.id, { forgive: round.settings.forgiveTypo });
   if (m.kind === 'empty') return;
   const id = m.kind === 'right' ? target.id : m.kind === 'other' ? m.id : null;
   const pin = round.pins[target.id];
@@ -560,7 +662,7 @@ function onTyped() {
   });
   if (res.kind === 'ignored') {  // Easy: a country already answered this round
     box.select();
-    if (id) feedback(`${set.byId.get(id).name} is already answered.`);
+    if (id) feedback(`${answerOf(set.byId.get(id))} is already answered.`);
     return;
   }
   logEvent(res.event);
@@ -574,13 +676,18 @@ function onTyped() {
       if (!panels.ripple(lonLat, target.id)) map.ripple(lonLat);
     }
     syncMarks();
-    feedback(m.typo ? `Right: it's spelled ${target.name}.` : '');
+    feedback(m.typo ? `Right: it's spelled ${answerOf(target)}.` : '');
   } else {
     if (id) map.flash(id, 'wrong', SETTINGS.wrongFlashMs);
-    const said = m.kind === 'other' ? `That's ${set.byId.get(id).name}.`
+    const capitals = roundLayer() === 'capital';
+    // A capitals round: a country's name instead of its capital's is said so.
+    const country = capitals && m.kind === 'unknown' ? names.match(text, null) : null;
+    const said = m.kind === 'other'
+      ? (capitals ? `That's the capital of ${set.byId.get(id).name}.` : `That's ${set.byId.get(id).name}.`)
       : m.kind === 'ambiguous' ? 'Which one?'
       : m.kind === 'close' ? 'Close: check the spelling.'
-      : 'Not a country name.';
+      : country?.kind === 'other' ? (country.id === target.id ? "That's the country: name its capital." : `That's a country, not a capital.`)
+      : capitals ? 'Not a capital.' : 'Not a country name.';
     if (res.revealed) { syncMarks(); reveal(res.target, `You typed ${text}.`); }
     else feedback(said, 'wrong');
   }
@@ -609,14 +716,14 @@ function onUndo() {
   if (res.kind === 'ignored') return;
   const line = res.event && lineOf.get(res.event);
   if (line) {
-    store.save({ ...lineBase('undo'), target: line.target, of_seq: line.seq, of_ts: line.ts });
+    save({ ...lineBase('undo'), target: line.target, of_seq: line.seq, of_ts: line.ts });
   }
   syncMarks();
   if (round.phase === 'revealed') reveal(current(round), '');
   else {
     const what = res.undid === 'skipped' ? '"I don\'t know"'
       : line?.typed !== undefined ? `"${line.typed}"`
-      : set.byId.get(line?.clicked)?.name || 'that';
+      : answerOf(set.byId.get(line?.clicked)) || 'that';
     feedback(`Took back ${what}.`);
   }
   afterMove();
@@ -635,7 +742,8 @@ function onUndo() {
 // says what was typed and what to do (Tyler, 2026-11-21).
 function reveal(target, said) {
   map.ensureVisible(target.id);
-  if (typingRound()) feedback(`${said} Type ${target.name} to go on.`.trim(), '', true);
+  if (typingRound()) feedback(`${said} Type ${answerOf(target)} to go on.`.trim(), '', true);
+  else if (roundLayer() === 'capital') feedback(`${said} ${answerOf(target)} is in ${target.name}.`.trim(), 'reveal', true);
   else feedback(`${said} ${target.name} is in ${whereIs(target)}.`.trim(), 'reveal', true);
 }
 
@@ -698,10 +806,11 @@ function moveCursorBox(e) {
 function updateBar() {
   const target = current(round);
   if (target) {
+    const name = answerOf(target);
     $('#prompt').innerHTML = round.question.typed
-      ? (round.phase === 'revealed' ? `<span class="answer">${target.name}</span>` : round.question.prompt(target, { pin: usesPin() }))
-      : round.question.prompt(target).replace(target.name, `<b>${target.name}</b>`);
-    $('#cursor-target').textContent = target.name;
+      ? (round.phase === 'revealed' ? `<span class="answer">${name}</span>` : round.question.prompt(target, { pin: usesPin() }))
+      : round.question.prompt(target, { answer: name }).replace(name, `<b>${name}</b>`);
+    $('#cursor-target').textContent = name;
   }
   const s = score(round);
   $('#progress').innerHTML = `<span class="n">${Math.min(round.index + 1, s.total)}</span><span class="of">/${s.total}</span>`;
@@ -750,17 +859,18 @@ function renderEnd() {
     const o = endOutcome(round, p.id);
     const swatch = o === 'mixed' ? 2 : typeof o === 'number' ? o : 'miss';
     const note = o === 'mixed'
-      ? (round.question.typed ? 'typed for ' : 'clicked for ') + round.wrongFor[p.id].map((id) => set.byId.get(id).name).join(', ')
+      ? (round.question.typed ? 'typed for ' : 'clicked for ') + round.wrongFor[p.id].map((id) => answerOf(set.byId.get(id))).join(', ')
       : o === 'miss' ? 'missed' : `${o} tries`;
     const li = document.createElement('li');
-    li.innerHTML = `<span class="tint-swatch tint-${swatch}"></span>${p.name} <span class="muted">${note}</span>`;
+    const what = roundLayer() === 'capital' ? `${answerOf(p)} <span class="muted">(${p.name})</span>` : p.name;
+    li.innerHTML = `<span class="tint-swatch tint-${swatch}"></span>${what} <span class="muted">${note}</span>`;
     list.appendChild(li);
   }
   $('#misses-title').hidden = !missed.length;
   $('#replay').hidden = !missed.length;
   setLabel($('#replay'), `Replay misses (${missed.length})`);
-  $('#replay').onclick = () => startRound(round.scope, misses(round), round.mode, round.question.id);
-  $('#again').onclick = () => startRound(round.scope, null, round.mode, round.question.id);
+  $('#replay').onclick = () => startRound(round.scope, misses(round), round.mode, round.question.id, roundLayer());
+  $('#again').onclick = () => startRound(round.scope, null, round.mode, round.question.id, roundLayer());
 }
 
 // ----- saving status -----
@@ -800,6 +910,7 @@ async function boot() {
   }
   map = createMap($('#map'), { places: set.places, shapes: set.shapes });
   names = createNames(set.places);
+  capitalNames = createCapitalNames(set);
   map.onClick(onMapClick);
   panels = createPanels({
     main: map, set, container: $('#panels'), areas: $('#panel-areas'),
@@ -829,6 +940,11 @@ async function boot() {
   for (const b of document.querySelectorAll('[data-qtype-pick]')) {
     if (QTYPES.includes(b.dataset.qtypePick)) b.onclick = () => setQtype(b.dataset.qtypePick);
   }
+  $('#layer-row').hidden = !set.layers?.capital;
+  if (!set.layers?.capital) layer = 'location';
+  for (const b of document.querySelectorAll('[data-layer-pick]')) {
+    if (LAYERS.includes(b.dataset.layerPick)) b.onclick = () => setLayer(b.dataset.layerPick);
+  }
   $('#answer').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); onTyped(); }
   });
@@ -849,7 +965,7 @@ async function boot() {
     showSaving({ saving: false, pending: store.pending });
   }
 
-  window.geo = { set, map, panels, store, names, get round() { return round; }, startRound, showMenu };
+  window.geo = { set, map, panels, store, names, capitalNames, get round() { return round; }, startRound, showMenu };
 }
 
 boot();

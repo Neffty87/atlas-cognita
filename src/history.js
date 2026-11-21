@@ -128,8 +128,9 @@ export function readLog(raw, { scopeSizes = null, dayStartHour = 0 } = {}) {
     if (last.correct) result = guess.get(key) ? 'guess' : last.attempt;
     // "I don't know" is a line with nothing clicked or typed (typing mode
     // writes `typed` on every answer, so a typed word naming no place is a
-    // wrong answer, not an "I don't know").
-    else if ((last.clicked === null || last.clicked === undefined) && last.typed === undefined) result = 'idk';
+    // wrong answer, not an "I don't know"; so does a click on nothing in a
+    // capitals Hard round, which writes `at`).
+    else if ((last.clicked === null || last.clicked === undefined) && last.typed === undefined && last.at === undefined) result = 'idk';
     else result = last.attempt >= maxAttempts ? 'miss' : 'left';
     const { day, hour } = localParts(f.time, f.tz, dayStartHour);
     asks.push({

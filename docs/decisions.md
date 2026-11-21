@@ -4,6 +4,10 @@
 
 Placeholders, chosen only so the game runs. Each is easy to change.
 
+- **Capitals (2026-11-21):** which capitals count, spellings, wording and
+  the dots' look; listed at the end of "Capitals" below. Capitals answers
+  aren't saved until Tyler says so.
+
 - **Look:** the round is in the chosen round 8 look (see "Restyle"
   below). Still the builder's, not designed by Tyler yet:
   - **Menu layout:** a panel over the map, regions and mode on the left,
@@ -1307,3 +1311,94 @@ Checked by script and screenshot at 1360 and 760 px; 156 tests pass.
   panel above the strip).
 - The ring tests count new rings, as a hidden test tab slows the timers
   that take rings away. 159 tests pass.
+
+## Capitals (Tyler, 2026-11-21)
+
+A second layer, `capital`, with the same click and typing rounds as
+countries. Picked on the menu with a new "Quiz: Countries | Capitals" row
+above Question (remembered, `geo-trainer.layer`). This is PLAN.md's Stage
+4, built before the Stage 3 tracker on Tyler's word.
+
+Tyler's answers:
+- **Answers aren't saved yet.** Tyler is trying out the look; capitals
+  lines are dropped before the store (`PAUSED_LAYERS` in main.js; the
+  menu says so, and the bar's tag ends "not saved"). He says when to start
+  saving: then empty `PAUSED_LAYERS`.
+- **No gate.** PLAN.md's unlock rule (a layer opens once the one beneath
+  it is solid) is dropped: the game advises, never gates.
+- **Click mode clicks the capital's dot**, not the country. Countries have
+  no dots in capitals rounds (nothing but capitals is ever clicked).
+- **Capitals named like their country stay** (Djibouti, Singapore,
+  Luxembourg, Monaco, San Marino, Vatican City…). **A capital with "City"
+  in its name must be typed with it** ("Kuwait" is the country, not Kuwait
+  City).
+- **A close-up panel for Rome and the Vatican** ("try it"; may not stay).
+  The builder added the same for Kinshasa and Brazzaville (9 km apart) and
+  Jerusalem and Ramallah (13 km): each under 1.5 px apart on its region's
+  map. Asia gets Jerusalem, Africa Kinshasa, Europe Rome, World all three
+  (stacked on the left). Other pairs are at least 2 px apart on World and
+  5.7 px on the region maps; World can zoom.
+- **A Hard click on nothing is a wrong answer**, logged `clicked: null`
+  with `at: [lon, lat]` (where the click was). Reader rule (history.js):
+  "I don't know" is `clicked: null` with neither `typed` nor `at`.
+- No list of famous non-capitals ("Sydney") for now.
+
+How it's built (the builder's calls, for Tyler to change):
+- **One question per country.** The log's `target` is still the country id
+  (`KEN`), with `layer: "capital"`; history, first_today and the stats
+  already split by layer, and the stats page and check_stats.py count
+  `location` only. A country with more than one capital is still one
+  question: the dot and pin show one capital, and the others are typed
+  answers that count (`also`). This keeps one row per country per layer in
+  the data, which the stats map and the tracker want. Another way, one
+  question per capital, would need capital ids of their own.
+- **Data:** `data/sets/world/layers/capital.json`, made by
+  `tools/build_capitals.py` from Natural Earth's populated places plus a
+  hand list (`FIXES`, `ALIASES`) of renamed or missing capitals and
+  spellings. Layer files live in the set's folder (not PLAN.md's top-level
+  `data/layers/`), as their ids are the set's.
+- **Modes** (`LAYER_MODES` in game.js):
+  - Click Easy: 3 tries, borders, every capital in the region a dot,
+    answered dots locked and coloured. Normal: 2 tries, dots, only the
+    latest coloured. Hard: plain land, no dots; a click within 12 px of a
+    capital counts as it (the asked one wins), else it's a wrong answer.
+  - Type Easy: 2 tries, borders, the country filled blue with a pin on its
+    capital, one letter forgiven. Normal: plain land, the country outlined,
+    the pin. Hard: plain land, only the pin.
+- A replay round still shows every capital in the region as a dot.
+
+Waiting on Tyler (placeholders):
+- **Which capital counts** where there are several. Rule used: the
+  official capital is shown; where the government sits elsewhere, or the
+  constitution names more, those count when typed. Shown / also counts:
+  Benin Porto-Novo / Cotonou; Bolivia Sucre / La Paz; Côte d'Ivoire
+  Yamoussoukro / Abidjan; Eswatini Mbabane / Lobamba; Malaysia Kuala
+  Lumpur / Putrajaya; Netherlands Amsterdam / The Hague; South Africa
+  Pretoria / Cape Town, Bloemfontein; Sri Lanka Sri Jayawardenepura Kotte /
+  Colombo; Burundi Gitega / Bujumbura. Old capitals don't count (Dar es
+  Salaam, Cetinje). Israel: Jerusalem only. Palestine: Ramallah shown, East
+  Jerusalem counts. Nauru: Yaren (no official capital). Palau: Ngerulmud.
+  Kazakhstan: Astana (Nur-Sultan counts).
+- **Other spellings that count:** Berne, Nur-Sultan, South Tarawa, Ulan
+  Bator, Kiev, Washington (for Washington, D.C.), Prishtina.
+- **Wording:** "Quiz", "Countries" / "Capitals", "Capitals rounds aren't
+  saved yet.", the tag "Capitals · Click · Normal · not saved", "Click on
+  Nairobi", "Name this capital", "No capital there.", "That's Kampala,
+  Uganda.", "Nairobi is in Kenya.", "That's the capital of Uganda.",
+  "That's the country: name its capital.", "That's a country, not a
+  capital.", "Not a capital.", the end list's "Nairobi (Kenya)", the mode
+  notes.
+- **Look:** a capital is an ink dot ringed in the paper colour (3.5 px, 5
+  px on hover); answer colours go on the dot, and the country stays plain
+  during a click round (both are coloured on the end screen); a click on
+  nothing gets a red ring. The pin on a filled country (typing Easy) is
+  hard to see. The close-up panels' size and corners.
+- **Hard's reach:** 12 px on screen (so more km on bigger maps, like
+  countries' 8 px buffer), not a distance on the ground.
+- The drawn Vatican sits about 1.5 km west of the real one (Natural Earth
+  1:50m), so its dot is put on the drawn shape.
+
+Checked: 173 browser tests pass (14 new for capitals: data, names, modes,
+the log rule, every capital clickable on the main map or in a panel in
+every region, panels, Hard, typing, nothing saved); 9 server tests pass.
+Seen by screenshot at 800 x 600 (Europe, World, Asia, typing Easy).

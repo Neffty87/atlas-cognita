@@ -132,6 +132,11 @@
   --answer-reveal: var(--blue);
   --answer-wrong: var(--red);      /* the flash on a wrong click */
   --map-dot-hover: var(--map-land-hover);
+  /* Capitals (2026-11-21, builder's placeholder): an ink dot ringed in the
+     paper colour, like a city on a printed map. */
+  --map-capital: var(--ink);
+  --map-capital-ring: var(--paper);
+  --map-capital-ring-w: 1.2px;
   /* Island panels: a soft grey line round each (solid) and round its area
      on the main map (dashed); island countries in them a little stronger
      than the land, so they show without outlines. */

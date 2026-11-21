@@ -1,9 +1,12 @@
 // Loading a map set by name: data/sets/<name>/places.json and shapes.geo.json,
 // and pins.json if the set has one (typing mode's Hard pins, made by
-// tools/build_pins.py; without it a pin goes on each place's anchor).
+// tools/build_pins.py; without it a pin goes on each place's anchor), and
+// any layer files in data/sets/<name>/layers/ (LAYER_FILES: facts about the
+// set's places, such as capitals; a set without one just lacks that layer).
 // Nothing here assumes the world set.
 
 const SETS_ROOT = new URL('../data/sets/', import.meta.url);
+export const LAYER_FILES = ['capital'];  // layers/<id>.json, made by tools/build_capitals.py
 
 export async function loadSet(name, root = SETS_ROOT) {
   const dir = new URL(encodeURIComponent(name) + '/', root);
@@ -13,10 +16,15 @@ export async function loadSet(name, root = SETS_ROOT) {
     return res.json();
   };
   const optional = (file) => fetch(new URL(file, dir)).then((res) => (res.ok ? res.json() : null), () => null);
-  const [info, shapes, pins] = await Promise.all([get('places.json'), get('shapes.geo.json'), optional('pins.json')]);
+  const [info, shapes, pins, ...layerFiles] = await Promise.all([
+    get('places.json'), get('shapes.geo.json'), optional('pins.json'),
+    ...LAYER_FILES.map((id) => optional(`layers/${id}.json`)),
+  ]);
   const byId = new Map(info.places.map((p) => [p.id, p]));
+  const layers = {};
+  LAYER_FILES.forEach((id, i) => { if (layerFiles[i]) layers[id] = layerFiles[i]; });
   return { id: info.set, name: info.name, scopes: info.scopes, places: info.places, byId, shapes,
-           pins: pins?.pins ?? null };
+           pins: pins?.pins ?? null, layers };
 }
 
 export function scopeOf(set, scopeId) {
@@ -24,10 +32,18 @@ export function scopeOf(set, scopeId) {
 }
 
 // The askable places a scope covers (all of them when it lists no regions).
-export function placesInScope(set, scopeId) {
+// With a layer, only the places that layer has a fact for.
+export function placesInScope(set, scopeId, layer = 'location') {
   const scope = scopeOf(set, scopeId);
   if (!scope) throw new Error(`no scope "${scopeId}" in map set "${set.id}"`);
-  return set.places.filter((p) => p.askable && (!scope.regions || scope.regions.includes(p.region)));
+  const facts = layer === 'location' ? null : set.layers?.[layer]?.places;
+  return set.places.filter((p) => p.askable && (!scope.regions || scope.regions.includes(p.region))
+    && (!facts || p.id in facts));
+}
+
+// A place's capital: { name, at: [lon, lat], also?, aliases? }, or null.
+export function capitalOf(set, id) {
+  return set.layers?.capital?.places?.[id] ?? null;
 }
 
 // Where typing mode's Hard pin may go for a place: [[lon, lat, km], ...]

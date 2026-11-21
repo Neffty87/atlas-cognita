@@ -575,6 +575,9 @@ for now, worth a summary or compression from the server before it hurts.
 - **Stage 4, second layer.** Capitals or flags as `data/layers/*.json` plus a
   new entry in `questions.js`. Adds the unlock rule: a layer opens for a
   region once the layer beneath it is solid there.
+  *2026-11-21: capitals built before Stage 3, on Tyler's word; the unlock
+  rule is dropped (the game never gates), and layer files live in the set's
+  folder, `data/sets/<set>/layers/`. See docs/decisions.md, "Capitals".*
 - **Stage 5 and beyond.** Not designed yet; order is Tyler's call.
   - *More map sets:* US states and cities. Natural Earth has both
     (states/provinces and populated places), so `build_data.py` gains a second
