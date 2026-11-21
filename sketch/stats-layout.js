@@ -640,7 +640,7 @@ function drawTrend(view) {
     for (const a of g.cur.asks) if (isMixAsk(a, keys)) by.set(a.day, (by.get(a.day) ?? 0) + 1);
     const daysAll = [...new Set(g.cur.asks.map((a) => a.day))].sort();
     $('h2', box).textContent = 'Mix-ups per day';
-    $('.note', box).textContent = '';
+    $('.note', box).textContent = 'Questions where a wrong click went to a place that has been clicked for the asked place, or the other way round, 3 or more times.';
     if (!daysAll.length) return;
     const from = dayNumber(daysAll[0]), to = dayNumber(g.today);
     const list = [];

@@ -1106,8 +1106,10 @@ three:
   try", "Missed". The groups are unchanged: mixed-up first tries still
   count with 2nd/3rd tries, "I don't know" and guesses with missed.
 - **View tabs centred** in their bar.
-- **Mix-ups per day has no caption** (the builder wrote how it's counted
-  in the chat; Tyler decides whether it goes back).
+- **Mix-ups per day caption** (Tyler's pick of the builder's wording, with
+  the definition spelled out): "Questions where a wrong click went to a
+  place that has been clicked for the asked place, or the other way round,
+  3 or more times."
 - **Over time captions:** "Rolling Recall over 200 asks: 88%" and
   "Rolling median over 200 correct answers: 2.8 s".
 - 117 browser tests pass; checked by script and screenshot, light.
