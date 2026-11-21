@@ -717,7 +717,11 @@ is written. Everything else is a reading rule, to live in `src/history.js`.
   treat a missing field as unknown and skip unknown types.
 - **Identity:** `session` + `seq` names a v2 line uniquely. `session` is 6
   random base-36 characters (about 2 billion values), enough to merge logs
-  from more than one device later without clashes. v1 lines have no `seq`;
+  from more than one device later without clashes. *(2026-11-21, code
+  review: from now on it is `s-` + the start time in ms, base 36, + 4
+  random characters. Random alone had about a 1 in 200 chance of one clash
+  over 5,000 sessions, and a clash would silently drop lines as repeats
+  and merge two sessions' rounds. Old ids stay as they are.)* v1 lines have no `seq`;
   for them the identity is session + round + type + target + attempt + ts.
 - **`target` and `clicked` are place ids** and any future question that is
   answered by pointing at the map keeps them so. The tracker's key stays

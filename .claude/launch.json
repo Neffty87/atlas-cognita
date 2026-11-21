@@ -6,7 +6,6 @@
       "runtimeExecutable": "python",
       "runtimeArgs": [
         "tools/serve.py",
-        "5181",
         "--log",
         ".cache/preview-log.jsonl"
       ],
@@ -18,7 +17,6 @@
       "runtimeExecutable": "python",
       "runtimeArgs": [
         "tools/serve.py",
-        "5182",
         "--log",
         ".cache/stats-log.jsonl"
       ],
@@ -30,7 +28,6 @@
       "runtimeExecutable": "python",
       "runtimeArgs": [
         "tools/serve.py",
-        "5183",
         "--log",
         ".cache/long-log.jsonl"
       ],
@@ -42,7 +39,6 @@
       "runtimeExecutable": "python",
       "runtimeArgs": [
         "tools/serve.py",
-        "5184",
         "--log",
         ".cache/stats-log.jsonl"
       ],

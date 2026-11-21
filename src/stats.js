@@ -3,7 +3,8 @@
 // never looks known. Modes are pooled (they all ask "find this place");
 // byMode is the one place they're shown apart.
 
-import { dayNumber, dayFromNumber } from './history.js';
+import { dayNumber, dayFromNumber, clickMs } from './history.js';
+import { placesInScope } from './sets.js';
 
 export const OUTCOMES = ['first', 'later', 'failed'];
 export const RESULTS = [1, 2, 3, 'miss', 'idk', 'guess', 'left'];
@@ -40,12 +41,8 @@ export function stretch(values) {
 
 // ----- filter -----
 
-// The places a scope covers: askable places of its regions (all when the
-// scope lists none).
-export function scopePlaces(set, scopeId) {
-  const scope = set.scopes.find((s) => s.id === scopeId) ?? { regions: null };
-  return set.places.filter((p) => p.askable && (!scope.regions || scope.regions.includes(p.region)));
-}
+// The places a scope covers (sets.js; this name is kept for the frozen sketches).
+export const scopePlaces = placesInScope;
 
 // filter: { scope, since (a day, inclusive), until (a day, inclusive),
 //           modes (array, null = all), firstOfDay (bool), layer, qtype }
@@ -54,7 +51,7 @@ export function scopePlaces(set, scopeId) {
 export function applyFilter(history, set, filter = {}) {
   const { scope = null, since = null, until = null, modes = null, firstOfDay = false,
           layer = 'location', qtype = 'locate' } = filter;
-  const places = scope ? new Set(scopePlaces(set, scope).map((p) => p.id)) : null;
+  const places = scope ? new Set(placesInScope(set, scope).map((p) => p.id)) : null;
   const inTime = (x) => (!since || x.day >= since) && (!until || x.day <= until);
   const inMode = (x) => !modes || modes.includes(x.mode);
   const asks = history.asks.filter((a) => a.set === set.id && a.layer === layer && a.qtype === qtype
@@ -63,15 +60,14 @@ export function applyFilter(history, set, filter = {}) {
   // countries, whatever round they were asked in). A round keeps only its
   // asks that pass. If that's all of them it keeps its own size and playing
   // time; otherwise (`part`: a World round seen from Africa, say) its time is
-  // the time spent on those asks, each click capped at 60 s.
+  // the time spent on those asks (history.js clickMs).
   const kept = new Set(asks);
   const rounds = [];
   for (const r of history.rounds) {
     const own = r.asks.filter((a) => kept.has(a));
     if (!own.length) continue;
     const whole = own.length === r.asks.length;
-    rounds.push({ ...r, asks: own, part: !whole, size: whole ? r.size : null,
-      playMs: whole ? r.playMs : own.reduce((s, a) => s + a.clicks.reduce((t, c) => t + Math.min(c.ms, 60000), 0), 0) });
+    rounds.push({ ...r, asks: own, part: !whole, size: whole ? r.size : null, playMs: whole ? r.playMs : clickMs(own) });
   }
   return { asks, rounds };
 }
@@ -156,25 +152,33 @@ export function byPlace(asks, places) {
     id: p.id, name: p.name, region: p.region, asked: 0, first: 0, failed: 0, rate: null,
     last5: [], medianMs: null, lastTime: null, lastDay: null, clickedInstead: [], clickedFor: [],
   }]));
-  const firstMs = new Map(), instead = new Map(), forOthers = new Map();
+  const lists = new Map();  // id -> { ms, instead, forOthers }, filled as the asks go by
+  const listsOf = (id) => {
+    if (!lists.has(id)) lists.set(id, { ms: [], instead: [], forOthers: [] });
+    return lists.get(id);
+  };
   for (const a of asks) {
     const p = out.get(a.target);
     if (!p) continue;
     p.asked += 1;
     if (a.firstTry) p.first += 1;
-    if (correctMs(a) !== null) firstMs.set(a.target, [...(firstMs.get(a.target) ?? []), correctMs(a)]);
     if (a.outcome === 'failed') p.failed += 1;
-    p.last5 = [...p.last5, a.outcome].slice(-5);
+    p.last5.push(a.outcome);
+    if (p.last5.length > 5) p.last5.shift();
     p.lastTime = a.time; p.lastDay = a.day;
-    const once = [...new Set(a.wrong)];  // a place clicked twice in one question counts once
-    instead.set(a.target, [...(instead.get(a.target) ?? []), ...once]);
-    for (const id of once) if (id) forOthers.set(id, [...(forOthers.get(id) ?? []), a.target]);
+    const mine = listsOf(a.target);
+    if (correctMs(a) !== null) mine.ms.push(correctMs(a));
+    for (const id of new Set(a.wrong)) {  // a place clicked twice in one question counts once
+      mine.instead.push(id);
+      if (id) listsOf(id).forOthers.push(a.target);
+    }
   }
   for (const p of out.values()) {
+    const l = lists.get(p.id) ?? { ms: [], instead: [], forOthers: [] };
     p.rate = rate(p.first, p.asked);
-    p.medianMs = median(firstMs.get(p.id) ?? []);
-    p.clickedInstead = topCounts(instead.get(p.id) ?? []);
-    p.clickedFor = topCounts(forOthers.get(p.id) ?? []);
+    p.medianMs = median(l.ms);
+    p.clickedInstead = topCounts(l.instead);
+    p.clickedFor = topCounts(l.forOthers);
   }
   return out;
 }
@@ -286,6 +290,13 @@ export function roundList(rounds) {
 }
 
 // ----- rolling recall -----
+
+// The window for a rolling line over n asks: up to `max`, but half the asks
+// when there are fewer than twice that (and never under 5), so a short
+// selection still gets a line.
+export function rollingWindow(n, max = 200) {
+  return Math.max(5, Math.min(max, Math.floor(n / 2)));
+}
 
 // Recall over the last `w` asks of `list`, ask by ask (Tyler, 2026-11-19):
 // [{ k (position in list), v (0..1) }], from the w-th ask on (from the last

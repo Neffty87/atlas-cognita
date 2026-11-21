@@ -8,14 +8,14 @@
 import { SETTINGS, MODES, MODE_NAMES, shownResults, lockedPlaces, newRound, click, skip, current, score, misses,
          elapsed, shuffled, askKey, outcome, endOutcome, undo, canUndo, pause, resume } from '../src/game.js';
 import { QUESTIONS } from '../src/questions.js';
-import { createStore, parseLog } from '../src/store.js';
+import { createStore, parseLog, STORE_SETTINGS } from '../src/store.js';
 import { loadSet, placesInScope } from '../src/sets.js';
 import { createMap, MAP_SETTINGS, clipConvex, hitCells, distanceToRings } from '../src/map.js';
 import { DEFAULT_SETTINGS, SETTINGS_KEY, TOGGLES, cleanSettings, loadSettings, saveSettings, applySettings } from '../src/settings.js';
 import { edgeTicks } from '../src/ticks.js';
 import { readLog, localParts, dayNumber } from '../src/history.js';
 import { applyFilter, summary as statsSummary, byDay, byWeek, byPlace, troubleOrder, mixUps, byMode,
-         correctMs, denseRank, stretch, rolling, byRegion } from '../src/stats.js';
+         correctMs, denseRank, stretch, rolling, rollingWindow, byRegion } from '../src/stats.js';
 
 // ----- a very small test runner -----
 
@@ -382,6 +382,45 @@ group('store', () => {
     await store.save({ target: 'TGO' });
     eq(await store.loadEvents(), [{ target: 'TGO' }]);
   });
+  test('a long queue goes in batches, so one POST never outgrows what the server takes', async () => {
+    const server = fakeServer();
+    const sizes = [];
+    const fetchFn = (url, opts) => { sizes.push(JSON.parse(opts.body).length); return server.fetch(url, opts); };
+    const store = createStore({ fetchFn, retryMs: 10000, settings: { ...STORE_SETTINGS, batchSize: 3 } });
+    server.up = false;
+    for (let n = 1; n <= 7; n++) await store.save({ n });
+    server.up = true;
+    await store.flush();
+    eq([store.pending, server.received.map((e) => e.n)], [0, [1, 2, 3, 4, 5, 6, 7]]);
+    ok(sizes.every((n) => n <= 3), 'a batch was bigger than batchSize: ' + sizes);
+  });
+  test('an event saved after a page-close beacon, while a POST is on its way, is kept and sent', async () => {
+    const server = fakeServer();
+    let release;
+    const slow = (url, opts) => new Promise((r) => { release = () => r(server.fetch(url, opts)); });
+    const store = createStore({ fetchFn: slow, sendBeacon: () => true });
+    store.save({ n: 1 });   // its POST hangs
+    store.flushOnExit();    // the page is hidden: the beacon takes n: 1 too
+    store.save({ n: 2 });   // the page came back (back/forward cache)
+    release();              // the first POST lands: only n: 1 may leave the queue
+    await wait(10);
+    eq(store.pending, 1);
+    release();              // the POST for n: 2
+    await wait(10);
+    eq([store.pending, server.received.map((e) => e.n)], [0, [1, 2]]);
+  });
+  test('on page close, held events go in beacons under the size limit; a refused beacon keeps its events', () => {
+    const sent = [];
+    let accept = 2;
+    const sendBeacon = (url, blob) => { if (!accept) return false; accept -= 1; sent.push(blob.size); return true; };
+    const store = createStore({ fetchFn: async () => { throw new TypeError('down'); }, retryMs: 10000, sendBeacon,
+                                settings: { ...STORE_SETTINGS, beaconBytes: 60 } });
+    for (let n = 1; n <= 9; n++) store.save({ n, pad: 'xxxxxxxxxx' });  // about 25 bytes each: two to a beacon
+    store.flushOnExit();
+    eq(sent.length, 2);
+    ok(sent.every((b) => b <= 60), 'a beacon was over the limit: ' + sent);
+    eq(store.pending, 5);  // two beacons of two went; the third was refused
+  });
   test('the log parser skips blank and damaged lines', () => {
     eq(parseLog('{"a":1}\n\n{broken\r\n{"b":2}\n'), [{ a: 1 }, { b: 2 }]);
   });
@@ -487,6 +526,36 @@ group('map: every askable place can be clicked', () => {
     ok(stage.querySelector('.dot[data-id="VAT"]').classList.contains('tint-2'));
     worldMap.clearMarks();
     ok(!stage.querySelector('.dot[data-id="VAT"]').classList.contains('tint-2'));
+  });
+  test('flashing a place again restarts its time; clearing marks ends every flash', async () => {
+    const has = () => stage.querySelector('path.place[data-id="FRA"]').classList.contains('wrong');
+    worldMap.flash('FRA', 'wrong', 60);
+    await wait(40);
+    worldMap.flash('FRA', 'wrong', 60);  // the first one's end mustn't cut this one short
+    await wait(40);
+    ok(has(), 'the second flash ended with the first');
+    await wait(50);
+    ok(!has(), 'the flash never ended');
+    worldMap.flash('FRA', 'wrong', 30);
+    worldMap.clearMarks();
+    worldMap.mark('FRA', 'wrong');
+    await wait(50);
+    ok(has(), 'a flash from before clearMarks took away a later mark');
+    worldMap.clearMarks();
+  });
+  test('onChange tells which place changed; marksOf and styleOf give a copy of it', () => {
+    const got = [];
+    worldMap.onChange((id) => got.push(id));
+    worldMap.mark('DEU', 'tint-1');
+    worldMap.setStyle('DEU', '--a', 0.5);
+    worldMap.setMarks('ITA', ['v', 'half-lo']);
+    eq([got.slice(-3), worldMap.marksOf('DEU'), worldMap.styleOf('DEU'), worldMap.marksOf('ITA')],
+       [['DEU', 'DEU', 'ITA'], ['tint-1'], { '--a': '0.5' }, ['v', 'half-lo']]);
+    worldMap.marksOf('DEU').push('nope');
+    eq(worldMap.marksOf('DEU'), ['tint-1']);
+    worldMap.clearMarks();
+    worldMap.clearStyles();
+    eq([worldMap.marksOf('DEU'), worldMap.styleOf('DEU')], [[], {}]);
   });
   test('a place with an outline mark, or under the mouse, is drawn over its neighbours', () => {
     const path = (id) => stage.querySelector(`path.place[data-id="${id}"]`);
@@ -1150,6 +1219,9 @@ group('stats: speed, ranks and improvement (2026-11-19 changes)', () => {
     const list = [true, false, true, true, false].map((firstTry) => ({ firstTry }));
     eq(rolling(list, 2).map((p) => [p.k, p.v]), [[1, 0.5], [2, 0.5], [3, 1], [4, 0.5]]);
     eq(rolling(list, 10).map((p) => [p.k, p.v]), [[4, 0.6]]);  // fewer asks than w: one point, all of them
+  });
+  test('rolling window: half the asks, from 5 up to the cap', () => {
+    eq([rollingWindow(4), rollingWindow(30), rollingWindow(399), rollingWindow(5000), rollingWindow(100, 40)], [5, 15, 199, 200, 40]);
   });
 });
 

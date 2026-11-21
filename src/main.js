@@ -22,6 +22,7 @@ import { THEMES, TOGGLES, loadSettings, saveSettings, applySettings } from './se
 import { drawTicks, latText, lonText } from './ticks.js';
 import { viewOf } from './layout.js';
 import { createPanels } from './panels.js';
+import { readLog, localParts } from './history.js';
 
 const $ = (sel) => document.querySelector(sel);
 const params = new URLSearchParams(location.search);
@@ -29,13 +30,17 @@ const SET_NAME = params.get('set') || 'world';
 const QTYPE = 'locate';
 const TINTS = ['tint-1', 'tint-2', 'tint-3', 'tint-miss'];
 
-const session = 's-' + Math.random().toString(36).slice(2, 8);
+// A session names every line it writes, and session + seq is a line's
+// identity (readers drop repeats by it), so two sessions must never share
+// a name: the start time (ms, base 36) makes that so, and the random part
+// keeps two pages opened in the same millisecond apart.
+const session = 's-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6).padEnd(4, '0');
 let roundCount = 0;
 let seq = 0;  // numbers every log line of this session, so an undo line can point at one
 let set, map, panels, round, timerId, feedbackTimer;
 let panelsOn = loadPanelsOn();  // island panels shown (I), remembered in this browser
 let seenToday = new Set();
-let dayKey = localDay(new Date());
+let dayKey = today();
 let mode = loadMode();
 let lastScopeId = null;  // the menu focuses this region's button when it opens
 let view = applySettings(loadSettings());  // theme and map elements (menu, "Settings")
@@ -80,8 +85,9 @@ function updateModeButtons() {
 
 const store = createStore({ onStatus: showSaving });
 
-function localDay(d) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+// Today's local day, by the same rule history.js uses for the log.
+function today() {
+  return localParts(Date.now()).day;
 }
 
 function nowIso() {
@@ -246,8 +252,7 @@ function showMenu() {
 
 function startRound(scopeId, targets = null, roundMode = mode) {
   const scope = scopeOf(set, scopeId);
-  const today = localDay(new Date());
-  if (today !== dayKey) { dayKey = today; seenToday = new Set(); }
+  if (today() !== dayKey) { dayKey = today(); seenToday = new Set(); }
   roundCount += 1;
   lastScopeId = scopeId;
   round = newRound({
@@ -599,14 +604,11 @@ async function boot() {
 
   showMenu();
 
-  // Which places were already asked today, so first_today is right.
+  // Which places were already asked today, so first_today is right. Read
+  // through history.js, like every reader of the log (undone answers left out).
   try {
-    const today = localDay(new Date());
-    for (const ev of await store.loadEvents()) {
-      // A line without a type is an answer (older lines); other types are skipped.
-      if ((ev.type ?? 'answer') === 'answer' && ev.ts && localDay(new Date(ev.ts)) === today) {
-        seenToday.add(askKey(ev.set, ev.layer, ev.qtype, ev.target));
-      }
+    for (const a of readLog(await store.loadEvents()).asks) {
+      if (a.day === dayKey) seenToday.add(askKey(a.set, a.layer, a.qtype, a.target));
     }
   } catch {
     showSaving({ saving: false, pending: store.pending });

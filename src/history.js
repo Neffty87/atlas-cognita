@@ -26,7 +26,16 @@
 import { MODES, MODE_IN_V1 } from './game.js';
 
 const KNOWN = new Set(['answer', 'undo', 'mark']);
-const IDLE_CAP_MS = 60000;  // older lines without round_ms: one click counts at most this long
+export const IDLE_CAP_MS = 60000;  // a click counts at most this long when time is worked out from clicks
+
+// Time spent on some asks, from their clicks, each capped at IDLE_CAP_MS (so
+// a question left open while away doesn't count as playing). For rounds
+// without round_ms, and for the part of a round a filter keeps.
+export function clickMs(asks) {
+  let ms = 0;
+  for (const a of asks) for (const c of a.clicks) ms += Math.min(c.ms, IDLE_CAP_MS);
+  return ms;
+}
 
 // The local day ('YYYY-MM-DD') and hour of an instant. `tz` is minutes east
 // of UTC as logged; without it, the browser's own time zone at that instant.
@@ -156,7 +165,7 @@ export function readLog(raw, { scopeSizes = null, dayStartHour = 0 } = {}) {
       const full = scopeSizes?.[r.scope];
       r.replay = full && r.size !== null ? r.size < full : false;
     }
-    r.playMs = info.roundMs ?? r.asks.reduce((s, a) => s + a.clicks.reduce((t, c) => t + Math.min(c.ms, IDLE_CAP_MS), 0), 0);
+    r.playMs = info.roundMs ?? clickMs(r.asks);
 
     // A place wrongly clicked for another place in the same round is mixed up.
     const inRound = new Map(r.asks.map((a) => [a.target, a]));

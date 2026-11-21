@@ -3,7 +3,7 @@
 Read `PLAN.md` first, then this. `README.md` is the human guide; this file is
 the working record. State here is dated; re-verify before relying on it.
 
-## Current state (2026-11-18)
+## Current state (2026-11-21)
 
 - **Stage 1 is built and verified**; Tyler is playing it. Do not
   start Stage 2 without his go-ahead.
@@ -219,6 +219,21 @@ the working record. State here is dated; re-verify before relying on it.
   Time screen from `window.geoStats`. The sketch is frozen. `map.js` draws
   hovered places and places with an outline mark (`outlineClasses`) over
   their neighbours, so whole outlines show. 118 browser tests pass.
+- **2026-11-21: code review** (Tyler asked: is the code sound after many
+  rounds; back end only, no change to the look). Fixed: the server let any
+  web page write to the log (now Host + Origin checks), served private files
+  under other spellings (`/LOG/…`, `/src/../log/…`; now an allowlist,
+  `PUBLIC`), and let a second server share its port on Windows (now
+  exclusive). The store sends in batches, drops sent events by identity and
+  splits page-close beacons. Session ids start with the time, so two can't
+  clash. The game reads today's asks through `history.js`. Panels follow
+  the main map through `map.onChange` instead of replacing its methods; a
+  repeat flash restarts. One 60 s rule (`history.clickMs`), one rolling
+  window (`stats.rollingWindow`), one scope filter (`sets.placesInScope`),
+  shared page helpers (`src/ui.js`), `stats-page.js` exports `ready`, and
+  remembered stats state is checked field by field. Launch configs take
+  the port from `PORT`. 124 browser tests and 9 server tests
+  (`python tools/test_serve.py`) pass; stats numbers match check_stats.py.
 
 ## Working agreement
 
@@ -253,8 +268,8 @@ src/map.js              draws a set with D3 (Equal Earth), dots + click areas, h
 src/ticks.js            degrees along the map's left and bottom edges (thinned when crowded)
 src/layout.js           presentation per set and scope: view changes (World fit, North America nudge)
                         and the island panels' areas, places and enlargement
-src/panels.js           island panels: small maps over the main map; mirror its highlights; clicks
-                        come back as place ids (main.js answers them)
+src/panels.js           island panels: small maps over the main map; copy its highlights (map.onChange);
+                        clicks come back as place ids (main.js answers them)
 src/settings.js         theme + map toggles: load/save (localStorage, wrapped) and apply as <html> attributes
 src/history.js          THE log reader (Stage 2): raw lines -> asks + rounds, every reading rule
                         ("Log review" in docs/decisions.md). Stats and the Stage 3 tracker use it.
@@ -263,12 +278,14 @@ src/stats.js            numbers for the stats page from asks/rounds (filter, sum
 stats.html              the stats page, off the menu. src/stats-layout.js arranges it (column beside
                         the map, Map | Time, region and filter icons) and loads src/stats-page.js,
                         which fills it; src/stats.css + src/stats-layout.css style it on top of
-                        app.css. Map views are the VIEWS list in stats-page.js.
+                        app.css. Map views are the VIEWS list in stats-page.js, which exports
+                        `ready` (resolves to window.geoStats) for stats-layout.js to wait on.
+src/ui.js               el() and the number formats, shared by stats-page.js and stats-layout.js
 src/game.js             rounds: queue, attempts, "I don't know" (skip), undo, pause, mix-ups, score,
                         misses, log-event fields. SETTINGS and MODES live here.
 src/questions.js        question types (only "locate")
 src/sets.js             loadSet(name), placesInScope(set, scope)
-src/store.js            the only code that talks to storage (POST/GET /api/log)
+src/store.js            the only code that talks to storage (POST/GET /api/log); at-least-once delivery
 src/tokens.css          named values: palette, then roles for Notebook light (:root) and dark
                         (prefers-color-scheme unless data-theme="light", and data-theme="dark"),
                         then the settings (data-outlines / data-graticule = off). Only raw colours here.
@@ -281,7 +298,9 @@ sketch/islands.*        comparison page for the map's fit and small islands (202
 sketch/progress.*       four progress-graph options (2026-11-19; Tyler picked 4, Rolling Recall). Frozen.
 sketch/stats-layout.*    four layouts of the stats page (2026-11-20); Tyler picked C, now the real page. Frozen.
 tools/build_data.py     Natural Earth → data/sets/world/ (downloads into .cache/, gitignored)
-tools/serve.py          static server + /api/log + /api/ping, 127.0.0.1:5180
+tools/serve.py          static server + /api/log + /api/ping, 127.0.0.1:5180. Serves only PUBLIC
+                        (top-level names); refuses other Hosts, other Origins' POSTs, a shared port
+tools/test_serve.py     checks for serve.py (stdlib unittest, scratch log, free port)
 tests/                  browser tests (index.html, tests.js, fixtures/sets/mini)
 vendor/d3.min.js        D3 7.9.0
 vendor/fonts/           Silkscreen and VT323 pixel fonts (SIL OFL, licence files beside them)
@@ -298,9 +317,13 @@ with a script.
   (`--log .cache/preview-log.jsonl`). Never point a Claude-run server at
   5180: play.bat sees it answering, doesn't start its own, and when the
   session stops its server Tyler's clicks pile up unsaved (2026-11-17: 62
-  held clicks).
+  held clicks). The configs give no port argument: the preview tool sets
+  `PORT` (its configured port, or a free one when that's taken, as when
+  another session holds 5181). A server can't share a port that's in use,
+  so a stray one fails to start rather than joining Tyler's.
 - Server by hand: `python tools/serve.py [port] [--log path]` (default 5180,
-  or `PORT`; `--log` is relative to the project, same as `GEO_TRAINER_LOG`).
+  or `PORT`; `--log` and `GEO_TRAINER_LOG` are relative to the project).
+- Server checks: `python tools/test_serve.py` (own port, temp log).
 - **Stats on real data:** the `geo-trainer-stats` config runs on **5182**
   with `--log .cache/stats-log.jsonl`. Refresh that copy first
   (`cp log/clicks.jsonl .cache/stats-log.jsonl`); never point it at the real
@@ -401,9 +424,11 @@ with a script.
   `docs/decisions.md`, "Log review".
 - **Island panels** (`src/panels.js`, data in `src/layout.js`). Each panel
   is its own `createMap` (no dots) over the shapes near its box, shaped to
-  the box. `createPanels` wraps the main map's `mark` / `unmark` /
-  `clearMarks` / `flash`, so every highlight main.js makes also lands in
-  the panels (and is replayed when they're rebuilt). Small islands are
+  the box. The main map is the one record of highlights: `createPanels`
+  listens on `map.onChange(id)` and copies that place's `marksOf` /
+  `styleOf` into each panel (and every place when a panel is rebuilt), so
+  every highlight main.js or the stats page makes also lands in the
+  panels. Small islands are
   drawn again, enlarged about their own middle (`PANEL_SETTINGS`, per
   panel `enlarge`, per country `enlargeById`). A panel click is resolved
   on the panel's map with a 14 px buffer (Hard's buffer and "asked place
@@ -411,6 +436,9 @@ with a script.
   The dashed area on the main map is the panel's edge, unprojected and
   re-projected. Latitude labels skip the left edge behind panels.
   `view.fit` and `view.nudge` in map.js place the main map.
-- **Saving.** The store POSTs each event; on failure it keeps events in
-  memory, shows the warning, retries every 3 s, and removes events only after
-  the server confirms. On page close it tries `sendBeacon`.
+- **Saving.** The store POSTs each event (at most 200 per POST); on
+  failure it keeps events in memory, shows the warning, retries every 3 s,
+  and removes events (by identity) only after the server confirms. On page
+  close it sends what's held in `sendBeacon`s of under 60 KB. Delivery is
+  at least once: readers drop repeats by session + seq. The session id is
+  `s-` + start time in ms (base 36) + 4 random characters.

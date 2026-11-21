@@ -7,6 +7,9 @@
 //
 // Highlights are CSS classes (see app.css): mark(id, 'tint-1') adds one,
 // unmark(id, 'tint-1') removes it, flash(id, cls, ms) adds one for a moment.
+// Places can also carry CSS custom properties (setStyle). onChange(fn) is
+// told the id after any of these change, so another view (the island
+// panels) can copy them from marksOf / styleOf.
 //
 // Clicks are reported as (id under the pointer or null for the sea, event,
 // [x, y] on screen). resolveClick turns that into the place a click counts
@@ -30,9 +33,12 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 export function createMap(container, { places, shapes, settings = MAP_SETTINGS, d3 = window.d3 }) {
   const placeById = new Map(places.map((p) => [p.id, p]));
   const features = shapes.features.filter((f) => placeById.has(f.id));
+  const featureById = new Map(features.map((f) => [f.id, f]));
   const marks = new Map(); // id -> Set of classes
   const styles = new Map(); // id -> { CSS custom property: value }, e.g. a colour by value
+  const flashTimers = new Map(); // 'id class' -> timer, so a new flash restarts the old one
   const listeners = [];
+  const changeListeners = []; // told the id after its marks or styles change
   const zoomListeners = []; // called after every redraw: zoom, drag, resize, new view
   const endListeners = [];  // called when a zoom or drag has finished (or a view was set)
 
@@ -151,7 +157,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     const [[bx0, by0], [bx1, by1]] = path.bounds(boxOutline(view.view, view.center || 0));
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const id of ids) {
-      const f = features.find((g) => g.id === id);
+      const f = featureById.get(id);
       if (!f) continue;
       const [[a, b], [c, d]] = path.bounds(mainPart(f, d3));
       x0 = Math.min(x0, Math.max(a, bx0)); y0 = Math.min(y0, Math.max(b, by0));
@@ -276,6 +282,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     }
     const g = dotEls.get(id);
     if (g) { g.setAttribute('class', ['dot', ...cls].join(' ')); applyStyle(g, id); }
+    for (const fn of changeListeners) fn(id);
   }
 
   // Per-place CSS custom properties (a dot's circle inherits them from its
@@ -290,6 +297,12 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     const st = styles.get(id) || {};
     if (value === null || value === undefined) delete st[prop]; else st[prop] = String(value);
     styles.set(id, st);
+    applyMarks(id);
+  }
+
+  // All of a place's properties at once (another map's, when copying it).
+  function setStyles(id, props) {
+    styles.set(id, Object.fromEntries(Object.entries(props).map(([k, v]) => [k, String(v)])));
     applyMarks(id);
   }
 
@@ -316,15 +329,27 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     applyMarks(id);
   }
 
+  // Exactly these classes (another map's, when copying it).
+  function setMarks(id, classes) {
+    marks.set(id, new Set(classes));
+    applyMarks(id);
+  }
+
   function clearMarks() {
+    for (const t of flashTimers.values()) clearTimeout(t);
+    flashTimers.clear();
     const ids = [...marks.keys()];
     marks.clear();
     ids.forEach(applyMarks);
   }
 
+  // A class for ms milliseconds. Flashing the same place again restarts the
+  // time, rather than the first flash's end cutting the second one short.
   function flash(id, cls, ms) {
+    const key = id + ' ' + cls;
+    clearTimeout(flashTimers.get(key));
     mark(id, cls);
-    setTimeout(() => unmark(id, cls), ms);
+    flashTimers.set(key, setTimeout(() => { flashTimers.delete(key); unmark(id, cls); }, ms));
   }
 
   // ----- clicks with a buffer -----
@@ -333,7 +358,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
   // and the box around them.
   function outlineOf(id) {
     if (outlines.has(id)) return outlines.get(id);
-    const f = features.find((g) => g.id === id);
+    const f = featureById.get(id);
     if (!f || !projection) return null;
     const rings = [];
     let ring = null;
@@ -438,14 +463,16 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     if (Math.round(r.width) !== width || Math.round(r.height) !== height) render();
   };
   new ResizeObserver(onResize).observe(container);
-  window.addEventListener('resize', onResize);
 
   return {
     element: svg.node(),
     setView, setZoomable, resetZoom, ensureVisible, zoomAround, lookAt, setTransform,
     baseXY: (lonLat) => (projection ? projection(lonLat) : null),  // [x, y] at zoom 1
     sizeOf: (id) => base.get(id)?.size,                             // √area in px at zoom 1
-    mark, unmark, clearMarks, flash, setStyle, clearStyles, pathOf,
+    mark, unmark, setMarks, clearMarks, flash, setStyle, setStyles, clearStyles, pathOf,
+    marksOf: (id) => [...(marks.get(id) || [])],
+    styleOf: (id) => ({ ...(styles.get(id) || {}) }),
+    onChange: (fn) => changeListeners.push(fn),
     onClick: (fn) => listeners.push(fn),
     onZoom: (fn) => zoomListeners.push(fn),
     onZoomEnd: (fn) => endListeners.push(fn),

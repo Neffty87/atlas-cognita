@@ -22,61 +22,26 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 //   onMove(e, lonLat)   the mouse moved over a panel (lonLat or null)
 export function createPanels({ main, set, container, areas, onClick, clickRule = () => ({}), onMove = () => {} },
                              d3 = window.d3) {
-  let panels = [];               // { el, map, def, enlarged: Map id -> [path] }
-  const marks = new Map();       // id -> Set of classes, as on the main map
-  const styles = new Map();      // id -> { CSS property: value }, as on the main map
+  let panels = [];               // { el, map, def, data, ids (its places), enlarged: Map id -> [path] }
 
   // ----- mirror the main map's highlights -----
 
-  const orig = { mark: main.mark, unmark: main.unmark, clearMarks: main.clearMarks, flash: main.flash,
-                 setStyle: main.setStyle, clearStyles: main.clearStyles };
-  const styleEl = (el, id) => { el.removeAttribute('style'); for (const [k, v] of Object.entries(styles.get(id) || {})) el.style.setProperty(k, v); };
-  main.setStyle = (id, prop, value) => {
-    orig.setStyle(id, prop, value);
-    const st = styles.get(id) || {};
-    if (value === null || value === undefined) delete st[prop]; else st[prop] = String(value);
-    styles.set(id, st);
-    each((p) => { p.map.setStyle(id, prop, value); for (const el of enlargedOf(p, id)) styleEl(el, id); });
-  };
-  main.clearStyles = () => {
-    orig.clearStyles();
-    const ids = [...styles.keys()];
-    styles.clear();
-    each((p) => { p.map.clearStyles(); for (const id of ids) for (const el of enlargedOf(p, id)) el.removeAttribute('style'); });
-  };
-  const each = (fn) => { for (const p of panels) fn(p); };
-  const enlargedOf = (p, id) => p.enlarged.get(id) || [];
-  main.mark = (id, cls) => {
-    orig.mark(id, cls);
-    if (!marks.has(id)) marks.set(id, new Set());
-    marks.get(id).add(cls);
-    each((p) => { p.map.mark(id, cls); for (const el of enlargedOf(p, id)) el.classList.add(cls); });
-  };
-  main.unmark = (id, cls) => {
-    orig.unmark(id, cls);
-    marks.get(id)?.delete(cls);
-    each((p) => { p.map.unmark(id, cls); for (const el of enlargedOf(p, id)) el.classList.remove(cls); });
-  };
-  main.clearMarks = () => {
-    orig.clearMarks();
-    const ids = [...marks.keys()];
-    marks.clear();
-    each((p) => {
-      p.map.clearMarks();
-      for (const id of ids) for (const el of enlargedOf(p, id)) el.setAttribute('class', el.dataset.base);
-      islandish(p);
-    });
-  };
-  main.flash = (id, cls, ms) => {
-    orig.flash(id, cls, ms);
-    each((p) => {
-      p.map.flash(id, cls, ms);
-      for (const el of enlargedOf(p, id)) { el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); }
-    });
-  };
-
-  // Island countries get a stronger land colour in panels (app.css).
-  function islandish(p) { for (const id of ISLAND_COUNTRIES) p.map.mark(id, 'islandish'); }
+  // The main map is the one record of what is highlighted: whenever a
+  // place's marks or styles change there (a mark, a flash ending, a clear),
+  // each panel copies that place's from it. Island countries also get a
+  // stronger land colour in panels ('islandish', app.css).
+  function copyPlace(p, id) {
+    const cls = main.marksOf(id);
+    const style = main.styleOf(id);
+    p.map.setMarks(id, ISLAND_COUNTRIES.has(id) ? [...cls, 'islandish'] : cls);
+    p.map.setStyles(id, style);
+    for (const el of p.enlarged.get(id) || []) {
+      el.setAttribute('class', [el.dataset.base, ...cls].join(' '));
+      styleEl(el, style);
+    }
+  }
+  const styleEl = (el, style) => { el.removeAttribute('style'); for (const [k, v] of Object.entries(style)) el.style.setProperty(k, v); };
+  main.onChange((id) => { for (const p of panels) if (p.ids.has(id)) copyPlace(p, id); });
 
   // ----- building -----
 
@@ -129,7 +94,7 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
     let [[w], [e]] = def.box;
     if (e < w) e += 360;
     map.setView({ center: (w + e) / 2, view: def.box });
-    const p = { el, map, def, data, enlarged: new Map() };
+    const p = { el, map, def, data, ids: new Set(data.places.map((q) => q.id)), enlarged: new Map() };
     map.onClick((under, ev) => { const { id, near: n } = resolve(p, under, ev); if (id) onClick(id, n); });
     const svg = el.querySelector('.enlarged');
     svg.addEventListener('click', (ev) => {
@@ -145,10 +110,8 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
       const r = el.querySelector('.panel-map').getBoundingClientRect();
       onMove(ev, map.unproject([ev.clientX - r.left, ev.clientY - r.top]));
     });
-    islandish(p);
-    for (const [id, set_] of marks) for (const cls of set_) map.mark(id, cls);
-    for (const [id, st] of styles) for (const [k, v] of Object.entries(st)) map.setStyle(id, k, v);
     drawEnlarged(p, svg);
+    for (const id of p.ids) copyPlace(p, id);
     return p;
   }
 
@@ -156,7 +119,6 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
   // enlargeMax × the panel's (and the country's) factor.
   function drawEnlarged(p, svg) {
     const [W, H] = p.map.size;
-    const out = [];
     for (const f of p.data.shapes.features) {
       const place = set.byId.get(f.id);
       const more = (p.def.enlarge ?? 1) * (p.def.enlargeById?.[f.id] ?? 1);
@@ -180,14 +142,11 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
       path.setAttribute('d', d);
       path.setAttribute('data-id', f.id);
       path.dataset.base = base;
-      path.setAttribute('class', [base, ...(marks.get(f.id) || [])].join(' '));
-      styleEl(path, f.id);
+      path.setAttribute('class', base);
       svg.appendChild(path);
-      out.push(path);
       if (!p.enlarged.has(f.id)) p.enlarged.set(f.id, []);
       p.enlarged.get(f.id).push(path);
     }
-    return out;
   }
 
   // ----- the dashed line on the main map: exactly what each panel shows -----

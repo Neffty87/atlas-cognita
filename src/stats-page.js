@@ -13,6 +13,7 @@ import { loadSettings, applySettings } from './settings.js';
 import { viewOf } from './layout.js';
 import { readLog, localParts, dayNumber, dayFromNumber } from './history.js';
 import * as S from './stats.js';
+import { el, pct, secs, num } from './ui.js';
 
 const d3 = window.d3;
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -60,10 +61,28 @@ const VIEWS = [
 const DEFAULT_STATE = { scope: 'world', range: 'all', modes: MODES.map(([m]) => m), firstOfDay: false,
                         view: 'rate', unit: 'asks', day: null, rank: {} };
 function loadState() {
-  let s;
-  try { s = { ...DEFAULT_STATE, ...JSON.parse(localStorage.getItem(STATE_KEY)), day: null }; }
-  catch { s = { ...DEFAULT_STATE }; }
-  if (!VIEWS.some((v) => v.id === s.view)) s.view = DEFAULT_STATE.view;  // a view since removed
+  let raw = null;
+  try { raw = JSON.parse(localStorage.getItem(STATE_KEY)); } catch { /* not remembered */ }
+  return cleanState(raw);
+}
+// What was remembered, each field checked: anything missing, damaged or
+// since removed (a view, a mode) falls back to its default, so an old entry
+// can't break the page. The scope is checked against the set once it's loaded.
+function cleanState(raw) {
+  const s = { ...DEFAULT_STATE, modes: DEFAULT_STATE.modes.slice(), rank: {} };
+  if (!raw || typeof raw !== 'object') return s;
+  if (typeof raw.scope === 'string') s.scope = raw.scope;
+  if (RANGES.some((r) => r.id === raw.range)) s.range = raw.range;
+  if (Array.isArray(raw.modes)) {
+    const modes = MODES.map(([m]) => m).filter((m) => raw.modes.includes(m));
+    if (modes.length) s.modes = modes;
+  }
+  if (typeof raw.firstOfDay === 'boolean') s.firstOfDay = raw.firstOfDay;
+  if (VIEWS.some((v) => v.id === raw.view)) s.view = raw.view;
+  if (raw.unit === 'asks' || raw.unit === 'minutes') s.unit = raw.unit;
+  if (raw.rank && typeof raw.rank === 'object') {
+    for (const v of VIEWS) if (typeof raw.rank[v.id] === 'boolean') s.rank[v.id] = raw.rank[v.id];
+  }
   return s;
 }
 function saveState() {
@@ -84,23 +103,9 @@ let placeSort = { key: 'trouble', dir: 1 };
 // sketch/stats-layout.js listens (2026-11-20); the page itself doesn't.
 const listeners = [];
 
-// ----- small helpers -----
+// ----- small helpers (el, pct, secs, num: ui.js) -----
 
-function el(tag, attrs = {}, ...kids) {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v === null || v === undefined || v === false) continue;
-    if (k === 'class') e.className = v;
-    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-    else e.setAttribute(k, v === true ? '' : v);
-  }
-  for (const k of kids.flat()) if (k !== null && k !== undefined && k !== false) e.append(k instanceof Node ? k : String(k));
-  return e;
-}
 const nameOf = (id) => set.byId.get(id)?.name ?? id;
-const pct = (r) => (r === null || r === undefined ? '–' : Math.round(r * 100) + '%');
-const secs = (ms) => (ms === null || ms === undefined ? '–' : (ms / 1000).toFixed(1) + ' s');
-const num = (n) => n.toLocaleString();
 function mins(ms) {
   const m = Math.round(ms / 60000);
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
@@ -132,7 +137,7 @@ const modeName = (m) => MODES.find(([id]) => id === m)?.[1] ?? m;
 
 const tip = $('#tip');
 function showTip(e, ...lines) {
-  tip.replaceChildren(...lines.map((l, i) => el('div', i ? {} : {}, l)));
+  tip.replaceChildren(...lines.map((l) => el('div', {}, l)));
   tip.hidden = false;
   const gap = 14, w = tip.offsetWidth, h = tip.offsetHeight;
   let x = e.clientX + gap, y = e.clientY + gap;
@@ -542,7 +547,7 @@ function renderModes() {
 
 function renderRegions() {
   const plot = $('#c-regions .plot');
-  const places = S.scopePlaces(set, state.scope);
+  const places = placesInScope(set, state.scope);
   const rows = S.byRegion(cur.asks, places, placeStats);
   if (!cur.asks.length) return emptyNote(plot);
   plot.replaceChildren(el('table', { class: 'data' },
@@ -702,20 +707,19 @@ function renderRolling() {
   const box = $('#c-rolling'), plot = $('.plot', box), note = $('.note', box);
   const asks = cur.asks;
   if (asks.length < 2) { note.textContent = ''; return emptyNote(plot); }
-  const win = (n, max) => Math.max(5, Math.min(max, Math.floor(n / 2)));  // short selections get a shorter window
   const pos = new Map(asks.map((a, k) => [a, k]));
   const n = asks.length;
-  const wAll = win(n, 200);
+  const wAll = S.rollingWindow(n, 200);
   const regional = set.scopes.find((sc) => sc.id === state.scope)?.regions;
   const series = [{ key: 'all', name: regional ? scopeName(state.scope) : 'All', w: wAll,
     pts: S.rolling(asks, wAll).map((p) => ({ i: p.k, v: p.v, day: asks[p.k].day })) }];
   const regionOf = new Map(set.places.map((p) => [p.id, p.region]));
-  const regions = [...new Set(S.scopePlaces(set, state.scope).map((p) => p.region))];
+  const regions = [...new Set(placesInScope(set, state.scope).map((p) => p.region))];
   if (regions.length > 1) {
     for (const r of regions) {
       const list = asks.filter((a) => regionOf.get(a.target) === r);
       if (list.length < 10) continue;
-      const w = win(list.length, 40);
+      const w = S.rollingWindow(list.length, 40);
       const pts = S.rolling(list, w).map((p) => ({ i: pos.get(list[p.k]), v: p.v, day: list[p.k].day }));
       const last = pts[pts.length - 1];
       if (last.i < n - 1) pts.push({ ...last, i: n - 1, held: true });  // holds until the end
@@ -857,7 +861,7 @@ function update() {
   today = localParts(Date.now()).day;
   buildFilters();
   cur = S.applyFilter(history, set, filterArgs());
-  placeStats = S.byPlace(cur.asks, S.scopePlaces(set, state.scope));
+  placeStats = S.byPlace(cur.asks, placesInScope(set, state.scope));
   mixPairs = S.mixUps(cur.asks, { min: MIX_MIN }).bothWays;
   mixCount = new Map();
   for (const p of mixPairs) for (const id of [p.a, p.b]) mixCount.set(id, (mixCount.get(id) ?? 0) + p.n);
@@ -879,7 +883,7 @@ async function boot() {
     set = await loadSet(SET_NAME);
   } catch (err) {
     $('main').replaceChildren(el('p', { class: 'error' }, err.message));
-    return;
+    return null;
   }
   if (!set.scopes.some((s) => s.id === state.scope)) state.scope = set.scopes[0].id;
   map = createMap($('#map'), { places: set.places, shapes: set.shapes });
@@ -915,7 +919,7 @@ async function boot() {
     boot.t = setTimeout(renderCharts, 150);
   }).observe(document.body);
 
-  window.geoStats = { set, map, get history() { return history; }, get cur() { return cur; }, get placeStats() { return placeStats; }, state,
+  return window.geoStats = { set, map, get history() { return history; }, get cur() { return cur; }, get placeStats() { return placeStats; }, state,
     // For the layout sketches (sketch/stats-layout.js):
     get selected() { return selected; }, get pair() { return pair; }, get mixPairs() { return mixPairs; }, get today() { return today; },
     views: VIEWS, filterArgs, pick, pickPair, pickGroup, renderCharts, onChange: (fn) => listeners.push(fn),
@@ -923,4 +927,6 @@ async function boot() {
     setScope: (id) => { state.scope = id; selected = null; pair = null; setMapView(); update(); } };
 }
 
-boot();
+// Settles once the page is drawn, with window.geoStats (null if the map set
+// couldn't be loaded). stats-layout.js waits on it.
+export const ready = boot();

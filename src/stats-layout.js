@@ -7,6 +7,7 @@
 
 import * as S from './stats.js';
 import { dayNumber, dayFromNumber } from './history.js';
+import { el, pct, secs, num } from './ui.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const KEY = 'geo-trainer.stats-layout';
@@ -15,23 +16,9 @@ let mem = {};
 try { mem = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* not remembered */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch { /* not remembered */ } };
 
-// ----- small helpers (as in stats-page.js) -----
+// ----- small helpers (el, pct, secs, num: ui.js) -----
 
-function el(tag, attrs = {}, ...kids) {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v === null || v === undefined || v === false) continue;
-    if (k === 'class') e.className = v;
-    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-    else e.setAttribute(k, v === true ? '' : v);
-  }
-  for (const k of kids.flat()) if (k !== null && k !== undefined && k !== false) e.append(k instanceof Node ? k : String(k));
-  return e;
-}
 const sec = (id) => document.getElementById(id);
-const pct = (r) => (r === null || r === undefined ? '–' : Math.round(r * 100) + '%');
-const secs = (ms) => (ms === null || ms === undefined ? '–' : (ms / 1000).toFixed(1) + ' s');
-const num = (n) => n.toLocaleString();
 function dayLabel(day) {
   return new Date(day + 'T12:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
@@ -333,9 +320,9 @@ function mapColumn(scope, view) {
   return out;
 }
 
-// Rolling Recall and rolling median time, ask by ask (same window rule as
-// the stats page: the last 200, or half when there are fewer than 400).
-const windowOf = (n) => (n >= 400 ? 200 : Math.max(5, Math.floor(n / 2)));
+// Rolling Recall and rolling median time, ask by ask (the stats page's
+// window rule, stats.js rollingWindow: the last 200, or half when fewer).
+const windowOf = (n) => S.rollingWindow(n, 200);
 function rollingRecall(asks) {
   const w = windowOf(asks.length);
   return { w, pts: S.rolling(asks, w).map((p) => ({ k: p.k, v: p.v, day: asks[p.k].day })) };
@@ -518,13 +505,12 @@ function drawTrend(view) {
 // ----- start -----
 
 buildC();
-await import('./stats-page.js');
-g = await new Promise((resolve) => {
-  const t = setInterval(() => { if (window.geoStats) { clearInterval(t); resolve(window.geoStats); } }, 30);
-});
+g = await (await import('./stats-page.js')).ready;
 function onChange() {
   column();
   if (cScreen === 'time') timeScreen();
 }
-g.onChange(onChange);
-onChange();
+if (g) {  // null: the map set couldn't be loaded (the page says so)
+  g.onChange(onChange);
+  onChange();
+}
