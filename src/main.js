@@ -64,8 +64,8 @@ const MODE_NOTE = {
     hard: 'Like Normal, with no borders: know where it is, not its shape. A click just outside a country still counts.',
   },
   name: {
-    easy: `${modeRules('name', 'easy').maxAttempts} tries; the spelling must be right; only the latest answer stays coloured.`,
-    normal: 'Like Easy, with no borders: only the country to name is outlined.',
+    easy: `${modeRules('name', 'easy').maxAttempts} tries; one letter off still counts; only the latest answer stays coloured.`,
+    normal: 'No borders: only the country to name is outlined, and the spelling must be right.',
     hard: 'No borders and no outline: a pin shows where, and you name the country.',
   },
 };

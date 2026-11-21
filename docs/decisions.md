@@ -1279,9 +1279,8 @@ Checked by script and screenshot at 1360 and 760 px; 156 tests pass.
   - **Normal** = the same on plain land: no borders, only the asked
     country outlined (filled blue, as before), nothing stays coloured.
   - **Hard** = the pin, as before.
-  - Nothing forgives a letter now (Tyler said to make the old Normal the
-    Easy; the old Easy was the only one that did). `forgiveTypo` and
-    names.js keep the rule, off, in case it comes back.
+  - **Easy forgives one letter** (Tyler, asked after the reshuffle took
+    it away); Normal and Hard don't.
 - **Log:** answer lines carry `tries` (how many tries the round gave), so
   a reader doesn't have to know which rules a mode had on a given day.
   Reader rule: `tries`, else the click modes' numbers (true of every line

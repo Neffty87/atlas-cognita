@@ -1276,10 +1276,10 @@ group('typing: rounds (game.js)', () => {
        ['Name this country', 'Name this country']);
     ok(!QUESTIONS.name.prompt(PLACES[0]).includes(PLACES[0].name), 'the prompt gives the answer away');
   });
-  test('typing modes: Easy is 2 tries with borders, Normal plain land, Hard a pin; none forgives a letter', () => {
+  test('typing modes: Easy is 2 tries with borders and forgives a letter, Normal plain land, Hard a pin', () => {
     const r = (m) => modeRules('name', m);
     eq(MODE_NAMES.map((m) => [r(m).maxAttempts, r(m).borders, r(m).pin, r(m).forgiveTypo, r(m).tintFor]),
-       [[2, true, false, false, 1], [2, false, false, false, 1], [2, false, true, false, 1]]);
+       [[2, true, false, true, 1], [2, false, false, false, 1], [2, false, true, false, 1]]);
     eq(modeRules('locate', 'easy').maxAttempts, 3);   // click modes as they were
     eq(typed({ mode: 'easy' }).settings.maxAttempts, 2);
   });
@@ -1435,11 +1435,13 @@ group('typing: a round on the game page', () => {
     for (let i = 0; i < 6; i++) { key({ key: 'Tab' }); seen.push(doc().activeElement.id); }
     eq(seen, ['undo', 'idk', 'pause', 'quit', 'answer', 'undo']);
   });
-  test('Easy: borders, 2 tries, the spelling must be right', async () => {
+  test('Easy: borders, 2 tries, one letter off still counts and the spelling is shown', async () => {
     await start('europe', ['DEU', 'FRA'], 'easy');
     eq([doc().documentElement.dataset.map, $f('#tries').querySelectorAll('i').length], [undefined, 2]);
-    type(target().name.slice(0, -1));
-    eq([geo().round.attempt, geo().round.history[0].event.typo, geo().store.pending >= 0], [2, undefined, true]);
+    const t = target();
+    type(t.name.slice(0, -1));
+    eq([geo().round.results[t.id], geo().round.history[0].event.typo], [1, true]);
+    ok($f('#feedback').textContent.includes(t.name), $f('#feedback').textContent);
   });
   test('Normal: plain land, only the asked country outlined, nothing stays coloured, a green ring for right', async () => {
     await start('europe', ['DEU', 'FRA'], 'normal');

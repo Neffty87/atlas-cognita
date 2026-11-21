@@ -248,8 +248,8 @@ the working record. State here is dated; re-verify before relying on it.
   rounds: mode tag, try squares, first-try %, time on the left; the box in
   the middle; keys on the right. No lat/long readout any more.
   Round 3: typing modes are now Easy (2 tries, borders), Normal (plain
-  land, only the asked country outlined), Hard (pin); none forgives a
-  letter (`QUESTION_MODES`, `modeRules`). A green ring (`map.ripple`)
+  land, only the asked country outlined), Hard (pin); only Easy forgives
+  a letter (`QUESTION_MODES`, `modeRules`). A green ring (`map.ripple`)
   marks a right answer on plain land. Lines carry `tries`. The progress
   number is in Silkscreen. 159 browser tests pass. The stats page stays click-only (Tyler: later). 154 browser
   tests pass (156 after round 2); checked by screenshot. **Next:** Tyler plays it and reacts;

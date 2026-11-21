@@ -43,12 +43,12 @@ export const MODES = {
 //   normal  the same on plain land: no borders, only the asked country
 //           outlined (and nothing stays coloured; main.js)
 //   hard    plain land with a pin instead of the country
-//   forgiveTypo  an answer one letter off counts as right (src/names.js).
-//                Easy had it until round 3; off everywhere now, kept for later.
+//   forgiveTypo  an answer one letter off counts as right (src/names.js):
+//                Easy only (Tyler, 2026-11-21).
 //   pin          show a pin instead of the country
 export const QUESTION_MODES = {
   name: {
-    easy: { maxAttempts: 2, lockAnswered: false, tintFor: 1, borders: true, forgiveTypo: false },
+    easy: { maxAttempts: 2, lockAnswered: false, tintFor: 1, borders: true, forgiveTypo: true },
     normal: { maxAttempts: 2, lockAnswered: false, tintFor: 1, borders: false, forgiveTypo: false },
     hard: { forgiveTypo: false, pin: true },
   },
