@@ -705,14 +705,9 @@ function updateBar() {
   }
   const s = score(round);
   $('#progress').innerHTML = `<span class="n">${Math.min(round.index + 1, s.total)}</span><span class="of">/${s.total}</span>`;
-  // The bar (Tyler's B, 2026-11-21): mode, tries as squares (filled as
-  // used), first-try percentage, time on the left; the box in the middle in
-  // typing rounds; the keys on the right.
-  const max = round.settings.maxAttempts;
-  const used = round.phase === 'asking' ? round.attempt - 1 : round.phase === 'revealed' ? max : 0;
-  $('#tries').innerHTML = round.phase === 'done' ? ''
-    : Array.from({ length: max }, (_, i) => `<i class="${i < used ? 'used' : ''}"></i>`).join('');
-  $('#tries').title = round.phase === 'asking' ? `Try ${round.attempt} of ${max}` : '';
+  // The bar (Tyler's B, 2026-11-21): mode, first-try percentage, time on
+  // the left (no tries shown: Tyler doesn't need them); the box in the
+  // middle in typing rounds; the keys on the right.
   $('#score').textContent = s.answered ? `${Math.round(s.accuracy * 100)}%` : '–';
   $('#score').title = `Right on the first try, this round: ${s.firstTry} of ${s.answered}`;
   const paused = round.pausedAt !== null;
@@ -737,7 +732,6 @@ function endRound() {
   stopTimer();
   feedback('');
   updateBar();
-  $('#tries').innerHTML = '';
   syncMarks(true);  // the whole round's colours, behind the end screen
   setPin(null);
   renderEnd();

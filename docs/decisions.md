@@ -1294,3 +1294,16 @@ Checked by script and screenshot at 1360 and 760 px; 156 tests pass.
   64 / 28 px; the top-left text keeps 220 px clear of it.
 - The keys never shrink now; the box gives way (it overflowed by 34 px at
   1024 px wide).
+
+### Small changes (Tyler, 2026-11-21)
+
+- **No tries in the bar.** The try squares are gone (Tyler doesn't need
+  them); the bar is mode tag, first-try %, time | box | keys.
+- **Oceania's south-east panel is shorter**: its box is 23.4°S to 7.6°S
+  (was 26.35°S to 1.55°S), so the panel and its dashed area on the map
+  lose about a third of their height. Every country in it still shows
+  (Tonga reaches 21.5°S, Tuvalu 8.5°S); the south tip of New Caledonia
+  and Kiribati's Phoenix Islands drop out (Kiribati is asked on Tarawa, in
+  the panel above the strip).
+- The ring tests count new rings, as a hidden test tab slows the timers
+  that take rings away. 159 tests pass.

@@ -245,8 +245,9 @@ the working record. State here is dated; re-verify before relying on it.
   Round 2 (same day): Hard colours nothing during the round, no hover in
   typing rounds. After a miss the answer is the heading. The bottom bar
   is Tyler's B from `sketch/bar.html` (now frozen), for click and typing
-  rounds: mode tag, try squares, first-try %, time on the left; the box in
-  the middle; keys on the right. No lat/long readout any more.
+  rounds: mode tag, first-try %, time on the left; the box in the middle;
+  keys on the right. No lat/long readout and no tries shown any more.
+  Oceania's south-east panel box is 23.4°S to 7.6°S (shorter).
   Round 3: typing modes are now Easy (2 tries, borders), Normal (plain
   land, only the asked country outlined), Hard (pin); only Easy forgives
   a letter (`QUESTION_MODES`, `modeRules`). A green ring (`map.ripple`)
@@ -280,7 +281,7 @@ focus ring shows when moving by keyboard.
 ## Layout
 
 ```
-index.html              the page: map (+ #ticks, #hud), bottom #bar (#mode-tag #tries #score #timer, #answer, #keys),
+index.html              the page: map (+ #ticks, #hud), bottom #bar (#mode-tag #score #timer, #answer, #keys),
                         menu panel, #end column, saving warning
 play.bat                double-click: starts the server if needed, opens the browser
 tools/make_shortcuts.ps1  makes the Desktop + Start menu "Geography trainer" shortcuts to play.bat

@@ -203,10 +203,6 @@ body[data-paused] #panels, body[data-paused] #panel-areas { filter: blur(16px); 
 }
 #mode-tag { background: var(--tag-bg); color: var(--tag-text); padding: 3px 7px; }
 #timer, #score { font-variant-numeric: tabular-nums; }
-/* Tries as squares, filled as they are used (Tyler's bar B, 2026-11-21). */
-#tries { display: inline-flex; gap: 3px; align-items: center; }
-#tries i { display: inline-block; width: 9px; height: 9px; border: 1px solid var(--ink); }
-#tries i.used { background: var(--ink); }
 #keys { display: flex; gap: 4px; flex-shrink: 0; margin-left: auto; }  /* the box gives way, not the keys */
 /* Typing mode's answer box, in the middle of the bar. */
 #answer {
