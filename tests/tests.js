@@ -1447,7 +1447,7 @@ group('typing: a round on the game page', () => {
     eq([geo().round.results[t.id], geo().round.history[0].event.typo], [1, true]);
     ok($f('#feedback').textContent.includes(t.name), $f('#feedback').textContent);
   });
-  test('Normal: plain land, only the asked country outlined, nothing stays coloured, a green ring for right', async () => {
+  test('Normal: plain land, only the asked country outlined, nothing stays coloured, no ring', async () => {
     await start('europe', ['DEU', 'FRA'], 'normal');
     eq(doc().documentElement.dataset.map, 'plain');
     const t = target();
@@ -1459,7 +1459,7 @@ group('typing: a round on the game page', () => {
     const before = rings();
     type(t.name);
     eq(doc().querySelectorAll('#map .place[class*="tint-"]').length, 0);
-    eq(rings(), before + 1);
+    eq(rings(), before);
   });
   test('Easy keeps its colours and has no ring', async () => {
     await start('europe', ['DEU', 'FRA'], 'easy');
@@ -1480,7 +1480,12 @@ group('typing: a round on the game page', () => {
     ok(world.pins[t.id].points.some((q) => q[0] === spot[0] && q[1] === spot[1]), 'the pin is not one of its spots');
     type(t.name);
     eq(geo().round.history[0].event.pin, [spot[0], spot[1]]);
-    eq(doc().querySelectorAll('#map .place[class*="tint-"]').length, 0);   // answered, but not coloured
+    // Answered: outlined in its colour, the land left plain.
+    const done = $f(`#map path.place[data-id="${t.id}"]`);
+    ok(done.classList.contains('tint-1'), 'the answer is not marked');
+    const other = $f(`#map path.place[data-id="${target().id}"]`);
+    eq(frame.contentWindow.getComputedStyle(done).fill, frame.contentWindow.getComputedStyle(other).fill);
+    ok(frame.contentWindow.getComputedStyle(done).stroke !== frame.contentWindow.getComputedStyle(other).stroke, 'no outline');
   });
   test("Hard on the Europe map: Russia's pin is in the frame", async () => {
     for (let i = 0; i < 5; i++) {
@@ -1495,18 +1500,57 @@ group('typing: a round on the game page', () => {
     const [x, y] = geo().map.project(world.byId.get('UKR').anchor);
     ok(!doc().elementFromPoint(r.left + x, r.top + y).closest('.place'), 'a place is under the mouse');
   });
-  test('a World typing round zooms to one of two depths: 3x, or 8x for small places', async () => {
+  test('a World typing round zooms so the country takes a set share of the screen, less in open ocean', async () => {
     const depth = async (id, mode) => { await start('world', [id], mode); return Math.round(geo().map.k * 10) / 10; };
-    eq([await depth('BRA', 'normal'), await depth('BEL', 'normal'), await depth('FSM', 'normal'), await depth('MCO', 'normal')], [3, 3, 8, 8]);
-    eq([await depth('BRA', 'hard'), await depth('MCO', 'hard'), await depth('FSM', 'hard')], [3, 8, 3]);
+    const share = (id) => {
+      const [x0, y0, x1, y1] = geo().map.boxOf(id), [w, h] = geo().map.size;
+      return Math.max((x1 - x0) / w, (y1 - y0) / h) * geo().map.k;
+    };
+    await depth('BRA', 'normal');
+    ok(Math.abs(share('BRA') - 0.25) < 0.01 || geo().map.k === 1.5, `Brazil takes ${share('BRA')}`);
+    eq([await depth('BEL', 'normal'), await depth('MCO', 'normal'), await depth('BRN', 'normal')], [8, 8, 8]);
+    ok(await depth('FSM', 'normal') < 4, 'Micronesia is zoomed in too far');
+    ok(await depth('KIR', 'normal') < 3, 'Kiribati is zoomed in too far');
+    await depth('RUS', 'normal');
+    const [x0, y0, x1, y1] = geo().map.boxOf('RUS'), t = geo().map.transform, [w, h] = geo().map.size;
+    ok(x0 * t.k + t.x >= 0 && x1 * t.k + t.x <= w && y0 * t.k + t.y >= 0 && y1 * t.k + t.y <= h, "Russia's main piece is not all on screen");
+    eq([await depth('BRA', 'hard'), await depth('MCO', 'hard')], [3, 8]);
+    ok(await depth('FSM', 'hard') <= 3, 'Micronesia (Hard) is zoomed in too far');
   });
-  test('in Oceania Hard, a pin on an island in a panel shows there, not on the main map; Alt+I moves it back', async () => {
+  test('a region typing round can zoom, and goes back to the whole region for the next question', async () => {
+    await start('europe', ['DEU', 'FRA'], 'normal');
+    eq(geo().map.zoomable, true);
+    geo().map.zoomAt(target().anchor, 4);
+    type(target().name.slice(0, -1));   // a wrong answer: the zoom stays
+    eq(geo().map.k, 4);
+    type(target().name);
+    eq(geo().map.k, 1);
+  });
+  test('in Oceania Hard, a pin on an island in a panel shows there and on the main map; Alt+I hides the panels', async () => {
     await start('oceania', ['TON'], 'hard');
     ok(doc().querySelector('.island-panel .enlarged circle.pin'), 'no pin in the panel');
-    eq(doc().querySelectorAll('#map circle.pin').length, 0);
+    eq(doc().querySelectorAll('#map circle.pin').length, 1);
     key({ key: 'i', code: 'KeyI', altKey: true });
     eq([doc().querySelectorAll('.island-panel').length, doc().querySelectorAll('#map circle.pin').length], [0, 1]);
     key({ key: 'i', code: 'KeyI', altKey: true });
+  });
+  test('in Oceania Normal, a speck of an island asked gets a dot in its panel too', async () => {
+    await start('oceania', ['TUV', 'FJI'], 'normal');
+    const dots = () => doc().querySelectorAll('.island-panel .dot.asked').length;
+    if (target().id === 'FJI') { eq(dots(), 0); type('Fiji'); }   // Fiji is big enough to see
+    eq([target().id, dots()], ['TUV', 1]);
+    type('Tuvalu');
+    eq(dots(), 0);
+  });
+  test('Esc pauses and resumes; Alt+M is the menu', async () => {
+    await start('europe', ['DEU', 'FRA'], 'normal');
+    key({ key: 'Escape', code: 'Escape' });
+    ok(geo().round.pausedAt !== null, 'not paused');
+    key({ key: 'Escape', code: 'Escape' });
+    eq(geo().round.pausedAt, null);
+    eq($f('#quit kbd').textContent, 'Alt+M');
+    key({ key: 'm', code: 'KeyM', altKey: true });
+    eq(doc().body.dataset.screen, 'menu');
   });
   test('end screen: a mix-up reads "typed for"; the pin and the box are gone', async () => {
     await start('europe', ['DEU', 'FRA'], 'normal');

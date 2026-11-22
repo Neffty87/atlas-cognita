@@ -13,7 +13,7 @@
 //
 // Typing rounds (question type "name", 2026-11-21) type into the box in the
 // bar, so the keys are Alt + the same letter (shown as [Alt+D]); Esc is
-// still the menu, and Enter answers. Tab moves between the box and the
+// still Pause, and Enter answers. Tab moves between the box and the
 // bar's buttons, wrapping around, and Undo, I don't know and Resume put
 // the focus back in the box.
 //
@@ -413,7 +413,9 @@ function startRound(scopeId, targets = null, roundMode = mode, roundQtype = qtyp
   $('#caption').textContent = $('#end-caption').textContent = `Geography trainer · ${scope.name}`;
   show('game');  // first, so the map is fitted to the space left above the bar
   map.setView(viewFor(scope));
-  map.setZoomable(Boolean(scope.zoom) || SETTINGS.zoomInRegions);
+  // Typing rounds can zoom in a region too (Tyler, 2026-11-22); zoomToQuestion
+  // takes it back to the whole region for each new question.
+  map.setZoomable(Boolean(scope.zoom) || SETTINGS.zoomInRegions || round.question.typed);
   $('#hint').hidden = !map.zoomable;
   if (usesPin()) pickPins();
   $('#mode-tag').textContent = (roundLayer() === 'location' ? '' : LAYER_LABEL[roundLayer()] + ' · ')
@@ -475,9 +477,11 @@ function save(line) {
 // of a round). Goes over the whole queue, so it also clears what an undo
 // took back.
 function syncMarks(all = false) {
-  // Typing on plain land (Normal, Hard) colours nothing during the round (a
-  // coloured country would show its shape); the end screen colours them all.
-  const shown = new Set(all ? round.finished : plainTyping() ? [] : shownResults(round));
+  // Typing Normal colours nothing during the round (a coloured country would
+  // show its shape); typing Hard outlines the latest answer in its colour
+  // once it's answered (Tyler, 2026-11-22; app.css). The end screen colours
+  // them all.
+  const shown = new Set(all ? round.finished : plainTyping() && !usesPin() ? [] : shownResults(round));
   const locked = new Set(lockedPlaces(round));
   const waiting = round.phase === 'revealed' ? current(round).id : null;
   // Typing mode shows the place being asked: filled blue, or a pin in Hard.
@@ -523,11 +527,12 @@ function pickPins() {
   }
 }
 
-// The pin ([lon, lat, …] or null): in an island panel when one shows it,
-// else on the main map.
+// The pin ([lon, lat, …] or null): on the main map, and in an island panel
+// too when one shows it (Tyler, 2026-11-22: both, like the asked country).
 function setPin(spot, id = null) {
   const lonLat = spot ? [spot[0], spot[1]] : null;
-  map.setPin(panels.setPin(lonLat, id) ? null : lonLat);
+  panels.setPin(lonLat, id);
+  map.setPin(lonLat);
 }
 
 // The capitals' dots, on the main map and in the panels (null: none).
@@ -536,35 +541,78 @@ function setPoints(list) {
   panels.setPoints(list);
 }
 
-// World typing rounds zoom to each new question, to one of two depths
-// (Tyler, 2026-11-21: consistent, not a different zoom per country):
-//   near  for most countries
-//   close for small ones: a country drawn as a dot even at the near depth,
-//         or in Hard a pin closer than pinClearPx to another place there.
-// Centred on the country's label point, or the pin in Hard. Only when the
-// question changes, so a zoom of your own stays while you answer.
-const TYPING_ZOOM = { near: 3, close: 8, pinClearPx: 8 };
+// World typing rounds zoom to each new question (Tyler, 2026-11-22: the
+// asked country should take up about the same share of the screen each
+// time, with about the same amount of land around it):
+//   fit       the country's main piece spans this share of the window (its
+//             longer side, measured against the window's width or height)
+//   context   but no closer than keeps its two nearest sizeable neighbours
+//             (√area at least sizeableKm, territories included) on average
+//             within this share of the way from the middle to the nearer
+//             edge, so open ocean zooms out until there is land to go by
+//   min, max  the zoom stays between these
+// Centred on the main piece (a country drawn as a dot: its label point).
+// Hard keeps zooms that don't give the country's size away: `near`, or
+// `close` for a pin less than pinClearPx from another place at `near`
+// (a capital's pin: a country drawn as a dot at `near`), centred on the
+// pin, with the same context limit.
+// Region rounds don't zoom by themselves; you may zoom, and the map goes
+// back to the whole region when the question changes.
+// Only when the question changes, so a zoom of your own stays while you answer.
+const TYPING_ZOOM = { fit: 0.25, context: 0.36, sizeableKm: 100, min: 1.5, max: 8,
+                      hard: { near: 3, close: 8, pinClearPx: 8 } };
+let sizeable = null;  // ids of the places big enough to find your way by
 function zoomToQuestion() {
   const t = current(round);
   if (!t || !typingRound() || !map.zoomable) return;
   const key = round.id + '|' + round.index;
   if (zoomedFor === key) return;
   zoomedFor = key;
-  const { near, close, pinClearPx } = TYPING_ZOOM;
-  let small, at;
-  if (usesPin() && round.pins[t.id][2] !== null) {
-    const [lon, lat, km] = round.pins[t.id];
-    const kpp = map.kmPerPx([lon, lat], near);
-    small = Boolean(kpp && km / kpp < pinClearPx);
-    at = [lon, lat];
-  } else if (usesPin()) {  // a capital's pin: small by the country's size
-    small = (map.sizeOf(t.id) || 0) * near < MAP_SETTINGS.dotBelowPx;
-    at = round.pins[t.id].slice(0, 2);
-  } else {
-    small = (map.sizeOf(t.id) || 0) * near < MAP_SETTINGS.dotBelowPx;
-    at = t.anchor;
+  if (!scopeOf(set, round.scope).zoom) {  // a region: back to the whole of it
+    if (map.k !== 1) map.resetZoom();
+    return;
   }
-  map.zoomAt(at, small ? close : near);
+  const z = TYPING_ZOOM;
+  const [w, h] = map.size;
+  const dotAt = (k) => (map.sizeOf(t.id) || 0) * k < MAP_SETTINGS.dotBelowPx;
+  let k, at;
+  if (usesPin()) {
+    const [lon, lat, km] = round.pins[t.id];
+    at = map.baseXY([lon, lat]);
+    let small;
+    if (km === null || km === undefined) small = dotAt(z.hard.near);  // a capital's pin
+    else {
+      const kpp = map.kmPerPx([lon, lat], z.hard.near);
+      small = Boolean(kpp && km / kpp < z.hard.pinClearPx);
+    }
+    k = Math.min(small ? z.hard.close : z.hard.near, contextZoom(t.id, at));
+  } else {
+    const box = map.boxOf(t.id);
+    const share = box ? Math.max((box[2] - box[0]) / w, (box[3] - box[1]) / h) : 0;
+    const anchor = map.baseXY(t.anchor);
+    k = Math.min(share ? z.fit / share : z.max, contextZoom(t.id, anchor));
+    k = Math.max(z.min, Math.min(z.max, k));
+    at = box && !dotAt(k) ? [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] : anchor;
+  }
+  map.zoomAtBase(at, Math.max(z.min, Math.min(z.max, k)));
+}
+
+// The closest zoom that keeps the two nearest sizeable places (not `id`)
+// near enough the middle (TYPING_ZOOM.context). xy: at zoom 1.
+function contextZoom(id, xy) {
+  if (!xy) return Infinity;
+  if (!sizeable) {
+    const d3 = window.d3, R = 6371;
+    sizeable = set.shapes.features
+      .filter((f) => Math.sqrt(d3.geoArea(f) * R * R) >= TYPING_ZOOM.sizeableKm && d3.geoArea(f) < 2 * Math.PI)
+      .map((f) => f.id);
+  }
+  const d = sizeable.filter((other) => other !== id).map((other) => map.baseDistanceTo(other, xy))
+    .sort((a, b) => a - b);
+  const avg = (d[0] + d[1]) / 2;
+  if (!(avg > 0)) return Infinity;
+  const [w, h] = map.size;
+  return (TYPING_ZOOM.context * Math.min(w, h) / 2) / avg;
 }
 
 function focusBox() {
@@ -668,12 +716,13 @@ function onTyped() {
   logEvent(res.event);
   box.value = '';
   if (res.kind === 'correct') {
-    // On plain land nothing stays coloured, so a green ring says "right"
-    // (Tyler, 2026-11-21): from the pin, or the country's label point.
-    if (plainTyping()) {
-      const at = usesPin() ? round.pins[target.id] : target.anchor;
-      const lonLat = [at[0], at[1]];
-      if (!panels.ripple(lonLat, target.id)) map.ripple(lonLat);
+    // Hard: a green ring from the pin says "right" (Tyler, 2026-11-21), on
+    // the map and in a panel that shows the pin. Normal has none (Tyler,
+    // 2026-11-22: not needed).
+    if (usesPin()) {
+      const lonLat = [round.pins[target.id][0], round.pins[target.id][1]];
+      panels.ripple(lonLat, target.id);
+      map.ripple(lonLat);
     }
     syncMarks();
     feedback(m.typo ? `Right: it's spelled ${answerOf(target)}.` : '');

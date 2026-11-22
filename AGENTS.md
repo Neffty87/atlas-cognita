@@ -268,6 +268,17 @@ the working record. State here is dated; re-verify before relying on it.
   (`PAUSED_LAYERS` in main.js) until Tyler says to start. 173 browser
   tests pass. **Next:** Tyler plays it; his calls on which capitals count,
   wording and look.
+- **2026-11-22: small changes from play** (`docs/decisions.md`, "Small
+  changes from play"). Typing: the pin shows on the main map and in a panel;
+  a speck of an island asked gets a dot in its panel; region rounds can
+  zoom and go back to the whole region for each question; Hard outlines the
+  latest answer in its colour; Normal has no green ring. World typing zoom
+  is now per country (`TYPING_ZOOM`: the main piece takes a quarter of the
+  window, less zoom where there's no sizeable land near; Hard keeps 3x/8x
+  with the same open-ocean limit). Keys: Esc pauses, M (Alt+M) is the menu,
+  no P. Data: Somaliland and Northern Cyprus are merged into Somalia and
+  Cyprus (`dissolve` in build_data.py), so no line runs through them. 176
+  browser tests pass.
 
 ## Working agreement
 
@@ -279,13 +290,13 @@ asked. `log/clicks.jsonl` is Tyler's data: never commit it, never edit it.
 
 **In a round, every action other than clicking the map has a key.** In
 typing rounds the keys are Alt + the same letter (the box takes plain
-letters), Esc is still the menu, Enter answers, and Tab goes round the box
+letters), Esc is still Pause, Enter answers, and Tab goes round the box
 and the bar's buttons (`wrapBarTab`). When
 adding a button to the round, give it a `data-key` (see the top of
 `src/main.js`); the key shows on the button and pressing it clicks the
 visible button that has it. Current keys: Z or Backspace (undo), D (I
-don't know), P (pause / resume), I (island panels, where a region has
-them), Esc (menu). **The menu and end screen have no keys** (Tyler doesn't want them);
+don't know), Esc (pause / resume), I (island panels, where a region has
+them), M (menu). **The menu and end screen have no keys** (Tyler doesn't want them);
 they must work well with Tab / Shift+Tab instead: buttons in visual order,
 Tab wraps inside the open panel, each screen focuses its likely button
 (menu: the region last played; end: Replay misses, else Play again), and a
@@ -479,11 +490,14 @@ with a script.
   target, { forgive })` (src/names.js) says right / other / ambiguous /
   close / unknown; main.js turns it into `click(round, id|null, now,
   { typed, typo, pin })`. The asked place has the `asked` mark (Easy,
-  Normal) or, in Hard, a pin (`map.setPin`; `panels.setPin` draws it in an
-  island panel instead when one shows it). Pins are picked per round at
+  Normal) or, in Hard, a pin (`map.setPin`, and `panels.setPin` in an
+  island panel that shows it too). A panel draws a dot on the asked place
+  when it's a speck there. Pins are picked per round at
   start (`pickPins`: `round.pins`, from `pinSpots`, inside the frame), so
-  undo keeps them. World rounds zoom per question to 3x or 8x
-  (`zoomToQuestion`, `TYPING_ZOOM`). `body[data-q="name"]`
+  undo keeps them. World rounds zoom per question (`zoomToQuestion`,
+  `TYPING_ZOOM`: by the country's main piece, `map.boxOf`, limited by the
+  two nearest sizeable places, `map.baseDistanceTo`; Hard 3x/8x); region
+  rounds can be zoomed by hand and go back to k = 1 for each question. `body[data-q="name"]`
   turns pointer events on places off (app.css); map and panel clicks are ignored; the mouse box is
   hidden. After a miss, typing the shown name moves on (not logged).
 - **Island panels** (`src/panels.js`, data in `src/layout.js`). Each panel

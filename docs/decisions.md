@@ -1402,3 +1402,53 @@ Checked: 173 browser tests pass (14 new for capitals: data, names, modes,
 the log rule, every capital clickable on the main map or in a panel in
 every region, panels, Hard, typing, nothing saved); 9 server tests pass.
 Seen by screenshot at 800 x 600 (Europe, World, Asia, typing Easy).
+
+## Small changes from play (Tyler, 2026-11-22)
+
+Tyler's list after playing typing rounds:
+- **The asked country shows in the panel as well as on the map** (typing
+  Easy, Normal). It was marked there, but a speck like Tuvalu can't be seen
+  even enlarged, while the main map gives it a dot. A panel now draws the
+  same blue dot on the asked place when it's smaller than a dot's size
+  there (`drawAskedDot` in panels.js). Not when a pin is on it (capitals).
+- **Hard's pin shows on the main map too**, not only in the panel.
+- **Region typing rounds can zoom** (scroll, drag), and go back to the
+  whole region when the question changes (a wrong answer keeps your zoom).
+  Click rounds in regions still don't zoom.
+- **Typing Hard outlines the latest answer** in its colour once it's
+  answered (Tyler: "potentially"; a builder's try): only the outline, the
+  land stays plain, until the next answer. The end screen colours them all
+  as before.
+- **No green ring in typing Normal** (Tyler, for World; dropped in every
+  region, as the ring is the same everywhere). Hard keeps its ring at the
+  pin.
+- **World typing zoom, per country** (Tyler: Micronesia, Nauru, Seychelles,
+  Kiribati, Marshall Islands far too close; Maldives, Palau, Mauritius,
+  Tuvalu, Tonga a little; Brunei and the Caribbean good; Russia framed
+  oddly; the country should take a more even share of the screen, with an
+  even amount around it). `TYPING_ZOOM` in main.js:
+  - the country's main piece spans a quarter of the window (its longer
+    side against the window's width or height), between 1.5x and 8x;
+  - but no closer than keeps its two nearest sizeable places (√area at
+    least 100 km, about Jamaica; territories count, Greenland and New
+    Caledonia too) on average 36% of the way from the middle to the nearer
+    edge. That's what zooms the open Pacific out.
+  - centred on the main piece (on the label point for a country still
+    drawn as a dot).
+  At 1024 × 768: Brunei, Grenada, Barbados 8; Saint Lucia 7.8; Maldives 7.2;
+  Saint Kitts 6.5; Palau 5.5; Tonga 5.2; Tuvalu 4.6; Seychelles 3.6;
+  Mauritius 3.5; Nauru 3.4; Micronesia 2.8; Marshall Islands 2.0; Kiribati
+  1.5; Russia, Canada, Chile 1.5 (Russia whole); France 6.6; Germany,
+  Switzerland 8; Japan 5.5. The numbers are first guesses to tune.
+  **Hard keeps 3x / 8x** (a zoom by the country's size would give it away),
+  centred on the pin, with the same open-ocean limit.
+- **Keys:** Esc pauses and resumes; M is the menu (Alt+M in typing rounds).
+  P is gone.
+- **The line through Somalia** was the old border with Somaliland: it was
+  folded in as a second shape, not merged. `build_data.py` now merges
+  folded-in places (`dissolve`: shared borders dropped), which also took
+  the line out of Cyprus (Northern Cyprus). Åland is islands, unchanged.
+  Only Somalia's and Cyprus's own pins changed on rebuilding pins.json.
+
+176 browser tests pass. Checked by screenshot at 800 x 600 and 1024 x 768
+(Nauru, Russia, Africa Hard with Somalia, Oceania Normal with Tuvalu).

@@ -88,6 +88,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
   let base = new Map();      // id -> { x, y, size } at zoom 1, in pixels
   let dotEls = new Map();    // id -> <g> for places currently shown as dots
   let outlines = new Map();  // id -> { rings, box } at zoom 1, in pixels; made when first needed
+  let mainBoxes = new Map(); // id -> [x0, y0, x1, y1] of its main piece at zoom 1; made when first needed
 
   const zoom = d3.zoom()
     .scaleExtent([1, settings.maxZoom])
@@ -152,6 +153,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     areaPaths.attr('d', path);
     base = new Map();
     outlines = new Map();
+    mainBoxes = new Map();
     for (const f of features) {
       const p = placeById.get(f.id);
       const xy = projection(p.anchor) || [NaN, NaN];
@@ -239,7 +241,11 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
   // Zoom by k with [lon, lat] in the middle of the screen (kept inside the
   // map's edges, like a drag).
   function zoomAt(lonLat, k) {
-    const b = projection && projection(lonLat);
+    zoomAtBase(projection && projection(lonLat), k);
+  }
+
+  // The same, for a point given in pixels at zoom 1.
+  function zoomAtBase(b, k) {
     if (!b) return;
     k = Math.max(1, Math.min(settings.maxZoom, k));
     const t = d3.zoomIdentity.translate(width / 2, height / 2).scale(k).translate(-b[0], -b[1]);
@@ -514,6 +520,23 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     return o;
   }
 
+  // The box around a place's main piece (mainPart) at zoom 1, in pixels.
+  function boxOf(id) {
+    if (mainBoxes.has(id)) return mainBoxes.get(id);
+    const f = featureById.get(id);
+    if (!f || !projection) return null;
+    const [[x0, y0], [x1, y1]] = d3.geoPath(projection).bounds(mainPart(f, d3));
+    const box = [x0, y0, x1, y1].every(Number.isFinite) ? [x0, y0, x1, y1] : null;
+    mainBoxes.set(id, box);
+    return box;
+  }
+
+  // How far a point at zoom 1 is from a place, in pixels at zoom 1 (0 inside it).
+  function baseDistanceTo(id, xy) {
+    const o = outlineOf(id);
+    return o && o.rings.length ? distanceToRings(o.rings, xy) : Infinity;
+  }
+
   // How far a screen point is from a place, in screen pixels (0 inside it).
   function distanceTo(id, xy) {
     const o = outlineOf(id);
@@ -602,7 +625,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
 
   return {
     element: svg.node(),
-    setView, setZoomable, resetZoom, ensureVisible, zoomAround, zoomAt, kmPerPx, lookAt, setTransform, setPin, ripple,
+    setView, setZoomable, resetZoom, ensureVisible, zoomAround, zoomAt, zoomAtBase, kmPerPx, lookAt, setTransform, setPin, ripple,
     setPoints, resolvePoint,
     get points() { return points.map((p) => ({ id: p.id, lonLat: p.lonLat.slice() })); },
     baseXY: (lonLat) => (projection ? projection(lonLat) : null),  // [x, y] at zoom 1
@@ -614,7 +637,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     onClick: (fn) => listeners.push(fn),
     onZoom: (fn) => zoomListeners.push(fn),
     onZoomEnd: (fn) => endListeners.push(fn),
-    clickTargets, project, unproject, distanceTo, resolveClick,
+    clickTargets, project, unproject, distanceTo, resolveClick, boxOf, baseDistanceTo,
     get zoomable() { return zoomable; },
     get pin() { return pin ? pin.slice() : null; },
     get center() { return view ? view.center || 0 : 0; },  // the projection's central longitude

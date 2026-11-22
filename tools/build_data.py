@@ -182,6 +182,51 @@ def bbox_of(polys):
     return min(xs), min(ys), max(xs), max(ys)
 
 
+def dissolve(polys):
+    """Merge pieces that share a border into one shape (a folded-in place:
+    Somaliland into Somalia), so no line is drawn between them. Natural
+    Earth's neighbours share their border points exactly, so a shared edge
+    is the same two points walked in opposite directions: drop those, and
+    join what's left back into rings. Holes are kept as they were."""
+    edges = []
+    holes = []
+    for poly in polys:
+        ring = poly[0]
+        edges += [(tuple(a), tuple(b)) for a, b in zip(ring, ring[1:])]
+        holes += poly[1:]
+    present = set(edges)
+    left = [e for e in edges if (e[1], e[0]) not in present]
+    if len(left) == len(edges):
+        return polys  # nothing shared
+    starts = {}
+    for e in left:
+        starts.setdefault(e[0], []).append(e)
+    rings = []
+    while starts:
+        a = next(iter(starts))
+        ring = [list(a)]
+        at = a
+        while at in starts:
+            e = starts[at].pop()
+            if not starts[at]:
+                del starts[at]
+            at = e[1]
+            ring.append(list(at))
+            if at == a:
+                break
+        if ring[0] != ring[-1] or len(ring) < 4:
+            sys.exit("dissolve: a merged outline didn't close")
+        rings.append(ring)
+    # Outer rings run clockwise (clean_polygon); any ring left running the
+    # other way would be a hole made by the merge, which none of ours have.
+    outers = [r for r in rings if ring_area(r) < 0]
+    if len(outers) != len(rings):
+        sys.exit("dissolve: the merge made a hole")
+    out = [[r] for r in outers]
+    out[max(range(len(out)), key=lambda i: abs(ring_area(out[i][0])))] += holes
+    return out
+
+
 def build_polys(raw_polys):
     # Small places keep more precision so they don't collapse to nothing.
     w, s, e, n = bbox_of(raw_polys)
@@ -264,6 +309,11 @@ def main():
     shapes = []
     for pid, place in places.items():
         polys = build_polys(pieces[pid])
+        if pid in FOLD_INTO.values():
+            before = len(polys)
+            polys = dissolve(polys)
+            if len(polys) != before:
+                print(f"{pid}: merged {before} pieces into {len(polys)}")
         geom = ({"type": "Polygon", "coordinates": polys[0]} if len(polys) == 1
                 else {"type": "MultiPolygon", "coordinates": polys})
         shapes.append({"type": "Feature", "id": pid, "properties": {}, "geometry": geom})

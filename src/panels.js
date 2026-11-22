@@ -53,6 +53,31 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
     }
     const pt = p.pointEls?.get(id);
     if (pt) { pt.setAttribute('class', ['point', ...cls].join(' ')); styleEl(pt, style); }
+    drawAskedDot(p, id, cls.includes('asked'));
+  }
+
+  // Typing mode's asked country, when it's too small to see in a panel (a
+  // speck even enlarged): a dot on it, like the main map's asked dot
+  // (Tyler, 2026-11-22: shown in the panel as well as on the map). Not
+  // when the pin is on it (capitals), which marks the spot already.
+  function drawAskedDot(p, id, on) {
+    if (p.askedDot?.id === id && !on) { p.askedDot.el.remove(); p.askedDot = null; }
+    if (!on || (pin && pin.id === id)) return;
+    const k = Math.max(1, ...(p.scales.get(id) || []).map((s) => s.k));
+    if ((p.map.sizeOf(id) || 0) * k >= MAP_SETTINGS.dotBelowPx) return;
+    const place = set.byId.get(id);
+    const xy = place && spotIn(p, place.anchor, id);
+    if (!xy) return;
+    p.askedDot?.el.remove();
+    const g = document.createElementNS(SVG_NS, 'g');
+    g.setAttribute('class', 'dot asked');
+    g.innerHTML = '<circle class="mark"></circle>';
+    g.firstChild.setAttribute('cx', xy[0]);
+    g.firstChild.setAttribute('cy', xy[1]);
+    g.firstChild.setAttribute('r', MAP_SETTINGS.dotRadius);
+    const svg = p.el.querySelector('.enlarged');
+    svg.insertBefore(g, svg.querySelector('.pin'));  // under the pin
+    p.askedDot = { id, el: g };
   }
   const styleEl = (el, style) => { el.removeAttribute('style'); for (const [k, v] of Object.entries(style)) el.style.setProperty(k, v); };
   main.onChange((id) => { for (const p of panels) if (p.ids.has(id)) copyPlace(p, id); });
@@ -274,7 +299,7 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
   }
 
   // lonLat: [lon, lat], or null for none; id: the place it is on. Says
-  // whether a panel shows it (then the main map leaves it out).
+  // whether a panel shows it (the main map shows it as well).
   function setPin(lonLat, id = null) {
     pin = lonLat ? { lonLat, id } : null;
     let shown = false;

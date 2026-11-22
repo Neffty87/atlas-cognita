@@ -32,7 +32,8 @@ If the project folder moves or is renamed, remake the shortcuts:
    plus any you clicked by mistake for another country.
 
 Tiny countries are dots. In World rounds you can scroll to zoom and drag to
-move. **Esc** or **Menu** leaves a round.
+move (in typing rounds, in every region). **Esc** pauses; **M** (Alt+M in
+typing rounds) or **Menu** leaves a round.
 
 ## Stats
 
