@@ -17,8 +17,9 @@
 //
 // Points (setPoints, 2026-11-21: the capitals) are dots at a [lon, lat]
 // that belong to a place: they carry its id, so its marks and styles show
-// on them and a click on one reports that id. Each has a click area cut
-// between neighbours like the dots'. resolvePoint is their buffer rule.
+// on them. Each has a click area cut between neighbours like the dots'
+// (app.css leaves it off for now: the capitals are only looked at).
+// resolvePoint judges a click by its distance to them.
 
 export const MAP_SETTINGS = {
   dotBelowPx: 10,      // an area whose size (square root of its area) is below this gets a dot

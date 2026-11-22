@@ -10,7 +10,9 @@
 // A capital question is still about its country: the target, and the id a
 // click or typed answer gives, is the country's id. `answer` is what the
 // player clicks or types for a place: its name, or its capital's name.
-//   points  click mode clicks dots (the capitals), not areas
+// Capitals' modes are a ladder (game.js, LAYER_MODES): Easy clicks the
+// country of a named capital ("locate"), Normal and Hard type the capital
+// of a shown country ("name"), and Hard then places it.
 
 const isCorrect = (place, clickedId) => clickedId === place.id;
 
@@ -34,9 +36,8 @@ export const CAPITAL_QUESTIONS = {
   locate: {
     id: 'locate',
     layer: 'capital',
-    prompt: (place, { answer } = {}) => `Click on ${answer}`,
+    prompt: (place, { answer } = {}) => `${answer}: click its country`,
     isCorrect,
-    points: true,
   },
   name: {
     id: 'name',

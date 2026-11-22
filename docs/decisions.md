@@ -4,9 +4,9 @@
 
 Placeholders, chosen only so the game runs. Each is easy to change.
 
-- **Capitals (2026-11-21):** which capitals count, spellings, wording and
-  the dots' look; listed at the end of "Capitals" below. Capitals answers
-  aren't saved until Tyler says so.
+- **Capitals (2026-11-22):** how near counts when placing (pixels for
+  now, undecided), wording, the dots' look; listed at the end of "Capitals
+  as a ladder" below. Capitals answers aren't saved until Tyler says so.
 
 - **Look:** the round is in the chosen round 8 look (see "Restyle"
   below). Still the builder's, not designed by Tyler yet:
@@ -1452,3 +1452,63 @@ Tyler's list after playing typing rounds:
 
 176 browser tests pass. Checked by screenshot at 800 x 600 and 1024 x 768
 (Nauru, Russia, Africa Hard with Somalia, Oceania Normal with Tuvalu).
+
+## Capitals as a ladder (Tyler, 2026-11-22)
+
+Worked out in conversation after playing the first version. Copying the
+countries' modes didn't fit: for countries, harder modes take away context
+(shapes, neighbours). For capitals the first and main skill is linking the
+capital's name to its country, both ways; where it sits in the country is
+secondary and harder, and builds on the link. Countries are assumed known.
+The map stays in play so a feel for where capitals are builds early, and
+everything stays a quiz.
+
+So capitals' Easy / Normal / Hard are rungs, and the menu's Click | Type row
+is hidden for Capitals (the mode picks the question type, `CAPITAL_QTYPE`
+in main.js; `LAYER_MODES` in game.js):
+- **Easy (rung 1):** a capital is named; click its country. Every capital
+  in the region is marked as a dot while you choose (dots only to look at;
+  the countries' own dots give way to them, their click areas stay).
+  Countries' Easy rules otherwise (3 tries, answered locked).
+- **Normal (rung 2):** the country is shown (filled) with every capital
+  marked the same way; type its capital. 2 tries, one letter forgiven.
+- **Hard (rung 3):** the country is shown with borders but not named, no
+  capitals; type its capital, then click where it is (the place step).
+  Placed within `placePx` (12 px on screen) keeps the name's result;
+  farther (or "I don't know") makes the question a miss, the capital is
+  shown, and clicking it goes on. A wrong name still goes on to placing.
+  No borderless rung (Tyler: unnecessary).
+
+Also decided: a city counts as a capital only if it's commonly called one,
+not for hosting the government or being the biggest city. Dropped from
+"also counts": The Hague, Putrajaya, Cotonou, Abidjan, Bujumbura. Still
+counting: La Paz, Lobamba, Cape Town and Bloemfontein, Colombo, East
+Jerusalem.
+
+Built:
+- `game.js`: the place step (`round.step`, `answerResult`; one try; the
+  event has `step: 'place'`; undo goes back through it).
+- `main.js`: `syncPlacing` draws only the capital being placed (hidden
+  until answered) and judges a click by `map.resolvePoint`; panels the
+  same (`clickRule().points: 'hidden'`). The box waits during placing.
+- **Log (paused anyway):** a placing click is a line of type `place`,
+  which readers skip as an unknown type. Before capitals are saved, decide
+  how history.js reads the two steps of one question.
+- Dot clicking from the first version is gone (points are only looked at);
+  `map.resolvePoint` stays for placing.
+
+Waiting on Tyler:
+- **Undecided: how near counts when placing.** Pixels on screen for now
+  (12 px, `placePx`), so more km on bigger maps; a distance on the ground
+  is the other way.
+- Wording: "Nairobi: click its country", "Name this capital", "Where is
+  Nairobi? Click it.", "Too far. Nairobi is here: click it to go on.",
+  "That's Uganda, capital Kampala.", the tag "Capitals · Hard · not saved",
+  the three mode notes.
+- Whether rung 2 should mark every capital (as now) or only the asked one;
+  typo forgiveness in rungs 2 and 3 (on in both now).
+- The revealed capital is a pulsing blue dot on a blue country: hard to
+  see.
+
+175 browser tests pass. Seen by screenshot at 800 x 600 (Africa Easy and
+Hard, Europe Normal).

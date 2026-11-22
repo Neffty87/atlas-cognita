@@ -17,11 +17,14 @@
 // bar's buttons, wrapping around, and Undo, I don't know and Resume put
 // the focus back in the box.
 //
-// Capitals (layer "capital", 2026-11-21): the same rounds about each
-// country's capital. Click rounds click the capital's dot (map.setPoints;
-// the countries can't be clicked); typing rounds show a pin on the capital
-// and you type its name. Their answers are NOT saved yet (PAUSED_LAYERS):
-// Tyler is trying out the look, and says when to start saving.
+// Capitals (layer "capital"; Tyler's ladder, 2026-11-22): the modes are
+// rungs, so the menu's Question row is hidden and the mode picks the
+// question type (CAPITAL_QTYPE). Easy: a capital is named, click its
+// country, with every capital marked as a dot (map.setPoints, not
+// clickable). Normal: the country is shown with every capital marked,
+// type its capital. Hard: the country is shown, type its capital, then
+// click where it is (the place step, game.js). Their answers are NOT saved
+// yet (PAUSED_LAYERS): Tyler is trying it out, and says when to start.
 
 import { createMap, MAP_SETTINGS } from './map.js';
 import { SETTINGS, MODES, MODE_NAMES, MODE_IN_V1, modeRules, newRound, click, skip, undo, canUndo, pause, resume,
@@ -41,6 +44,7 @@ const $ = (sel) => document.querySelector(sel);
 const params = new URLSearchParams(location.search);
 const SET_NAME = params.get('set') || 'world';
 const QTYPES = ['locate', 'name'];  // click, type (the menu's Question row)
+const CAPITAL_QTYPE = { easy: 'locate', normal: 'name', hard: 'name' };  // capitals: the mode's rung
 const TINTS = ['tint-1', 'tint-2', 'tint-3', 'tint-miss'];
 // Layers whose answers aren't written to the log (Tyler, 2026-11-21:
 // "pause data collection on capitals until I tell you"). The round works
@@ -70,15 +74,10 @@ let view = applySettings(loadSettings());  // theme and map elements (menu, "Set
 const MODE_LABEL = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 const LAYER_LABEL = { location: 'Countries', capital: 'Capitals' };
 const MODE_NOTE = {
-  'capital|locate': {
-    easy: `${MODES.easy.maxAttempts} tries; every capital is a dot; answered ones stay coloured and can't be clicked again.`,
-    normal: `${MODES.normal.maxAttempts} tries; every capital is a dot; only the latest answer stays coloured.`,
-    hard: 'No borders and no dots: click where the capital is. A click near another capital counts as that one.',
-  },
-  'capital|name': {
-    easy: `${modeRules('name', 'easy', 'capital').maxAttempts} tries; one letter off still counts; the country is shown with a pin on its capital.`,
-    normal: 'No borders: the country is outlined, with a pin on its capital; the spelling must be right.',
-    hard: 'No borders and no outline: only a pin on the capital.',
+  capital: {
+    easy: `A capital is named: click its country. Every capital is marked. ${modeRules('locate', 'easy', 'capital').maxAttempts} tries.`,
+    normal: `A country is shown with every capital marked: type its capital. ${modeRules('name', 'normal', 'capital').maxAttempts} tries; one letter off still counts.`,
+    hard: 'A country is shown: type its capital, then click where it is. A click too far away makes it a miss.',
   },
   locate: {
     easy: `${MODES.easy.maxAttempts} tries; answered countries stay coloured and can't be clicked again.`,
@@ -150,17 +149,17 @@ function updateModeButtons() {
     b.classList.toggle('pressed', on);
     b.setAttribute('aria-pressed', String(on));
   }
-  $('#mode-note').textContent = MODE_NOTE[layer === 'location' ? qtype : `${layer}|${qtype}`][mode];
+  $('#mode-note').textContent = MODE_NOTE[layer === 'location' ? qtype : layer][mode];
   $('#layer-note').hidden = !PAUSED_LAYERS.has(layer);
+  $('#qtype-row').hidden = layer === 'capital';  // the capitals' modes are the rungs
 }
 
 // A typing round is on screen (its keys need Alt; the map can't be clicked).
 const typingRound = () => Boolean(round?.question.typed);
 const usesPin = () => typingRound() && round.settings.pin;
 const plainTyping = () => typingRound() && !round.settings.borders;  // typing Normal and Hard
-// A click round on points (capitals): 'shown' (Easy, Normal: click a dot),
-// 'hidden' (Hard: judged by distance), or null (click places).
-const pointsMode = () => (round?.question.points ? (round.settings.points ? 'shown' : 'hidden') : null);
+// Capitals Hard, after the name: the capital is placed by a click.
+const placing = () => Boolean(round && round.step === 'place' && round.phase !== 'done');
 const roundLayer = () => round?.question.layer ?? 'location';
 
 // What is clicked or typed for a place in this round: its name, or its capital's.
@@ -273,12 +272,13 @@ function show(screen) {
   setPaused(Boolean(screen === 'game' && round && round.pausedAt !== null));  // a new round is never paused
   if (screen === 'game' && round && !round.settings.borders) document.documentElement.dataset.map = 'plain';
   else delete document.documentElement.dataset.map;
-  // Capitals rounds: no country dots, and in click rounds dots for the
-  // capitals; in Hard they're hidden until answered (app.css).
+  // Capitals rounds: the countries' own dots give way to the capitals'
+  // (app.css). In Hard the one dot, the capital being placed, stays hidden
+  // until it's answered; the end screen shows them all.
   const root = document.documentElement;
   if (screen !== 'menu' && round && roundLayer() !== 'location') root.dataset.layer = roundLayer();
   else delete root.dataset.layer;
-  if (screen === 'game' && pointsMode() === 'hidden') root.dataset.points = 'hidden';
+  if (screen === 'game' && round?.settings.place) root.dataset.points = 'hidden';
   else delete root.dataset.points;
   if (screen !== 'menu' && typingRound()) document.body.dataset.q = 'name';
   else delete document.body.dataset.q;
@@ -384,6 +384,7 @@ function showMenu() {
 function startRound(scopeId, targets = null, roundMode = mode, roundQtype = qtype, roundLayerId = layer) {
   const scope = scopeOf(set, scopeId);
   if (roundLayerId !== 'location' && !set.layers?.[roundLayerId]) roundLayerId = 'location';  // a set without that layer
+  if (roundLayerId === 'capital') roundQtype = CAPITAL_QTYPE[roundMode];
   if (today() !== dayKey) { dayKey = today(); seenToday = new Set(); }
   roundCount += 1;
   lastScopeId = scopeId;
@@ -405,11 +406,9 @@ function startRound(scopeId, targets = null, roundMode = mode, roundQtype = qtyp
   feedback('');
   relabelKeys();
   $('#answer').value = '';
-  // Click rounds on capitals: every capital in the region is a dot (a
-  // replay too, so the answer isn't one of a few).
-  setPoints(round.question.points
-    ? placesInScope(set, scopeId, roundLayerId).map((p) => ({ id: p.id, lonLat: capitalOf(set, p.id).at }))
-    : null);
+  // Capitals Easy and Normal: every capital in the region is a dot (a
+  // replay too). Hard draws only the one being placed (syncPlacing).
+  setPoints(round.settings.points ? capitalPoints(placesInScope(set, scopeId, roundLayerId)) : null);
   $('#caption').textContent = $('#end-caption').textContent = `Geography trainer · ${scope.name}`;
   show('game');  // first, so the map is fitted to the space left above the bar
   map.setView(viewFor(scope));
@@ -418,9 +417,9 @@ function startRound(scopeId, targets = null, roundMode = mode, roundQtype = qtyp
   map.setZoomable(Boolean(scope.zoom) || SETTINGS.zoomInRegions || round.question.typed);
   $('#hint').hidden = !map.zoomable;
   if (usesPin()) pickPins();
-  $('#mode-tag').textContent = (roundLayer() === 'location' ? '' : LAYER_LABEL[roundLayer()] + ' · ')
-    + (round.question.typed ? 'Type · ' : 'Click · ') + MODE_LABEL[round.mode]
-    + (PAUSED_LAYERS.has(roundLayer()) ? ' · not saved' : '');
+  $('#mode-tag').textContent = roundLayer() === 'location'
+    ? (round.question.typed ? 'Type · ' : 'Click · ') + MODE_LABEL[round.mode]
+    : LAYER_LABEL[roundLayer()] + ' · ' + MODE_LABEL[round.mode] + (PAUSED_LAYERS.has(roundLayer()) ? ' · not saved' : '');
   syncMarks();
   zoomToQuestion();
   updateBar();
@@ -448,9 +447,12 @@ function lineBase(type) {
 
 const lineOf = new WeakMap();  // answer event -> the log line written for it
 
+// A place step's line is type "place" (capitals Hard): readers skip it for
+// now, as they do any type they don't know. To settle before capitals are
+// saved: how the stats read the two steps of one question.
 function logEvent(ev) {
   const line = {
-    ...lineBase('answer'),
+    ...lineBase(ev.step === 'place' ? 'place' : 'answer'),
     target: ev.target, clicked: ev.clicked, correct: ev.correct,
     attempt: ev.attempt, tries: round.settings.maxAttempts, ms: ev.ms, first_today: ev.first_today, left: ev.left,
     ...(ev.near ? { near: true } : {}),
@@ -512,10 +514,6 @@ function syncMarks(all = false) {
 // the middle.
 const PIN_EDGE_PX = 24;
 function pickPins() {
-  if (roundLayer() === 'capital') {  // on the capital itself
-    for (const p of round.queue) round.pins[p.id] = [...capitalOf(set, p.id).at, null];
-    return;
-  }
   const [w, h] = map.size;
   const inFrame = ([x, y]) => x >= PIN_EDGE_PX && x <= w - PIN_EDGE_PX && y >= PIN_EDGE_PX && y <= h - PIN_EDGE_PX;
   for (const p of round.queue) {
@@ -539,6 +537,17 @@ function setPin(spot, id = null) {
 function setPoints(list) {
   map.setPoints(list);
   panels.setPoints(list);
+}
+const capitalPoints = (places) => places.map((p) => ({ id: p.id, lonLat: capitalOf(set, p.id).at }));
+
+// Capitals Hard: the place step draws the asked capital as the one dot
+// (hidden until answered, app.css), so a click is judged by its distance
+// (map.resolvePoint); the box waits meanwhile.
+function syncPlacing() {
+  document.body.toggleAttribute('data-placing', placing() && document.body.dataset.screen === 'game');
+  if (!round?.settings.place) return;
+  const t = current(round);
+  setPoints(capitalPoints(placing() && t ? [t] : []));
 }
 
 // World typing rounds zoom to each new question (Tyler, 2026-11-22: the
@@ -626,13 +635,12 @@ function focusBox() {
 // countries can't be clicked), or in Hard the capital within bufferPx,
 // and a click near none is a wrong answer at that spot.
 function onMapClick(under, event, xy) {
-  if (!round || round.phase === 'done' || round.pausedAt !== null || typingRound()) return;
-  const pm = pointsMode();
-  if (pm === 'shown') return answer(under, false);
-  if (pm === 'hidden') {
-    const { id, near } = map.resolvePoint(xy, { bufferPx: round.settings.bufferPx, prefer: current(round).id });
+  if (!round || round.phase === 'done' || round.pausedAt !== null) return;
+  if (placing()) {
+    const { id, near } = map.resolvePoint(xy, { bufferPx: round.settings.placePx, prefer: current(round).id });
     return answer(id, near, null, id ? null : map.unproject(xy));
   }
+  if (typingRound()) return;
   const { id, near } = map.resolveClick(under, xy, {
     bufferPx: round.settings.bufferPx, prefer: current(round).id,
   });
@@ -640,20 +648,22 @@ function onMapClick(under, event, xy) {
 }
 
 // A click in an island panel (already turned into a place by the panel;
-// null with lonLat: a click on nothing, capitals Hard).
+// null with lonLat: too far from the capital being placed).
 function onPanelClick(id, near, lonLat) {
-  if (!round || round.phase === 'done' || round.pausedAt !== null || typingRound()) return;
+  if (!round || round.phase === 'done' || round.pausedAt !== null || (typingRound() && !placing())) return;
   answer(id, near, 'panel', id ? null : lonLat);
 }
 
-// The rule for clicks in panels: Hard's buffer, and the asked place winning overlaps.
+// The rule for clicks in panels: Hard's buffer, and the asked place winning
+// overlaps; while placing a capital, its distance.
 function panelClickRule() {
-  return round && round.phase !== 'done'
-    ? { bufferPx: round.settings.bufferPx, prefer: current(round)?.id, points: pointsMode() } : {};
+  if (!round || round.phase === 'done') return {};
+  if (placing()) return { bufferPx: round.settings.placePx, prefer: current(round)?.id, points: 'hidden' };
+  return { bufferPx: round.settings.bufferPx, prefer: current(round)?.id };
 }
 
 // via: 'panel' when the click was in an island panel (logged as via).
-// at: [lon, lat] of a click on nothing that still counts (capitals, Hard).
+// at: [lon, lat] of a placing click too far from the capital (capitals, Hard).
 function answer(id, near, via = null, at = null) {
   if (!id && !at) return;
   if (!id && round.phase === 'revealed') return;  // only the shown answer moves on
@@ -664,14 +674,19 @@ function answer(id, near, via = null, at = null) {
   if (res.event) logEvent(res.event);
 
   if (res.kind === 'correct' || res.kind === 'next') {
+    if (res.kind === 'correct' && res.event.step === 'place') {  // placed: a green ring on the capital
+      const capital = capitalOf(set, res.target.id).at;
+      panels.ripple(capital, res.target.id);
+      map.ripple(capital);
+    }
     syncMarks();
     feedback('');
   } else if (res.kind === 'wrong') {
     const clicked = set.byId.get(id);
     if (id) map.flash(id, 'wrong', SETTINGS.wrongFlashMs);
     else if (!(via === 'panel' && panels.ripple(lonLat, null, 700, 'ripple miss'))) map.ripple(lonLat, 'ripple miss');
-    const said = !id ? 'No capital there.'
-      : roundLayer() === 'capital' ? `That's ${answerOf(clicked)}, ${clicked.name}.` : `That's ${clicked.name}.`;
+    const said = !id ? 'Too far.'
+      : roundLayer() === 'capital' ? `That's ${clicked.name}, capital ${answerOf(clicked)}.` : `That's ${clicked.name}.`;
     if (res.revealed) { syncMarks(); reveal(res.target, said); }
     else feedback(said, 'wrong');
   }
@@ -726,6 +741,7 @@ function onTyped() {
     }
     syncMarks();
     feedback(m.typo ? `Right: it's spelled ${answerOf(target)}.` : '');
+    if (res.place) { box.blur(); syncPlacing(); }
   } else {
     if (id) map.flash(id, 'wrong', SETTINGS.wrongFlashMs);
     const capitals = roundLayer() === 'capital';
@@ -791,7 +807,10 @@ function onUndo() {
 // says what was typed and what to do (Tyler, 2026-11-21).
 function reveal(target, said) {
   map.ensureVisible(target.id);
-  if (typingRound()) feedback(`${said} Type ${answerOf(target)} to go on.`.trim(), '', true);
+  if (placing()) {
+    syncPlacing();
+    feedback(`${said} ${answerOf(target)} is here: click it to go on.`.trim(), 'reveal', true);
+  } else if (typingRound()) feedback(`${said} Type ${answerOf(target)} to go on.`.trim(), '', true);
   else if (roundLayer() === 'capital') feedback(`${said} ${answerOf(target)} is in ${target.name}.`.trim(), 'reveal', true);
   else feedback(`${said} ${target.name} is in ${whereIs(target)}.`.trim(), 'reveal', true);
 }
@@ -827,6 +846,7 @@ function afterMove() {
   if (round.phase === 'done') return endRound();
   zoomToQuestion();
   updateBar();
+  focusBox();
 }
 
 // Feedback shows in the line under the question.
@@ -856,9 +876,10 @@ function updateBar() {
   const target = current(round);
   if (target) {
     const name = answerOf(target);
-    $('#prompt').innerHTML = round.question.typed
-      ? (round.phase === 'revealed' ? `<span class="answer">${name}</span>` : round.question.prompt(target, { pin: usesPin() }))
-      : round.question.prompt(target, { answer: name }).replace(name, `<b>${name}</b>`);
+    $('#prompt').innerHTML = placing() && round.phase === 'asking' ? `Where is <b>${name}</b>? Click it.`
+      : round.question.typed
+        ? (round.phase === 'revealed' ? `<span class="answer">${name}</span>` : round.question.prompt(target, { pin: usesPin() }))
+        : round.question.prompt(target, { answer: name }).replace(name, `<b>${name}</b>`);
     $('#cursor-target').textContent = name;
   }
   const s = score(round);
@@ -871,7 +892,8 @@ function updateBar() {
   const paused = round.pausedAt !== null;
   $('#idk').disabled = round.phase !== 'asking' || paused;
   $('#undo').disabled = !canUndo(round);
-  $('#answer').disabled = paused || round.phase === 'done';
+  $('#answer').disabled = paused || round.phase === 'done' || placing();
+  syncPlacing();
   updateTimer();
 }
 
@@ -890,6 +912,8 @@ function endRound() {
   stopTimer();
   feedback('');
   updateBar();
+  syncPlacing();
+  if (round.settings.place) setPoints(capitalPoints(round.queue));  // every capital asked, coloured
   syncMarks(true);  // the whole round's colours, behind the end screen
   setPin(null);
   renderEnd();

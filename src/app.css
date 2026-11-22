@@ -130,38 +130,29 @@ body[data-screen="game"]:not([data-q="name"]) .dot:not(.tint-1, .tint-2, .tint-3
   transform-box: fill-box; transform-origin: center; animation: ripple 0.7s ease-out forwards;
 }
 @keyframes ripple { from { transform: scale(1); opacity: 1; } to { transform: scale(5); opacity: 0; } }
-/* A click on nothing in a capitals Hard round: the same ring, in red. */
+/* A placing click too far from the capital (capitals Hard): the same ring, in red. */
 .ripple.miss { stroke: var(--answer-wrong); }
 
-/* ----- capitals (html[data-layer="capital"], 2026-11-21) ----- */
+/* ----- capitals (html[data-layer="capital"]; Tyler's ladder, 2026-11-22) ----- */
 
-/* The countries have no dots; in click rounds the capitals are dots
-   (map.setPoints, panels too) and the countries can't be clicked. */
-:root[data-layer="capital"] svg.map .dots { display: none; }
-:root[data-layer="capital"] body[data-screen="game"]:not([data-q="name"]) svg.map .areas,
-:root[data-layer="capital"] body[data-screen="game"]:not([data-q="name"]) .island-panel .enlarged path.place { pointer-events: none; }
-.point .hit { fill: transparent; cursor: pointer; pointer-events: all; }
+/* The capitals are dots (map.setPoints, panels too), only to look at: Easy
+   clicks the countries under them. The countries' own dots give way to
+   them (their click areas stay), except the one asked in a typing round. */
+.point .hit { fill: none; pointer-events: none; }
 .point .mark {
   fill: var(--map-capital); stroke: var(--map-capital-ring); stroke-width: var(--map-capital-ring-w); pointer-events: none;
 }
-body[data-screen="game"] .point:hover .mark { r: 5px; }
-body[data-screen="menu"] .point .hit, body[data-screen="end"] .point .hit { cursor: default; }
-.point.off { pointer-events: none; }
-.point.off .hit { pointer-events: none; }
+:root[data-layer="capital"] svg.map .dot:not(.asked) .mark { display: none; }
 .point.tint-1 .mark { fill: var(--answer-1); }
 .point.tint-2 .mark { fill: var(--answer-2); }
 .point.tint-3 .mark { fill: var(--answer-3); }
 .point.tint-miss .mark { fill: var(--answer-miss); }
 .point.wrong .mark { fill: var(--answer-wrong) !important; }
 .point.reveal .mark { fill: var(--answer-reveal) !important; r: 5px; animation: pulse 2s ease-in-out infinite; }
-/* During a click round the dot carries the answer's colour, not the country
-   (the end screen colours both). */
-:root[data-layer="capital"] body[data-screen="game"]:not([data-q="name"]) .place:is(.tint-1, .tint-2, .tint-3, .tint-miss, .wrong, .reveal) {
-  fill: var(--map-land) !important; stroke: var(--map-border); stroke-width: var(--map-border-w); animation: none;
-}
-/* Hard: no dots until a capital is answered, flashed or shown. */
+/* Hard: the capital being placed stays hidden until it's answered or shown;
+   placing clicks anywhere on the map. */
 :root[data-points="hidden"] .point:not(.tint-1, .tint-2, .tint-3, .tint-miss, .wrong, .reveal) .mark { display: none; }
-:root[data-points="hidden"] .point .hit { pointer-events: none; }
+body[data-placing] #map, body[data-placing] .island-panel { cursor: crosshair !important; }
 
 /* Degrees where each 10° line meets the left and bottom edges (src/ticks.js). */
 #ticks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }

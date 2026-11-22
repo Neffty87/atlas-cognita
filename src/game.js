@@ -54,34 +54,37 @@ export const QUESTION_MODES = {
   },
 };
 
-// Rules a layer changes, on top of those (2026-11-21, capitals; the
-// builder's first try, for Tyler to play):
-//   capital, click  you click the capital's dot. Easy and Normal show every
-//                   capital in the region as a dot; Hard shows none on
-//                   plain land: a click within bufferPx of a capital counts
-//                   as it, and a click near none is a wrong answer.
-//   capital, type   the pin sits on the capital in every mode; Easy and
-//                   Normal also show the country (filled; outlined on plain
-//                   land), Hard only the pin.
-//   points       click mode shows the capitals' dots (false: hidden, Hard)
+// Rules a layer changes, on top of those. Capitals (Tyler, 2026-11-22) are
+// a ladder, one rung per mode, each building the link between a capital's
+// name and its country (main.js picks the question type: CAPITAL_QTYPE):
+//   easy    a capital is named; click its country (every capital marked)
+//   normal  the country is shown with every capital marked; type its capital
+//   hard    the country is shown, no capitals; type its capital, then place
+//           it: a click within placePx of it, or the question is a miss
+//   points       every capital in the region is drawn as a dot (not clickable)
 //   markAsked    typing mode fills or outlines the asked country
+//   place        after the name, the place step (see click)
+//   placePx      how near the capital a placing click must be, in screen
+//                pixels (Tyler: pixels for now, undecided)
+const CAPITAL_TYPING = { maxAttempts: 2, lockAnswered: false, tintFor: 1, borders: true, bufferPx: 0,
+                         forgiveTypo: true, pin: false, markAsked: true };
 export const LAYER_MODES = {
   capital: {
     locate: {
-      easy: { points: true },
-      normal: { points: true },
-      hard: { points: false, bufferPx: 12 },
+      easy: { ...MODES.easy, points: true },
+      normal: { ...MODES.easy, points: true },
+      hard: { ...MODES.easy, points: true },
     },
     name: {
-      easy: { pin: true, markAsked: true },
-      normal: { pin: true, markAsked: true },
-      hard: { pin: true, markAsked: false },
+      easy: { ...CAPITAL_TYPING, points: true },
+      normal: { ...CAPITAL_TYPING, points: true },
+      hard: { ...CAPITAL_TYPING, points: false, place: true, placePx: 12 },
     },
   },
 };
 
 export function modeRules(qtype, mode, layer = 'location') {
-  const rules = { forgiveTypo: false, pin: false, ...MODES[mode], ...QUESTION_MODES[qtype]?.[mode] };
+  const rules = { forgiveTypo: false, pin: false, place: false, ...MODES[mode], ...QUESTION_MODES[qtype]?.[mode] };
   return { markAsked: !rules.pin, ...rules, ...LAYER_MODES[layer]?.[qtype]?.[mode] };
 }
 export const MODE_NAMES = ['easy', 'normal', 'hard'];
@@ -115,6 +118,8 @@ export function newRound({ id, scope, targets, question, now, mode = 'normal', s
     history: [],
     startedAt: now, endedAt: queue.length ? null : now,
     askedAt: now,       // when the current prompt (or the last wrong click) happened
+    step: 'answer',     // 'place': the place step (settings.place), after the name
+    answerResult: null, // in the place step: how the name went (the attempt, or 0)
     firstToday: false,  // the current place had not been asked yet today
     pausedAt: null,     // when the pause began, or null
     pausedMs: 0,        // all the time spent paused so far
@@ -134,6 +139,8 @@ function keyOf(round, target) {
 function present(round, now) {
   round.askedAt = now;
   round.attempt = 1;
+  round.step = 'answer';
+  round.answerResult = null;
   const t = current(round);
   if (t) round.firstToday = !round.seenToday.has(keyOf(round, t));
 }
@@ -184,6 +191,7 @@ function remember(round, kind, target) {
     results: { ...round.results }, finished: round.finished.slice(),
     wrongFor: Object.fromEntries(Object.entries(round.wrongFor).map(([k, v]) => [k, v.slice()])),
     askedAt: round.askedAt, pausedMs: round.pausedMs, firstToday: round.firstToday,
+    step: round.step, answerResult: round.answerResult,
     newToday: !round.seenToday.has(key), key,
     event: null,   // the answer it logged (none for 'next')
   };
@@ -207,6 +215,7 @@ export function undo(round) {
     index: h.index, attempt: h.attempt, phase: h.phase,
     results: h.results, finished: h.finished, wrongFor: h.wrongFor,
     askedAt: h.askedAt + (round.pausedMs - h.pausedMs), firstToday: h.firstToday,
+    step: h.step, answerResult: h.answerResult,
   });
   if (h.newToday) round.seenToday.delete(h.key);
   return { kind: 'undone', undid: h.kind, target: h.target, event: h.event };
@@ -254,7 +263,15 @@ function answerEvent(round, target, clickedId, correct, now) {
 // (capitals, Hard: clickedId null; the event gets at). Returns
 // { kind, target, event? }:
 //   'correct' / 'wrong'  an answer (with `event` to log); `revealed: true` if
-//                        that was the last attempt
+//                        that was the last attempt; `place: true` when the
+//                        place step comes next
+//
+// The place step (settings.place: capitals, Hard): once the name is right,
+// or shown after a miss and typed to go on, the same place is asked again
+// as a click near the capital (main.js turns it into the place's id, or
+// null with `at`). One try. Its event has step: 'place'. The question's
+// result waits for it: a good click keeps the name's result, a bad one (or
+// "I don't know") makes it a miss, and the capital is shown to click on.
 //   'next'               clicked the shown answer, moving on (nothing to log)
 //   'ignored'            nothing happens (wrong place while revealed, an
 //                        answered place when those are locked, paused, or done)
@@ -264,7 +281,8 @@ export function click(round, clickedId, now, { near = false, typed, typo = false
   if (round.phase === 'revealed') {
     if (clickedId !== target.id) return { kind: 'ignored', target };
     remember(round, 'next', target);
-    advance(round, now);
+    if (placeNext(round)) toPlace(round, 0, now);
+    else advance(round, now);
     return { kind: 'next', target };
   }
   // In easy mode a place answered earlier in the round can't be picked again.
@@ -277,15 +295,21 @@ export function click(round, clickedId, now, { near = false, typed, typo = false
   if (typo) event.typo = true;
   if (pin) event.pin = pin;
   if (at) event.at = at;
+  if (round.step === 'place') event.step = 'place';
   h.event = event;
   if (correct) {
-    finish(round, target, round.attempt);
+    if (placeNext(round)) {
+      toPlace(round, round.attempt, now);
+      return { kind: 'correct', target, event, place: true };
+    }
+    finish(round, target, round.step === 'place' ? round.answerResult : round.attempt);
     advance(round, now);
     return { kind: 'correct', target, event };
   }
   if (clickedId !== null && round.queue.some((p) => p.id === clickedId)) (round.wrongFor[clickedId] ||= []).push(target.id);
-  if (round.attempt >= round.settings.maxAttempts) {
-    finish(round, target, 0);
+  if (round.step === 'place' || round.attempt >= round.settings.maxAttempts) {
+    if (placeNext(round)) round.answerResult = 0;  // the place step still follows
+    else finish(round, target, 0);
     round.phase = 'revealed';
     return { kind: 'wrong', target, event, revealed: true };
   }
@@ -301,10 +325,25 @@ export function skip(round, now, { pin = null } = {}) {
   const h = remember(round, 'skipped', target);
   const event = answerEvent(round, target, null, false, now);
   if (pin) event.pin = pin;
+  if (round.step === 'place') event.step = 'place';
   h.event = event;
-  finish(round, target, 0);
+  if (placeNext(round)) round.answerResult = 0;
+  else finish(round, target, 0);
   round.phase = 'revealed';
   return { kind: 'skipped', target, event, revealed: true };
+}
+
+// The place step follows the name (capitals, Hard).
+function placeNext(round) {
+  return Boolean(round.settings.place) && round.step === 'answer';
+}
+
+function toPlace(round, answerResult, now) {
+  round.step = 'place';
+  round.answerResult = answerResult;
+  round.phase = 'asking';
+  round.attempt = 1;
+  round.askedAt = now;
 }
 
 // How a place came out: 1, 2, 3 (tries it took), 'miss', or undefined (not yet).

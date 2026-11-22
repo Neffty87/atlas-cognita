@@ -31,16 +31,17 @@ from build_data import fetch, OUT  # noqa: E402
 # its position (for one it lacks or puts elsewhere), "pick" says which of
 # its capitals to use. "also" lists other cities that count (by name, from
 # Natural Earth, or with their own "at").
-# Rule (builder's placeholder): the official capital is shown; where the
-# government sits in another city, or the constitution names more than
-# one, those count too. Old capitals don't.
+# Rule (Tyler, 2026-11-22): a city counts if it is commonly called that
+# country's capital, not if it only hosts the government or is the biggest
+# city. The official capital is shown; "also" lists real second capitals.
+# Old capitals don't count.
 FIXES = {
     "AND": {"name": "Andorra la Vella"},
-    "BDI": {"name": "Gitega", "at": [29.9246, -3.4271], "also": ["Bujumbura"]},  # capital since 2019
-    "BEN": {"pick": "Porto-Novo", "also": ["Cotonou"]},
+    "BDI": {"name": "Gitega", "at": [29.9246, -3.4271]},  # capital since 2019; Bujumbura is the old one
+    "BEN": {"pick": "Porto-Novo"},  # Cotonou: the biggest city and seat of government, not the capital
     "BOL": {"pick": "Sucre", "also": ["La Paz"]},
     "CHL": {"pick": "Santiago"},
-    "CIV": {"pick": "Yamoussoukro", "also": ["Abidjan"]},
+    "CIV": {"pick": "Yamoussoukro"},  # Abidjan: the economic capital
     "COL": {"name": "Bogotá"},
     "DNK": {"name": "Copenhagen"},
     "ISR": {"pick": "Jerusalem"},
@@ -49,9 +50,9 @@ FIXES = {
     "LKA": {"pick": "Sri Jayawardenepura Kotte", "also": ["Colombo"]},
     "MAR": {"pick": "Rabat"},
     "MMR": {"pick": "Naypyidaw"},
-    "MYS": {"pick": "Kuala Lumpur", "also": ["Putrajaya"]},
+    "MYS": {"pick": "Kuala Lumpur"},  # Putrajaya: the government's centre, not the capital
     "NGA": {"pick": "Abuja"},
-    "NLD": {"pick": "Amsterdam", "also": ["The Hague"]},
+    "NLD": {"pick": "Amsterdam"},  # The Hague: the seat of government, not the capital
     "NRU": {"name": "Yaren", "at": [166.9209, -0.5477]},  # no official capital; the government sits here
     "PHL": {"pick": "Manila"},
     "PLW": {"name": "Ngerulmud"},  # Natural Earth names the state, Melekeok

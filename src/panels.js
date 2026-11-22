@@ -11,8 +11,7 @@
 // wherever it would.
 //
 // Points (setPoints: the capitals) are drawn over each panel too, moved
-// with their island's enlargement like the pin, with click areas cut
-// between neighbours. A layer can add panels of its own (layout.js,
+// with their island's enlargement like the pin. A layer can add panels of its own (layout.js,
 // layerPanels: Rome and the Vatican close up for capitals).
 
 import { createMap, MAP_SETTINGS, hitCells } from './map.js';
@@ -26,8 +25,8 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 //                       lonLat: a click on nothing that counts (points judged
 //                       by distance, capitals Hard)
 //   clickRule()         { bufferPx, prefer, points } for the current question;
-//                       points: 'shown' (click a dot), 'hidden' (by distance)
-//                       or absent (click places)
+//                       points: 'hidden' (a click is judged by its distance
+//                       to the points: placing a capital) or absent (places)
 //   onMove(e, lonLat)   the mouse moved over a panel (lonLat or null)
 export function createPanels({ main, set, container, areas, onClick, clickRule = () => ({}), onMove = () => {} },
                              d3 = window.d3) {
@@ -111,12 +110,11 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
   }
 
   // Where a click at clientX/Y on a panel lands, as a place (or null).
-  // With points: the dot under the mouse ('shown'), or by distance ('hidden').
+  // Placing a capital ('hidden'): by distance to the points drawn here.
   function resolve(p, under, e) {
     const r = p.el.querySelector('.panel-map').getBoundingClientRect();
     const xy = [e.clientX - r.left, e.clientY - r.top];
     const { bufferPx = 0, prefer = null, points: mode } = clickRule();
-    if (mode === 'shown') return { id: e.target.closest?.('.point')?.getAttribute('data-id') ?? null, near: false, xy };
     if (mode === 'hidden') return { ...pointAt(p, xy, Math.max(PANEL_SETTINGS.bufferPx, bufferPx), prefer), xy };
     return p.map.resolveClick(under, xy, {
       bufferPx: Math.max(PANEL_SETTINGS.bufferPx, bufferPx), prefer: bufferPx ? prefer : null,

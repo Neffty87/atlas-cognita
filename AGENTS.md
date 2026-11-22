@@ -256,12 +256,9 @@ the working record. State here is dated; re-verify before relying on it.
   tests pass (156 after round 2); checked by screenshot. **Next:** Tyler plays it and reacts;
   a Click | Type switch on the stats page when he asks.
 - **2026-11-21: capitals** (layer `capital`; `docs/decisions.md`,
-  "Capitals"). Menu row "Quiz: Countries | Capitals". Click rounds click
-  the capital's dot (`map.setPoints`, panels too; countries can't be
-  clicked and have no dots); Hard hides the dots and judges by distance
-  (`map.resolvePoint`, 12 px), and a click on nothing is a wrong answer
-  logged with `at`. Typing rounds put a pin on the capital
-  (`LAYER_MODES` in game.js). Close-up panels for Rome/Vatican,
+  "Capitals"). Menu row "Quiz: Countries | Capitals". (First version:
+  click the capital's dot, type with a pin on it; replaced the next day by
+  the ladder, below.) Close-up panels for Rome/Vatican,
   Kinshasa/Brazzaville, Jerusalem/Ramallah (`layerPanels` in layout.js).
   Data: `data/sets/world/layers/capital.json` from
   `tools/build_capitals.py`. **Capitals answers are not saved**
@@ -279,6 +276,15 @@ the working record. State here is dated; re-verify before relying on it.
   no P. Data: Somaliland and Northern Cyprus are merged into Somalia and
   Cyprus (`dissolve` in build_data.py), so no line runs through them. 176
   browser tests pass.
+- **2026-11-22: capitals as a ladder** (`docs/decisions.md`, "Capitals as a
+  ladder"). Capitals' modes are rungs and the Click | Type row is hidden:
+  Easy names a capital and you click its country (every capital marked);
+  Normal shows the country with every capital marked and you type it; Hard
+  shows the country, you type the capital, then place it (the place step,
+  `round.step` in game.js; within `placePx`, 12 px for now, undecided, or
+  it's a miss). Placing clicks log as type `place` (readers skip it; still
+  not saved). The Hague, Putrajaya, Cotonou, Abidjan and Bujumbura no longer
+  count. 175 browser tests pass.
 
 ## Working agreement
 
