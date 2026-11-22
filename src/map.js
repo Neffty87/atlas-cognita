@@ -28,7 +28,7 @@ export const MAP_SETTINGS = {
   minTargetPx: 10,     // smallest acceptable click target (checked by the tests)
   maxZoom: 40,
   pinRadius: 5,        // typing mode's pin (setPin), in screen pixels
-  pointRadius: 3.5,    // a point (setPoints: a capital), in screen pixels
+  pointRadius: 4.5,    // a point (setPoints: a capital): a diamond this far from its middle to each corner, in screen pixels
   pointHitRadius: 11,  // click area around a point, in screen pixels
   padding: 16,         // space around a fitted view, in pixels
   clickSlopPx: 4,      // a drag shorter than this still counts as a click
@@ -340,15 +340,12 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
       if (!g) {
         g = document.createElementNS(SVG_NS, 'g');
         g.setAttribute('data-id', id);
-        g.innerHTML = '<path class="hit"></path><circle class="mark"></circle>';
+        g.innerHTML = '<path class="hit"></path><path class="mark"></path>';
         pointLayer.node().appendChild(g);
       }
       g.setAttribute('class', ['point', ...(marks.get(id) || [])].join(' '));
       applyStyle(g, id);
-      const c = g.lastChild;
-      c.setAttribute('cx', x);
-      c.setAttribute('cy', y);
-      c.setAttribute('r', settings.pointRadius ?? MAP_SETTINGS.pointRadius);
+      g.lastChild.setAttribute('d', diamond(x, y, settings.pointRadius ?? MAP_SETTINGS.pointRadius));
       g.firstChild.setAttribute('d', 'M' + cells[i].map((pt) => pt.join(',')).join('L') + 'Z');
       next.set(id, g);
     });
@@ -646,6 +643,11 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     get transform() { return { x: transform.x, y: transform.y, k: transform.k }; },
     get size() { return [width, height]; },
   };
+}
+
+// A point's mark: a diamond around x, y, r from its middle to each corner.
+export function diamond(x, y, r) {
+  return `M${x},${y - r}L${x + r},${y}L${x},${y + r}L${x - r},${y}Z`;
 }
 
 // A place's biggest piece (by area on the globe), as a feature.

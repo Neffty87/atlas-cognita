@@ -284,7 +284,8 @@ the working record. State here is dated; re-verify before relying on it.
   `round.step` in game.js; within `placePx`, 12 px for now, undecided, or
   it's a miss). Placing clicks log as type `place` (readers skip it; still
   not saved). The Hague, Putrajaya, Cotonou, Abidjan and Bujumbura no longer
-  count. 175 browser tests pass.
+  count. 175 browser tests pass. Capitals are drawn as grey diamonds (`map.diamond`); the
+  asked country's grows and takes its outline colour.
 
 ## Working agreement
 

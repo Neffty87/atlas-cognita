@@ -135,12 +135,18 @@ body[data-screen="game"]:not([data-q="name"]) .dot:not(.tint-1, .tint-2, .tint-3
 
 /* ----- capitals (html[data-layer="capital"]; Tyler's ladder, 2026-11-22) ----- */
 
-/* The capitals are dots (map.setPoints, panels too), only to look at: Easy
-   clicks the countries under them. The countries' own dots give way to
-   them (their click areas stay), except the one asked in a typing round. */
+/* The capitals are diamonds (map.setPoints, panels too), only to look at:
+   Easy clicks the countries under them. The countries' own dots give way
+   to them (their click areas stay), except the one asked in a typing round. */
 .point .hit { fill: none; pointer-events: none; }
 .point .mark {
   fill: var(--map-capital); stroke: var(--map-capital-ring); stroke-width: var(--map-capital-ring-w); pointer-events: none;
+  stroke-linejoin: round; transform-box: fill-box; transform-origin: center;
+}
+/* The asked country's capital (Normal), and one shown after a miss: bigger,
+   in the asked country's outline colour. */
+.point.asked .mark, .point.reveal .mark {
+  fill: var(--map-capital-asked) !important; transform: scale(var(--map-capital-asked-scale));
 }
 :root[data-layer="capital"] svg.map .dot:not(.asked) .mark { display: none; }
 .point.tint-1 .mark { fill: var(--answer-1); }
@@ -148,7 +154,7 @@ body[data-screen="game"]:not([data-q="name"]) .dot:not(.tint-1, .tint-2, .tint-3
 .point.tint-3 .mark { fill: var(--answer-3); }
 .point.tint-miss .mark { fill: var(--answer-miss); }
 .point.wrong .mark { fill: var(--answer-wrong) !important; }
-.point.reveal .mark { fill: var(--answer-reveal) !important; r: 5px; animation: pulse 2s ease-in-out infinite; }
+.point.reveal .mark { animation: pulse 2s ease-in-out infinite; }
 /* Hard: the capital being placed stays hidden until it's answered or shown;
    placing clicks anywhere on the map. */
 :root[data-points="hidden"] .point:not(.tint-1, .tint-2, .tint-3, .tint-miss, .wrong, .reveal) .mark { display: none; }

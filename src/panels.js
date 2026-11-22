@@ -14,7 +14,7 @@
 // with their island's enlargement like the pin. A layer can add panels of its own (layout.js,
 // layerPanels: Rome and the Vatican close up for capitals).
 
-import { createMap, MAP_SETTINGS, hitCells } from './map.js';
+import { createMap, MAP_SETTINGS, hitCells, diamond } from './map.js';
 import { PANEL_SETTINGS, ISLAND_COUNTRIES, panelsOf } from './layout.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -204,12 +204,9 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
     p.pointXY.forEach(({ id, x, y }, i) => {
       const g = document.createElementNS(SVG_NS, 'g');
       g.setAttribute('data-id', id);
-      g.innerHTML = '<path class="hit"></path><circle class="mark"></circle>';
+      g.innerHTML = '<path class="hit"></path><path class="mark"></path>';
       g.firstChild.setAttribute('d', 'M' + cells[i].map((pt) => pt.join(',')).join('L') + 'Z');
-      const c = g.lastChild;
-      c.setAttribute('cx', x);
-      c.setAttribute('cy', y);
-      c.setAttribute('r', MAP_SETTINGS.pointRadius);
+      g.lastChild.setAttribute('d', diamond(x, y, MAP_SETTINGS.pointRadius));
       svg.insertBefore(g, svg.querySelector('.pin'));  // under the pin
       p.pointEls.set(id, g);
       p.ids.add(id);

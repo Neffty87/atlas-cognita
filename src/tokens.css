@@ -132,11 +132,16 @@
   --answer-reveal: var(--blue);
   --answer-wrong: var(--red);      /* the flash on a wrong click */
   --map-dot-hover: var(--map-land-hover);
-  /* Capitals (2026-11-21, builder's placeholder): an ink dot ringed in the
-     paper colour, like a city on a printed map. */
-  --map-capital: var(--ink);
+  /* Capitals (Tyler, 2026-11-22): a diamond in the map's own greys (the
+     quiet ink, edged in the paper colour), set apart from the countries'
+     dots by shape and colour. The asked country's capital takes the asked
+     country's outline colour and grows (app.css), as the country turns
+     blue with an outline. */
+  --map-capital: var(--ink-mid);
   --map-capital-ring: var(--paper);
-  --map-capital-ring-w: 1.2px;
+  --map-capital-ring-w: 1px;
+  --map-capital-asked: var(--answer-reveal-line);
+  --map-capital-asked-scale: 1.5;
   /* Island panels: a soft grey line round each (solid) and round its area
      on the main map (dashed); island countries in them a little stronger
      than the land, so they show without outlines. */

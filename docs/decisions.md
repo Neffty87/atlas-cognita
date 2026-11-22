@@ -1507,8 +1507,19 @@ Waiting on Tyler:
   the three mode notes.
 - Whether rung 2 should mark every capital (as now) or only the asked one;
   typo forgiveness in rungs 2 and 3 (on in both now).
-- The revealed capital is a pulsing blue dot on a blue country: hard to
-  see.
+- ~~The revealed capital is a pulsing blue dot on a blue country~~:
+  settled by the diamond below.
 
 175 browser tests pass. Seen by screenshot at 800 x 600 (Africa Easy and
 Hard, Europe Normal).
+
+### Capital markers: diamonds (Tyler, 2026-11-22)
+
+A capital is a **diamond**, set apart from the countries' click dots by
+shape and colour, in the map's own greys so it feels part of the same map:
+the quiet ink (`--ink-mid`) edged in the paper colour (`--map-capital*` in
+tokens.css; `map.diamond`, 4.5 px to each corner). **The asked country's
+capital grows 1.5x and takes the asked country's outline colour**
+(`--answer-reveal-line`: dark ink in light, near-white in dark), as the
+country turns blue with an outline. A capital shown after a miss looks the
+same and pulses. Checked by screenshot in both themes (Europe, Normal).
