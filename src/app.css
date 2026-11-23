@@ -135,20 +135,31 @@ body[data-screen="game"]:not([data-q="name"]) .dot:not(.tint-1, .tint-2, .tint-3
 
 /* ----- capitals (html[data-layer="capital"]; Tyler's ladder, 2026-11-22) ----- */
 
-/* The capitals are diamonds (map.setPoints, panels too), only to look at:
-   Easy clicks the countries under them. The countries' own dots give way
-   to them (their click areas stay), except the one asked in a typing round. */
+/* The capitals are small circles (map.setPoints, panels too), only to look
+   at: Easy clicks the countries under them. The countries' own dots give
+   way to them (their click areas stay), except the one asked in a typing
+   round. A capital grows when its country is hovered in Easy (main.js marks
+   it "hovered"), or asked. */
 .point .hit { fill: none; pointer-events: none; }
 .point .pip { fill: var(--map-border); pointer-events: none; }  /* a 'ringed' point's middle dot (map.js pointShape) */
 .point .mark {
   fill: var(--map-capital); stroke: var(--map-capital-ring); stroke-width: var(--map-capital-ring-w); pointer-events: none;
-  stroke-linejoin: round; transform-box: fill-box; transform-origin: center;
+  stroke-linejoin: round; transform-box: fill-box; transform-origin: center; transition: transform 90ms;
 }
-/* The asked country's capital (Normal), and one shown after a miss: bigger,
-   in the asked country's outline colour. */
+body[data-screen="game"] .point.hovered .mark { transform: scale(var(--map-capital-big)); }
+/* The asked country's capital (Normal; Hard after a miss): bigger, blue,
+   with the outline. */
 .point.asked .mark, .point.reveal .mark {
-  fill: var(--map-capital-asked) !important; transform: scale(var(--map-capital-asked-scale));
+  fill: var(--map-capital-asked) !important; stroke: var(--map-capital-asked-ring); stroke-width: var(--map-capital-asked-ring-w);
+  transform: scale(var(--map-capital-big));
 }
+/* The asked country in a capitals round: half shaded in diagonal blue
+   stripes (the pattern main.js adds to the map), with its ordinary border. */
+:root[data-layer="capital"] .place.asked {
+  fill: url(#asked-stripes) !important; stroke: var(--map-border); stroke-width: var(--map-border-w); animation: none;
+}
+#asked-stripes .stripe-bg { fill: var(--map-land); }
+#asked-stripes .stripe { fill: var(--asked-stripe); }
 :root[data-layer="capital"] svg.map .dot:not(.asked) .mark { display: none; }
 .point.tint-1 .mark { fill: var(--answer-1); }
 .point.tint-2 .mark { fill: var(--answer-2); }
