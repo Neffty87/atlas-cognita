@@ -4,6 +4,9 @@
 
 Placeholders, chosen only so the game runs. Each is easy to change.
 
+- **US states (2026-11-22):** names, the reveal line, the insets' size
+  and place; listed under "US states" below.
+
 - **Capitals (2026-11-22):** how near counts when placing (pixels for
   now, undecided), wording; listed under "Capitals as a ladder" below. Capitals answers aren't saved until Tyler says so.
 
@@ -1579,3 +1582,55 @@ its capital grows and is the only blue, with a white outline
 (`--map-capital-asked*`). A capital shown after a miss looks the same and
 pulses. Answered capitals keep the land's colour, so they show on green
 or red countries. No stripes. The sketch is frozen.
+
+## US states (Tyler, 2026-11-22)
+
+Tyler: add US states, working much like countries. His answers to the
+builder's questions: **Alaska and Hawaii in inset panels**; **no regions**
+(one round of all of them); **state capitals later**; **D.C. is asked**.
+
+Built:
+- A second map set, `us` (`data/sets/us/`, from `tools/build_us.py`;
+  pins from `python tools/build_pins.py us`). 51 asked places with ISO
+  3166-2 ids (`US-CA`, `US-DC`); the countries around them (Canada,
+  Mexico, the Caribbean, Russia for the Alaska inset) are drawn, never
+  asked. States come from Natural Earth's 1:50m admin-1 file with the Great
+  Lakes cut out (the neighbours from the matching countries file, so the
+  lakes are water there too). One scope, `all`, "All states".
+- **Menu: a Map row, World | US states** (`SETS` in sets.js). Picking one
+  waits for unsaved clicks, then reloads the page with `?set=`; the pick is
+  remembered (`geo-trainer.set`) and the stats page follows it. Logged
+  lines say `set: "us"`, so the stats keep the two apart already.
+- **Insets** (layout.js, `LAYOUT.us`; panels.js, `inset`): Alaska (as far
+  west as Adak) and Hawaii sit bottom-left over Mexico and the Pacific,
+  Hawaii beside Alaska. They are the only place those two are drawn (the
+  main map leaves them out, `mainShapes`), always shown, untouched by
+  [I], with no dashed area. Clicks, marks, the typing pin and the end
+  screen's colours all work in them as in the island panels.
+- Wording follows the set's noun (`noun` in places.json): "Name this
+  state", "answered states …", "State outlines", "Not a state name.", and
+  on the stats page "States", "By state", "Asks per state".
+- Stats page: Census regions name the Rolling Recall lines and the region
+  table (`regions` in places.json). The map key and rank switch move
+  bottom-right when a set has insets, out of their corner.
+
+Waiting on Tyler (placeholders):
+- **Names:** "US states" (the set), "All states" (the round), "Washington,
+  D.C." (typing also takes "District of Columbia", "Washington DC", "DC";
+  no postal codes for the states). "Name this state" is asked for D.C. too.
+- **Reveal line:** "Texas is in the South (West South Central)." (Census
+  region and division).
+- **Insets:** size and place; the far-west Aleutians (Attu to Kiska) are
+  left out to make Alaska bigger.
+- **The view:** the 48 states fill the window; the question at the top
+  left sits over Washington and Oregon, as region rounds' questions do.
+  Washington, D.C. is a dot; Rhode Island and Delaware are small shapes
+  (all at least 10 px at 1024 x 700). No zoom in click rounds (as in
+  regions); typing rounds can be zoomed by hand.
+- **Typing Hard:** D.C., Rhode Island and Delaware have one fixed pin each
+  (no spot 50 km from every other state).
+- The menu's line "US states · pick a region" with one region.
+
+188 browser tests pass (12 new). Checked by screenshot at 1360 x 800 (round,
+end screen, stats page) and by script (clicks in both insets through real
+hit testing, typing Hard with pins in the insets, the Map row switch).

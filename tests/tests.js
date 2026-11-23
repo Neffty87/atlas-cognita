@@ -9,7 +9,8 @@ import { SETTINGS, MODES, MODE_NAMES, modeRules, shownResults, lockedPlaces, new
          elapsed, shuffled, askKey, outcome, endOutcome, undo, canUndo, pause, resume } from '../src/game.js';
 import { QUESTIONS, CAPITAL_QUESTIONS } from '../src/questions.js';
 import { createStore, parseLog, STORE_SETTINGS } from '../src/store.js';
-import { loadSet, placesInScope, pinSpots } from '../src/sets.js';
+import { loadSet, placesInScope, pinSpots, SETS, chosenSet, rememberSet } from '../src/sets.js';
+import { drawnElsewhere, mainShapes } from '../src/layout.js';
 import { createNames, createCapitalNames, nameKey, editDistance } from '../src/names.js';
 import { createMap, MAP_SETTINGS, clipConvex, hitCells, distanceToRings } from '../src/map.js';
 import { DEFAULT_SETTINGS, SETTINGS_KEY, TOGGLES, cleanSettings, loadSettings, saveSettings, applySettings } from '../src/settings.js';
@@ -43,6 +44,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // starts with the remembered quiz (Countries or Capitals), so start from
 // Countries, as the older tests expect.
 try { localStorage.removeItem('geo-trainer.layer'); } catch { /* none */ }
+// The same for the map set: pages without ?set= open the one picked last.
+try { localStorage.removeItem('geo-trainer.set'); } catch { /* none */ }
 
 // A repeatable random number generator, so shuffles are the same every run.
 function seeded(seed) {
@@ -1783,6 +1786,161 @@ group('capitals: a round on the game page', () => {
 });
 
 // ----- run them all and show the results -----
+
+// ----- US states (2026-11-22) -----
+
+const us = await loadSet('us');
+
+group('US states: data', () => {
+  test('51 askable places (50 states and D.C.), ids unique, every place with a shape', () => {
+    const askable = us.places.filter((p) => p.askable);
+    eq(askable.length, 51);
+    ok(askable.every((p) => /^US-[A-Z]{2}$/.test(p.id)), 'an id is not US-XX');
+    ok(us.byId.get('US-DC')?.askable, 'D.C. is not asked');
+    eq(new Set(us.places.map((p) => p.id)).size, us.places.length);
+    const shapeIds = new Set(us.shapes.features.map((f) => f.id));
+    eq(us.places.filter((p) => !shapeIds.has(p.id)).map((p) => p.id), []);
+  });
+  test('one scope with every state; the neighbours are drawn but never asked', () => {
+    eq(us.scopes.map((s) => s.id), ['all']);
+    eq(placesInScope(us, 'all').length, 51);
+    eq(['CAN', 'MEX', 'RUS'].map((id) => us.byId.get(id)?.askable), [false, false, false]);
+  });
+  test('the set calls its places states, and names its regions', () => {
+    eq([us.noun.one, us.noun.many, world.noun.one], ['state', 'states', 'country']);
+    eq(us.regionNames.south, 'South');
+  });
+  test("each state's pins are on it", () => {
+    const f = new Map(us.shapes.features.map((x) => [x.id, x]));
+    const off = Object.entries(us.pins).filter(([id, p]) => !p.points.every((q) => d3.geoContains(f.get(id), [q[0], q[1]])));
+    eq([Object.keys(us.pins).length, off.map(([id]) => id)], [51, []]);
+  });
+  test("typing: state names and D.C.'s other names count", () => {
+    const n = createNames(us.places);
+    eq(n.match('new hampshire', 'US-NH').kind, 'right');
+    eq(n.match('Washington DC', 'US-DC').kind, 'right');
+    eq(n.match('District of Columbia', 'US-DC').kind, 'right');
+    eq(n.match('Washington', 'US-DC'), { kind: 'other', id: 'US-WA' });
+  });
+});
+
+group('US states: the map and the insets', () => {
+  test('Alaska and Hawaii are drawn only in insets, not on the main map', () => {
+    eq(drawnElsewhere(us), ['US-AK', 'US-HI']);
+    const ids = mainShapes(us).features.map((f) => f.id);
+    ok(!ids.includes('US-AK') && !ids.includes('US-HI') && ids.includes('US-TX'), 'wrong shapes on the main map');
+    ok(mainShapes(world) === world.shapes, 'the world map lost shapes');
+  });
+  test(`every state on the main map is on screen with a target of at least ${MAP_SETTINGS.minTargetPx}px`, () => {
+    const box = document.createElement('div');
+    box.style.cssText = 'position:absolute;left:-5000px;top:0;width:1024px;height:700px';  // as #stage
+    stage.after(box);
+    try {
+      const m = createMap(box, { places: us.places, shapes: mainShapes(us) });
+      m.setView(us.scopes[0]);
+      const asked = m.clickTargets().filter((t) => us.byId.get(t.id).askable);
+      const bad = asked.filter((t) => !t.onScreen || t.size < MAP_SETTINGS.minTargetPx).map((t) => `${t.id} ${t.via} ${t.size.toFixed(1)}px`);
+      eq([asked.length, bad], [49, []]);
+    } finally { box.remove(); }
+  });
+  test('the set comes from ?set=, else the one picked last, else World', () => {
+    const before = localStorage.getItem('geo-trainer.set');
+    try {
+      eq(SETS.map((s) => s.id), ['world', 'us']);
+      localStorage.removeItem('geo-trainer.set');
+      eq([chosenSet(''), chosenSet('?set=us')], ['world', 'us']);
+      rememberSet('us');
+      eq([chosenSet(''), chosenSet('?set=world')], ['us', 'world']);
+      localStorage.setItem('geo-trainer.set', 'no-such-set');
+      eq(chosenSet(''), 'world');
+    } finally {
+      if (before === null) localStorage.removeItem('geo-trainer.set'); else localStorage.setItem('geo-trainer.set', before);
+    }
+  });
+});
+
+group('US states: a round on the game page', () => {
+  let frame;
+  const doc = () => frame.contentDocument;
+  const $f = (sel) => doc().querySelector(sel);
+  const geo = () => frame.contentWindow.geo;
+  async function openPage(src, ready) {
+    frame = document.createElement('iframe');
+    frame.style.cssText = 'position:absolute;left:-5000px;top:0;width:1200px;height:760px';
+    frame.src = src;
+    document.body.appendChild(frame);
+    for (let i = 0; i < 100 && !ready(); i++) await wait(50);
+  }
+  async function openGame() {
+    await openPage('../index.html?set=us', () => frame.contentWindow?.geo);
+    ok(geo(), 'the game did not start');
+  }
+  // Click somewhere drawn for place `id` inside `root`, through real hit testing.
+  function clickOn(root, id) {
+    const W = frame.contentWindow;
+    for (const el of root.querySelectorAll(`[data-id="${id}"]`)) {
+      const r = el.getBoundingClientRect();
+      for (let i = 1; i < 20; i++) for (let j = 1; j < 20; j++) {
+        const x = r.left + (r.width * i) / 20, y = r.top + (r.height * j) / 20;
+        const hit = doc().elementFromPoint(x, y);
+        if (hit?.closest('[data-id]')?.getAttribute('data-id') !== id || !root.contains(hit)) continue;
+        hit.dispatchEvent(new W.MouseEvent('click', { bubbles: true, clientX: x, clientY: y }));
+        return true;
+      }
+    }
+    return false;
+  }
+
+  test('the menu offers both sets, US states picked; Alaska and Hawaii show in insets', async () => {
+    await openGame();
+    try {
+      eq([...doc().querySelectorAll('#set-picks button')].map((b) => [b.textContent, b.getAttribute('aria-pressed')]),
+         [['World', 'false'], ['US states', 'true']]);
+      eq([$f('#layer-row').hidden, $f('[data-toggle="outlines"]').textContent], [true, 'State outlines']);
+      eq(doc().querySelectorAll('.island-panel').length, 2);  // on the menu too
+    } finally { frame.remove(); }
+  });
+  test('Alaska and Hawaii are answered in their insets, which [I] does not hide', async () => {
+    await openGame();
+    try {
+      geo().startRound('all', ['US-AK', 'US-HI'].map((id) => us.byId.get(id)), 'normal', 'locate');
+      await wait(80);
+      eq([doc().querySelectorAll('.island-panel').length, $f('#panels-toggle').hidden], [2, true]);
+      doc().dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', { key: 'i', bubbles: true }));
+      await wait(30);
+      eq(doc().querySelectorAll('.island-panel').length, 2);
+      for (let k = 0; k < 2; k++) {
+        const id = geo().round.queue[geo().round.index].id;
+        ok(clickOn($f('#panels'), id), `${id} could not be clicked in its inset`);
+        await wait(30);
+      }
+      eq([geo().round.phase, $f('#score').textContent], ['done', '100%']);
+    } finally { frame.remove(); }
+  });
+  test('typing: "Name this state", answered by name', async () => {
+    await openGame();
+    try {
+      geo().startRound('all', ['US-RI', 'US-DC'].map((id) => us.byId.get(id)), 'normal', 'name');
+      await wait(80);
+      eq($f('#prompt').textContent, 'Name this state');
+      for (let k = 0; k < 2; k++) {
+        const box = $f('#answer');
+        box.value = geo().round.queue[geo().round.index].id === 'US-DC' ? 'DC' : 'Rhode Island';
+        box.dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        await wait(30);
+      }
+      eq([geo().round.phase, $f('#score').textContent], ['done', '100%']);
+    } finally { frame.remove(); }
+  });
+  test('the stats page shows the US set, with the insets', async () => {
+    await openPage('../stats.html?set=us', () => frame.contentWindow?.geoStats);
+    try {
+      const g = frame.contentWindow.geoStats;
+      ok(g, 'the stats page did not start');
+      eq([g.set.id, g.state.scope, doc().querySelectorAll('.island-panel').length], ['us', 'all', 2]);
+    } finally { frame.remove(); }
+  });
+});
 
 const results = document.getElementById('results');
 let passed = 0;

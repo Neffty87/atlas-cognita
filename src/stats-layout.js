@@ -8,6 +8,7 @@
 import * as S from './stats.js';
 import { dayNumber, dayFromNumber } from './history.js';
 import { el, pct, secs, num } from './ui.js';
+import { isWhole } from './sets.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const KEY = 'geo-trainer.stats-layout';
@@ -27,6 +28,7 @@ const ratebar = (r) => el('span', { class: 'ratebar' }, el('i', { style: `width:
 let g = null;  // window.geoStats, once the page has booted
 const nameOf = (id) => g.set.byId.get(id)?.name ?? id;
 const scopeName = (id) => g.set.scopes.find((s) => s.id === id)?.name ?? id;
+const placesWord = () => g.set.noun.many.charAt(0).toUpperCase() + g.set.noun.many.slice(1);  // "Countries", "States"
 const pairsHere = () => g.mixPairs.filter((p) => g.placeStats.has(p.a) && g.placeStats.has(p.b));
 
 // ----- the page -----
@@ -271,7 +273,8 @@ function modeRows(view) {
 }
 
 function mapColumn(scope, view) {
-  const world = scope === 'world';
+  // The whole set, when it has regions to list (World: yes; US states: one scope, no).
+  const world = isWhole(g.set.scopes.find((s) => s.id === scope)) && regionScopes().length > 0;
   const ps = [...g.placeStats.values()];
   const out = [];
   const regionRows = (fn) => {
@@ -283,12 +286,12 @@ function mapColumn(scope, view) {
     out.push(...part('Over time', spark(rollingRecall(g.cur.asks), { view })));
     if (world) out.push(...part('Regions', rows(regionRows((r, asks) => { const v = measure('rate', asks); return { v, frac: v, val: pct(v) }; }))));
     const list = ps.slice().sort((a, b2) => (a.asked ? 0 : 1) - (b2.asked ? 0 : 1) || S.troubleOrder(a, b2));
-    out.push(...part(world ? 'Worst places' : 'Countries', rows((world ? list.slice(0, 8) : list).map((p) => ({ ...placeRow(p, p.rate, p.asked ? `${p.first} of ${p.asked}` : 'not asked'), frac: p.rate })))));
+    out.push(...part(world ? 'Worst places' : placesWord(), rows((world ? list.slice(0, 8) : list).map((p) => ({ ...placeRow(p, p.rate, p.asked ? `${p.first} of ${p.asked}` : 'not asked'), frac: p.rate })))));
   } else if (view === 'speed') {
     out.push(...part('Over time', spark(rollingMedian(g.cur.asks), { view })));
     if (world) out.push(...part('Regions', rows(ofMax(regionRows((r, asks) => { const v = measure('speed', asks); return { v, val: secs(v) }; })))));
     const list = ps.slice().sort((a, b2) => (b2.medianMs ?? -1) - (a.medianMs ?? -1));
-    out.push(...part(world ? 'Slowest places' : 'Countries', rows(ofMax((world ? list.slice(0, 8) : list).map((p) => placeRow(p, p.medianMs, p.medianMs === null ? 'not asked' : secs(p.medianMs)))))));
+    out.push(...part(world ? 'Slowest places' : placesWord(), rows(ofMax((world ? list.slice(0, 8) : list).map((p) => placeRow(p, p.medianMs, p.medianMs === null ? 'not asked' : secs(p.medianMs)))))));
   } else if (view === 'mixups') {
     const groups = mixGroups();
     const gp = g.pair?.ids;
@@ -306,15 +309,15 @@ function mapColumn(scope, view) {
       })))));
     } else {
       const list = ps.map((p) => ({ p, v: mixCountOf(p.id) })).filter((x) => x.v).sort((a, b2) => b2.v - a.v);
-      out.push(...part('Countries', rows(ofMax(list.map(({ p, v }) => placeRow(p, v, num(v)))))));
+      out.push(...part(placesWord(), rows(ofMax(list.map(({ p, v }) => placeRow(p, v, num(v)))))));
     }
   } else {
     if (world) out.push(...part('Regions', rows(ofMax(regionRows((r, asks, sc) => {
       const count = ps.filter((p) => p.region === r).length;
-      return { v: asks.length, val: num(asks.length), title: `${(asks.length / (count || 1)).toFixed(1)} asks per country` };
+      return { v: asks.length, val: num(asks.length), title: `${(asks.length / (count || 1)).toFixed(1)} asks per ${g.set.noun.one}` };
     })))));
     const list = ps.slice().sort((a, b2) => b2.asked - a.asked);
-    out.push(...part(world ? 'Most asked' : 'Countries', rows(ofMax((world ? list.slice(0, 8) : list).map((p) => placeRow(p, p.asked, num(p.asked)))))));
+    out.push(...part(world ? 'Most asked' : placesWord(), rows(ofMax((world ? list.slice(0, 8) : list).map((p) => placeRow(p, p.asked, num(p.asked)))))));
   }
   out.push(...modeRows(view));
   return out;

@@ -1,7 +1,9 @@
 // Boot, and switching between the menu, a round, and the end screen.
 // Ties the map (drawing), the game (rules) and the store (saving) together.
 //
-// The map set comes from the address: index.html?set=world (the default).
+// The map set comes from the address: index.html?set=us, else the one last
+// picked on the menu's Map row (sets.js, chosenSet), else World. Picking
+// another reloads the page with it (waiting for the clicks to be saved).
 //
 // In a round, every action other than clicking the map has a key. A
 // button's key is in its data-key attribute (several keys separated by
@@ -32,17 +34,16 @@ import { SETTINGS, MODES, MODE_NAMES, MODE_IN_V1, modeRules, newRound, click, sk
          lockedPlaces } from './game.js';
 import { questionFor, LAYERS } from './questions.js';
 import { createStore } from './store.js';
-import { loadSet, scopeOf, placesInScope, pinSpots, capitalOf } from './sets.js';
+import { loadSet, scopeOf, placesInScope, pinSpots, capitalOf, SETS, chosenSet, rememberSet } from './sets.js';
 import { createNames, createCapitalNames } from './names.js';
 import { THEMES, TOGGLES, loadSettings, saveSettings, applySettings } from './settings.js';
 import { drawTicks } from './ticks.js';
-import { viewOf } from './layout.js';
+import { viewOf, mainShapes, drawnElsewhere } from './layout.js';
 import { createPanels } from './panels.js';
 import { readLog, localParts } from './history.js';
 
 const $ = (sel) => document.querySelector(sel);
-const params = new URLSearchParams(location.search);
-const SET_NAME = params.get('set') || 'world';
+const SET_NAME = chosenSet();
 const QTYPES = ['locate', 'name'];  // click, type (the menu's Question row)
 const CAPITAL_QTYPE = { easy: 'locate', normal: 'name', hard: 'name' };  // capitals: the mode's rung
 const TINTS = ['tint-1', 'tint-2', 'tint-3', 'tint-miss'];
@@ -73,23 +74,24 @@ let view = applySettings(loadSettings());  // theme and map elements (menu, "Set
 // geo-trainer.mode is the old two-mode key, read once with the old meanings.
 const MODE_LABEL = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 const LAYER_LABEL = { location: 'Countries', capital: 'Capitals' };
-const MODE_NOTE = {
+// n: what the set's places are called (set.noun: country/countries, state/states).
+const MODE_NOTE = (n) => ({
   capital: {
     easy: `A capital is named: click its country. Every capital is marked. ${modeRules('locate', 'easy', 'capital').maxAttempts} tries.`,
     normal: `A country is shown with every capital marked: type its capital. ${modeRules('name', 'normal', 'capital').maxAttempts} tries; one letter off still counts.`,
     hard: 'A country is shown: type its capital, then click where it is. A click too far away makes it a miss.',
   },
   locate: {
-    easy: `${MODES.easy.maxAttempts} tries; answered countries stay coloured and can't be clicked again.`,
-    normal: `${MODES.normal.maxAttempts} tries; answered countries stay clickable and stay coloured only until the next answer.`,
-    hard: 'Like Normal, with no borders: know where it is, not its shape. A click just outside a country still counts.',
+    easy: `${MODES.easy.maxAttempts} tries; answered ${n.many} stay coloured and can't be clicked again.`,
+    normal: `${MODES.normal.maxAttempts} tries; answered ${n.many} stay clickable and stay coloured only until the next answer.`,
+    hard: `Like Normal, with no borders: know where it is, not its shape. A click just outside a ${n.one} still counts.`,
   },
   name: {
     easy: `${modeRules('name', 'easy').maxAttempts} tries; one letter off still counts; only the latest answer stays coloured.`,
-    normal: 'No borders: only the country to name is outlined, and the spelling must be right.',
-    hard: 'No borders and no outline: a pin shows where, and you name the country.',
+    normal: `No borders: only the ${n.one} to name is outlined, and the spelling must be right.`,
+    hard: `No borders and no outline: a pin shows where, and you name the ${n.one}.`,
   },
-};
+});
 function loadPanelsOn() {
   try { return localStorage.getItem('geo-trainer.panels') !== 'off'; } catch { return true; }
 }
@@ -149,7 +151,7 @@ function updateModeButtons() {
     b.classList.toggle('pressed', on);
     b.setAttribute('aria-pressed', String(on));
   }
-  $('#mode-note').textContent = MODE_NOTE[layer === 'location' ? qtype : layer][mode];
+  $('#mode-note').textContent = MODE_NOTE(set.noun)[layer === 'location' ? qtype : layer][mode];
   $('#layer-note').hidden = !PAUSED_LAYERS.has(layer);
   $('#qtype-row').hidden = layer === 'capital';  // the capitals' modes are the rungs
 }
@@ -289,10 +291,12 @@ function show(screen) {
 
 // Island panels, in the regions that have them, during a round and on its
 // end screen (so the colours show there too). I hides or shows them.
+// Insets (Alaska, Hawaii) are always shown, the menu's map included.
 function showPanels() {
   const screen = document.body.dataset.screen;
   const has = Boolean(round && panels.has(round.scope, roundLayer()));
-  panels.show(round?.scope, has && panelsOn && (screen === 'game' || screen === 'end'), roundLayer());
+  if (screen === 'menu') panels.show(set.scopes[0].id, true, 'location', false);
+  else panels.show(round?.scope, Boolean(round) && (screen === 'game' || screen === 'end'), roundLayer(), panelsOn);
   if (screen === 'game' && usesPin() && round.phase !== 'done') setPin(round.pins[current(round).id], current(round).id);
   const b = $('#panels-toggle');
   b.hidden = !has;
@@ -352,8 +356,21 @@ function redrawTicks() {
   drawTicks($('#ticks'), map, { top, leftGaps });
 }
 
+const capital1 = (w) => w.charAt(0).toUpperCase() + w.slice(1);
+
 function buildMenu() {
   $('#set-name').textContent = set.name;
+  $('[data-toggle="outlines"]').textContent = `${capital1(set.noun.one)} outlines`;
+  $('#set-picks').replaceChildren(...SETS.map((s) => {
+    const b = document.createElement('button');
+    b.dataset.setPick = s.id;
+    b.textContent = s.name;
+    const on = s.id === set.id;
+    b.classList.toggle('pressed', on);
+    b.setAttribute('aria-pressed', String(on));
+    b.onclick = () => { if (!on) switchSet(s.id); };
+    return b;
+  }));
   const list = $('#scopes');
   list.innerHTML = '';
   set.scopes.forEach((scope) => {
@@ -514,13 +531,15 @@ function syncMarks(all = false) {
 // one. Only spots inside the region's frame (Russia's stay in Europe on the
 // Europe map), PIN_EDGE_PX in from its edges; if none are, the nearest to
 // the middle.
+// A place drawn only in an inset (Alaska) can have any of its spots.
 const PIN_EDGE_PX = 24;
 function pickPins() {
   const [w, h] = map.size;
+  const away = new Set(drawnElsewhere(set));
   const inFrame = ([x, y]) => x >= PIN_EDGE_PX && x <= w - PIN_EDGE_PX && y >= PIN_EDGE_PX && y <= h - PIN_EDGE_PX;
   for (const p of round.queue) {
     const spots = pinSpots(set, p.id).map((s) => ({ s, xy: map.baseXY([s[0], s[1]]) })).filter((o) => o.xy);
-    const inside = spots.filter((o) => inFrame(o.xy));
+    const inside = away.has(p.id) ? spots : spots.filter((o) => inFrame(o.xy));
     const pool = inside.length ? inside
       : [spots.reduce((a, b) => (Math.hypot(a.xy[0] - w / 2, a.xy[1] - h / 2) <= Math.hypot(b.xy[0] - w / 2, b.xy[1] - h / 2) ? a : b))];
     round.pins[p.id] = pool[Math.floor(Math.random() * pool.length)].s;
@@ -754,7 +773,7 @@ function onTyped() {
       : m.kind === 'ambiguous' ? 'Which one?'
       : m.kind === 'close' ? 'Close: check the spelling.'
       : country?.kind === 'other' ? (country.id === target.id ? "That's the country: name its capital." : `That's a country, not a capital.`)
-      : capitals ? 'Not a capital.' : 'Not a country name.';
+      : capitals ? 'Not a capital.' : `Not a ${set.noun.one} name.`;
     if (res.revealed) { syncMarks(); reveal(res.target, `You typed ${text}.`); }
     else feedback(said, 'wrong');
   }
@@ -892,7 +911,7 @@ function updateBar() {
     const name = answerOf(target);
     $('#prompt').innerHTML = placing() && round.phase === 'asking' ? `Where is <b>${name}</b>? Click it.`
       : round.question.typed
-        ? (round.phase === 'revealed' ? `<span class="answer">${name}</span>` : round.question.prompt(target, { pin: usesPin() }))
+        ? (round.phase === 'revealed' ? `<span class="answer">${name}</span>` : round.question.prompt(target, { pin: usesPin(), noun: set.noun.one }))
         : round.question.prompt(target, { answer: name }).replace(name, `<b>${name}</b>`);
     $('#cursor-target').textContent = name;
   }
@@ -971,19 +990,31 @@ function showSaving({ saving, pending }) {
 
 // ----- the stats page (stats.html, its own page off the menu) -----
 
-// Waits until every click is saved, so the round just played is in the stats.
-async function openStats() {
-  const note = $('#stats-note');
+// Waits until every click is saved, so the round just played is in the
+// stats. Says so in `note` and gives false if they can't be.
+async function whenSaved(note, why) {
   for (let i = 0; i < 30 && store.pending && store.saving; i++) {
     await store.flush();
     await new Promise((r) => setTimeout(r, 100));
   }
   if (store.pending) {
-    note.textContent = `${store.pending} click${store.pending === 1 ? '' : 's'} not saved yet (can't reach the server), so the stats would miss them. Try again in a moment.`;
+    note.textContent = `${store.pending} click${store.pending === 1 ? '' : 's'} not saved yet (can't reach the server), ${why}. Try again in a moment.`;
     note.hidden = false;
-    return;
+    return false;
   }
-  location.href = 'stats.html' + location.search;
+  return true;
+}
+
+async function openStats() {
+  if (await whenSaved($('#stats-note'), 'so the stats would miss them')) location.href = `stats.html?set=${set.id}`;
+}
+
+// Another map set (the menu's Map row): the page reloads with it, and it's
+// remembered for next time.
+async function switchSet(id) {
+  if (!(await whenSaved($('#set-note'), 'and would be lost'))) return;
+  rememberSet(id);
+  location.href = `${location.pathname}?set=${encodeURIComponent(id)}`;
 }
 
 // ----- boot -----
@@ -996,7 +1027,7 @@ async function boot() {
     $('#menu').hidden = false;
     return;
   }
-  map = createMap($('#map'), { places: set.places, shapes: set.shapes });
+  map = createMap($('#map'), { places: set.places, shapes: mainShapes(set) });
   names = createNames(set.places);
   capitalNames = createCapitalNames(set);
   map.onClick(onMapClick);

@@ -26,7 +26,7 @@ export const QUESTIONS = {
   name: {
     id: 'name',
     layer: 'location',
-    prompt: () => 'Name this country',  // in Hard too (Tyler: no "at the pin")
+    prompt: (place, { noun = 'country' } = {}) => `Name this ${noun}`,  // in Hard too (Tyler: no "at the pin")
     isCorrect,
     typed: true,
   },

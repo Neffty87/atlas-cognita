@@ -315,7 +315,10 @@ body[data-paused] #panels, body[data-paused] #panel-areas { filter: blur(16px); 
 #scopes button { display: flex; justify-content: space-between; border-color: transparent; padding: 6px 8px; }
 #scopes .count { color: var(--ink-mid); }
 #scopes button:hover .count { color: inherit; }
+#set-row { margin: 10px 0 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#set-note { flex-basis: 100%; margin: 0; font-size: 12px; }
 #layer-row { margin-top: 14px; border-top: 1px solid var(--rule); padding-top: 14px; }
+#layer-row[hidden] + #qtype-row { margin-top: 14px; border-top: 1px solid var(--rule); padding-top: 14px; }
 #layer-note { margin: 8px 0 0; font-size: 12px; }
 #qtype-row { margin-top: 12px; }
 #mode-row { margin-top: 12px; }

@@ -1,0 +1,1282 @@
+{
+ "set": "us",
+ "name": "US states",
+ "noun": {
+  "one": "state",
+  "many": "states"
+ },
+ "regions": {
+  "northeast": "Northeast",
+  "midwest": "Midwest",
+  "south": "South",
+  "west": "West"
+ },
+ "scopes": [
+  {
+   "id": "all",
+   "name": "All states",
+   "regions": null,
+   "center": -96,
+   "view": [
+    [
+     -125,
+     24.4
+    ],
+    [
+     -66.9,
+     49.4
+    ]
+   ]
+  }
+ ],
+ "places": [
+  {
+   "id": "US-AL",
+   "kind": "state",
+   "name": "Alabama",
+   "region": "south",
+   "subregion": "the South (East South Central)",
+   "geometry": "area",
+   "anchor": [
+    -86.718,
+    32.855
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-AK",
+   "kind": "state",
+   "name": "Alaska",
+   "region": "west",
+   "subregion": "the West (Pacific)",
+   "geometry": "area",
+   "anchor": [
+    -151.604,
+    65.361
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-AZ",
+   "kind": "state",
+   "name": "Arizona",
+   "region": "west",
+   "subregion": "the West (Mountain)",
+   "geometry": "area",
+   "anchor": [
+    -111.935,
+    34.305
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-AR",
+   "kind": "state",
+   "name": "Arkansas",
+   "region": "south",
+   "subregion": "the South (West South Central)",
+   "geometry": "area",
+   "anchor": [
+    -92.143,
+    34.756
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-CA",
+   "kind": "state",
+   "name": "California",
+   "region": "west",
+   "subregion": "the West (Pacific)",
+   "geometry": "area",
+   "anchor": [
+    -119.591,
+    36.75
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-CO",
+   "kind": "state",
+   "name": "Colorado",
+   "region": "west",
+   "subregion": "the West (Mountain)",
+   "geometry": "area",
+   "anchor": [
+    -105.543,
+    39.0
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-CT",
+   "kind": "state",
+   "name": "Connecticut",
+   "region": "northeast",
+   "subregion": "the Northeast (New England)",
+   "geometry": "area",
+   "anchor": [
+    -72.759,
+    41.649
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-DE",
+   "kind": "state",
+   "name": "Delaware",
+   "region": "south",
+   "subregion": "the South (South Atlantic)",
+   "geometry": "area",
+   "anchor": [
+    -75.411,
+    38.866
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-FL",
+   "kind": "state",
+   "name": "Florida",
+   "region": "south",
+   "subregion": "the South (South Atlantic)",
+   "geometry": "area",
+   "anchor": [
+    -81.623,
+    28.157
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-GA",
+   "kind": "state",
+   "name": "Georgia",
+   "region": "south",
+   "subregion": "the South (South Atlantic)",
+   "geometry": "area",
+   "anchor": [
+    -83.408,
+    32.855
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-HI",
+   "kind": "state",
+   "name": "Hawaii",
+   "region": "west",
+   "subregion": "the West (Pacific)",
+   "geometry": "area",
+   "anchor": [
+    -157.999,
+    21.492
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-ID",
+   "kind": "state",
+   "name": "Idaho",
+   "region": "west",
+   "subregion": "the West (Mountain)",
+   "geometry": "area",
+   "anchor": [
+    -114.133,
+    43.782
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-IL",
+   "kind": "state",
+   "name": "Illinois",
+   "region": "midwest",
+   "subregion": "the Midwest (East North Central)",
+   "geometry": "area",
+   "anchor": [
+    -89.199,
+    39.946
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-IN",
+   "kind": "state",
+   "name": "Indiana",
+   "region": "midwest",
+   "subregion": "the Midwest (East North Central)",
+   "geometry": "area",
+   "anchor": [
+    -86.14,
+    39.887
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-IA",
+   "kind": "state",
+   "name": "Iowa",
+   "region": "midwest",
+   "subregion": "the Midwest (West North Central)",
+   "geometry": "area",
+   "anchor": [
+    -93.389,
+    42.042
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-KS",
+   "kind": "state",
+   "name": "Kansas",
+   "region": "midwest",
+   "subregion": "the Midwest (West North Central)",
+   "geometry": "area",
+   "anchor": [
+    -98.331,
+    38.5
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-KY",
+   "kind": "state",
+   "name": "Kentucky",
+   "region": "south",
+   "subregion": "the South (East South Central)",
+   "geometry": "area",
+   "anchor": [
+    -85.573,
+    37.399
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-LA",
+   "kind": "state",
+   "name": "Louisiana",
+   "region": "south",
+   "subregion": "the South (West South Central)",
+   "geometry": "area",
+   "anchor": [
+    -91.999,
+    30.527
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-ME",
+   "kind": "state",
+   "name": "Maine",
+   "region": "northeast",
+   "subregion": "the Northeast (New England)",
+   "geometry": "area",
+   "anchor": [
+    -69.197,
+    45.148
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-MD",
+   "kind": "state",
+   "name": "Maryland",
+   "region": "south",
+   "subregion": "the South (South Atlantic)",
+   "geometry": "area",
+   "anchor": [
+    -77.045,
+    39.387
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-MA",
+   "kind": "state",
+   "name": "Massachusetts",
+   "region": "northeast",
+   "subregion": "the Northeast (New England)",
+   "geometry": "area",
+   "anchor": [
+    -71.999,
+    42.374
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-MI",
+   "kind": "state",
+   "name": "Michigan",
+   "region": "midwest",
+   "subregion": "the Midwest (East North Central)",
+   "geometry": "area",
+   "anchor": [
+    -84.948,
+    43.434
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-MN",
+   "kind": "state",
+   "name": "Minnesota",
+   "region": "midwest",
+   "subregion": "the Midwest (West North Central)",
+   "geometry": "area",
+   "anchor": [
+    -93.364,
+    46.059
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-MS",
+   "kind": "state",
+   "name": "Mississippi",
+   "region": "south",
+   "subregion": "the South (East South Central)",
+   "geometry": "area",
+   "anchor": [
+    -89.719,
+    32.866
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-MO",
+   "kind": "state",
+   "name": "Missouri",
+   "region": "midwest",
+   "subregion": "the Midwest (West North Central)",
+   "geometry": "area",
+   "anchor": [
+    -92.446,
+    38.549
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-MT",
+   "kind": "state",
+   "name": "Montana",
+   "region": "west",
+   "subregion": "the West (Mountain)",
+   "geometry": "area",
+   "anchor": [
+    -110.044,
+    46.996
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-NE",
+   "kind": "state",
+   "name": "Nebraska",
+   "region": "midwest",
+   "subregion": "the Midwest (West North Central)",
+   "geometry": "area",
+   "anchor": [
+    -99.686,
+    41.5
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-NV",
+   "kind": "state",
+   "name": "Nevada",
+   "region": "west",
+   "subregion": "the West (Mountain)",
+   "geometry": "area",
+   "anchor": [
+    -117.02,
+    39.43
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-NH",
+   "kind": "state",
+   "name": "New Hampshire",
+   "region": "northeast",
+   "subregion": "the Northeast (New England)",
+   "geometry": "area",
+   "anchor": [
+    -71.63,
+    43.599
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-NJ",
+   "kind": "state",
+   "name": "New Jersey",
+   "region": "northeast",
+   "subregion": "the Northeast (Middle Atlantic)",
+   "geometry": "area",
+   "anchor": [
+    -74.465,
+    40.045
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-NM",
+   "kind": "state",
+   "name": "New Mexico",
+   "region": "west",
+   "subregion": "the West (Mountain)",
+   "geometry": "area",
+   "anchor": [
+    -106.024,
+    34.5
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-NY",
+   "kind": "state",
+   "name": "New York",
+   "region": "northeast",
+   "subregion": "the Northeast (Middle Atlantic)",
+   "geometry": "area",
+   "anchor": [
+    -75.324,
+    43.199
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-NC",
+   "kind": "state",
+   "name": "North Carolina",
+   "region": "south",
+   "subregion": "the South (South Atlantic)",
+   "geometry": "area",
+   "anchor": [
+    -78.866,
+    35.615
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-ND",
+   "kind": "state",
+   "name": "North Dakota",
+   "region": "midwest",
+   "subregion": "the Midwest (West North Central)",
+   "geometry": "area",
+   "anchor": [
+    -100.302,
+    47.468
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-OH",
+   "kind": "state",
+   "name": "Ohio",
+   "region": "midwest",
+   "subregion": "the Midwest (East North Central)",
+   "geometry": "area",
+   "anchor": [
+    -82.672,
+    40.092
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-OK",
+   "kind": "state",
+   "name": "Oklahoma",
+   "region": "south",
+   "subregion": "the South (West South Central)",
+   "geometry": "area",
+   "anchor": [
+    -97.131,
+    35.452
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-OR",
+   "kind": "state",
+   "name": "Oregon",
+   "region": "west",
+   "subregion": "the West (Pacific)",
+   "geometry": "area",
+   "anchor": [
+    -120.386,
+    43.833
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-PA",
+   "kind": "state",
+   "name": "Pennsylvania",
+   "region": "northeast",
+   "subregion": "the Northeast (Middle Atlantic)",
+   "geometry": "area",
+   "anchor": [
+    -77.609,
+    40.86
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-RI",
+   "kind": "state",
+   "name": "Rhode Island",
+   "region": "northeast",
+   "subregion": "the Northeast (New England)",
+   "geometry": "area",
+   "anchor": [
+    -71.508,
+    41.624
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-SC",
+   "kind": "state",
+   "name": "South Carolina",
+   "region": "south",
+   "subregion": "the South (South Atlantic)",
+   "geometry": "area",
+   "anchor": [
+    -80.647,
+    33.858
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-SD",
+   "kind": "state",
+   "name": "South Dakota",
+   "region": "midwest",
+   "subregion": "the Midwest (West North Central)",
+   "geometry": "area",
+   "anchor": [
+    -100.255,
+    44.471
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-TN",
+   "kind": "state",
+   "name": "Tennessee",
+   "region": "south",
+   "subregion": "the South (East South Central)",
+   "geometry": "area",
+   "anchor": [
+    -86.341,
+    35.751
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-TX",
+   "kind": "state",
+   "name": "Texas",
+   "region": "south",
+   "subregion": "the South (West South Central)",
+   "geometry": "area",
+   "anchor": [
+    -98.761,
+    31.131
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-UT",
+   "kind": "state",
+   "name": "Utah",
+   "region": "west",
+   "subregion": "the West (Mountain)",
+   "geometry": "area",
+   "anchor": [
+    -111.544,
+    39.501
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-VT",
+   "kind": "state",
+   "name": "Vermont",
+   "region": "northeast",
+   "subregion": "the Northeast (New England)",
+   "geometry": "area",
+   "anchor": [
+    -72.732,
+    44.089
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-VA",
+   "kind": "state",
+   "name": "Virginia",
+   "region": "south",
+   "subregion": "the South (South Atlantic)",
+   "geometry": "area",
+   "anchor": [
+    -78.243,
+    37.74
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-WA",
+   "kind": "state",
+   "name": "Washington",
+   "region": "west",
+   "subregion": "the West (Pacific)",
+   "geometry": "area",
+   "anchor": [
+    -120.361,
+    47.486
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-DC",
+   "kind": "district",
+   "name": "Washington, D.C.",
+   "region": "south",
+   "subregion": "the South (South Atlantic)",
+   "geometry": "area",
+   "anchor": [
+    -77.011,
+    38.892
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-WV",
+   "kind": "state",
+   "name": "West Virginia",
+   "region": "south",
+   "subregion": "the South (South Atlantic)",
+   "geometry": "area",
+   "anchor": [
+    -80.713,
+    38.642
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-WI",
+   "kind": "state",
+   "name": "Wisconsin",
+   "region": "midwest",
+   "subregion": "the Midwest (East North Central)",
+   "geometry": "area",
+   "anchor": [
+    -89.583,
+    44.371
+   ],
+   "askable": true
+  },
+  {
+   "id": "US-WY",
+   "kind": "state",
+   "name": "Wyoming",
+   "region": "west",
+   "subregion": "the West (Mountain)",
+   "geometry": "area",
+   "anchor": [
+    -107.552,
+    43.0
+   ],
+   "askable": true
+  },
+  {
+   "id": "AIA",
+   "kind": "country",
+   "name": "Anguilla",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -63.026,
+    18.243
+   ],
+   "askable": false
+  },
+  {
+   "id": "ATG",
+   "kind": "country",
+   "name": "Antigua and Barbuda",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -61.791,
+    17.352
+   ],
+   "askable": false
+  },
+  {
+   "id": "ABW",
+   "kind": "country",
+   "name": "Aruba",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -69.973,
+    12.517
+   ],
+   "askable": false
+  },
+  {
+   "id": "BHS",
+   "kind": "country",
+   "name": "Bahamas",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -77.147,
+    26.402
+   ],
+   "askable": false
+  },
+  {
+   "id": "BRB",
+   "kind": "country",
+   "name": "Barbados",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -59.569,
+    13.164
+   ],
+   "askable": false
+  },
+  {
+   "id": "BLZ",
+   "kind": "country",
+   "name": "Belize",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -88.713,
+    17.202
+   ],
+   "askable": false
+  },
+  {
+   "id": "BMU",
+   "kind": "country",
+   "name": "Bermuda",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -64.764,
+    32.297
+   ],
+   "askable": false
+  },
+  {
+   "id": "BRA",
+   "kind": "country",
+   "name": "Brazil",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -49.559,
+    -12.099
+   ],
+   "askable": false
+  },
+  {
+   "id": "VGB",
+   "kind": "country",
+   "name": "British Virgin Islands",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -64.637,
+    18.427
+   ],
+   "askable": false
+  },
+  {
+   "id": "CAN",
+   "kind": "country",
+   "name": "Canada",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -101.911,
+    60.324
+   ],
+   "askable": false
+  },
+  {
+   "id": "CYM",
+   "kind": "country",
+   "name": "Cayman Islands",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -81.241,
+    19.32
+   ],
+   "askable": false
+  },
+  {
+   "id": "COL",
+   "kind": "country",
+   "name": "Colombia",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -73.174,
+    3.373
+   ],
+   "askable": false
+  },
+  {
+   "id": "CRI",
+   "kind": "country",
+   "name": "Costa Rica",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -84.078,
+    10.065
+   ],
+   "askable": false
+  },
+  {
+   "id": "CUB",
+   "kind": "country",
+   "name": "Cuba",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -77.976,
+    21.334
+   ],
+   "askable": false
+  },
+  {
+   "id": "CUW",
+   "kind": "country",
+   "name": "Curaçao",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -68.921,
+    12.145
+   ],
+   "askable": false
+  },
+  {
+   "id": "DMA",
+   "kind": "country",
+   "name": "Dominica",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -61.345,
+    15.459
+   ],
+   "askable": false
+  },
+  {
+   "id": "DOM",
+   "kind": "country",
+   "name": "Dominican Republic",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -70.654,
+    19.104
+   ],
+   "askable": false
+  },
+  {
+   "id": "SLV",
+   "kind": "country",
+   "name": "El Salvador",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -88.89,
+    13.685
+   ],
+   "askable": false
+  },
+  {
+   "id": "FRA",
+   "kind": "country",
+   "name": "France",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    2.552,
+    46.696
+   ],
+   "askable": false
+  },
+  {
+   "id": "GRL",
+   "kind": "country",
+   "name": "Greenland",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -39.335,
+    74.319
+   ],
+   "askable": false
+  },
+  {
+   "id": "GRD",
+   "kind": "country",
+   "name": "Grenada",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -61.68,
+    12.113
+   ],
+   "askable": false
+  },
+  {
+   "id": "GTM",
+   "kind": "country",
+   "name": "Guatemala",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -90.497,
+    14.982
+   ],
+   "askable": false
+  },
+  {
+   "id": "GUY",
+   "kind": "country",
+   "name": "Guyana",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -58.943,
+    5.124
+   ],
+   "askable": false
+  },
+  {
+   "id": "HTI",
+   "kind": "country",
+   "name": "Haiti",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -72.224,
+    19.264
+   ],
+   "askable": false
+  },
+  {
+   "id": "HND",
+   "kind": "country",
+   "name": "Honduras",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -86.888,
+    14.795
+   ],
+   "askable": false
+  },
+  {
+   "id": "JAM",
+   "kind": "country",
+   "name": "Jamaica",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -77.319,
+    18.137
+   ],
+   "askable": false
+  },
+  {
+   "id": "MEX",
+   "kind": "country",
+   "name": "Mexico",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -102.289,
+    23.92
+   ],
+   "askable": false
+  },
+  {
+   "id": "MSR",
+   "kind": "country",
+   "name": "Montserrat",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -62.188,
+    16.737
+   ],
+   "askable": false
+  },
+  {
+   "id": "NLD",
+   "kind": "country",
+   "name": "Netherlands",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    5.611,
+    52.422
+   ],
+   "askable": false
+  },
+  {
+   "id": "NIC",
+   "kind": "country",
+   "name": "Nicaragua",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -85.069,
+    12.671
+   ],
+   "askable": false
+  },
+  {
+   "id": "PAN",
+   "kind": "country",
+   "name": "Panama",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -80.352,
+    8.722
+   ],
+   "askable": false
+  },
+  {
+   "id": "PRI",
+   "kind": "country",
+   "name": "Puerto Rico",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -66.481,
+    18.235
+   ],
+   "askable": false
+  },
+  {
+   "id": "RUS",
+   "kind": "country",
+   "name": "Russia",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    44.686,
+    58.249
+   ],
+   "askable": false
+  },
+  {
+   "id": "KNA",
+   "kind": "country",
+   "name": "Saint Kitts and Nevis",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -62.758,
+    17.337
+   ],
+   "askable": false
+  },
+  {
+   "id": "LCA",
+   "kind": "country",
+   "name": "Saint Lucia",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -60.98,
+    13.892
+   ],
+   "askable": false
+  },
+  {
+   "id": "SPM",
+   "kind": "country",
+   "name": "Saint Pierre and Miquelon",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -56.332,
+    47.04
+   ],
+   "askable": false
+  },
+  {
+   "id": "VCT",
+   "kind": "country",
+   "name": "Saint Vincent and the Grenadines",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -61.336,
+    13.088
+   ],
+   "askable": false
+  },
+  {
+   "id": "BLM",
+   "kind": "country",
+   "name": "Saint-Barthélemy",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -62.833,
+    17.902
+   ],
+   "askable": false
+  },
+  {
+   "id": "MAF",
+   "kind": "country",
+   "name": "Saint-Martin",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -63.049,
+    18.081
+   ],
+   "askable": false
+  },
+  {
+   "id": "SXM",
+   "kind": "country",
+   "name": "Sint Maarten",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -63.07,
+    18.041
+   ],
+   "askable": false
+  },
+  {
+   "id": "SUR",
+   "kind": "country",
+   "name": "Suriname",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -55.911,
+    4.144
+   ],
+   "askable": false
+  },
+  {
+   "id": "TTO",
+   "kind": "country",
+   "name": "Trinidad and Tobago",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -60.918,
+    10.999
+   ],
+   "askable": false
+  },
+  {
+   "id": "TCA",
+   "kind": "country",
+   "name": "Turks and Caicos Islands",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -71.753,
+    21.817
+   ],
+   "askable": false
+  },
+  {
+   "id": "VIR",
+   "kind": "country",
+   "name": "United States Virgin Islands",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -64.779,
+    17.747
+   ],
+   "askable": false
+  },
+  {
+   "id": "VEN",
+   "kind": "country",
+   "name": "Venezuela",
+   "region": "around",
+   "subregion": "",
+   "geometry": "area",
+   "anchor": [
+    -64.599,
+    7.182
+   ],
+   "askable": false
+  }
+ ]
+}

@@ -15,6 +15,11 @@
 //   width     [smallest px, % of the window, largest px]
 //   enlarge   × PANEL_SETTINGS.enlargeMax for this panel's small islands;
 //             enlargeById: × again for one country
+//   beside    n sits to the right of panel n, 12 px apart (bottoms level)
+//   inset     a place drawn only here, not where it is on the main map
+//             (Alaska, Hawaii): always shown ([I] doesn't hide it), no
+//             dashed area on the main map
+// elsewhere: places the main map leaves out because an inset draws them.
 // layerPanels: more panels for one layer's rounds, after the region's own.
 //   capital: very close-up maps where two capitals sit a few km apart (Rome
 //   and the Vatican, Kinshasa and Brazzaville, Jerusalem and Ramallah), so both dots can be told
@@ -41,7 +46,22 @@ const ROME = { box: [[12.36, 41.84], [12.56, 41.96]], at: { left: 16, bottom: 16
 const JERUSALEM = { box: [[35.0, 31.66], [35.42, 32.0]], at: { right: 16, bottom: 16 }, width: [150, 12, 200] };
 const KINSHASA ={ box: [[15.17, -4.42], [15.42, -4.17]], at: { left: 16, bottom: 16 }, width: [150, 12, 200] };
 
+// US states (2026-11-22, Tyler: inset panels, like a classic US map): the
+// 48 states fill the screen; Alaska and Hawaii sit bottom-left, over
+// Mexico and the Pacific. Sizes are placeholders.
+const US_INSETS = [
+  // Alaska, with the Aleutians as far as Adak (the last few, out across
+  // the date line, would make Alaska itself much smaller).
+  { box: [[-177.5, 51.1], [-129.8, 71.6]], at: { left: 16, bottom: 16 }, width: [220, 24, 400], inset: true },
+  // Hawaii's main islands, Niihau to the Big Island.
+  { box: [[-160.4, 18.8], [-154.7, 22.4]], at: { bottom: 16 }, beside: 0, width: [110, 9, 170], inset: true },
+];
+
 export const LAYOUT = {
+  us: {
+    elsewhere: ['US-AK', 'US-HI'],
+    panels: { all: US_INSETS },
+  },
   world: {
     views: {
       world: { fit: PAD },                                    // centred on its countries
@@ -82,7 +102,8 @@ export function viewOf(set, scope, askedIds) {
   const change = LAYOUT[set.id]?.views?.[scope.id];
   if (!change) return scope;
   const view = { ...scope };
-  if (change.fit) view.fit = { ids: askedIds, pad: change.fit };
+  const away = new Set(drawnElsewhere(set));
+  if (change.fit) view.fit = { ids: askedIds.filter((id) => !away.has(id)), pad: change.fit };
   if (change.nudge) view.nudge = change.nudge;
   return view;
 }
@@ -92,4 +113,18 @@ export function panelsOf(set, scopeId, layer = 'location') {
   const more = LAYOUT[set.id]?.layerPanels?.[layer]?.[scopeId] || [];
   // A layer's panel stacked "above" counts from the start of its own list.
   return [...own, ...more.map((d) => (d.above === undefined ? d : { ...d, above: d.above + own.length }))];
+}
+
+// Places only an inset panel draws (LAYOUT.<set>.elsewhere).
+export function drawnElsewhere(set) {
+  return LAYOUT[set.id]?.elsewhere || [];
+}
+
+// The shapes the main map draws: all but those drawn elsewhere. The main
+// map still knows those places (their marks are kept and copied to the
+// insets); it just has nothing to draw or click for them.
+export function mainShapes(set) {
+  const away = new Set(drawnElsewhere(set));
+  if (!away.size) return set.shapes;
+  return { ...set.shapes, features: set.shapes.features.filter((f) => !away.has(f.id)) };
 }

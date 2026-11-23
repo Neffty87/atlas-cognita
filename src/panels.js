@@ -13,6 +13,10 @@
 // Points (setPoints: the capitals) are drawn over each panel too, moved
 // with their island's enlargement like the pin. A layer can add panels of its own (layout.js,
 // layerPanels: Rome and the Vatican close up for capitals).
+//
+// An inset (layout.js, `inset`: Alaska and Hawaii on the US map) is the
+// only place its state is drawn: it is always shown, [I] leaves it alone,
+// and it has no dashed area on the main map.
 
 import { createMap, MAP_SETTINGS, hitCells, pointMark } from './map.js';
 import { PANEL_SETTINGS, ISLAND_COUNTRIES, panelsOf } from './layout.js';
@@ -307,6 +311,7 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
   function drawAreas() {
     areas.replaceChildren();
     for (const p of panels) {
+      if (p.def.inset) continue;  // what it shows isn't on the main map
       const [W, H] = p.map.size;
       const edge = [];
       for (let i = 0; i <= 16; i++) edge.push([W * i / 16, 0]);
@@ -326,19 +331,29 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
 
   // ----- showing -----
 
-  // Show the panels for a scope and layer (none if it has none, or on is false).
-  function show(scopeId, on = true, layer = 'location') {
+  // Show the panels for a scope and layer (none if it has none, or on is
+  // false). optional false leaves out all but the insets ([I] hid them).
+  // A panel placed above or beside one that isn't shown is left out too.
+  function show(scopeId, on = true, layer = 'location', optional = true) {
     container.replaceChildren();
     panels = [];
+    const built = [];  // by place in panelsOf's list
     if (on) {
-      for (const def of panelsOf(set, scopeId, layer)) {
+      panelsOf(set, scopeId, layer).forEach((def, i) => {
+        const anchor = def.above ?? def.beside;
+        if ((!def.inset && !optional) || (anchor !== undefined && !built[anchor])) return;
         const p = build(def);
         if (def.above !== undefined) {
-          const below = panels[def.above].el;
+          const below = built[def.above].el;
           p.el.style.bottom = (parseFloat(below.style.bottom) || 16) + below.offsetHeight + 12 + 'px';
         }
+        if (def.beside !== undefined) {
+          const left = built[def.beside].el;
+          p.el.style.left = (parseFloat(left.style.left) || 16) + left.offsetWidth + 12 + 'px';
+        }
+        built[i] = p;
         panels.push(p);
-      }
+      });
     }
     drawAreas();
   }
@@ -348,7 +363,8 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
     setPin,
     setPoints,
     ripple,
-    has: (scopeId, layer = 'location') => panelsOf(set, scopeId, layer).length > 0,
+    // Whether a scope has panels [I] can hide (insets don't count).
+    has: (scopeId, layer = 'location') => panelsOf(set, scopeId, layer).some((d) => !d.inset),
     get panels() { return panels; },
   };
 }

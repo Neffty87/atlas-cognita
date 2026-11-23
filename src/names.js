@@ -41,6 +41,8 @@ export const ALIASES = {
   TLS: ['East Timor'],
   TUR: ['Türkiye'],
   USA: ['USA', 'US', 'America', 'United States of America'],
+  // US states set (2026-11-22). Placeholders, Tyler's call.
+  'US-DC': ['District of Columbia', 'Washington DC', 'DC'],
   VAT: ['Vatican', 'Holy See'],
 };
 

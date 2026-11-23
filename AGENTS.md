@@ -287,6 +287,15 @@ the working record. State here is dated; re-verify before relying on it.
   count. 175 browser tests pass. Capitals are small land-coloured circles with a border edge
   (`pointShape`); in Easy the hovered country's grows and steps its colour (`hoverCapital`);
   the asked country looks hovered, its capital big, blue, white-edged. 176 browser tests pass.
+- **2026-11-22: US states** (`docs/decisions.md`, "US states"). A second
+  map set `us` (`tools/build_us.py`; 50 states + D.C. asked, ids `US-CA`,
+  neighbours drawn), one scope `all`. Menu row "Map: World | US states"
+  (`SETS`, `chosenSet` in sets.js: `?set=`, else remembered
+  `geo-trainer.set`, else World); switching reloads the page. Alaska and
+  Hawaii are **insets** (`LAYOUT.us`, panel `inset: true`): drawn only
+  there (the main map gets `mainShapes(set)`), always shown, not hidden by
+  [I]. Wording uses the set's `noun`. No state capitals yet (Tyler: later).
+  188 browser tests pass.
 
 ## Working agreement
 
@@ -324,7 +333,8 @@ src/map.js              draws a set with D3 (Equal Earth), dots + click areas, h
                         distanceTo / resolveClick for Hard mode's click buffer
 src/ticks.js            degrees along the map's left and bottom edges (thinned when crowded)
 src/layout.js           presentation per set and scope: view changes (World fit, North America nudge)
-                        and the island panels' areas, places and enlargement
+                        and the island panels' areas, places and enlargement; US insets (Alaska,
+                        Hawaii) and mainShapes(set) (the main map without what insets draw)
 src/panels.js           island panels: small maps over the main map; copy its highlights (map.onChange);
                         clicks come back as place ids (main.js answers them)
 src/settings.js         theme + map toggles: load/save (localStorage, wrapped) and apply as <html> attributes
@@ -345,7 +355,8 @@ src/game.js             rounds: queue, attempts, "I don't know" (skip), undo, pa
 src/questions.js        question types: "locate" (click) and "name" (type; typed: true), per layer
                         (QUESTIONS for countries, CAPITAL_QUESTIONS; questionFor(layer, qtype))
 src/sets.js             loadSet(name) (+ pins.json and layers/<id>.json if there), placesInScope(set, scope,
-                        layer), capitalOf(set, id), pinSpots(set, id)
+                        layer), capitalOf(set, id), pinSpots(set, id); SETS (the menu's Map row),
+                        chosenSet / rememberSet; set.noun (country/state), set.regionNames
 src/store.js            the only code that talks to storage (POST/GET /api/log); at-least-once delivery
 src/tokens.css          named values: palette, then roles for Notebook light (:root) and dark
                         (prefers-color-scheme unless data-theme="light", and data-theme="dark"),
@@ -356,6 +367,7 @@ style/                  FROZEN style workshop (don't maintain): /style/ dials, s
                         (copies of the game's CSS from before the restyle)
 data/sets/world/        places.json (scopes + places), shapes.geo.json, pins.json (typing Hard's pins),
                         layers/capital.json (capitals); all built, don't edit by hand
+data/sets/us/           US states: places.json, shapes.geo.json, pins.json (no layers yet); built
 sketch/islands.*        comparison page for the map's fit and small islands (2026-11-18)
 sketch/progress.*       four progress-graph options (2026-11-19; Tyler picked 4, Rolling Recall). Frozen.
 sketch/stats-layout.*    four layouts of the stats page (2026-11-20); Tyler picked C, now the real page. Frozen.
@@ -363,9 +375,11 @@ sketch/bar.*            four bottom bars on a still round screen (2026-11-21); T
 sketch/capitals.*       capital markers on the capitals modes (2026-11-22); Tyler's pick is in the game.
                         Frozen (its CSS overrides the game's, so it may drift).
 tools/build_data.py     Natural Earth → data/sets/world/ (downloads into .cache/, gitignored)
+tools/build_us.py       Natural Earth admin-1 (lakes) + countries around → data/sets/us/ (needs build_data.py)
 tools/build_capitals.py places.json + Natural Earth capitals + hand FIXES/ALIASES → layers/capital.json
-tools/build_pins.py     built shapes + Natural Earth capitals → data/sets/world/pins.json (needs numpy;
-                        run without -I, numpy is a user package). Rerun after build_data.py
+tools/build_pins.py     built shapes + Natural Earth capitals → data/sets/<set>/pins.json (needs numpy;
+                        run without -I, numpy is a user package). Rerun after build_data.py /
+                        build_us.py: `python tools/build_pins.py [world|us]`
 tools/serve.py          static server + /api/log + /api/ping, 127.0.0.1:5180. Serves only PUBLIC
                         (top-level names); refuses other Hosts, other Origins' POSTs, a shared port
 tools/test_serve.py     checks for serve.py (stdlib unittest, scratch log, free port)
@@ -404,6 +418,10 @@ with a script.
   `window.testResults` is `{ passed, failed, failures }`.
 - Rebuild data: `python tools/build_data.py` (fails loudly unless 197 askable
   places all have shapes), then `python tools/build_pins.py` (about 30 s).
+  US states: `python -I tools/build_us.py` (51 places), then
+  `python tools/build_pins.py us`.
+- Pages open the set last picked on the menu unless the address has
+  `?set=`; the tests clear `geo-trainer.set` first.
 - Debugging: `window.geo` is `{ set, map, store, round, startRound, showMenu }`.
 - If the browser pane is hidden, screenshots time out and the map may measure
   itself at the wrong size until it's shown; use `javascript_tool` instead.

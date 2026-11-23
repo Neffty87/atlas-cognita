@@ -8,18 +8,18 @@
 import { createMap } from './map.js';
 import { createPanels } from './panels.js';
 import { createStore } from './store.js';
-import { loadSet, placesInScope } from './sets.js';
+import { loadSet, placesInScope, chosenSet, isWhole } from './sets.js';
 import { loadSettings, applySettings } from './settings.js';
-import { viewOf } from './layout.js';
+import { viewOf, mainShapes, drawnElsewhere } from './layout.js';
 import { readLog, localParts, dayNumber, dayFromNumber } from './history.js';
 import * as S from './stats.js';
 import { el, pct, secs, num } from './ui.js';
 
 const d3 = window.d3;
 const $ = (sel, root = document) => root.querySelector(sel);
-const params = new URLSearchParams(location.search);
-const SET_NAME = params.get('set') || 'world';
-const STATE_KEY = 'geo-trainer.stats';
+const SET_NAME = chosenSet();
+// What the page shows is remembered per map set (World's under the old key).
+const STATE_KEY = SET_NAME === 'world' ? 'geo-trainer.stats' : `geo-trainer.stats.${SET_NAME}`;
 applySettings(loadSettings());
 
 const RANGES = [
@@ -128,7 +128,7 @@ function resultText(a) {
 }
 function regionName(region) {
   const s = set.scopes.find((x) => x.regions && x.regions.length === 1 && x.regions[0] === region);
-  return s ? s.name : region;
+  return s ? s.name : set.regionNames[region] ?? region;
 }
 const scopeName = (id) => set.scopes.find((s) => s.id === id)?.name ?? id;
 const modeName = (m) => MODES.find(([id]) => id === m)?.[1] ?? m;
@@ -205,7 +205,7 @@ function setMapView() {
   const scope = set.scopes.find((s) => s.id === state.scope) ?? set.scopes[0];
   map.setView(viewOf(set, scope, placesInScope(set, scope.id).map((p) => p.id)));
   map.setZoomable(true);
-  panels.show(scope.id, panels.has(scope.id));
+  panels.show(scope.id);  // island panels and insets
 }
 
 function renderMap() {
@@ -357,7 +357,7 @@ function renderDetail() {
       el('span', { class: 'when' }, `${dayLabel(a.day)} ${clock(a.time, a.tz)}`),
       el('span', {}, dots5([a.outcome]), ' ', resultText(a),
         a.wrong.length ? muted(' · ' + a.wrong.map((w) => (w ? nameOf(w) : '?')).join(', ')) : null,
-        muted(` · ${modeName(a.mode)}${a.scope !== 'world' ? '' : ', World'}`))))),
+        muted(` · ${modeName(a.mode)}${isWhole(set.scopes.find((s) => s.id === a.scope)) ? ', ' + scopeName(a.scope) : ''}`))))),
   );
   box.hidden = false;
 }
@@ -551,7 +551,7 @@ function renderRegions() {
   const rows = S.byRegion(cur.asks, places, placeStats);
   if (!cur.asks.length) return emptyNote(plot);
   plot.replaceChildren(el('table', { class: 'data' },
-    el('thead', {}, el('tr', {}, el('th', {}, 'Region'), el('th', { class: 'num' }, 'Asks'), el('th', { class: 'num' }, 'Asks per country'),
+    el('thead', {}, el('tr', {}, el('th', {}, 'Region'), el('th', { class: 'num' }, 'Asks'), el('th', { class: 'num' }, `Asks per ${set.noun.one}`),
       el('th', {}, 'Recall'), el('th', { class: 'num' }, 'Median time'))),
     el('tbody', {}, rows.map((r) => el('tr', {},
       el('td', {}, regionName(r.region)),
@@ -692,7 +692,7 @@ function renderMixups() {
   const rows = [...partners].map(([id, list]) => ({ id, list, n: d3.sum(list, (x) => x.n) })).sort((x, y) => y.n - x.n);
   plot.append(el('p', { class: 'note muted' }, 'Stronger blue: more often. Rows are the place asked, columns the place clicked. Click a square to see the pair on the map.'));
   plot.append(el('details', { class: 'by-country' },
-    el('summary', {}, `By country (${rows.length})`),
+    el('summary', {}, `By ${set.noun.one} (${rows.length})`),
     el('ul', {}, rows.map((r) => el('li', {}, b(nameOf(r.id)), ` ${r.n}: `,
       muted(r.list.map((x) => `${nameOf(x.id)} ${x.n}`).join(', ')))))));
 }
@@ -886,7 +886,8 @@ async function boot() {
     return null;
   }
   if (!set.scopes.some((s) => s.id === state.scope)) state.scope = set.scopes[0].id;
-  map = createMap($('#map'), { places: set.places, shapes: set.shapes });
+  map = createMap($('#map'), { places: set.places, shapes: mainShapes(set) });
+  document.body.toggleAttribute('data-insets', drawnElsewhere(set).length > 0);  // the key moves out of their corner
   map.onClick((id) => pick(id));
   map.onZoom(drawMixLines);
   panels = createPanels({ main: map, set, container: $('#panels'), areas: $('#panel-areas'), onClick: (id) => pick(id) });

@@ -118,3 +118,8 @@ button.title-btn:hover:not(:disabled) { background: none; color: var(--look-here
 #c-rolling > .note:not(#c-rolling-note) { display: none; }
 #c-days .days-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
 #c-days .days-foot .legend-row { margin: 0; }
+
+/* A set with insets in the bottom-left corner (US states: Alaska and
+   Hawaii): the key and the rank switch go bottom-right instead. */
+body[data-insets] #legend { left: auto; right: 10px; }
+body[data-insets] #mapwrap #view-rank { left: auto; right: 10px; }

@@ -53,6 +53,11 @@
         <div id="menu" class="panel" hidden>
           <section class="menu-play">
             <h1>Geography trainer</h1>
+            <div id="set-row" role="group" aria-labelledby="set-label">
+              <div id="set-label" class="muted">Map</div>
+              <div class="seg" id="set-picks"></div>
+              <p id="set-note" class="muted" hidden></p>
+            </div>
             <p class="muted"><span id="set-name"></span> · pick a region</p>
             <div id="scopes"></div>
             <div id="layer-row" role="group" aria-labelledby="layer-label">
@@ -66,8 +71,8 @@
             <div id="qtype-row" role="group" aria-labelledby="qtype-label">
               <div id="qtype-label" class="muted">Question</div>
               <div class="seg">
-                <button data-qtype-pick="locate" aria-pressed="false" title="A country is named: click it on the map">Click</button>
-                <button data-qtype-pick="name" aria-pressed="false" title="A country is shown on the map: type its name">Type</button>
+                <button data-qtype-pick="locate" aria-pressed="false" title="A place is named: click it on the map">Click</button>
+                <button data-qtype-pick="name" aria-pressed="false" title="A place is shown on the map: type its name">Type</button>
               </div>
             </div>
             <div id="mode-row" role="group" aria-labelledby="mode-label">
@@ -114,7 +119,7 @@
       <span id="score" title="Right on the first try, this round"></span>
       <span id="timer">0:00</span>
       <input id="answer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60"
-             placeholder="Name, then Enter" aria-label="Country name" hidden>
+             placeholder="Name, then Enter" aria-label="Name" hidden>
       <span id="keys">
         <button id="undo" data-key="z Backspace" title="Take back the last click or &quot;I don't know&quot;" disabled>Undo</button>
         <button id="idk" data-key="d" title="Show me where it is (counts as a miss)">I don't know</button>

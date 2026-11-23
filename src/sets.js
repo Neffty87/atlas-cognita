@@ -4,9 +4,35 @@
 // any layer files in data/sets/<name>/layers/ (LAYER_FILES: facts about the
 // set's places, such as capitals; a set without one just lacks that layer).
 // Nothing here assumes the world set.
+//
+// The sets the menu offers (SETS, 2026-11-22: World and US states). Which
+// one a page shows: ?set=<id> in the address, else the one last picked on
+// the menu (remembered in this browser), else the first.
 
 const SETS_ROOT = new URL('../data/sets/', import.meta.url);
 export const LAYER_FILES = ['capital'];  // layers/<id>.json, made by tools/build_capitals.py
+export const SETS = [
+  { id: 'world', name: 'World' },      // tools/build_data.py
+  { id: 'us', name: 'US states' },     // tools/build_us.py
+];
+const SET_KEY = 'geo-trainer.set';
+
+export function chosenSet(search = location.search) {
+  const asked = new URLSearchParams(search).get('set');
+  if (asked) return asked;
+  try {
+    const saved = localStorage.getItem(SET_KEY);
+    if (SETS.some((s) => s.id === saved)) return saved;
+  } catch { /* not remembered */ }
+  return SETS[0].id;
+}
+
+export function rememberSet(id) {
+  try { localStorage.setItem(SET_KEY, id); } catch { /* not remembered */ }
+}
+
+// What a set's places are called, in the game's wording ("Name this state").
+const NOUN = { one: 'country', many: 'countries' };
 
 export async function loadSet(name, root = SETS_ROOT) {
   const dir = new URL(encodeURIComponent(name) + '/', root);
@@ -23,8 +49,9 @@ export async function loadSet(name, root = SETS_ROOT) {
   const byId = new Map(info.places.map((p) => [p.id, p]));
   const layers = {};
   LAYER_FILES.forEach((id, i) => { if (layerFiles[i]) layers[id] = layerFiles[i]; });
-  return { id: info.set, name: info.name, scopes: info.scopes, places: info.places, byId, shapes,
-           pins: pins?.pins ?? null, layers };
+  // regionNames: names for regions no scope has to itself (US: the Census regions).
+  return { id: info.set, name: info.name, noun: { ...NOUN, ...info.noun }, regionNames: info.regions ?? {}, scopes: info.scopes,
+           places: info.places, byId, shapes, pins: pins?.pins ?? null, layers };
 }
 
 export function scopeOf(set, scopeId) {
@@ -54,3 +81,7 @@ export function pinSpots(set, id) {
   const p = set.byId.get(id);
   return p ? [[p.anchor[0], p.anchor[1], null]] : [];
 }
+
+// The scope with every place in it (World; All states), whose stats list
+// regions and only the worst few places.
+export const isWhole = (scope) => Boolean(scope) && !scope.regions;

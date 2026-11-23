@@ -15,9 +15,9 @@ country's name. A pin near a border could be either country, so (Tyler,
     all their islands (bigger ones more often); countries with a land
     border use their biggest piece.
 
-Reads the built data/sets/world/ files and Natural Earth's populated places
+Reads the built data/sets/<set>/ files and Natural Earth's populated places
 (for capitals, downloaded once into .cache/natural-earth/). Writes
-data/sets/world/pins.json:
+data/sets/<set>/pins.json:
 
   { "set": "world", "minKm": 50,
     "pins": { "<id>": { "fixed": false, "maxKm": 412.0,
@@ -27,7 +27,7 @@ data/sets/world/pins.json:
 World rounds so the pin stands clear of its neighbours). Repeatable: the
 random choice of spots is seeded.
 
-Usage: python tools/build_pins.py
+Usage: python tools/build_pins.py [set]   (set: world, the default, or us)
 """
 
 import json
@@ -38,7 +38,10 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from build_data import fetch, OUT  # noqa: E402
+from build_data import fetch, ROOT  # noqa: E402
+
+SET = sys.argv[1] if len(sys.argv) > 1 else "world"
+OUT = os.path.join(ROOT, "data", "sets", SET)
 
 MIN_KM = 50          # a pin at least this far from every other place (Tyler: 75, then 50)
 POINTS = 60          # random spots kept per country (picked from when asked)
@@ -247,13 +250,13 @@ def main():
         json.dump({"set": places["set"], "minKm": MIN_KM, "pins": out}, f, separators=(",", ":"))
 
     fixed = sorted((r for r in report if r[3]), key=lambda r: r[4])
-    print(f"{len(report)} countries; {len(fixed)} with a fixed pin (no spot {MIN_KM} km from every other place):")
+    print(f"{len(report)} places; {len(fixed)} with a fixed pin (no spot {MIN_KM} km from every other place):")
     for pid, name, how, _, km in fixed:
         print(f"  {pid} {name}: {km:.0f} km at best ({how})")
     for how in ("capital's island", "all islands"):
         print(f"{how}: " + " ".join(r[0] for r in report if r[2] == how))
     size = os.path.getsize(os.path.join(OUT, "pins.json")) / 1e3
-    print(f"wrote data/sets/world/pins.json ({size:.0f} KB)")
+    print(f"wrote data/sets/{SET}/pins.json ({size:.0f} KB)")
 
 
 if __name__ == "__main__":
