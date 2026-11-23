@@ -5,7 +5,8 @@
 Placeholders, chosen only so the game runs. Each is easy to change.
 
 - **US states (2026-11-22):** names, the reveal line, the insets' size
-  and place; listed under "US states" below.
+  and place; state capitals' names; listed under "US states" below.
+  US capitals aren't saved either.
 
 - **Capitals (2026-11-22):** how near counts when placing (pixels for
   now, undecided), wording; listed under "Capitals as a ladder" below. Capitals answers aren't saved until Tyler says so.
@@ -1634,3 +1635,29 @@ Waiting on Tyler (placeholders):
 188 browser tests pass (12 new). Checked by screenshot at 1360 x 800 (round,
 end screen, stats page) and by script (clicks in both insets through real
 hit testing, typing Hard with pins in the insets, the Map row switch).
+
+### US state capitals (Tyler, 2026-11-22)
+
+Tyler: "now do state capitals". The capitals layer for the US set,
+`data/sets/us/layers/capital.json`, written by `tools/build_us.py` from
+Natural Earth's 1:10m populated places (1:50m has only 32 of them). The
+game's capitals ladder works on it unchanged: Easy names a capital and
+you click its state (every capital marked), Normal shows a state and you
+type its capital, Hard types it and then places it. Juneau and Honolulu
+are clicked and placed in the insets.
+
+- **D.C. has no capital**, so capitals rounds ask the 50 states; the menu
+  count follows the quiz (51 for States, 50 for Capitals).
+- Menu: the Quiz row now shows on the US map as "States | Capitals".
+  Wording follows the set: "Austin: click its state", "A state is shown…",
+  "That's the state: name its capital."
+- **Not saved**, like world capitals (`PAUSED_LAYERS`), until Tyler says.
+
+Waiting on Tyler (placeholders):
+- "Saint Paul" (Natural Earth says "St. Paul"; typing either counts).
+- Juneau and Annapolis sit just off the drawn 1:50m coast (under 5 km);
+  their dots are left where they really are.
+- No close-up panels (none of the state capitals are near each other).
+
+193 browser tests pass (5 new). Checked by screenshot (Normal) and by
+script (Easy and Hard through the insets).

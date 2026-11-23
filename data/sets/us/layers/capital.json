@@ -1,0 +1,357 @@
+{
+ "set": "us",
+ "layer": "capital",
+ "name": "Capitals",
+ "places": {
+  "US-AL": {
+   "name": "Montgomery",
+   "at": [
+    -86.2792,
+    32.3616
+   ]
+  },
+  "US-AK": {
+   "name": "Juneau",
+   "at": [
+    -134.4007,
+    58.3034
+   ]
+  },
+  "US-AZ": {
+   "name": "Phoenix",
+   "at": [
+    -112.0674,
+    33.4483
+   ]
+  },
+  "US-AR": {
+   "name": "Little Rock",
+   "at": [
+    -92.3311,
+    34.7361
+   ]
+  },
+  "US-CA": {
+   "name": "Sacramento",
+   "at": [
+    -121.472,
+    38.577
+   ]
+  },
+  "US-CO": {
+   "name": "Denver",
+   "at": [
+    -104.986,
+    39.7411
+   ]
+  },
+  "US-CT": {
+   "name": "Hartford",
+   "at": [
+    -72.6819,
+    41.772
+   ]
+  },
+  "US-DE": {
+   "name": "Dover",
+   "at": [
+    -75.5247,
+    39.1581
+   ]
+  },
+  "US-FL": {
+   "name": "Tallahassee",
+   "at": [
+    -84.28,
+    30.45
+   ]
+  },
+  "US-GA": {
+   "name": "Atlanta",
+   "at": [
+    -84.3676,
+    33.7395
+   ]
+  },
+  "US-HI": {
+   "name": "Honolulu",
+   "at": [
+    -157.8583,
+    21.3034
+   ]
+  },
+  "US-ID": {
+   "name": "Boise",
+   "at": [
+    -116.2275,
+    43.6086
+   ]
+  },
+  "US-IL": {
+   "name": "Springfield",
+   "at": [
+    -89.6371,
+    39.7882
+   ]
+  },
+  "US-IN": {
+   "name": "Indianapolis",
+   "at": [
+    -86.172,
+    39.7519
+   ]
+  },
+  "US-IA": {
+   "name": "Des Moines",
+   "at": [
+    -93.62,
+    41.58
+   ]
+  },
+  "US-KS": {
+   "name": "Topeka",
+   "at": [
+    -95.67,
+    39.05
+   ]
+  },
+  "US-KY": {
+   "name": "Frankfort",
+   "at": [
+    -84.8734,
+    38.2008
+   ]
+  },
+  "US-LA": {
+   "name": "Baton Rouge",
+   "at": [
+    -91.1402,
+    30.4579
+   ]
+  },
+  "US-ME": {
+   "name": "Augusta",
+   "at": [
+    -69.78,
+    44.3106
+   ]
+  },
+  "US-MD": {
+   "name": "Annapolis",
+   "at": [
+    -76.4925,
+    38.9783
+   ]
+  },
+  "US-MA": {
+   "name": "Boston",
+   "at": [
+    -71.072,
+    42.3319
+   ]
+  },
+  "US-MI": {
+   "name": "Lansing",
+   "at": [
+    -84.5467,
+    42.7335
+   ]
+  },
+  "US-MN": {
+   "name": "Saint Paul",
+   "at": [
+    -93.085,
+    44.944
+   ]
+  },
+  "US-MS": {
+   "name": "Jackson",
+   "at": [
+    -90.185,
+    32.2988
+   ]
+  },
+  "US-MO": {
+   "name": "Jefferson City",
+   "at": [
+    -92.1733,
+    38.5766
+   ]
+  },
+  "US-MT": {
+   "name": "Helena",
+   "at": [
+    -112.0353,
+    46.5927
+   ]
+  },
+  "US-NE": {
+   "name": "Lincoln",
+   "at": [
+    -96.68,
+    40.82
+   ]
+  },
+  "US-NV": {
+   "name": "Carson City",
+   "at": [
+    -119.7664,
+    39.1638
+   ]
+  },
+  "US-NH": {
+   "name": "Concord",
+   "at": [
+    -71.538,
+    43.2081
+   ]
+  },
+  "US-NJ": {
+   "name": "Trenton",
+   "at": [
+    -74.7434,
+    40.217
+   ]
+  },
+  "US-NM": {
+   "name": "Santa Fe",
+   "at": [
+    -105.9372,
+    35.6869
+   ]
+  },
+  "US-NY": {
+   "name": "Albany",
+   "at": [
+    -73.7576,
+    42.6537
+   ]
+  },
+  "US-NC": {
+   "name": "Raleigh",
+   "at": [
+    -78.647,
+    35.7727
+   ]
+  },
+  "US-ND": {
+   "name": "Bismarck",
+   "at": [
+    -100.7833,
+    46.8083
+   ]
+  },
+  "US-OH": {
+   "name": "Columbus",
+   "at": [
+    -82.992,
+    39.9819
+   ]
+  },
+  "US-OK": {
+   "name": "Oklahoma City",
+   "at": [
+    -97.5206,
+    35.472
+   ]
+  },
+  "US-OR": {
+   "name": "Salem",
+   "at": [
+    -123.0239,
+    44.9281
+   ]
+  },
+  "US-PA": {
+   "name": "Harrisburg",
+   "at": [
+    -76.8847,
+    40.2736
+   ]
+  },
+  "US-RI": {
+   "name": "Providence",
+   "at": [
+    -71.4169,
+    41.823
+   ]
+  },
+  "US-SC": {
+   "name": "Columbia",
+   "at": [
+    -81.0313,
+    33.9969
+   ]
+  },
+  "US-SD": {
+   "name": "Pierre",
+   "at": [
+    -100.3506,
+    44.3683
+   ]
+  },
+  "US-TN": {
+   "name": "Nashville",
+   "at": [
+    -86.7819,
+    36.1719
+   ]
+  },
+  "US-TX": {
+   "name": "Austin",
+   "at": [
+    -97.7447,
+    30.2689
+   ]
+  },
+  "US-UT": {
+   "name": "Salt Lake City",
+   "at": [
+    -111.932,
+    40.777
+   ]
+  },
+  "US-VT": {
+   "name": "Montpelier",
+   "at": [
+    -72.5758,
+    44.26
+   ]
+  },
+  "US-VA": {
+   "name": "Richmond",
+   "at": [
+    -77.4519,
+    37.552
+   ]
+  },
+  "US-WA": {
+   "name": "Olympia",
+   "at": [
+    -122.8994,
+    47.038
+   ]
+  },
+  "US-WV": {
+   "name": "Charleston",
+   "at": [
+    -81.6327,
+    38.3497
+   ]
+  },
+  "US-WI": {
+   "name": "Madison",
+   "at": [
+    -89.4011,
+    43.073
+   ]
+  },
+  "US-WY": {
+   "name": "Cheyenne",
+   "at": [
+    -104.8197,
+    41.14
+   ]
+  }
+ }
+}

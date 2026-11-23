@@ -16,6 +16,11 @@ Ids are ISO 3166-2 ("US-CA"), so they never clash with the world set's
 country ids. Alaska and Hawaii are drawn only in inset panels, not on the
 main map (src/layout.js, LAYOUT.us).
 
+  data/sets/us/layers/capital.json  each state's capital (the capitals
+                                layer, same form as the world's: see
+                                build_capitals.py); D.C. has none, so
+                                capitals rounds ask the 50 states
+
 Usage: python -I tools/build_us.py   (then python tools/build_pins.py us)
 The script stops with an error unless all 51 places end up with a shape.
 """
@@ -30,6 +35,13 @@ from build_data import ROOT, fetch, build_polys, polygons_of, place_id, NAME_OVE
 OUT = os.path.join(ROOT, "data", "sets", "us")
 STATES = "ne_50m_admin_1_states_provinces_lakes"
 COUNTRIES = "ne_50m_admin_0_countries_lakes"
+PLACES_10M = "ne_10m_populated_places"   # 1:50m has only 32 of the state capitals
+
+# Capitals: Natural Earth's names, except these (placeholder, Tyler's call),
+# and other spellings that count when typed ("St Paul" already counts as
+# Saint Paul; accents, punctuation and spaces never matter).
+CAPITAL_NAME = {"US-MN": "Saint Paul"}
+CAPITAL_ALIASES = {}
 
 # Names: Natural Earth's, except these (placeholder wording, Tyler's call).
 STATE_NAME = {"US-DC": "Washington, D.C."}
@@ -123,10 +135,57 @@ def main():
     with open(os.path.join(OUT, "shapes.geo.json"), "w", encoding="utf-8") as f:
         json.dump({"type": "FeatureCollection", "features": shapes}, f, separators=(",", ":"))
 
+    capitals(places, {s["id"]: s["geometry"] for s in shapes})
+
     size = os.path.getsize(os.path.join(OUT, "shapes.geo.json")) / 1e6
     around = sorted(p["id"] for p in places.values() if not p["askable"])
     print(f"{len(askable)} askable places, each with a shape; drawn around them: {' '.join(around)}")
     print(f"wrote data/sets/us/ (shapes {size:.1f} MB)")
+
+
+def inside(lon, lat, geom):
+    """Whether a point is on a shape (ray casting; holes count as outside)."""
+    polys = [geom["coordinates"]] if geom["type"] == "Polygon" else geom["coordinates"]
+    hit = False
+    for poly in polys:
+        for ring in poly:
+            for (x1, y1), (x2, y2) in zip(ring, ring[1:]):
+                if (y1 > lat) != (y2 > lat) and lon < x1 + (lat - y1) * (x2 - x1) / (y2 - y1):
+                    hit = not hit
+    return hit
+
+
+def capitals(places, geom):
+    """data/sets/us/layers/capital.json: each state's capital from Natural Earth."""
+    by_name = {p["name"]: p["id"] for p in places.values() if p["kind"] == "state"}
+    out, problems = {}, []
+    for f in fetch(PLACES_10M):
+        p = f["properties"]
+        if p["ADM0_A3"] != "USA" or p["FEATURECLA"] != "Admin-1 capital":
+            continue
+        sid = by_name.get(p["ADM1NAME"])
+        if not sid:
+            problems.append(f"{p['NAME']}: no state {p['ADM1NAME']}")
+            continue
+        if sid in out:
+            problems.append(f"{sid}: two capitals, {out[sid]['name']} and {p['NAME']}")
+        lon, lat = f["geometry"]["coordinates"]
+        entry = {"name": CAPITAL_NAME.get(sid, " ".join(p["NAME"].split())), "at": [round(lon, 4), round(lat, 4)]}
+        if CAPITAL_ALIASES.get(sid):
+            entry["aliases"] = CAPITAL_ALIASES[sid]
+        out[sid] = entry
+    problems += [f"{sid}: no capital" for sid in by_name.values() if sid not in out]
+    if problems:
+        sys.exit("capitals:\n  " + "\n  ".join(problems))
+    # A capital on the coast may sit just off the drawn (1:50m) shape: said, not fixed.
+    off = [f"{sid} {c['name']}" for sid, c in out.items() if not inside(*c["at"], geom[sid])]
+    order = dict(sorted(out.items(), key=lambda kv: places[kv[0]]["name"]))
+    os.makedirs(os.path.join(OUT, "layers"), exist_ok=True)
+    with open(os.path.join(OUT, "layers", "capital.json"), "w", encoding="utf-8") as fh:
+        json.dump({"set": "us", "layer": "capital", "name": "Capitals", "places": order},
+                  fh, ensure_ascii=False, indent=1)
+        fh.write("\n")
+    print(f"{len(out)} capitals; off their drawn state: {', '.join(off) or 'none'}")
 
 
 if __name__ == "__main__":

@@ -36,7 +36,7 @@ export const CAPITAL_QUESTIONS = {
   locate: {
     id: 'locate',
     layer: 'capital',
-    prompt: (place, { answer } = {}) => `${answer}: click its country`,
+    prompt: (place, { answer, noun = 'country' } = {}) => `${answer}: click its ${noun}`,
     isCorrect,
   },
   name: {

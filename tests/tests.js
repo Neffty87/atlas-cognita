@@ -1859,6 +1859,27 @@ group('US states: the map and the insets', () => {
   });
 });
 
+group('US states: capitals', () => {
+  const caps = us.layers.capital?.places || {};
+  test('every state has a capital, D.C. none; capitals rounds ask the 50 states', () => {
+    eq([Object.keys(caps).length, 'US-DC' in caps], [50, false]);
+    eq(placesInScope(us, 'all', 'capital').length, 50);
+    eq([caps['US-TX'].name, caps['US-MN'].name, caps['US-AK'].name], ['Austin', 'Saint Paul', 'Juneau']);
+  });
+  test('each capital is on its state, or within 5 km of it (a coast drawn at 1:50m)', () => {
+    const f = new Map(us.shapes.features.map((x) => [x.id, x]));
+    const corners = (g) => (g.type === 'Polygon' ? [g.coordinates] : g.coordinates).flat(2);
+    const off = Object.entries(caps).filter(([id, c]) => !d3.geoContains(f.get(id), c.at)
+      && !corners(f.get(id).geometry).some((pt) => d3.geoDistance(pt, c.at) * 6371 < 5));
+    eq(off.map(([id]) => id), []);
+  });
+  test('typing: "St Paul" is Saint Paul; another state\'s capital is "other"', () => {
+    const n = createCapitalNames(us);
+    eq(n.match('St Paul', 'US-MN').kind, 'right');
+    eq(n.match('Columbus', 'US-SC'), { kind: 'other', id: 'US-OH' });
+  });
+});
+
 group('US states: a round on the game page', () => {
   let frame;
   const doc = () => frame.contentDocument;
@@ -1896,7 +1917,8 @@ group('US states: a round on the game page', () => {
     try {
       eq([...doc().querySelectorAll('#set-picks button')].map((b) => [b.textContent, b.getAttribute('aria-pressed')]),
          [['World', 'false'], ['US states', 'true']]);
-      eq([$f('#layer-row').hidden, $f('[data-toggle="outlines"]').textContent], [true, 'State outlines']);
+      eq([$f('#layer-row').hidden, $f('[data-layer-pick="location"]').textContent, $f('[data-toggle="outlines"]').textContent],
+         [false, 'States', 'State outlines']);
       eq(doc().querySelectorAll('.island-panel').length, 2);  // on the menu too
     } finally { frame.remove(); }
   });
@@ -1929,6 +1951,44 @@ group('US states: a round on the game page', () => {
         box.dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
         await wait(30);
       }
+      eq([geo().round.phase, $f('#score').textContent], ['done', '100%']);
+    } finally { frame.remove(); }
+  });
+  test('capitals: the menu counts 50; Easy asks "Austin: click its state", answered in the insets too', async () => {
+    await openGame();
+    try {
+      $f('[data-layer-pick="capital"]').click();
+      eq($f('#scopes .count').textContent, '50');
+      $f('[data-layer-pick="location"]').click();
+      eq($f('#scopes .count').textContent, '51');
+      geo().startRound('all', ['US-TX', 'US-AK', 'US-HI'].map((id) => us.byId.get(id)), 'easy', 'locate', 'capital');
+      await wait(80);
+      for (let k = 0; k < 3; k++) {
+        const id = geo().round.queue[geo().round.index].id;
+        if (id === 'US-TX') eq($f('#prompt').textContent, 'Austin: click its state');
+        ok(clickOn(id === 'US-TX' ? $f('#map') : $f('#panels'), id), `${id} could not be clicked`);
+        await wait(30);
+      }
+      eq([geo().round.phase, $f('#score').textContent, $f('#mode-tag').textContent], ['done', '100%', 'Capitals · Easy · not saved']);
+    } finally { frame.remove(); localStorage.removeItem('geo-trainer.layer'); }
+  });
+  test('capitals Hard: type Juneau, then place it in the Alaska inset', async () => {
+    await openGame();
+    try {
+      geo().startRound('all', [us.byId.get('US-AK')], 'hard', 'name', 'capital');
+      await wait(80);
+      const box = $f('#answer');
+      box.value = 'Juneau';
+      box.dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await wait(30);
+      eq([geo().round.step, $f('#prompt').textContent], ['place', 'Where is Juneau? Click it.']);
+      const p = geo().panels.panels.find((q) => q.ids.has('US-AK') && q.map.baseXY(us.layers.capital.places['US-AK'].at)[0] > 0);
+      const [x0, y0] = p.map.baseXY(us.layers.capital.places['US-AK'].at);
+      const r = p.el.querySelector('.panel-map').getBoundingClientRect();
+      const hit = doc().elementFromPoint(r.left + x0, r.top + y0);
+      ok(p.el.contains(hit), 'the spot is not in the inset');
+      hit.dispatchEvent(new frame.contentWindow.MouseEvent('click', { bubbles: true, clientX: r.left + x0, clientY: r.top + y0 }));
+      await wait(30);
       eq([geo().round.phase, $f('#score').textContent], ['done', '100%']);
     } finally { frame.remove(); }
   });

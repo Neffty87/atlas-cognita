@@ -294,8 +294,11 @@ the working record. State here is dated; re-verify before relying on it.
   `geo-trainer.set`, else World); switching reloads the page. Alaska and
   Hawaii are **insets** (`LAYOUT.us`, panel `inset: true`): drawn only
   there (the main map gets `mainShapes(set)`), always shown, not hidden by
-  [I]. Wording uses the set's `noun`. No state capitals yet (Tyler: later).
-  188 browser tests pass.
+  [I]. Wording uses the set's `noun`. 188 browser tests pass.
+  **State capitals** (same day): `data/sets/us/layers/capital.json` from
+  build_us.py (1:10m places); the capitals ladder works on it as is; D.C.
+  has none, so 50 asked; not saved (`PAUSED_LAYERS`). Menu counts follow
+  the quiz. 193 browser tests pass.
 
 ## Working agreement
 
@@ -367,7 +370,7 @@ style/                  FROZEN style workshop (don't maintain): /style/ dials, s
                         (copies of the game's CSS from before the restyle)
 data/sets/world/        places.json (scopes + places), shapes.geo.json, pins.json (typing Hard's pins),
                         layers/capital.json (capitals); all built, don't edit by hand
-data/sets/us/           US states: places.json, shapes.geo.json, pins.json (no layers yet); built
+data/sets/us/           US states: places.json, shapes.geo.json, pins.json, layers/capital.json; built
 sketch/islands.*        comparison page for the map's fit and small islands (2026-11-18)
 sketch/progress.*       four progress-graph options (2026-11-19; Tyler picked 4, Rolling Recall). Frozen.
 sketch/stats-layout.*    four layouts of the stats page (2026-11-20); Tyler picked C, now the real page. Frozen.
@@ -375,7 +378,8 @@ sketch/bar.*            four bottom bars on a still round screen (2026-11-21); T
 sketch/capitals.*       capital markers on the capitals modes (2026-11-22); Tyler's pick is in the game.
                         Frozen (its CSS overrides the game's, so it may drift).
 tools/build_data.py     Natural Earth → data/sets/world/ (downloads into .cache/, gitignored)
-tools/build_us.py       Natural Earth admin-1 (lakes) + countries around → data/sets/us/ (needs build_data.py)
+tools/build_us.py       Natural Earth admin-1 (lakes) + countries around + 1:10m places (capitals)
+                        → data/sets/us/ (imports build_data.py)
 tools/build_capitals.py places.json + Natural Earth capitals + hand FIXES/ALIASES → layers/capital.json
 tools/build_pins.py     built shapes + Natural Earth capitals → data/sets/<set>/pins.json (needs numpy;
                         run without -I, numpy is a user package). Rerun after build_data.py /

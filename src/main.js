@@ -77,9 +77,9 @@ const LAYER_LABEL = { location: 'Countries', capital: 'Capitals' };
 // n: what the set's places are called (set.noun: country/countries, state/states).
 const MODE_NOTE = (n) => ({
   capital: {
-    easy: `A capital is named: click its country. Every capital is marked. ${modeRules('locate', 'easy', 'capital').maxAttempts} tries.`,
-    normal: `A country is shown with every capital marked: type its capital. ${modeRules('name', 'normal', 'capital').maxAttempts} tries; one letter off still counts.`,
-    hard: 'A country is shown: type its capital, then click where it is. A click too far away makes it a miss.',
+    easy: `A capital is named: click its ${n.one}. Every capital is marked. ${modeRules('locate', 'easy', 'capital').maxAttempts} tries.`,
+    normal: `A ${n.one} is shown with every capital marked: type its capital. ${modeRules('name', 'normal', 'capital').maxAttempts} tries; one letter off still counts.`,
+    hard: `A ${n.one} is shown: type its capital, then click where it is. A click too far away makes it a miss.`,
   },
   locate: {
     easy: `${MODES.easy.maxAttempts} tries; answered ${n.many} stay coloured and can't be clicked again.`,
@@ -153,6 +153,10 @@ function updateModeButtons() {
   }
   $('#mode-note').textContent = MODE_NOTE(set.noun)[layer === 'location' ? qtype : layer][mode];
   $('#layer-note').hidden = !PAUSED_LAYERS.has(layer);
+  // A region's count is of what its rounds ask (US capitals: no D.C.).
+  for (const b of document.querySelectorAll('#scopes [data-scope]')) {
+    b.querySelector('.count').textContent = placesInScope(set, b.dataset.scope, set.layers?.[layer] ? layer : 'location').length;
+  }
   $('#qtype-row').hidden = layer === 'capital';  // the capitals' modes are the rungs
 }
 
@@ -361,6 +365,10 @@ const capital1 = (w) => w.charAt(0).toUpperCase() + w.slice(1);
 function buildMenu() {
   $('#set-name').textContent = set.name;
   $('[data-toggle="outlines"]').textContent = `${capital1(set.noun.one)} outlines`;
+  const places = $('[data-layer-pick="location"]');
+  places.textContent = capital1(set.noun.many);
+  places.title = `The ${set.noun.many} themselves`;
+  $('[data-layer-pick="capital"]').title = `Each ${set.noun.one}'s capital`;
   $('#set-picks').replaceChildren(...SETS.map((s) => {
     const b = document.createElement('button');
     b.dataset.setPick = s.id;
@@ -772,7 +780,7 @@ function onTyped() {
       ? (capitals ? `That's the capital of ${set.byId.get(id).name}.` : `That's ${set.byId.get(id).name}.`)
       : m.kind === 'ambiguous' ? 'Which one?'
       : m.kind === 'close' ? 'Close: check the spelling.'
-      : country?.kind === 'other' ? (country.id === target.id ? "That's the country: name its capital." : `That's a country, not a capital.`)
+      : country?.kind === 'other' ? (country.id === target.id ? `That's the ${set.noun.one}: name its capital.` : `That's a ${set.noun.one}, not a capital.`)
       : capitals ? 'Not a capital.' : `Not a ${set.noun.one} name.`;
     if (res.revealed) { syncMarks(); reveal(res.target, `You typed ${text}.`); }
     else feedback(said, 'wrong');
@@ -912,7 +920,7 @@ function updateBar() {
     $('#prompt').innerHTML = placing() && round.phase === 'asking' ? `Where is <b>${name}</b>? Click it.`
       : round.question.typed
         ? (round.phase === 'revealed' ? `<span class="answer">${name}</span>` : round.question.prompt(target, { pin: usesPin(), noun: set.noun.one }))
-        : round.question.prompt(target, { answer: name }).replace(name, `<b>${name}</b>`);
+        : round.question.prompt(target, { answer: name, noun: set.noun.one }).replace(name, `<b>${name}</b>`);
     $('#cursor-target').textContent = name;
   }
   const s = score(round);
