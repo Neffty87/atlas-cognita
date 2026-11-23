@@ -364,6 +364,17 @@ Builder's calls:
   applies every reading rule in "Log review" below. Replay rounds now say
   so (`replay: true`), so the shrinking pool above can be worked out
   exactly for lines from 2026-11-19 on.
+- **Learning flags: Type first, then Click on the weak ones (Tyler,
+  2026-11-23).** Once the formula is working, the best way to learn flags is
+  probably: a Type round to find out which flags are already known (typing
+  is recall, with no list to pick from), then a Click round whose grid holds
+  **only the flags you struggle with**, not every flag in the region. Today's
+  Click grid always shows the whole region (a replay too, so misses can't be
+  found by elimination); this would be a separate round built from the
+  tracker's weak list. Note that a grid of only weak flags is a small pool,
+  so the shrinking-pool rule above applies to it strongly. Flags answers
+  aren't saved yet (`PAUSED_LAYERS`), so this also needs flags saving turned
+  on first.
 
 **Every in-round action has a key** (Tyler, 2026-11-12). Clicking the map
 is the only thing done with the mouse alone. Menus use Tab instead of keys.
