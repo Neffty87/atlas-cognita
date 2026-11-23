@@ -103,15 +103,16 @@ const MODE_NOTE = (n) => ({
   },
 });
 // Flags: one note per question type (no modes). Wording is a placeholder.
-const FLAG_NOTE = {
-  locate: `A country is named: click its flag among every flag in the region. ${modeRules('locate', 'normal', 'flag').maxAttempts} tries; answered flags fade.`,
-  name: `A flag is shown: type its country. ${modeRules('name', 'normal', 'flag').maxAttempts} tries; the spelling must be right.`,
-};
+// n: what the set's places are called (set.noun).
+const FLAG_NOTE = (n) => ({
+  locate: `A ${n.one} is named: click its flag among every flag in the region. ${modeRules('locate', 'normal', 'flag').maxAttempts} tries; answered flags fade.`,
+  name: `A flag is shown: type its ${n.one}. ${modeRules('name', 'normal', 'flag').maxAttempts} tries; the spelling must be right.`,
+});
 // The Question row's titles, per quiz.
-const QTYPE_TITLE = {
+const QTYPE_TITLE = (n) => ({
   location: { locate: 'A place is named: click it on the map', name: 'A place is shown on the map: type its name' },
-  flag: { locate: 'A country is named: click its flag', name: 'A flag is shown: type its country' },
-};
+  flag: { locate: `A ${n.one} is named: click its flag`, name: `A flag is shown: type its ${n.one}` },
+});
 function loadPanelsOn() {
   try { return localStorage.getItem('geo-trainer.panels') !== 'off'; } catch { return true; }
 }
@@ -172,11 +173,11 @@ function updateModeButtons() {
     b.setAttribute('aria-pressed', String(on));
   }
   if (layer !== 'flag') $('#mode-note').textContent = MODE_NOTE(set.noun)[layer === 'location' ? qtype : layer][mode];
-  $('#qtype-note').textContent = layer === 'flag' ? FLAG_NOTE[qtype] : '';
+  $('#qtype-note').textContent = layer === 'flag' ? FLAG_NOTE(set.noun)[qtype] : '';
   $('#qtype-note').hidden = layer !== 'flag';
   $('#layer-note').textContent = `${LAYER_LABEL[layer]} rounds aren't saved yet.`;
   $('#layer-note').hidden = !PAUSED_LAYERS.has(layer);
-  for (const b of document.querySelectorAll('[data-qtype-pick]')) b.title = QTYPE_TITLE[layer === 'flag' ? 'flag' : 'location'][b.dataset.qtypePick];
+  for (const b of document.querySelectorAll('[data-qtype-pick]')) b.title = QTYPE_TITLE(set.noun)[layer === 'flag' ? 'flag' : 'location'][b.dataset.qtypePick];
   // A region's count is of what its rounds ask (US capitals: no D.C.).
   for (const b of document.querySelectorAll('#scopes [data-scope]')) {
     b.querySelector('.count').textContent = placesInScope(set, b.dataset.scope, set.layers?.[layer] ? layer : 'location').length;
@@ -405,6 +406,7 @@ function buildMenu() {
   places.textContent = capital1(set.noun.many);
   places.title = `The ${set.noun.many} themselves`;
   $('[data-layer-pick="capital"]').title = `Each ${set.noun.one}'s capital`;
+  $('[data-layer-pick="flag"]').title = `Each ${set.noun.one}'s flag (no map)`;
   $('#set-picks').replaceChildren(...SETS.map((s) => {
     const b = document.createElement('button');
     b.dataset.setPick = s.id;

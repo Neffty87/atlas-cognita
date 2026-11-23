@@ -2013,9 +2013,13 @@ group('flags: data and rules', () => {
     const res = await fetch(flagOf(world, 'FRA').url);
     eq([res.ok, res.headers.get('content-type')?.includes('svg')], [true, true]);
   });
-  test('the US set has no flags', async () => {
-    const us = await loadSet('us');
-    eq([Boolean(us.layers.flag), flagOf(us, 'US-CA')], [false, null]);
+  test('every US state and D.C. has a flag at its true shape (2026-11-23)', async () => {
+    const flags = us.layers.flag?.places || {};
+    eq([Object.keys(flags).length, placesInScope(us, 'all', 'flag').length], [51, 51]);
+    // Ohio's swallowtail is 1.625; Minnesota's and Utah's 2024 flags are 5:3.
+    eq([flags['US-OH'].ratio, flags['US-MN'].ratio, flags['US-UT'].ratio], [1.625, 1.6667, 1.6667]);
+    const res = await fetch(flagOf(us, 'US-DC').url);
+    eq([res.ok, res.headers.get('content-type')?.includes('svg')], [true, true]);
   });
   test('flag rules are the same in every mode: Click 3 tries and locked, Type 2 tries, spelled right', () => {
     const pick = (r) => [r.maxAttempts, r.lockAnswered, r.forgiveTypo, r.pin, r.markAsked];
@@ -2173,6 +2177,59 @@ group('flags: a round on the game page', () => {
     await wait(20);
     eq([Boolean($f('.flag-other')), geo().round.attempt], [false, 1]);
     frame.remove();
+  });
+});
+
+group('flags: US states on the game page', () => {
+  let frame;
+  const doc = () => frame.contentDocument;
+  const $f = (sel) => doc().querySelector(sel);
+  const geo = () => frame.contentWindow.geo;
+  const target = () => geo().round.queue[geo().round.index];
+  async function openGame() {
+    frame = document.createElement('iframe');
+    frame.style.cssText = 'position:absolute;left:-5000px;top:0;width:1200px;height:760px';
+    frame.src = '../index.html?set=us';
+    document.body.appendChild(frame);
+    for (let i = 0; i < 100 && !frame.contentWindow?.geo; i++) await wait(50);
+    ok(geo(), 'the game did not start');
+  }
+  test('the US menu offers Flags, worded for states', async () => {
+    await openGame();
+    try {
+      const b = $f('[data-layer-pick="flag"]');
+      eq([b.hidden, b.title], [false, "Each state's flag (no map)"]);
+      b.click();
+      ok($f('#qtype-note').textContent.startsWith('A state is named') || $f('#qtype-note').textContent.startsWith('A flag is shown: type its state'),
+         `note: ${$f('#qtype-note').textContent}`);
+    } finally { frame.remove(); localStorage.removeItem('geo-trainer.layer'); }
+  });
+  test('Click: a grid of all 51 flags; clicking the right one moves on', async () => {
+    await openGame();
+    try {
+      geo().startRound('all', null, 'normal', 'locate', 'flag');
+      await wait(80);
+      eq([doc().querySelectorAll('.flag-cell').length, $f('#prompt').textContent], [51, `Click the flag of ${target().name}`]);
+      const cell = $f(`.flag-cell[data-id="${target().id}"]`);
+      cell.scrollIntoView({ block: 'nearest' });
+      const r = cell.getBoundingClientRect();
+      const el = doc().elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      el.dispatchEvent(new frame.contentWindow.MouseEvent('click', { bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+      await wait(30);
+      eq([geo().round.index, $f('#score').textContent], [1, '100%']);
+    } finally { frame.remove(); }
+  });
+  test("Type: \"Name this flag's state\"; D.C.'s flag takes \"DC\"", async () => {
+    await openGame();
+    try {
+      geo().startRound('all', [us.byId.get('US-DC')], 'normal', 'name', 'flag');
+      await wait(80);
+      eq($f('#prompt').textContent, "Name this flag's state");
+      $f('#answer').value = 'DC';
+      $f('#answer').dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      await wait(30);
+      eq([geo().round.phase, $f('#score').textContent], ['done', '100%']);
+    } finally { frame.remove(); }
   });
 });
 

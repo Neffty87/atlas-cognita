@@ -312,6 +312,11 @@ the working record. State here is dated; re-verify before relying on it.
   `layers/flags/<id>.svg` from `tools/build_flags.py` (flagcdn.com pack,
   true shapes). **Not saved** (`PAUSED_LAYERS`). 203 browser tests pass.
   **Next:** Tyler plays it; his calls on the look and wording.
+- **2026-11-23: US state flags** (`docs/decisions.md`, "US state flags"):
+  `data/sets/us/layers/flag.json` + `flags/` from `python -I
+  tools/build_flags.py us` (Wikimedia Commons files in `.cache/us-flags/`;
+  flagcdn has no state flags). 51 flags with D.C.; Flags wording follows the
+  set noun. Not saved. 206 browser tests pass.
 
 ## Working agreement
 
@@ -385,7 +390,8 @@ style/                  FROZEN style workshop (don't maintain): /style/ dials, s
                         (copies of the game's CSS from before the restyle)
 data/sets/world/        places.json (scopes + places), shapes.geo.json, pins.json (typing Hard's pins),
                         layers/capital.json (capitals), layers/flag.json + layers/flags/ (flags); all built, don't edit by hand
-data/sets/us/           US states: places.json, shapes.geo.json, pins.json, layers/capital.json; built
+data/sets/us/           US states: places.json, shapes.geo.json, pins.json, layers/capital.json,
+                        layers/flag.json + layers/flags/; built
 sketch/islands.*        comparison page for the map's fit and small islands (2026-11-18)
 sketch/progress.*       four progress-graph options (2026-11-19; Tyler picked 4, Rolling Recall). Frozen.
 sketch/stats-layout.*    four layouts of the stats page (2026-11-20); Tyler picked C, now the real page. Frozen.
@@ -396,7 +402,8 @@ tools/build_data.py     Natural Earth → data/sets/world/ (downloads into .cach
 tools/build_us.py       Natural Earth admin-1 (lakes) + countries around + 1:10m places (capitals)
                         → data/sets/us/ (imports build_data.py)
 tools/build_capitals.py places.json + Natural Earth capitals + hand FIXES/ALIASES → layers/capital.json
-tools/build_flags.py    flagcdn.com's SVG pack (.cache/flagcdn/svg.zip) -> layers/flag.json + layers/flags/<id>.svg
+tools/build_flags.py    flagcdn.com's SVG pack (.cache/flagcdn/svg.zip) -> layers/flag.json + layers/flags/<id>.svg;
+                        `us`: Wikimedia Commons files in .cache/us-flags/<id>.svg instead
                         (copied unchanged, true shapes; fails unless all 197 askable places have one)
 tools/build_pins.py     built shapes + Natural Earth capitals → data/sets/<set>/pins.json (needs numpy;
                         run without -I, numpy is a user package). Rerun after build_data.py /

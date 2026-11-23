@@ -1822,3 +1822,28 @@ Built (`BOARD_SETTINGS` in flags.js; numbers are the builder's):
 
 203 browser tests pass. Checked by script (every region's rows and gaps at
 1360 x 800) and by screenshot (South America's end screen).
+
+### US state flags (Tyler, 2026-11-23)
+
+Tyler: "do the same for the US". Flags rounds (Click and Type) now work on
+the US map too: 51 flags, D.C.'s included. The game needed no new code
+for it (a set with `layers/flag.json` gets Flags); only the wording now
+follows the set ("A state is named: click its flag…", "Name this flag's
+state", "Each state's flag (no map)").
+
+- **Source:** flagcdn's pack has no state flags, so they come from
+  Wikimedia Commons ("Flag of <State>.svg"; Georgia's is "Flag of Georgia
+  (U.S. state).svg", D.C.'s "Flag of the District of Columbia.svg"), the
+  current designs, so Minnesota's and Utah's 2024 flags. Tyler OK'd the
+  source. Commons rate-limited the download (429, then a 10-minute block);
+  Tyler saved South Dakota and Vermont from Commons himself. The files sit
+  in `.cache/us-flags/<id>.svg` and `python -I tools/build_flags.py us`
+  copies them unchanged (true shapes; it refuses a file that isn't an SVG
+  or has scripts or outside links). To fetch again, space requests well
+  apart.
+- **Size:** 8.1 MB for 51 flags (several Commons files carry detailed
+  seals); the grid loads them all. Fine on the local server.
+- **Not saved**, like world flags (`PAUSED_LAYERS`).
+
+206 browser tests pass (3 new). Checked by screenshot (the Click grid) and
+by script (all 51 images load; Click and Type answered).

@@ -1,0 +1,4 @@
+Flags: Wikimedia Commons, "Flag of <state>.svg" (and "Flag of Georgia
+(U.S. state).svg", "Flag of the District of Columbia.svg"), downloaded
+2026-11-23. US state flags are in the public domain. Copied unchanged by
+tools/build_flags.py us; renamed to the set's place ids.

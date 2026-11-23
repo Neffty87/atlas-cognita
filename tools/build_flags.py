@@ -1,4 +1,7 @@
-"""Flags for the world set: data/sets/world/layers/flag.json and flags/<id>.svg.
+"""Flags for a map set: data/sets/<set>/layers/flag.json and flags/<id>.svg.
+
+    python -I tools/build_flags.py        the world set (below)
+    python -I tools/build_flags.py us     US states: see US_SOURCE
 
 Source: flagcdn.com's SVG pack (https://flagcdn.com/svg.zip, from Flagpedia,
 built on Wikimedia Commons; the flags are public domain). Download it once
@@ -24,9 +27,24 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ZIP = ROOT / ".cache" / "flagcdn" / "svg.zip"
 NE = ROOT / ".cache" / "natural-earth" / "ne_50m_admin_0_countries.geojson"
-SET = ROOT / "data" / "sets" / "world"
+SET_ID = sys.argv[1] if len(sys.argv) > 1 else "world"
+SET = ROOT / "data" / "sets" / SET_ID
 OUT_DIR = SET / "layers" / "flags"
 OUT = SET / "layers" / "flag.json"
+
+# US states (2026-11-23): flagcdn's pack has no state flags, so they come
+# from Wikimedia Commons, one file per place, downloaded once into
+# .cache/us-flags/<id>.svg (Tyler OK'd the source; current designs, so
+# Minnesota's and Utah's 2024 flags):
+#   https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_<State>.svg
+#   except Georgia: "Flag of Georgia (U.S. state).svg", D.C.: "Flag of the
+#   District of Columbia.svg". Commons rate-limits: a few seconds apart.
+US_SOURCE = ROOT / ".cache" / "us-flags"
+US_LICENCE = """Flags: Wikimedia Commons, "Flag of <state>.svg" (and "Flag of Georgia
+(U.S. state).svg", "Flag of the District of Columbia.svg"), downloaded
+2026-11-23. US state flags are in the public domain. Copied unchanged by
+tools/build_flags.py us; renamed to the set's place ids.
+"""
 
 # Ids whose alpha-2 Natural Earth doesn't give (or gives as -99).
 A2_FALLBACK = {"XKX": "xk", "FRA": "fr", "NOR": "no", "TWN": "tw", "PSE": "ps", "VAT": "va"}
@@ -64,7 +82,56 @@ def ratio_of(svg):
     raise ValueError("no size")
 
 
+def svg_problem(text):
+    """Why a downloaded file mustn't be used as a flag, or None."""
+    if not re.search(r"<svg\b", text):
+        return "not an SVG"
+    for bad in ("<script", "javascript:", "<foreignObject", 'href="http'):
+        if bad in text:
+            return f"contains {bad}"
+    return None
+
+
+def write(facts, licence):
+    ratios = {v["ratio"] for v in facts.values()}
+    if len(ratios) < 5:
+        sys.exit(f"flag shapes look normalised ({sorted(ratios)}): need true ratios")
+    (OUT_DIR / "LICENCE.txt").write_text(licence, encoding="utf-8")
+    OUT.write_text(json.dumps({"set": SET_ID, "layer": "flag", "name": "Flags", "places": facts},
+                              ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    size = sum(f.stat().st_size for f in OUT_DIR.glob("*.svg"))
+    print(f"{len(facts)} flags, {len(ratios)} shapes, {size / 1e6:.1f} MB -> {OUT.relative_to(ROOT)}")
+    return facts
+
+
+def main_us():
+    places = [p for p in json.loads((SET / "places.json").read_text(encoding="utf-8"))["places"] if p["askable"]]
+    if OUT_DIR.exists():
+        shutil.rmtree(OUT_DIR)
+    OUT_DIR.mkdir(parents=True)
+    facts, problems = {}, []
+    for p in places:
+        src = US_SOURCE / f'{p["id"]}.svg'
+        if not src.exists():
+            problems.append(f'{p["id"]} {p["name"]}: not downloaded')
+            continue
+        data = src.read_bytes()
+        why = svg_problem(data.decode("utf-8", "replace"))
+        if why:
+            problems.append(f'{p["id"]} {p["name"]}: {why}')
+            continue
+        (OUT_DIR / f'{p["id"]}.svg').write_bytes(data)
+        facts[p["id"]] = {"file": f'flags/{p["id"]}.svg', "ratio": round(ratio_of(data.decode("utf-8")), 4)}
+    if problems:
+        sys.exit("flags:\n  " + "\n  ".join(problems))
+    facts = write(facts, US_LICENCE)
+    for id_ in ("US-OH", "US-MN", "US-UT", "US-DC"):
+        print(" ", id_, facts[id_]["ratio"])
+
+
 def main():
+    if SET_ID == "us":
+        return main_us()
     if not ZIP.exists():
         sys.exit(f"missing {ZIP.relative_to(ROOT)}: download https://flagcdn.com/svg.zip there first")
     places = [p for p in json.loads((SET / "places.json").read_text(encoding="utf-8"))["places"] if p["askable"]]

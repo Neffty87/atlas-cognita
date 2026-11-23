@@ -1,0 +1,211 @@
+{
+ "set": "us",
+ "layer": "flag",
+ "name": "Flags",
+ "places": {
+  "US-AL": {
+   "file": "flags/US-AL.svg",
+   "ratio": 1.5
+  },
+  "US-AK": {
+   "file": "flags/US-AK.svg",
+   "ratio": 1.416
+  },
+  "US-AZ": {
+   "file": "flags/US-AZ.svg",
+   "ratio": 1.5
+  },
+  "US-AR": {
+   "file": "flags/US-AR.svg",
+   "ratio": 1.5
+  },
+  "US-CA": {
+   "file": "flags/US-CA.svg",
+   "ratio": 1.5
+  },
+  "US-CO": {
+   "file": "flags/US-CO.svg",
+   "ratio": 1.5
+  },
+  "US-CT": {
+   "file": "flags/US-CT.svg",
+   "ratio": 1.2692
+  },
+  "US-DE": {
+   "file": "flags/US-DE.svg",
+   "ratio": 1.5
+  },
+  "US-FL": {
+   "file": "flags/US-FL.svg",
+   "ratio": 1.5
+  },
+  "US-GA": {
+   "file": "flags/US-GA.svg",
+   "ratio": 1.6
+  },
+  "US-HI": {
+   "file": "flags/US-HI.svg",
+   "ratio": 2.0
+  },
+  "US-ID": {
+   "file": "flags/US-ID.svg",
+   "ratio": 1.2692
+  },
+  "US-IL": {
+   "file": "flags/US-IL.svg",
+   "ratio": 1.6667
+  },
+  "US-IN": {
+   "file": "flags/US-IN.svg",
+   "ratio": 1.5
+  },
+  "US-IA": {
+   "file": "flags/US-IA.svg",
+   "ratio": 1.4969
+  },
+  "US-KS": {
+   "file": "flags/US-KS.svg",
+   "ratio": 1.6667
+  },
+  "US-KY": {
+   "file": "flags/US-KY.svg",
+   "ratio": 1.9
+  },
+  "US-LA": {
+   "file": "flags/US-LA.svg",
+   "ratio": 1.5454
+  },
+  "US-ME": {
+   "file": "flags/US-ME.svg",
+   "ratio": 1.2692
+  },
+  "US-MD": {
+   "file": "flags/US-MD.svg",
+   "ratio": 1.5
+  },
+  "US-MA": {
+   "file": "flags/US-MA.svg",
+   "ratio": 1.6667
+  },
+  "US-MI": {
+   "file": "flags/US-MI.svg",
+   "ratio": 1.4989
+  },
+  "US-MN": {
+   "file": "flags/US-MN.svg",
+   "ratio": 1.6667
+  },
+  "US-MS": {
+   "file": "flags/US-MS.svg",
+   "ratio": 1.6667
+  },
+  "US-MO": {
+   "file": "flags/US-MO.svg",
+   "ratio": 1.7143
+  },
+  "US-MT": {
+   "file": "flags/US-MT.svg",
+   "ratio": 1.5
+  },
+  "US-NE": {
+   "file": "flags/US-NE.svg",
+   "ratio": 1.6667
+  },
+  "US-NV": {
+   "file": "flags/US-NV.svg",
+   "ratio": 1.5
+  },
+  "US-NH": {
+   "file": "flags/US-NH.svg",
+   "ratio": 1.5
+  },
+  "US-NJ": {
+   "file": "flags/US-NJ.svg",
+   "ratio": 1.6667
+  },
+  "US-NM": {
+   "file": "flags/US-NM.svg",
+   "ratio": 1.5
+  },
+  "US-NY": {
+   "file": "flags/US-NY.svg",
+   "ratio": 2.0
+  },
+  "US-NC": {
+   "file": "flags/US-NC.svg",
+   "ratio": 1.5
+  },
+  "US-ND": {
+   "file": "flags/US-ND.svg",
+   "ratio": 1.2692
+  },
+  "US-OH": {
+   "file": "flags/US-OH.svg",
+   "ratio": 1.625
+  },
+  "US-OK": {
+   "file": "flags/US-OK.svg",
+   "ratio": 1.5
+  },
+  "US-OR": {
+   "file": "flags/US-OR.svg",
+   "ratio": 1.5
+  },
+  "US-PA": {
+   "file": "flags/US-PA.svg",
+   "ratio": 1.3704
+  },
+  "US-RI": {
+   "file": "flags/US-RI.svg",
+   "ratio": 1.1379
+  },
+  "US-SC": {
+   "file": "flags/US-SC.svg",
+   "ratio": 1.5
+  },
+  "US-SD": {
+   "file": "flags/US-SD.svg",
+   "ratio": 1.6
+  },
+  "US-TN": {
+   "file": "flags/US-TN.svg",
+   "ratio": 1.6667
+  },
+  "US-TX": {
+   "file": "flags/US-TX.svg",
+   "ratio": 1.5
+  },
+  "US-UT": {
+   "file": "flags/US-UT.svg",
+   "ratio": 1.6667
+  },
+  "US-VT": {
+   "file": "flags/US-VT.svg",
+   "ratio": 1.6667
+  },
+  "US-VA": {
+   "file": "flags/US-VA.svg",
+   "ratio": 1.5
+  },
+  "US-WA": {
+   "file": "flags/US-WA.svg",
+   "ratio": 1.6
+  },
+  "US-DC": {
+   "file": "flags/US-DC.svg",
+   "ratio": 2.0
+  },
+  "US-WV": {
+   "file": "flags/US-WV.svg",
+   "ratio": 1.9
+  },
+  "US-WI": {
+   "file": "flags/US-WI.svg",
+   "ratio": 1.5
+  },
+  "US-WY": {
+   "file": "flags/US-WY.svg",
+   "ratio": 1.4286
+  }
+ }
+}
