@@ -387,7 +387,7 @@ button.check:hover:not(:disabled)::before { color: inherit; }
 body[data-paused] #flags { filter: blur(16px); pointer-events: none; }
 
 /* Click: a grid of same-sized cells, each flag at its own shape inside. */
-.flag-grid { display: grid; justify-content: center; align-content: start; }
+.flag-grid { display: grid; justify-content: center; align-content: start; padding: 4px 0 16px; }
 .flag-cell, .flag-cell:hover:not(:disabled) {
   position: relative; height: var(--cell-h); padding: 0;
   border: 0; background: none; color: inherit;

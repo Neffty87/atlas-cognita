@@ -4,7 +4,9 @@
 //
 //   grid(ids)       every flag in ids, in that order, as same-sized cells,
 //                   each flag at its true shape inside (data/sets/<set>/
-//                   layers/flag.json gives the ratio). No names, so hovering
+//                   layers/flag.json gives the ratio). Never smaller than
+//                   minCellPx (Tyler, 2026-11-23: tiny flags make the game
+//                   harder in the wrong way): the board scrolls instead. No names, so hovering
 //                   gives nothing away; a cell's name shows while it has the
 //                   'named' mark (a wrong click), and on the end screen.
 //   one(id)         one big flag (typing): you name its country.
@@ -18,9 +20,9 @@
 import { flagOf } from './sets.js';
 
 export const BOARD_SETTINGS = {
-  gapPx: 8,          // between cells
+  gapPx: 18,         // between cells
   cellRatio: 1.5,    // a cell's width / height (flags are fitted inside)
-  minCellPx: 64,     // narrower than this, the grid scrolls instead
+  minCellPx: 120,    // a cell is never narrower: the board scrolls instead
   maxCellPx: 180,
   bigShare: 0.6,     // the typing flag's largest share of the board's width / height
 };

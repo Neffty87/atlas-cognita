@@ -2017,11 +2017,11 @@ group('flags: data and rules', () => {
     const us = await loadSet('us');
     eq([Boolean(us.layers.flag), flagOf(us, 'US-CA')], [false, null]);
   });
-  test('flag rules are the same in every mode: Click 3 tries and locked, Type 2 tries and forgiving', () => {
+  test('flag rules are the same in every mode: Click 3 tries and locked, Type 2 tries, spelled right', () => {
     const pick = (r) => [r.maxAttempts, r.lockAnswered, r.forgiveTypo, r.pin, r.markAsked];
     for (const m of MODE_NAMES) {
       eq(pick(modeRules('locate', m, 'flag')), [3, true, false, false, false]);
-      eq(pick(modeRules('name', m, 'flag')), [2, false, true, false, false]);
+      eq(pick(modeRules('name', m, 'flag')), [2, false, false, false, false]);
     }
     eq([FLAG_QUESTIONS.locate.layer, FLAG_QUESTIONS.name.typed], ['flag', true]);
   });
@@ -2086,6 +2086,11 @@ group('flags: a round on the game page', () => {
        ['normal', 'Flags · Click · not saved', 'hidden', false]);
     eq(doc().querySelectorAll('.flag-cell').length, placesInScope(world, 'europe', 'flag').length);
     eq($f('#prompt').textContent, `Click the flag of ${target().name}`);
+    // Never smaller than the minimum: the board scrolls instead (the World grid here).
+    await start('world', null, 'locate');
+    const w = Math.min(...[...doc().querySelectorAll('.flag-cell')].map((c) => c.getBoundingClientRect().width));
+    ok(w >= 120, `a flag cell is ${w} px wide`);
+    ok($f('#flags').scrollHeight > $f('#flags').clientHeight, 'the World grid does not scroll');
     ok(r.gridOrder.join() !== r.queue.map((p) => p.id).join(), 'the grid is in question order');
     eq([...doc().querySelectorAll('.flag-cell img')].map((i) => i.alt).join(''), '');  // no names to find
   });
@@ -2133,9 +2138,11 @@ group('flags: a round on the game page', () => {
     type(t.name);
     const next = target();
     ok($f('.flag-big img').src.endsWith(`/flags/${next.id}.svg`) && !$f('.flag-other'), 'the next flag is not shown alone');
-    type(next.name.slice(0, -1));           // one letter off still counts
+    type(next.name.slice(0, -1));           // one letter off is a miss
+    eq([$f('#feedback').textContent, geo().round.attempt], ['Close: check the spelling.', 2]);
+    type(next.name);
     await wait(30);
-    eq([doc().body.dataset.screen, geo().round.results[next.id]], ['end', 1]);
+    eq([doc().body.dataset.screen, geo().round.results[next.id]], ['end', 2]);
     eq(doc().querySelectorAll('.flag-cell').length, 2);
   });
   test('Type: undo takes back a wrong name and the flag beside it', async () => {

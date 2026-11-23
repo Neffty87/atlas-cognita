@@ -1707,8 +1707,8 @@ Both modes:
 
 **Type: a flag is shown, type its country** (Seterra's Type):
 - One big flag where the map was; the typing box in the bar.
-- 2 tries; **one letter always forgiven** (the skill is the flag, not the
-  spelling). Names, aliases and "ambiguous" come from `names.js`, as in
+- 2 tries; ~~one letter always forgiven~~ **the spelling must be right**
+  (Tyler, 2026-11-23, after playing: no forgiveness). Names, aliases and "ambiguous" come from `names.js`, as in
   typing mode.
 - A real but wrong country typed (Romania for Chad): its flag shows beside
   the asked one, both named. With no map, this side-by-side is the main way
@@ -1723,8 +1723,9 @@ Waiting on Tyler (placeholders once built):
 - **Look:** flag size in Type, grid spacing and cell size, how a faded flag
   and the outlined answer look, the side-by-side after a wrong name.
 - **World map only** for now (no US state flags), the builder's default.
-- **Big grids:** World has 197 flags; fit them all on the screen if they stay
-  readable, else scroll. Undecided.
+- **Big grids:** decided (Tyler, 2026-11-23): a minimum flag size, and the
+  board scrolls. The size itself (120 px wide cells, 18 px apart) is the
+  builder's.
 - Wording ("Click its flag", "Name this flag's country", …) and the mode
   names on the menu.
 
@@ -1761,8 +1762,10 @@ Builder's calls, beyond the plan above (each easy to change):
 - **The end screen** shows the round's flags as a grid edged in their
   colours (Click: the grid as it was; Type: in the order asked), with names
   under the mouse; the list of misses has a small flag before each name.
-- Big grids: World's 197 flags all fit at 1360 x 800 (17 columns of 69 px);
-  below 64 px a cell stays that size and the board scrolls.
+- Big grids: ~~World's 197 flags all fit at 1360 x 800 (17 columns of 69
+  px)~~. Changed 2026-11-23 (Tyler: too small adds complexity): cells are
+  never narrower than 120 px (`BOARD_SETTINGS.minCellPx` in flags.js), with
+  18 px between them; World's grid scrolls (9 columns at 1360 px).
 - Wording: "Click the flag of France", "Name this flag's country", "That's
   the flag of Germany.", "No: Romania's flag is beside it.", "Its flag is
   outlined: click it to go on.", menu notes under the Question row.

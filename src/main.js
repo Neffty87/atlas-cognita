@@ -105,7 +105,7 @@ const MODE_NOTE = (n) => ({
 // Flags: one note per question type (no modes). Wording is a placeholder.
 const FLAG_NOTE = {
   locate: `A country is named: click its flag among every flag in the region. ${modeRules('locate', 'normal', 'flag').maxAttempts} tries; answered flags fade.`,
-  name: `A flag is shown: type its country. ${modeRules('name', 'normal', 'flag').maxAttempts} tries; one letter off still counts.`,
+  name: `A flag is shown: type its country. ${modeRules('name', 'normal', 'flag').maxAttempts} tries; the spelling must be right.`,
 };
 // The Question row's titles, per quiz.
 const QTYPE_TITLE = {
