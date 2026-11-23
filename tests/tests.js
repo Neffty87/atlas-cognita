@@ -2089,8 +2089,22 @@ group('flags: a round on the game page', () => {
     // Never smaller than the minimum: the board scrolls instead (the World grid here).
     await start('world', null, 'locate');
     const w = Math.min(...[...doc().querySelectorAll('.flag-cell')].map((c) => c.getBoundingClientRect().width));
-    ok(w >= 120, `a flag cell is ${w} px wide`);
+    ok(w >= 140, `a flag cell is ${w} px wide`);
     ok($f('#flags').scrollHeight > $f('#flags').clientHeight, 'the World grid does not scroll');
+    const perRow = (rects) => Math.max(...[...new Set(rects.map((q) => Math.round(q.top)))].map((t) => rects.filter((q) => Math.round(q.top) === t).length));
+    // As many columns as fit at the minimum, at most 8 (7 in this 1200 px page).
+    const fitCols = Math.min(8, Math.floor(($f('#flags').clientWidth + 18) / (140 + 18)));
+    eq(perRow([...doc().querySelectorAll('.flag-cell')].map((c) => c.getBoundingClientRect())), fitCols);
+    geo().board.grid(geo().round.gridOrder);          // a wider page still stops at 8
+    eq(geo().board.gridLayout(197, 2400, 700).cols, 8);
+    // A few flags: no bigger than the cap, in a block (not a line), centred, the same gaps.
+    await start('south-america', null, 'locate');
+    const rects = [...doc().querySelectorAll('.flag-cell')].map((c) => c.getBoundingClientRect());
+    const b = $f('#flags').getBoundingClientRect(), g = $f('.flag-grid').getBoundingClientRect();
+    ok(rects[0].width <= 210, `a flag cell is ${rects[0].width} px wide`);
+    ok(perRow(rects) < rects.length && perRow(rects) > 1, `${perRow(rects)} a row`);
+    ok(Math.abs((g.left - b.left) - (b.right - g.right)) < 2 && Math.abs((g.top - b.top) - (b.bottom - g.bottom)) < 2, 'the grid is not centred');
+    eq(Math.round(rects[1].left - rects[0].right), 18);
     ok(r.gridOrder.join() !== r.queue.map((p) => p.id).join(), 'the grid is in question order');
     eq([...doc().querySelectorAll('.flag-cell img')].map((i) => i.alt).join(''), '');  // no names to find
   });
@@ -2120,6 +2134,8 @@ group('flags: a round on the game page', () => {
     await wait(30);
     eq(doc().body.dataset.screen, 'end');
     ok($f(`.flag-cell[data-id="${t}"]`).classList.contains('tint-miss'), 'the miss is not coloured');
+    const corner = (id) => getComputedStyle($f(`.flag-cell[data-id="${id}"] .flag-frame`), '::after').content;
+    eq([corner(t), corner(geo().round.queue.find((p) => p.id !== t).id)], ['"✗"', '"✓"']);  // the review's corner
     eq(doc().querySelectorAll('.flag-cell').length, placesInScope(world, 'europe', 'flag').length);
     ok($f('#misses .mini-flag'), 'no small flag in the list');
   });

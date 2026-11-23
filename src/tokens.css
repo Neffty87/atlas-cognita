@@ -131,6 +131,7 @@
   --answer-miss-line: var(--map-border);
   --answer-reveal: var(--blue);
   --answer-wrong: var(--red);      /* the flash on a wrong click */
+  --on-answer: var(--white);       /* the tick or cross on an answer colour (flags review) */
   --map-dot-hover: var(--map-land-hover);
   /* Capitals (Tyler, 2026-11-22, picked on sketch/capitals.html): a small
      circle in the land's colour, edged like a country's border. In Easy,

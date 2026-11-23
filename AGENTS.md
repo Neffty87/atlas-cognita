@@ -305,7 +305,8 @@ the working record. State here is dated; re-verify before relying on it.
   only); the Question row picks Click (a country is named, click its flag
   in a grid of the region's flags, shuffled once per round) or Type (a flag
   is shown, type its country; spelled right, no forgiveness; the grid has a
-  minimum flag size and scrolls). No mode row (rounds run
+  minimum and maximum flag size, at most 8 columns, centred, and scrolls; the
+  end screen marks each flag with a tick or cross in its corner). No mode row (rounds run
   as `normal`; `LAYER_MODES.flag`). `src/flags.js` is the board;
   `html[data-layer="flag"]` hides the map. Data: `layers/flag.json` +
   `layers/flags/<id>.svg` from `tools/build_flags.py` (flagcdn.com pack,

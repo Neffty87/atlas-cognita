@@ -19,12 +19,17 @@
 
 import { flagOf } from './sets.js';
 
+// Sizes (Tyler, 2026-11-23: flags never tiny, a cap on their size, at most
+// 8 columns on any screen, the same gaps always; the numbers are the builder's).
 export const BOARD_SETTINGS = {
-  gapPx: 18,         // between cells
+  gapPx: 18,         // between cells, always
   cellRatio: 1.5,    // a cell's width / height (flags are fitted inside)
-  minCellPx: 120,    // a cell is never narrower: the board scrolls instead
-  maxCellPx: 180,
+  minCellPx: 140,    // a cell is never narrower: the board scrolls instead
+  maxCellPx: 210,    // nor wider, however few flags there are
+  maxCols: 8,        // on any screen
+  shape: 1.6,        // a grid that fits on the page: its width / height aims for this
   bigShare: 0.6,     // the typing flag's largest share of the board's width / height
+  bigMaxPx: 520,     // and its largest width
 };
 
 export function createFlagBoard(el, set) {
@@ -49,7 +54,11 @@ export function createFlagBoard(el, set) {
     b.tabIndex = -1;         // clicked with the mouse; the keys are the bar's
     const box = document.createElement('span');
     box.className = 'flag-box';
-    box.append(img(id));
+    // The frame hugs the flag, so the review's corner (app.css) sits on it.
+    const frame = document.createElement('span');
+    frame.className = 'flag-frame';
+    frame.append(img(id));
+    box.append(frame);
     const name = document.createElement('span');
     name.className = 'flag-name';
     name.textContent = set.byId.get(id)?.name ?? id;
@@ -108,37 +117,63 @@ export function createFlagBoard(el, set) {
     if (c) c.textContent = name;
   }
 
-  // Grid: the most columns-and-rows that fill the board with the biggest
-  // cells; below minCellPx the cells stay that size and the board scrolls.
-  // One: the flag as big as bigShare allows at its own shape.
+  // Grid, when every flag fits on the page at minCellPx or more: the biggest
+  // cells (up to maxCellPx) any column count up to maxCols allows, and of the
+  // counts that give (nearly) that size, the one whose whole grid is closest
+  // to `shape`, so a few flags make a block, not a line. It's centred on the
+  // board (app.css), the last row too. When they don't fit: as many columns
+  // as fit at minCellPx (at most maxCols), as wide as the board allows up to
+  // maxCellPx, and the board scrolls. The gaps are gapPx either way.
+  // One: the flag as big as bigShare allows at its own shape, up to bigMaxPx.
+  function gridLayout(n, W, H) {
+    const s = BOARD_SETTINGS, g = s.gapPx;
+    const most = Math.max(1, Math.min(s.maxCols, n));
+    const rowsOf = (cols) => Math.ceil(n / cols);
+    const sizeFor = (cols) => Math.min(s.maxCellPx, (W - (cols - 1) * g) / cols,
+                                       ((H - (rowsOf(cols) - 1) * g) / rowsOf(cols)) * s.cellRatio);
+    const counts = Array.from({ length: most }, (_, i) => i + 1);
+    const best = Math.max(...counts.map(sizeFor));
+    if (best >= s.minCellPx) {
+      const off = (cols) => {
+        const w = sizeFor(cols), rows = rowsOf(cols);
+        return Math.abs(Math.log((cols * w + (cols - 1) * g) / (rows * (w / s.cellRatio) + (rows - 1) * g) / s.shape));
+      };
+      const cols = counts.filter((c) => sizeFor(c) >= best * 0.97).reduce((a, b) => (off(b) < off(a) ? b : a));
+      return { cols, w: sizeFor(cols), scrolls: false };
+    }
+    const cols = Math.max(1, Math.min(most, Math.floor((W + g) / (s.minCellPx + g))));
+    return { cols, w: Math.max(Math.min(s.maxCellPx, (W - (cols - 1) * g) / cols), Math.min(s.minCellPx, W)), scrolls: true };
+  }
+
   function fit() {
     const W = el.clientWidth, H = el.clientHeight;
     if (!W || !H) return;
     const s = BOARD_SETTINGS;
     if (view === 'grid') {
-      const n = cells.size || 1;
-      let best = { w: 0, cols: 1 };
-      for (let cols = 1; cols <= n; cols++) {
-        const rows = Math.ceil(n / cols);
-        const w = Math.min((W - (cols - 1) * s.gapPx) / cols, ((H - (rows - 1) * s.gapPx) / rows) * s.cellRatio, s.maxCellPx);
-        if (w > best.w) best = { w, cols };
-      }
-      let { w, cols } = best;
-      if (w < s.minCellPx) {
-        w = s.minCellPx;
-        cols = Math.max(1, Math.floor((W + s.gapPx) / (w + s.gapPx)));
-      }
+      const { cols, w: cw } = gridLayout(cells.size, W, H);
+      const w = Math.floor(cw), h = Math.floor(cw / s.cellRatio);
       const g = el.querySelector('.flag-grid');
-      g.style.gridTemplateColumns = `repeat(${cols}, ${Math.floor(w)}px)`;
+      g.style.width = cols * w + (cols - 1) * s.gapPx + 'px';
       g.style.gap = s.gapPx + 'px';
-      el.style.setProperty('--cell-h', Math.floor(w / s.cellRatio) + 'px');
+      el.style.setProperty('--cell-w', w + 'px');
+      el.style.setProperty('--cell-h', h + 'px');
+      // Each flag at its own shape, as big as its cell allows.
+      for (const [id, c] of cells) {
+        const r = flagOf(set, id).ratio;
+        const iw = Math.min(w, h * r);
+        const i = c.querySelector('img');
+        i.style.width = Math.floor(iw) + 'px';
+        i.style.height = Math.floor(iw / r) + 'px';
+      }
+      // A scrollbar just appeared (or went): fit again to the width left.
+      if (el.clientWidth !== W) fit();
     } else if (view === 'one') {
       const figs = [...el.querySelectorAll('.flag-one figure')];
       const share = figs.length > 1 ? s.bigShare / 1.6 : s.bigShare;
       for (const f of figs) {
         const ratio = flagOf(set, f.dataset.id).ratio;
         const small = f.classList.contains('flag-other') ? 0.6 : 1;
-        const w = Math.min(W * share, H * s.bigShare * ratio) * small;
+        const w = Math.min(W * share, H * s.bigShare * ratio, s.bigMaxPx) * small;
         f.querySelector('img').style.width = Math.floor(w) + 'px';
       }
     }
@@ -168,7 +203,7 @@ export function createFlagBoard(el, set) {
   new ResizeObserver(fit).observe(el);
 
   return {
-    grid, one, compare, nameShown, fit, mark, unmark, flash, scrollTo, clear,
+    grid, one, compare, nameShown, fit, mark, unmark, flash, scrollTo, clear, gridLayout,
     onPick(fn) { pick = fn; },
     get view() { return view; },
     cellOf: (id) => cells.get(id) ?? null,

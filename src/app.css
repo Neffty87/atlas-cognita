@@ -386,15 +386,22 @@ button.check:hover:not(:disabled)::before { color: inherit; }
 #flags[data-view="one"] { display: flex; align-items: center; justify-content: center; }
 body[data-paused] #flags { filter: blur(16px); pointer-events: none; }
 
-/* Click: a grid of same-sized cells, each flag at its own shape inside. */
-.flag-grid { display: grid; justify-content: center; align-content: start; padding: 4px 0 16px; }
+/* Click: same-sized cells (flags.js sizes them and each flag at its own
+   shape inside), the same gaps always, centred on the board, the last row
+   too; when they don't fit, the board scrolls. */
+#flags[data-view="grid"] { display: flex; }
+.flag-grid {
+  display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start;
+  margin: auto; padding: 4px 0 16px;   /* auto: centred while it fits, from the top once it scrolls */
+}
 .flag-cell, .flag-cell:hover:not(:disabled) {
-  position: relative; height: var(--cell-h); padding: 0;
+  position: relative; flex: none; width: var(--cell-w); height: var(--cell-h); padding: 0;
   border: 0; background: none; color: inherit;
 }
 .flag-box { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+.flag-frame { position: relative; display: block; line-height: 0; }
 .flag-box img {
-  display: block; width: auto; height: auto; max-width: 100%; max-height: 100%;
+  display: block;
   box-shadow: 0 0 0 1px var(--rule);   /* white flags need an edge */
 }
 body[data-screen="game"] .flag-cell:hover .flag-box img { box-shadow: 0 0 0 2px var(--ink); }
@@ -407,6 +414,16 @@ body[data-screen="end"] .flag-cell { cursor: default; }
 .flag-cell.tint-2 .flag-box img { box-shadow: 0 0 0 3px var(--answer-2); }
 .flag-cell.tint-3 .flag-box img { box-shadow: 0 0 0 3px var(--answer-3); }
 .flag-cell.tint-miss .flag-box img { box-shadow: 0 0 0 3px var(--answer-miss); }
+/* The review (end screen): a small square on the top right corner, part of
+   the edge and its colour, with a tick (first try) or a cross (the reds). */
+.flag-cell:is(.tint-1, .tint-2, .tint-3, .tint-miss) .flag-frame::after {
+  content: "\2717"; position: absolute; top: -3px; right: -3px;
+  width: 18px; height: 18px; display: flex; align-items: center; justify-content: center;
+  font: 600 13px/1 var(--font-text); color: var(--on-answer); background: var(--answer-miss);
+}
+.flag-cell.tint-1 .flag-frame::after { content: "\2713"; background: var(--answer-1); }
+.flag-cell.tint-2 .flag-frame::after { background: var(--answer-2); }
+.flag-cell.tint-3 .flag-frame::after { background: var(--answer-3); }
 /* A cell's name: only after a wrong click on it, and on the end screen under the mouse. */
 .flag-name {
   display: none; position: absolute; left: 50%; bottom: 0; transform: translate(-50%, 40%);

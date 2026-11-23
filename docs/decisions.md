@@ -1724,8 +1724,7 @@ Waiting on Tyler (placeholders once built):
   and the outlined answer look, the side-by-side after a wrong name.
 - **World map only** for now (no US state flags), the builder's default.
 - **Big grids:** decided (Tyler, 2026-11-23): a minimum flag size, and the
-  board scrolls. The size itself (120 px wide cells, 18 px apart) is the
-  builder's.
+  board scrolls. The sizes are the builder's (see "Flags, round 2").
 - Wording ("Click its flag", "Name this flag's country", …) and the mode
   names on the menu.
 
@@ -1777,3 +1776,34 @@ testing and by screenshot at 1360 x 800 (Europe and World grids, the end
 screen, Type with a flag beside), dark theme only. A typing test ("a World
 typing round zooms…") failed once and passed on the rerun: it depends on a
 randomly picked pin in Brazil, nothing to do with flags.
+
+### Flags, round 2 (Tyler, 2026-11-23)
+
+After playing:
+- **Type needs the right spelling** (no letter forgiven).
+- **The grid:** a minimum flag size, then the board scrolls; a maximum size
+  too; flags a little larger; **at most 8 columns on any screen**; the same
+  gaps always; when every flag fits, a roughly rectangular block, centred
+  (the last row too).
+- **The review** (end screen): a small square on each flag's top right
+  corner, joined to its coloured edge and the same colour, with a tick or a
+  cross.
+
+Built (`BOARD_SETTINGS` in flags.js; numbers are the builder's):
+- Cells 140 to 210 px wide (flags fitted inside at their own shape), 18 px
+  apart, at most 8 columns. When they all fit, the biggest size any column
+  count allows, and among the counts that give (nearly) that size, the one
+  whose block is closest to 1.6 wide to 1 tall (South America at 1360 x 800:
+  4, 4, 4; Oceania: 4, 4, 4, 2). Otherwise as many columns as fit at 140 px,
+  at most 8 (8 of 148 px at 1360; 7 in a 1200 px window), as wide as the
+  board allows, and the board scrolls; the fit is redone when the
+  scrollbar appears, so it doesn't push the 8th column down.
+- The grid is centred on the board, flex rows so the last row is centred too.
+- Type's big flag is at most 520 px wide.
+- The corner square: 18 px, on the outer corner of the 3 px edge. **Tick for
+  a first try (green), cross for every red** (2nd try, 3rd try, a mix-up, a
+  miss): the builder's reading of "an x or a check", following the colours.
+  A new token, `--on-answer` (white), for the mark.
+
+203 browser tests pass. Checked by script (every region's rows and gaps at
+1360 x 800) and by screenshot (South America's end screen).
