@@ -132,19 +132,16 @@
   --answer-reveal: var(--blue);
   --answer-wrong: var(--red);      /* the flash on a wrong click */
   --map-dot-hover: var(--map-land-hover);
-  /* Capitals (Tyler, 2026-11-22, from sketch/capitals.html): a small circle
-     in the land's colour, edged like a country's border. It grows when its
-     country is hovered (Easy) or asked; the asked one turns blue with the
-     outline the asked country used to have, and the asked country itself
-     is half shaded in blue stripes, with no outline (app.css). */
-  --map-capital: var(--map-land);
-  --map-capital-ring: var(--map-border);
+  /* Capitals (Tyler, 2026-11-22): a diamond in the map's own greys (the
+     quiet ink, edged in the paper colour), set apart from the countries'
+     dots by shape and colour. The asked country's capital takes the asked
+     country's outline colour and grows (app.css), as the country turns
+     blue with an outline. */
+  --map-capital: var(--ink-mid);
+  --map-capital-ring: var(--paper);
   --map-capital-ring-w: 1px;
-  --map-capital-asked: var(--answer-reveal);
-  --map-capital-asked-ring: var(--answer-reveal-line);
-  --map-capital-asked-ring-w: 1.5px;
-  --map-capital-big: 1.5;               /* hovered or asked: 2.8 px across the middle grows to 4.2 */
-  --asked-stripe: var(--answer-reveal); /* the asked country's stripes, over the land */
+  --map-capital-asked: var(--answer-reveal-line);
+  --map-capital-asked-scale: 1.5;
   /* Island panels: a soft grey line round each (solid) and round its area
      on the main map (dashed); island countries in them a little stronger
      than the land, so they show without outlines. */

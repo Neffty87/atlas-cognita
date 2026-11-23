@@ -28,8 +28,8 @@ export const MAP_SETTINGS = {
   minTargetPx: 10,     // smallest acceptable click target (checked by the tests)
   maxZoom: 40,
   pinRadius: 5,        // typing mode's pin (setPin), in screen pixels
-  pointRadius: 3.5,    // a point (setPoints: a capital): a diamond this far from its middle to each corner, in screen pixels
-  pointShape: 'circle',   // 0.8 x pointRadius across the middle (2.8 px; Tyler, 2026-11-22), or 'diamond', 'ringed' (a circle with a pip)
+  pointRadius: 4.5,    // a point (setPoints: a capital): a diamond this far from its middle to each corner, in screen pixels
+  pointShape: 'diamond',  // or 'circle' (0.8 x pointRadius across the middle), 'ringed' (a circle with a pip)
   pipRadius: 1.3,      // the dot in the middle of a 'ringed' point
   pointHitRadius: 11,  // click area around a point, in screen pixels
   padding: 16,         // space around a fitted view, in pixels

@@ -5,8 +5,8 @@
 Placeholders, chosen only so the game runs. Each is easy to change.
 
 - **Capitals (2026-11-22):** how near counts when placing (pixels for
-  now, undecided), wording, whether the striped asked country stays;
-  listed under "Capitals as a ladder" below. Capitals answers aren't saved until Tyler says so.
+  now, undecided), wording, the dots' look; listed at the end of "Capitals
+  as a ladder" below. Capitals answers aren't saved until Tyler says so.
 
 - **Look:** the round is in the chosen round 8 look (see "Restyle"
   below). Still the builder's, not designed by Tyler yet:
@@ -1524,7 +1524,7 @@ capital grows 1.5x and takes the asked country's outline colour**
 country turns blue with an outline. A capital shown after a miss looks the
 same and pulses. Checked by screenshot in both themes (Europe, Normal).
 
-### Capital markers, sketched (Tyler, 2026-11-22; picked, see below)
+### Capital markers, sketched (Tyler, 2026-11-22; waiting on his pick)
 
 Tyler: the grey diamonds are still too prominent; try a shape in the sea's
 colour, or in the land's colour with an edge like a country's border. In
@@ -1548,15 +1548,3 @@ the country's (Tyler unsure about colour). Asked country: today's blue
 fill, or diagonal blue stripes over the land "as if half filled in" with
 the outline, its capital wholly blue. Answered capitals still take the
 answer colour. Waiting on Tyler's picks; then they go into the game.
-
-**Tyler's picks, now in the game (2026-11-22):** a plain circle in the
-land's colour, edged like a border, smaller at rest (2.8 px across the
-middle, `pointRadius` 3.5, `pointShape: 'circle'`) so it can grow. In Easy
-the hovered country's capital grows 1.5x (to 4.2 px, a little over the
-sketch's medium), its colour staying (main.js `hoverCapital` marks it
-`hovered`, main map and panels). The asked country is half shaded in
-diagonal blue stripes with its ordinary border, no outline (`#asked-stripes`
-pattern added by main.js; `:root[data-layer="capital"] .place.asked`); its
-capital is blue, 1.5x, with the outline (`--map-capital-asked*` in
-tokens.css). Answered capitals still take the answer colour. Tyler "kind
-of likes" the stripes: still open. The sketch is frozen.

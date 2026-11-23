@@ -1690,22 +1690,6 @@ group('capitals: a round on the game page', () => {
     eq([geo().round.attempt, geo().round.wrongFor[other]], [2, [u.id]]);
     ok($f('#feedback').textContent.includes(world.byId.get(other).name), $f('#feedback').textContent);
   });
-  test('Easy: hovering a country marks its capital to grow; the asked country in Normal is striped, its capital blue', async () => {
-    await start('europe', ['FRA', 'DEU', 'ESP'], 'easy');
-    const r = $f('#map').getBoundingClientRect();
-    const [x, y] = geo().map.project(world.byId.get('POL').anchor);
-    doc().elementFromPoint(r.left + x, r.top + y).dispatchEvent(new frame.contentWindow.MouseEvent('mouseover', { bubbles: true }));
-    ok($f('#map .point[data-id="POL"]').classList.contains('hovered'), 'the capital is not marked as hovered');
-    await wait(300);   // it grows over 90 ms
-    eq(frame.contentWindow.getComputedStyle($f('#map .point[data-id="POL"] .mark')).transform, 'matrix(1.5, 0, 0, 1.5, 0, 0)');
-    $f('#map').dispatchEvent(new frame.contentWindow.MouseEvent('mouseleave'));
-    ok(!$f('#map .point[data-id="POL"]').classList.contains('hovered'), 'still marked after the mouse left');
-    await start('europe', ['POL'], 'normal');
-    const style = frame.contentWindow.getComputedStyle($f('#map path.place[data-id="POL"]'));
-    ok(style.fill.includes('asked-stripes'), style.fill);
-    const cap = frame.contentWindow.getComputedStyle($f('#map .point[data-id="POL"] .mark'));
-    ok(cap.fill !== frame.contentWindow.getComputedStyle($f('#map .point[data-id="DEU"] .mark')).fill, 'the asked capital looks like the others');
-  });
   test('Easy: tiny countries keep their click areas under the capitals', async () => {
     await start('europe', ['VAT', 'MCO', 'SMR', 'LIE'], 'easy');
     const missed = [];

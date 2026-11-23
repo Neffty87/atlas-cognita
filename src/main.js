@@ -368,7 +368,6 @@ function buildMenu() {
 
 function showMenu() {
   stopTimer();
-  hoverCapital(null);
   round = null;
   setPin(null);
   setPoints(null);
@@ -403,7 +402,6 @@ function startRound(scopeId, targets = null, roundMode = mode, roundQtype = qtyp
   round.pins = {};
   zoomedFor = null;
   map.clearMarks();
-  hoveredCapital = null;
   setPin(null);
   feedback('');
   relabelKeys();
@@ -860,18 +858,6 @@ function feedback(text, kind = '', sticky = false) {
   if (text && !sticky) feedbackTimer = setTimeout(() => feedback(''), 2500);
 }
 
-// ----- capitals Easy: the hovered country's capital grows (app.css) -----
-
-let hoveredCapital = null;
-function hoverCapital(id) {
-  const on = round && roundLayer() === 'capital' && !round.question.typed && round.phase !== 'done';
-  if (!on) id = null;
-  if (id === hoveredCapital) return;
-  if (hoveredCapital) map.unmark(hoveredCapital, 'hovered');
-  hoveredCapital = id;
-  if (id) map.mark(id, 'hovered');
-}
-
 // ----- the box that follows the mouse -----
 
 function moveCursorBox(e) {
@@ -924,7 +910,6 @@ function stopTimer() { clearInterval(timerId); }
 
 function endRound() {
   stopTimer();
-  hoverCapital(null);
   feedback('');
   updateBar();
   syncPlacing();
@@ -1014,15 +999,6 @@ async function boot() {
 
   $('#map').addEventListener('mousemove', moveCursorBox);
   $('#map').addEventListener('mouseleave', () => { $('#cursor-box').hidden = true; });
-  // Capitals: the asked country's stripes (app.css), one pattern for the
-  // map and its panels; and in Easy the hovered country's capital grows.
-  map.element.insertAdjacentHTML('afterbegin', `<defs><pattern id="asked-stripes" patternUnits="userSpaceOnUse"
-    width="6" height="6" patternTransform="rotate(45)"><rect class="stripe-bg" width="6" height="6"></rect><rect
-    class="stripe" width="3" height="6"></rect></pattern></defs>`);
-  for (const el of [$('#map'), $('#panels')]) {
-    el.addEventListener('mouseover', (e) => hoverCapital(e.target.closest?.('.place.askable, .dot')?.getAttribute('data-id') ?? null));
-    el.addEventListener('mouseleave', () => hoverCapital(null));
-  }
   $('#idk').onclick = onIdk;
   $('#undo').onclick = onUndo;
   $('#pause').onclick = onPause;
