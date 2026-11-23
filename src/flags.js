@@ -57,7 +57,9 @@ export function createFlagBoard(el, set) {
     // The frame hugs the flag, so the review's corner (app.css) sits on it.
     const frame = document.createElement('span');
     frame.className = 'flag-frame';
-    frame.append(img(id));
+    const mark = document.createElement('span');
+    mark.className = 'flag-mark';   // the review's tick or cross, drawn in app.css
+    frame.append(img(id), mark);
     box.append(frame);
     const name = document.createElement('span');
     name.className = 'flag-name';

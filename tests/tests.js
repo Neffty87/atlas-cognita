@@ -2134,8 +2134,12 @@ group('flags: a round on the game page', () => {
     await wait(30);
     eq(doc().body.dataset.screen, 'end');
     ok($f(`.flag-cell[data-id="${t}"]`).classList.contains('tint-miss'), 'the miss is not coloured');
-    const corner = (id) => getComputedStyle($f(`.flag-cell[data-id="${id}"] .flag-frame`), '::after').content;
-    eq([corner(t), corner(geo().round.queue.find((p) => p.id !== t).id)], ['"✗"', '"✓"']);  // the review's corner
+    // The review's corner: a cross (two bars) on the miss, a tick (one bar) on the first try.
+    const corner = (id) => {
+      const m = $f(`.flag-cell[data-id="${id}"] .flag-mark`);
+      return [getComputedStyle(m).display, getComputedStyle(m, '::after').display];
+    };
+    eq([corner(t), corner(geo().round.queue.find((p) => p.id !== t).id)], [['block', 'block'], ['block', 'none']]);
     eq(doc().querySelectorAll('.flag-cell').length, placesInScope(world, 'europe', 'flag').length);
     ok($f('#misses .mini-flag'), 'no small flag in the list');
   });

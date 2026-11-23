@@ -1811,7 +1811,11 @@ Built (`BOARD_SETTINGS` in flags.js; numbers are the builder's):
   scrollbar appears, so it doesn't push the 8th column down.
 - The grid is centred on the board, flex rows so the last row is centred too.
 - Type's big flag is at most 520 px wide.
-- The corner square: 18 px, on the outer corner of the 3 px edge. **Tick for
+- The corner square: ~~18 px~~ 24 px (Tyler, 2026-11-23: slightly bigger),
+  on the outer corner of the 3 px edge. Its tick and cross were font
+  characters; now (Tyler: match the site's look) they're drawn in CSS with
+  straight 3 px square-ended strokes, like the pause symbol (`.flag-mark`).
+  **Tick for
   a first try (green), cross for every red** (2nd try, 3rd try, a mix-up, a
   miss): the builder's reading of "an x or a check", following the colours.
   A new token, `--on-answer` (white), for the mark.

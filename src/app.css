@@ -414,16 +414,32 @@ body[data-screen="end"] .flag-cell { cursor: default; }
 .flag-cell.tint-2 .flag-box img { box-shadow: 0 0 0 3px var(--answer-2); }
 .flag-cell.tint-3 .flag-box img { box-shadow: 0 0 0 3px var(--answer-3); }
 .flag-cell.tint-miss .flag-box img { box-shadow: 0 0 0 3px var(--answer-miss); }
-/* The review (end screen): a small square on the top right corner, part of
-   the edge and its colour, with a tick (first try) or a cross (the reds). */
-.flag-cell:is(.tint-1, .tint-2, .tint-3, .tint-miss) .flag-frame::after {
-  content: "\2717"; position: absolute; top: -3px; right: -3px;
-  width: 18px; height: 18px; display: flex; align-items: center; justify-content: center;
-  font: 600 13px/1 var(--font-text); color: var(--on-answer); background: var(--answer-miss);
+/* The review (end screen): a square on the top right corner, part of the
+   edge and its colour, with a tick (first try) or a cross (the reds). The
+   marks are drawn with straight, square-ended strokes, like the pause
+   symbol, so they don't depend on a font. */
+.flag-mark { display: none; }
+.flag-cell:is(.tint-1, .tint-2, .tint-3, .tint-miss) .flag-mark {
+  display: block; position: absolute; top: -3px; right: -3px;
+  width: 24px; height: 24px; background: var(--answer-miss);
 }
-.flag-cell.tint-1 .flag-frame::after { content: "\2713"; background: var(--answer-1); }
-.flag-cell.tint-2 .flag-frame::after { background: var(--answer-2); }
-.flag-cell.tint-3 .flag-frame::after { background: var(--answer-3); }
+.flag-cell.tint-1 .flag-mark { background: var(--answer-1); }
+.flag-cell.tint-2 .flag-mark { background: var(--answer-2); }
+.flag-cell.tint-3 .flag-mark { background: var(--answer-3); }
+/* Cross: two bars. */
+.flag-mark::before, .flag-mark::after {
+  content: ""; position: absolute; left: 50%; top: 50%;
+  width: 14px; height: 3px; background: var(--on-answer);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.flag-mark::after { transform: translate(-50%, -50%) rotate(-45deg); }
+/* Tick: an L turned on its corner (one stroke, no second bar). */
+.flag-cell.tint-1 .flag-mark::before {
+  width: 6px; height: 12px; background: none;
+  border: solid var(--on-answer); border-width: 0 3px 3px 0;
+  transform: translate(-50%, -62%) rotate(45deg);
+}
+.flag-cell.tint-1 .flag-mark::after { display: none; }
 /* A cell's name: only after a wrong click on it, and on the end screen under the mouse. */
 .flag-name {
   display: none; position: absolute; left: 50%; bottom: 0; transform: translate(-50%, 40%);
