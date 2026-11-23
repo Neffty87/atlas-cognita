@@ -1563,3 +1563,9 @@ mode "Normal, after a miss" to see it); in Easy the hover colour steps like
 the country's (now the default); an answered capital keeps the land's
 colour with its border edge, since a green or red one vanished into its
 country with outlines on. Still waiting on Tyler.
+
+**Round 5 (Tyler, 2026-11-22), sketch only:** a new asked look, now the
+default: the asked country exactly as a hovered country in Easy (the
+land's hover colour, its ordinary border), its capital bigger and the only
+blue thing, with a white outline (`--on-look-here`). After a miss only the
+capital pulses. Still waiting on Tyler.

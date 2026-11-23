@@ -19,7 +19,8 @@ const CHOICES = {
   shape: [['circle', 'Circle'], ['ringed', 'Circle with a dot'], ['diamond', 'Diamond']],
   hover: [['bigger', 'Bigger'], ['thicker', 'Thicker edge'], ['both', 'Both']],
   hoverColour: [['same', 'Colour stays'], ['step', 'Colour steps, like the country']],
-  asked: [['fill', 'Blue fill'], ['stripes', 'Stripes and outline, blue capital'], ['stripes-plain', 'Stripes, outline on the capital only']],
+  asked: [['hover', 'Like a hovered country'], ['fill', 'Blue fill'], ['stripes', 'Stripes and outline, blue capital'],
+          ['stripes-plain', 'Stripes, outline on the capital only']],
   mode: [['easy', 'Easy'], ['normal', 'Normal'], ['normal-miss', 'Normal, after a miss'], ['hard', 'Hard, after a miss'], ['end', 'End screen']],
   region: [['europe', 'Europe'], ['africa', 'Africa'], ['south-america', 'South America']],
   theme: [['light', 'Light'], ['dark', 'Dark']],
@@ -42,7 +43,7 @@ const SCENES = {
 };
 
 const params = new URLSearchParams(location.search);
-const DEFAULTS = { shape: 'circle', hover: 'bigger', hoverColour: 'step', asked: 'stripes-plain', mode: 'easy',
+const DEFAULTS = { shape: 'circle', hover: 'bigger', hoverColour: 'step', asked: 'hover', mode: 'easy',
                    region: 'europe', theme: 'light', outlines: 'on', graticule: 'on' };
 const state = {};
 for (const [k, list] of Object.entries(CHOICES)) {

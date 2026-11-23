@@ -9,7 +9,10 @@
    Round 4 (Tyler): stripes more grey than blue (a third blue); after a
    miss the blue stripes pulse with the capital; the hover colour steps;
    an answered capital keeps the land's colour, so it shows on a green or
-   red country. */
+   red country.
+   Round 5 (Tyler): another asked look, the default: the country exactly as
+   a hovered one in Easy (the land's hover colour, its ordinary border);
+   its capital bigger and the only blue, with a white outline. */
 :root { --cap-rest: 0.78; --cap-big: 1.17; }
 
 /* The marker at rest: the land's colour, edged like a country's border.
@@ -50,6 +53,12 @@
 }
 :root[data-asked="stripes"] .point.asked :is(.mark, .pip), :root[data-asked="stripes"] .point.reveal :is(.mark, .pip) {
   fill: var(--answer-reveal) !important; stroke: var(--answer-reveal) !important;
+}
+:root[data-asked="hover"] svg.map .place.asked {
+  fill: var(--map-land-hover) !important; stroke: var(--map-border); stroke-width: var(--map-border-w); animation: none;
+}
+:root[data-asked="hover"] .point.asked :is(.mark, .pip), :root[data-asked="hover"] .point.reveal :is(.mark, .pip) {
+  fill: var(--answer-reveal) !important; stroke: var(--on-look-here); stroke-width: 1.5px;
 }
 #asked-stripes .stripe-bg { fill: var(--map-land); }
 #asked-stripes .stripe { fill: var(--answer-reveal); }
