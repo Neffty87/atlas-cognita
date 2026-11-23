@@ -1556,3 +1556,10 @@ third asked look, the new default: the stripes with the country's
 ordinary border (no outline), the outline on its capital only (blue).
 (These were first put into the game by mistake and reverted: Tyler wasn't
 ready to finalize.) Still waiting on Tyler.
+
+**Round 4 (Tyler, 2026-11-22), sketch only:** stripes more grey than blue
+(a third blue); after a miss the blue stripes pulse with the capital (new
+mode "Normal, after a miss" to see it); in Easy the hover colour steps like
+the country's (now the default); an answered capital keeps the land's
+colour with its border edge, since a green or red one vanished into its
+country with outlines on. Still waiting on Tyler.

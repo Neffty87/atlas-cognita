@@ -20,7 +20,7 @@ const CHOICES = {
   hover: [['bigger', 'Bigger'], ['thicker', 'Thicker edge'], ['both', 'Both']],
   hoverColour: [['same', 'Colour stays'], ['step', 'Colour steps, like the country']],
   asked: [['fill', 'Blue fill'], ['stripes', 'Stripes and outline, blue capital'], ['stripes-plain', 'Stripes, outline on the capital only']],
-  mode: [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard, after a miss'], ['end', 'End screen']],
+  mode: [['easy', 'Easy'], ['normal', 'Normal'], ['normal-miss', 'Normal, after a miss'], ['hard', 'Hard, after a miss'], ['end', 'End screen']],
   region: [['europe', 'Europe'], ['africa', 'Africa'], ['south-america', 'South America']],
   theme: [['light', 'Light'], ['dark', 'Dark']],
   outlines: [['on', 'Outlines'], ['off', 'No outlines']],
@@ -29,6 +29,7 @@ const CHOICES = {
 const HINT = {
   easy: 'Hover a country: its capital stands out (the hover switches).',
   normal: 'The asked country and its capital (the Asked switch).',
+  'normal-miss': 'After a missed name: the asked country and its capital pulse (the Asked switch).',
   hard: 'After a missed placement: the asked country and its capital shown (the Asked switch).',
   end: 'The end screen: answered countries and their capitals in the answer colours.',
 };
@@ -41,7 +42,7 @@ const SCENES = {
 };
 
 const params = new URLSearchParams(location.search);
-const DEFAULTS = { shape: 'circle', hover: 'bigger', hoverColour: 'same', asked: 'stripes-plain', mode: 'easy',
+const DEFAULTS = { shape: 'circle', hover: 'bigger', hoverColour: 'step', asked: 'stripes-plain', mode: 'easy',
                    region: 'europe', theme: 'light', outlines: 'on', graticule: 'on' };
 const state = {};
 for (const [k, list] of Object.entries(CHOICES)) {
@@ -53,7 +54,7 @@ const map = createMap($('#map'), { places: set.places, shapes: set.shapes });
 // The asked country's stripes: blue and land, half and half, at 45 degrees.
 map.element.insertAdjacentHTML('afterbegin', `<defs>
   <pattern id="asked-stripes" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
-    <rect class="stripe-bg" width="6" height="6"></rect><rect class="stripe" width="3" height="6"></rect>
+    <rect class="stripe-bg" width="6" height="6"></rect><rect class="stripe" width="2" height="6"></rect>
   </pattern></defs>`);
 const ticks = () => {
   const hud = $('#hud-tl');
@@ -115,7 +116,7 @@ function draw() {
   if (state.outlines === 'off') root.dataset.outlines = 'off'; else delete root.dataset.outlines;
   if (state.graticule === 'off') root.dataset.graticule = 'off'; else delete root.dataset.graticule;
   document.body.dataset.screen = state.mode === 'end' ? 'end' : 'game';
-  if (state.mode === 'normal' || state.mode === 'hard') document.body.dataset.q = 'name';
+  if (['normal', 'normal-miss', 'hard'].includes(state.mode)) document.body.dataset.q = 'name';
   else delete document.body.dataset.q;
 
   const scope = scopeOf(set, state.region);
@@ -134,9 +135,10 @@ function draw() {
   if (state.mode === 'easy') {
     tint(Object.keys(answered));
     for (const id of Object.keys(answered)) map.mark(id, 'off');
-  } else if (state.mode === 'normal') {
+  } else if (state.mode === 'normal' || state.mode === 'normal-miss') {
     tint([Object.keys(answered)[0]]);
     map.mark(asked, 'asked');
+    if (state.mode === 'normal-miss') map.mark(asked, 'reveal');
   } else if (state.mode === 'hard') {
     map.mark(asked, 'asked');
     map.mark(asked, 'reveal');
@@ -151,9 +153,10 @@ function draw() {
   $('#caption').textContent = `Geography trainer · ${scope.name} · capitals ${state.mode === 'end' ? '(end screen)' : CHOICES.mode.find(([v]) => v === state.mode)[1]}`;
   $('#prompt').innerHTML = state.mode === 'easy' ? `<b>${cap(asked)}</b>: click its country`
     : state.mode === 'normal' ? 'Name this capital'
-    : state.mode === 'hard' ? `<span class="answer">${cap(asked)}</span>`
+    : state.mode === 'hard' || state.mode === 'normal-miss' ? `<span class="answer">${cap(asked)}</span>`
     : '';
-  $('#feedback').textContent = state.mode === 'hard' ? `Too far. ${cap(asked)} is here: click it to go on.` : '';
+  $('#feedback').textContent = state.mode === 'hard' ? `Too far. ${cap(asked)} is here: click it to go on.`
+    : state.mode === 'normal-miss' ? `You typed Munich. Type ${cap(asked)} to go on.` : '';
   $('#feedback').className = state.mode === 'hard' ? 'reveal' : '';
   $('#sketch-note').textContent = HINT[state.mode];
 

@@ -5,7 +5,11 @@
    Round 3 (Tyler): smaller at rest (--cap-rest, 2.8 px across a circle),
    growing to a little over round 2's medium (--cap-big, 4.2 px) when its
    country is hovered or asked; a striped asked country with no outline,
-   the outline on its capital only. */
+   the outline on its capital only.
+   Round 4 (Tyler): stripes more grey than blue (a third blue); after a
+   miss the blue stripes pulse with the capital; the hover colour steps;
+   an answered capital keeps the land's colour, so it shows on a green or
+   red country. */
 :root { --cap-rest: 0.78; --cap-big: 1.17; }
 
 /* The marker at rest: the land's colour, edged like a country's border.
@@ -49,6 +53,13 @@
 }
 #asked-stripes .stripe-bg { fill: var(--map-land); }
 #asked-stripes .stripe { fill: var(--answer-reveal); }
+/* After a miss the asked country is shown: its blue stripes pulse, as the
+   revealed answer does, and its capital with them. */
+:root:has(svg.map .place.asked.reveal) #asked-stripes .stripe { animation: pulse 2s ease-in-out infinite; }
+
+/* An answered capital keeps the land's colour (with the border edge), so
+   it shows on its green or red country. */
+.point:is(.tint-1, .tint-2, .tint-3, .tint-miss) .mark { fill: var(--map-land); }
 
 /* the sketch's own switches, over the map */
 #sketch-switch {
