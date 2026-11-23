@@ -299,6 +299,12 @@ the working record. State here is dated; re-verify before relying on it.
   build_us.py (1:10m places); the capitals ladder works on it as is; D.C.
   has none, so 50 asked; not saved (`PAUSED_LAYERS`). Menu counts follow
   the quiz. 193 browser tests pass.
+- **2026-11-22: flags planned, not built** (`docs/decisions.md`, "Flags").
+  Tyler's call: two Seterra-like modes with **no map** (a deliberate
+  exception to PLAN.md's scope rule): Click = name shown, click its flag in
+  a grid of the region's flags; Type = flag shown, type its country. No
+  difficulty row; true flag shapes; not saved at first. Flag images not
+  downloaded yet (ask Tyler first). **Next:** build it on Tyler's go-ahead.
 
 ## Working agreement
 

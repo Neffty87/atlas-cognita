@@ -4,6 +4,10 @@
 
 Placeholders, chosen only so the game runs. Each is easy to change.
 
+- **Flags (2026-11-22, planned, not built):** two Seterra-like modes with
+  no map (grid, typing); look, big grids, wording, World only; listed under
+  "Flags" below. Won't be saved at first.
+
 - **US states (2026-11-22):** names, the reveal line, the insets' size
   and place; state capitals' names; listed under "US states" below.
   US capitals aren't saved either.
@@ -1661,3 +1665,76 @@ Waiting on Tyler (placeholders):
 
 193 browser tests pass (5 new). Checked by screenshot (Normal) and by
 script (Easy and Hard through the insets).
+
+## Flags (Tyler, 2026-11-22; planned, not built)
+
+Worked out in conversation after looking at how flag games online work
+(Seterra, JetPunk, Sporcle, Flagle, Worldle's bonus round, Anki's Ultimate
+Geography deck). Tyler tried a few shapes first: one typing mode with the map
+showing the answer, then flag-shown-click-the-country plus a flag grid. He
+settled on copying Seterra's two flag modes, **neither using the map**.
+
+**An exception to PLAN.md's scope rule** ("the map is the interface"), made on
+purpose: flags are a quiz beside the map, not on it. Don't put the map back
+into these modes without asking Tyler.
+
+Both modes:
+- Menu: Quiz gets **Flags** (Countries | Capitals | Flags). The existing
+  **Question: Click | Type** row picks the mode (Click = the grid, Type =
+  typing). **No Easy / Normal / Hard row**: Seterra's modes have none.
+- The region still picks which flags are in the round (World 197, Europe
+  about 45, …).
+- The map area is replaced by the mode's screen; the bottom bar stays
+  (first-try %, time, keys: Z undo, D I don't know, Esc pause, M menu; Alt +
+  the letter in Type, as in typing rounds).
+- **Flags at their true shapes**, never stretched to one ratio: shape is a
+  real clue (Indonesia vs Monaco, Qatar, Switzerland, Nepal).
+- The log keeps the asked country and the answer the same way as today
+  (place ids), so mix-ups work and the stats page can later show flag results
+  on its map.
+- **Not saved at first**, like capitals (`PAUSED_LAYERS`), until Tyler has
+  played it and says to start.
+
+**Click: a country is named, click its flag in a grid** (Seterra's Pin):
+- The name top-left; below it a grid of every flag in the region, shuffled
+  each round and then fixed for the round. Cells all the same size, each flag
+  at its true shape inside its cell.
+- No names on hover.
+- 3 tries. A wrong flag flashes red and shows its country's name for a
+  moment. After the third miss the right flag is outlined; clicking it goes on.
+- Answered flags fade and can't be clicked, so the grid empties as the round
+  goes on.
+
+**Type: a flag is shown, type its country** (Seterra's Type):
+- One big flag where the map was; the typing box in the bar.
+- 2 tries; **one letter always forgiven** (the skill is the flag, not the
+  spelling). Names, aliases and "ambiguous" come from `names.js`, as in
+  typing mode.
+- A real but wrong country typed (Romania for Chad): its flag shows beside
+  the asked one, both named. With no map, this side-by-side is the main way
+  to learn the difference.
+- After the second miss the name is shown; typing it goes on (not logged), as
+  in typing mode.
+
+Parked (a novelty, not planned): a Hard Type where the flag is blurred or
+partly hidden (tiles, one strip).
+
+Waiting on Tyler (placeholders once built):
+- **Look:** flag size in Type, grid spacing and cell size, how a faded flag
+  and the outlined answer look, the side-by-side after a wrong name.
+- **World map only** for now (no US state flags), the builder's default.
+- **Big grids:** World has 197 flags; fit them all on the screen if they stay
+  readable, else scroll. Undecided.
+- Wording ("Click its flag", "Name this flag's country", …) and the mode
+  names on the menu.
+
+Builder's notes for building it:
+- **Data:** flag SVGs at true shapes, most likely from Wikimedia Commons
+  (most national flags are public domain; keep licence notes beside them, as
+  for the fonts), built by a script into `data/sets/world/layers/flag/` with
+  an index keyed by place id. **Ask Tyler before downloading.** Only the 197
+  askable places.
+- Near-identical pairs stay in (Chad and Romania are the same shape and
+  nearly the same colours); the mix-ups will show them.
+- A layer `flag` with two question types in `questions.js`; readers must
+  tell them apart from countries' click and typing lines (layer + qtype).

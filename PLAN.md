@@ -14,6 +14,8 @@ for, so it can grow. The reasons, from our discussion:
 - It should later grow into other layers (capitals, flags, population, GDP),
   one at a time. Scope rule: **the map is the interface.** If a fact can't be
   asked or answered by pointing at the map, it doesn't belong.
+  *2026-11-22: flags are a deliberate exception (Tyler): two Seterra-like
+  modes with no map. See docs/decisions.md, "Flags".*
 - It should also be able to take on spatial data that isn't in the first map:
   smaller scales (US states and cities) and point data such as historical
   events (battles as red dots sized by deaths).
