@@ -1847,3 +1847,11 @@ state", "Each state's flag (no map)").
 
 206 browser tests pass (3 new). Checked by screenshot (the Click grid) and
 by script (all 51 images load; Click and Type answered).
+
+### Flags end screen order (Tyler, 2026-11-23)
+
+The end screen's flags are re-ordered, misses first, then the right ones,
+in every flags mode (`END_ORDER` in main.js): missed, 3rd try, 2nd try,
+mixed up, then first tries; within a group, the order asked. In a Click
+replay the region's flags that weren't asked come last, uncoloured. The
+list of misses on the left keeps the order asked. 206 browser tests pass.

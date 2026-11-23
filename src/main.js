@@ -585,11 +585,17 @@ function syncMarks(all = false) {
 // clicked), the shown answer is outlined ('reveal'). Type: the asked flag,
 // drawn again only when the question changes (so what was typed stays beside
 // it), named once the answer is shown. The end screen (all) shows the
-// round's flags as a grid in their colours: Click's grid as it was, Type's
-// in the order asked.
+// round's flags as a grid in their colours, misses first (Tyler,
+// 2026-11-23): END_ORDER, worst first, then the first tries, each group in
+// the order asked. Click's flags that weren't asked (a replay shows the
+// whole region) come last, uncoloured.
+const END_ORDER = { miss: 0, 3: 1, 2: 2, mixed: 3, 1: 4 };
 function syncBoard(all) {
   if (all) {
-    board.grid(round.question.typed ? round.queue.map((p) => p.id) : round.gridOrder);
+    const asked = round.queue.map((p) => p.id);
+    const rank = (id) => END_ORDER[endOutcome(round, id)] ?? 5;
+    const others = round.question.typed ? [] : round.gridOrder.filter((id) => !asked.includes(id));
+    board.grid([...asked.sort((a, b) => rank(a) - rank(b)), ...others]);  // sort is stable: asked order within a group
     for (const { id } of round.queue) {
       const o = endOutcome(round, id);
       if (o !== undefined) board.mark(id, o === 'miss' ? 'tint-miss' : o === 'mixed' ? 'tint-2' : 'tint-' + o);

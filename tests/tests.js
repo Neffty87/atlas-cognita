@@ -2138,6 +2138,10 @@ group('flags: a round on the game page', () => {
     await wait(30);
     eq(doc().body.dataset.screen, 'end');
     ok($f(`.flag-cell[data-id="${t}"]`).classList.contains('tint-miss'), 'the miss is not coloured');
+    // Misses first, then first tries, then the flags not asked.
+    const order = [...doc().querySelectorAll('.flag-cell')].map((c) => c.dataset.id);
+    eq(order.slice(0, 2), [t, geo().round.queue.find((p) => p.id !== t).id]);
+    ok(!doc().querySelectorAll('.flag-cell')[2].className.includes('tint-'), 'an unasked flag is coloured or out of place');
     // The review's corner: a cross (two bars) on the miss, a tick (one bar) on the first try.
     const corner = (id) => {
       const m = $f(`.flag-cell[data-id="${id}"] .flag-mark`);
