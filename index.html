@@ -37,6 +37,7 @@
         <svg id="ticks" aria-hidden="true"></svg>
         <svg id="panel-areas" aria-hidden="true"></svg>
         <div id="panels"></div>
+        <div id="flags" hidden></div>
 
         <div id="hud" hidden>
           <div id="hud-tl">
@@ -65,6 +66,7 @@
               <div class="seg">
                 <button data-layer-pick="location" aria-pressed="false" title="The countries themselves">Countries</button>
                 <button data-layer-pick="capital" aria-pressed="false" title="Each country's capital">Capitals</button>
+                <button data-layer-pick="flag" aria-pressed="false" title="Each country's flag (no map)">Flags</button>
               </div>
               <p id="layer-note" class="muted" hidden>Capitals rounds aren't saved yet.</p>
             </div>
@@ -74,6 +76,7 @@
                 <button data-qtype-pick="locate" aria-pressed="false" title="A place is named: click it on the map">Click</button>
                 <button data-qtype-pick="name" aria-pressed="false" title="A place is shown on the map: type its name">Type</button>
               </div>
+              <p id="qtype-note" class="muted" hidden></p>
             </div>
             <div id="mode-row" role="group" aria-labelledby="mode-label">
               <div id="mode-label" class="muted">Mode</div>

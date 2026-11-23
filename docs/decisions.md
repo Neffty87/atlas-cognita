@@ -4,9 +4,9 @@
 
 Placeholders, chosen only so the game runs. Each is easy to change.
 
-- **Flags (2026-11-22, planned, not built):** two Seterra-like modes with
-  no map (grid, typing); look, big grids, wording, World only; listed under
-  "Flags" below. Won't be saved at first.
+- **Flags (2026-11-22):** two Seterra-like modes with no map (grid,
+  typing); the look, wording, World only; listed under "Flags" below.
+  Flags answers aren't saved until Tyler says so.
 
 - **US states (2026-11-22):** names, the reveal line, the insets' size
   and place; state capitals' names; listed under "US states" below.
@@ -1666,7 +1666,7 @@ Waiting on Tyler (placeholders):
 193 browser tests pass (5 new). Checked by screenshot (Normal) and by
 script (Easy and Hard through the insets).
 
-## Flags (Tyler, 2026-11-22; planned, not built)
+## Flags (Tyler, 2026-11-22)
 
 Worked out in conversation after looking at how flag games online work
 (Seterra, JetPunk, Sporcle, Flagle, Worldle's bonus round, Anki's Ultimate
@@ -1728,13 +1728,49 @@ Waiting on Tyler (placeholders once built):
 - Wording ("Click its flag", "Name this flag's country", …) and the mode
   names on the menu.
 
-Builder's notes for building it:
-- **Data:** flag SVGs at true shapes, most likely from Wikimedia Commons
-  (most national flags are public domain; keep licence notes beside them, as
-  for the fonts), built by a script into `data/sets/world/layers/flag/` with
-  an index keyed by place id. **Ask Tyler before downloading.** Only the 197
-  askable places.
+### Flags built (2026-11-23)
+
+Tyler said to build it. What there is now:
+- **Data:** `tools/build_flags.py` copies flagcdn.com's SVG pack (Flagpedia,
+  built on Wikimedia Commons; public domain; downloaded with Tyler's OK into
+  `.cache/flagcdn/svg.zip`) unchanged into `data/sets/world/layers/flags/<id>.svg`
+  (3.1 MB, with `LICENCE.txt`), and writes `layers/flag.json` (`file`, `ratio`
+  = width / height). The pack keeps true shapes (26 different ratios; Nepal
+  0.82, Switzerland 1, Qatar 2.55; Indonesia 1.5 and Monaco 1.25). The
+  script fails unless all 197 askable places have a flag. Alpha-2 codes come
+  from Natural Earth's countries file.
+- **Code:** layer `flag` (`FLAG_QUESTIONS` in questions.js: qtype `locate` =
+  the grid, `name` = typing), rules in `LAYER_MODES.flag` (game.js, the same
+  for every mode), `src/flags.js` draws the board, main.js wires it
+  (`syncBoard`, `onFlagPick`). On flags rounds `html[data-layer="flag"]`
+  hides the map, its degrees and panels; the board sits under the question.
+- **Log:** the same answer lines, with `layer: "flag"`, `mode: "normal"`
+  (rounds always run as normal, since there are no modes). Paused anyway
+  (`PAUSED_LAYERS`); the stats page already reads only `layer: "location"`.
+
+Builder's calls, beyond the plan above (each easy to change):
+- **The asked flag isn't named while you can still answer.** The plan said
+  "both named"; naming it after the first wrong name would give the answer
+  away for the second try. It's named once the answer is shown.
+- **Text that names no country leaves the last flag beside** (so after "Romania",
+  then a typo, Romania's flag stays for comparison).
+- **A Replay misses round of Click still shows every flag in the region**
+  (only the misses are asked), so they can't be found by elimination.
+- The grid is shuffled apart from the question order, so a flag's place
+  says nothing about when it's asked.
+- **The end screen** shows the round's flags as a grid edged in their
+  colours (Click: the grid as it was; Type: in the order asked), with names
+  under the mouse; the list of misses has a small flag before each name.
+- Big grids: World's 197 flags all fit at 1360 x 800 (17 columns of 69 px);
+  below 64 px a cell stays that size and the board scrolls.
+- Wording: "Click the flag of France", "Name this flag's country", "That's
+  the flag of Germany.", "No: Romania's flag is beside it.", "Its flag is
+  outlined: click it to go on.", menu notes under the Question row.
 - Near-identical pairs stay in (Chad and Romania are the same shape and
   nearly the same colours); the mix-ups will show them.
-- A layer `flag` with two question types in `questions.js`; readers must
-  tell them apart from countries' click and typing lines (layer + qtype).
+
+203 browser tests pass (10 new). Checked by script through real hit
+testing and by screenshot at 1360 x 800 (Europe and World grids, the end
+screen, Type with a flag beside), dark theme only. A typing test ("a World
+typing round zooms…") failed once and passed on the rerun: it depends on a
+randomly picked pin in Brazil, nothing to do with flags.

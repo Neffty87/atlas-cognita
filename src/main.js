@@ -27,14 +27,23 @@
 // type its capital. Hard: the country is shown, type its capital, then
 // click where it is (the place step, game.js). Their answers are NOT saved
 // yet (PAUSED_LAYERS): Tyler is trying it out, and says when to start.
+//
+// Flags (layer "flag"; Tyler, 2026-11-22): Seterra's two modes, and neither
+// uses the map (a deliberate exception to PLAN.md's "the map is the
+// interface"). The flag board (src/flags.js) takes the map's place. The
+// Question row picks the mode: Click = a country is named, click its flag in
+// a grid of every flag in the region (shuffled once per round); Type = a flag
+// is shown, type its country. No Easy / Normal / Hard (rounds run as
+// 'normal'; game.js gives every mode the same rules). Not saved yet either.
 
 import { createMap, MAP_SETTINGS } from './map.js';
 import { SETTINGS, MODES, MODE_NAMES, MODE_IN_V1, modeRules, newRound, click, skip, undo, canUndo, pause, resume,
          current, score, elapsed, misses, askKey, outcome, endOutcome, shownResults,
-         lockedPlaces } from './game.js';
+         lockedPlaces, shuffled } from './game.js';
 import { questionFor, LAYERS } from './questions.js';
 import { createStore } from './store.js';
-import { loadSet, scopeOf, placesInScope, pinSpots, capitalOf, SETS, chosenSet, rememberSet } from './sets.js';
+import { loadSet, scopeOf, placesInScope, pinSpots, capitalOf, flagOf, SETS, chosenSet, rememberSet } from './sets.js';
+import { createFlagBoard } from './flags.js';
 import { createNames, createCapitalNames } from './names.js';
 import { THEMES, TOGGLES, loadSettings, saveSettings, applySettings } from './settings.js';
 import { drawTicks } from './ticks.js';
@@ -50,7 +59,7 @@ const TINTS = ['tint-1', 'tint-2', 'tint-3', 'tint-miss'];
 // Layers whose answers aren't written to the log (Tyler, 2026-11-21:
 // "pause data collection on capitals until I tell you"). The round works
 // as usual; only store.save is skipped. Empty this to start saving.
-const PAUSED_LAYERS = new Set(['capital']);
+const PAUSED_LAYERS = new Set(['capital', 'flag']);
 
 // A session names every line it writes, and session + seq is a line's
 // identity (readers drop repeats by it), so two sessions must never share
@@ -59,7 +68,8 @@ const PAUSED_LAYERS = new Set(['capital']);
 const session = 's-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6).padEnd(4, '0');
 let roundCount = 0;
 let seq = 0;  // numbers every log line of this session, so an undo line can point at one
-let set, map, panels, round, timerId, feedbackTimer, names, capitalNames;
+let set, map, panels, board, round, timerId, feedbackTimer, names, capitalNames;
+let boardFor = null;     // the question a typing flags round's board was drawn for
 let panelsOn = loadPanelsOn();  // island panels shown (I), remembered in this browser
 let seenToday = new Set();
 let dayKey = today();
@@ -73,7 +83,7 @@ let view = applySettings(loadSettings());  // theme and map elements (menu, "Set
 // The chosen mode is remembered in this browser (a convenience only).
 // geo-trainer.mode is the old two-mode key, read once with the old meanings.
 const MODE_LABEL = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
-const LAYER_LABEL = { location: 'Countries', capital: 'Capitals' };
+const LAYER_LABEL = { location: 'Countries', capital: 'Capitals', flag: 'Flags' };
 // n: what the set's places are called (set.noun: country/countries, state/states).
 const MODE_NOTE = (n) => ({
   capital: {
@@ -92,6 +102,16 @@ const MODE_NOTE = (n) => ({
     hard: `No borders and no outline: a pin shows where, and you name the ${n.one}.`,
   },
 });
+// Flags: one note per question type (no modes). Wording is a placeholder.
+const FLAG_NOTE = {
+  locate: `A country is named: click its flag among every flag in the region. ${modeRules('locate', 'normal', 'flag').maxAttempts} tries; answered flags fade.`,
+  name: `A flag is shown: type its country. ${modeRules('name', 'normal', 'flag').maxAttempts} tries; one letter off still counts.`,
+};
+// The Question row's titles, per quiz.
+const QTYPE_TITLE = {
+  location: { locate: 'A place is named: click it on the map', name: 'A place is shown on the map: type its name' },
+  flag: { locate: 'A country is named: click its flag', name: 'A flag is shown: type its country' },
+};
 function loadPanelsOn() {
   try { return localStorage.getItem('geo-trainer.panels') !== 'off'; } catch { return true; }
 }
@@ -151,13 +171,18 @@ function updateModeButtons() {
     b.classList.toggle('pressed', on);
     b.setAttribute('aria-pressed', String(on));
   }
-  $('#mode-note').textContent = MODE_NOTE(set.noun)[layer === 'location' ? qtype : layer][mode];
+  if (layer !== 'flag') $('#mode-note').textContent = MODE_NOTE(set.noun)[layer === 'location' ? qtype : layer][mode];
+  $('#qtype-note').textContent = layer === 'flag' ? FLAG_NOTE[qtype] : '';
+  $('#qtype-note').hidden = layer !== 'flag';
+  $('#layer-note').textContent = `${LAYER_LABEL[layer]} rounds aren't saved yet.`;
   $('#layer-note').hidden = !PAUSED_LAYERS.has(layer);
+  for (const b of document.querySelectorAll('[data-qtype-pick]')) b.title = QTYPE_TITLE[layer === 'flag' ? 'flag' : 'location'][b.dataset.qtypePick];
   // A region's count is of what its rounds ask (US capitals: no D.C.).
   for (const b of document.querySelectorAll('#scopes [data-scope]')) {
     b.querySelector('.count').textContent = placesInScope(set, b.dataset.scope, set.layers?.[layer] ? layer : 'location').length;
   }
   $('#qtype-row').hidden = layer === 'capital';  // the capitals' modes are the rungs
+  $('#mode-row').hidden = layer === 'flag';      // flags have no modes
 }
 
 // A typing round is on screen (its keys need Alt; the map can't be clicked).
@@ -167,6 +192,7 @@ const plainTyping = () => typingRound() && !round.settings.borders;  // typing N
 // Capitals Hard, after the name: the capital is placed by a click.
 const placing = () => Boolean(round && round.step === 'place' && round.phase !== 'done');
 const roundLayer = () => round?.question.layer ?? 'location';
+const flagRound = () => roundLayer() === 'flag';  // the flag board instead of the map
 
 // What is clicked or typed for a place in this round: its name, or its capital's.
 function answerOf(place, r = round) {
@@ -289,6 +315,8 @@ function show(screen) {
   if (screen !== 'menu' && typingRound()) document.body.dataset.q = 'name';
   else delete document.body.dataset.q;
   $('#answer').hidden = !(screen === 'game' && typingRound());
+  $('#flags').hidden = !(screen !== 'menu' && round && flagRound());
+  if (screen === 'menu') board?.clear();
   document.body.dataset.screen = screen;
   showPanels();
 }
@@ -298,9 +326,9 @@ function show(screen) {
 // Insets (Alaska, Hawaii) are always shown, the menu's map included.
 function showPanels() {
   const screen = document.body.dataset.screen;
-  const has = Boolean(round && panels.has(round.scope, roundLayer()));
+  const has = Boolean(round && !flagRound() && panels.has(round.scope, roundLayer()));
   if (screen === 'menu') panels.show(set.scopes[0].id, true, 'location', false);
-  else panels.show(round?.scope, Boolean(round) && (screen === 'game' || screen === 'end'), roundLayer(), panelsOn);
+  else panels.show(round?.scope, Boolean(round) && !flagRound() && (screen === 'game' || screen === 'end'), roundLayer(), panelsOn);
   if (screen === 'game' && usesPin() && round.phase !== 'done') setPin(round.pins[current(round).id], current(round).id);
   const b = $('#panels-toggle');
   b.hidden = !has;
@@ -358,6 +386,14 @@ function redrawTicks() {
     .filter((r) => r.left - m.left < 40)
     .map((r) => [r.top - m.top, r.bottom - m.top]);
   drawTicks($('#ticks'), map, { top, leftGaps });
+  placeBoard();
+}
+
+// The flag board starts below the question and the progress.
+function placeBoard() {
+  const tl = $('#hud-tl'), tr = $('#hud-tr');
+  if ($('#hud').hidden) { $('#flags').style.top = ''; return; }
+  $('#flags').style.top = Math.max(tl.offsetTop + tl.offsetHeight, tr.offsetTop + tr.offsetHeight) + 12 + 'px';
 }
 
 const capital1 = (w) => w.charAt(0).toUpperCase() + w.slice(1);
@@ -411,6 +447,7 @@ function startRound(scopeId, targets = null, roundMode = mode, roundQtype = qtyp
   const scope = scopeOf(set, scopeId);
   if (roundLayerId !== 'location' && !set.layers?.[roundLayerId]) roundLayerId = 'location';  // a set without that layer
   if (roundLayerId === 'capital') roundQtype = CAPITAL_QTYPE[roundMode];
+  if (roundLayerId === 'flag') roundMode = 'normal';  // flags have no modes
   if (today() !== dayKey) { dayKey = today(); seenToday = new Set(); }
   roundCount += 1;
   lastScopeId = scopeId;
@@ -426,7 +463,12 @@ function startRound(scopeId, targets = null, roundMode = mode, roundQtype = qtyp
     replay: Boolean(targets),  // only "Replay misses" passes its own places
   });
   round.pins = {};
+  // Flags, Click: the grid holds every flag in the region (a replay too, so
+  // the misses aren't found by elimination), shuffled apart from the queue
+  // so a flag's place says nothing about when it's asked.
+  round.gridOrder = roundLayerId === 'flag' ? shuffled(placesInScope(set, scopeId, 'flag').map((p) => p.id)) : null;
   zoomedFor = null;
+  boardFor = null;
   map.clearMarks();
   hoveredCapital = null;
   setPin(null);
@@ -441,12 +483,14 @@ function startRound(scopeId, targets = null, roundMode = mode, roundQtype = qtyp
   map.setView(viewFor(scope));
   // Typing rounds can zoom in a region too (Tyler, 2026-11-22); zoomToQuestion
   // takes it back to the whole region for each new question.
-  map.setZoomable(Boolean(scope.zoom) || SETTINGS.zoomInRegions || round.question.typed);
+  map.setZoomable(!flagRound() && (Boolean(scope.zoom) || SETTINGS.zoomInRegions || round.question.typed));
+  if (flagRound() && !round.question.typed) board.grid(round.gridOrder);
   $('#hint').hidden = !map.zoomable;
   if (usesPin()) pickPins();
   $('#mode-tag').textContent = roundLayer() === 'location'
     ? (round.question.typed ? 'Type · ' : 'Click · ') + MODE_LABEL[round.mode]
-    : LAYER_LABEL[roundLayer()] + ' · ' + MODE_LABEL[round.mode] + (PAUSED_LAYERS.has(roundLayer()) ? ' · not saved' : '');
+    : LAYER_LABEL[roundLayer()] + ' · ' + (flagRound() ? (round.question.typed ? 'Type' : 'Click') : MODE_LABEL[round.mode])
+      + (PAUSED_LAYERS.has(roundLayer()) ? ' · not saved' : '');
   syncMarks();
   zoomToQuestion();
   updateBar();
@@ -506,6 +550,7 @@ function save(line) {
 // of a round). Goes over the whole queue, so it also clears what an undo
 // took back.
 function syncMarks(all = false) {
+  if (flagRound()) return syncBoard(all);
   // Typing Normal colours nothing during the round (a coloured country would
   // show its shape); typing Hard outlines the latest answer in its colour
   // once it's answered (Tyler, 2026-11-22; app.css). The end screen colours
@@ -532,6 +577,43 @@ function syncMarks(all = false) {
     if (id === asked) map.mark(id, 'asked');
     else map.unmark(id, 'asked');
   }
+}
+
+// Flags: the board's marks. Click: answered flags fade ('off', can't be
+// clicked), the shown answer is outlined ('reveal'). Type: the asked flag,
+// drawn again only when the question changes (so what was typed stays beside
+// it), named once the answer is shown. The end screen (all) shows the
+// round's flags as a grid in their colours: Click's grid as it was, Type's
+// in the order asked.
+function syncBoard(all) {
+  if (all) {
+    board.grid(round.question.typed ? round.queue.map((p) => p.id) : round.gridOrder);
+    for (const { id } of round.queue) {
+      const o = endOutcome(round, id);
+      if (o !== undefined) board.mark(id, o === 'miss' ? 'tint-miss' : o === 'mixed' ? 'tint-2' : 'tint-' + o);
+    }
+    boardFor = null;
+    return;
+  }
+  const t = current(round);
+  if (round.question.typed) {
+    const key = round.id + '|' + round.index;
+    if (t && boardFor !== key) { board.one(t.id); boardFor = key; }
+    if (t && round.phase === 'revealed') board.nameShown(t.name);
+    return;
+  }
+  const locked = new Set(lockedPlaces(round));
+  const waiting = round.phase === 'revealed' ? t.id : null;
+  for (const id of round.gridOrder) {
+    if (locked.has(id)) board.mark(id, 'off'); else board.unmark(id, 'off');
+    if (id === waiting) board.mark(id, 'reveal'); else board.unmark(id, 'reveal');
+  }
+}
+
+// A click on a flag in the grid (Flags, Click).
+function onFlagPick(id) {
+  if (!round || round.phase === 'done' || round.pausedAt !== null || !flagRound() || typingRound()) return;
+  answer(id, false);
 }
 
 // Typing Hard: each place's pin, picked at the start of the round from its
@@ -602,7 +684,7 @@ const TYPING_ZOOM = { fit: 0.25, context: 0.36, sizeableKm: 100, min: 1.5, max: 
 let sizeable = null;  // ids of the places big enough to find your way by
 function zoomToQuestion() {
   const t = current(round);
-  if (!t || !typingRound() || !map.zoomable) return;
+  if (!t || !typingRound() || !map.zoomable || flagRound()) return;
   const key = round.id + '|' + round.index;
   if (zoomedFor === key) return;
   zoomedFor = key;
@@ -712,9 +794,11 @@ function answer(id, near, via = null, at = null) {
     feedback('');
   } else if (res.kind === 'wrong') {
     const clicked = set.byId.get(id);
-    if (id) map.flash(id, 'wrong', SETTINGS.wrongFlashMs);
+    if (id && flagRound()) board.flash(id, ['wrong', 'named'], SETTINGS.flagNameMs);  // red, with its name for a moment
+    else if (id) map.flash(id, 'wrong', SETTINGS.wrongFlashMs);
     else if (!(via === 'panel' && panels.ripple(lonLat, null, 700, 'ripple miss'))) map.ripple(lonLat, 'ripple miss');
     const said = !id ? 'Too far.'
+      : flagRound() ? `That's the flag of ${clicked.name}.`
       : roundLayer() === 'capital' ? `That's ${clicked.name}, capital ${answerOf(clicked)}.` : `That's ${clicked.name}.`;
     if (res.revealed) { syncMarks(); reveal(res.target, said); }
     else feedback(said, 'wrong');
@@ -772,12 +856,17 @@ function onTyped() {
     feedback(m.typo ? `Right: it's spelled ${answerOf(target)}.` : '');
     if (res.place) { box.blur(); syncPlacing(); }
   } else {
-    if (id) map.flash(id, 'wrong', SETTINGS.wrongFlashMs);
+    if (id && !flagRound()) map.flash(id, 'wrong', SETTINGS.wrongFlashMs);
+    // Flags: a real country typed shows its flag beside the asked one, named
+    // (the asked one is named only once the answer is shown). Text naming no
+    // country leaves the last one there.
+    if (flagRound() && m.kind === 'other') board.compare(id, set.byId.get(id).name);
     const capitals = roundLayer() === 'capital';
     // A capitals round: a country's name instead of its capital's is said so.
     const country = capitals && m.kind === 'unknown' ? names.match(text, null) : null;
     const said = m.kind === 'other'
-      ? (capitals ? `That's the capital of ${set.byId.get(id).name}.` : `That's ${set.byId.get(id).name}.`)
+      ? (capitals ? `That's the capital of ${set.byId.get(id).name}.`
+        : flagRound() ? `No: ${set.byId.get(id).name}'s flag is beside it.` : `That's ${set.byId.get(id).name}.`)
       : m.kind === 'ambiguous' ? 'Which one?'
       : m.kind === 'close' ? 'Close: check the spelling.'
       : country?.kind === 'other' ? (country.id === target.id ? `That's the ${set.noun.one}: name its capital.` : `That's a ${set.noun.one}, not a capital.`)
@@ -812,6 +901,7 @@ function onUndo() {
   if (line) {
     save({ ...lineBase('undo'), target: line.target, of_seq: line.seq, of_ts: line.ts });
   }
+  if (flagRound() && round.question.typed) boardFor = null;  // drawn again, without what was typed
   syncMarks();
   if (round.phase === 'revealed') reveal(current(round), '');
   else {
@@ -835,6 +925,11 @@ function onUndo() {
 // answer becomes the heading, in blue (updateBar), and the line under it
 // says what was typed and what to do (Tyler, 2026-11-21).
 function reveal(target, said) {
+  if (flagRound()) {
+    if (typingRound()) { board.nameShown(target.name); feedback(`${said} Type ${target.name} to go on.`.trim(), '', true); }
+    else { board.scrollTo(target.id); feedback(`${said} Its flag is outlined: click it to go on.`.trim(), 'reveal', true); }
+    return;
+  }
   map.ensureVisible(target.id);
   if (placing()) {
     syncPlacing();
@@ -977,7 +1072,8 @@ function renderEnd() {
       ? (round.question.typed ? 'typed for ' : 'clicked for ') + round.wrongFor[p.id].map((id) => answerOf(set.byId.get(id))).join(', ')
       : o === 'miss' ? 'missed' : `${o} tries`;
     const li = document.createElement('li');
-    const what = roundLayer() === 'capital' ? `${answerOf(p)} <span class="muted">(${p.name})</span>` : p.name;
+    const what = roundLayer() === 'capital' ? `${answerOf(p)} <span class="muted">(${p.name})</span>`
+      : flagRound() ? `<img class="mini-flag" src="${flagOf(set, p.id).url}" alt="">${p.name}` : p.name;
     li.innerHTML = `<span class="tint-swatch tint-${swatch}"></span>${what} <span class="muted">${note}</span>`;
     list.appendChild(li);
   }
@@ -1045,6 +1141,10 @@ async function boot() {
     onMove: (e) => moveCursorBox(e),
   });
   map.onZoom(redrawTicks);
+  if (set.layers?.flag) {
+    board = createFlagBoard($('#flags'), set);
+    board.onPick(onFlagPick);
+  }
   new ResizeObserver(redrawTicks).observe($('#hud-tl'));  // the question grew or shrank
   setupSettings();
   // Key hints on the page's own buttons (the menu adds its own below).
@@ -1072,8 +1172,10 @@ async function boot() {
   for (const b of document.querySelectorAll('[data-qtype-pick]')) {
     if (QTYPES.includes(b.dataset.qtypePick)) b.onclick = () => setQtype(b.dataset.qtypePick);
   }
-  $('#layer-row').hidden = !set.layers?.capital;
-  if (!set.layers?.capital) layer = 'location';
+  $('#layer-row').hidden = !set.layers?.capital && !set.layers?.flag;
+  $('[data-layer-pick="flag"]').hidden = !set.layers?.flag;
+  $('[data-layer-pick="capital"]').hidden = !set.layers?.capital;
+  if (layer !== 'location' && !set.layers?.[layer]) layer = 'location';
   for (const b of document.querySelectorAll('[data-layer-pick]')) {
     if (LAYERS.includes(b.dataset.layerPick)) b.onclick = () => setLayer(b.dataset.layerPick);
   }
@@ -1097,7 +1199,7 @@ async function boot() {
     showSaving({ saving: false, pending: store.pending });
   }
 
-  window.geo = { set, map, panels, store, names, capitalNames, get round() { return round; }, startRound, showMenu };
+  window.geo = { set, map, panels, board, store, names, capitalNames, get round() { return round; }, startRound, showMenu };
 }
 
 boot();

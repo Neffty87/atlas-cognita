@@ -299,12 +299,17 @@ the working record. State here is dated; re-verify before relying on it.
   build_us.py (1:10m places); the capitals ladder works on it as is; D.C.
   has none, so 50 asked; not saved (`PAUSED_LAYERS`). Menu counts follow
   the quiz. 193 browser tests pass.
-- **2026-11-22: flags planned, not built** (`docs/decisions.md`, "Flags").
-  Tyler's call: two Seterra-like modes with **no map** (a deliberate
-  exception to PLAN.md's scope rule): Click = name shown, click its flag in
-  a grid of the region's flags; Type = flag shown, type its country. No
-  difficulty row; true flag shapes; not saved at first. Flag images not
-  downloaded yet (ask Tyler first). **Next:** build it on Tyler's go-ahead.
+- **2026-11-22/23: flags** (`docs/decisions.md`, "Flags"). Tyler's call:
+  two Seterra-like modes with **no map** (a deliberate exception to PLAN.md's
+  scope rule). Menu: Quiz "Countries | Capitals | Flags" (Flags: World
+  only); the Question row picks Click (a country is named, click its flag
+  in a grid of the region's flags, shuffled once per round) or Type (a flag
+  is shown, type its country; one letter forgiven). No mode row (rounds run
+  as `normal`; `LAYER_MODES.flag`). `src/flags.js` is the board;
+  `html[data-layer="flag"]` hides the map. Data: `layers/flag.json` +
+  `layers/flags/<id>.svg` from `tools/build_flags.py` (flagcdn.com pack,
+  true shapes). **Not saved** (`PAUSED_LAYERS`). 203 browser tests pass.
+  **Next:** Tyler plays it; his calls on the look and wording.
 
 ## Working agreement
 
@@ -344,6 +349,8 @@ src/ticks.js            degrees along the map's left and bottom edges (thinned w
 src/layout.js           presentation per set and scope: view changes (World fit, North America nudge)
                         and the island panels' areas, places and enlargement; US insets (Alaska,
                         Hawaii) and mainShapes(set) (the main map without what insets draw)
+src/flags.js            flags rounds' board, in place of the map: the grid (Click) or one big flag
+                        with a wrong country's beside it (Type); marks like the map's. No rules.
 src/panels.js           island panels: small maps over the main map; copy its highlights (map.onChange);
                         clicks come back as place ids (main.js answers them)
 src/settings.js         theme + map toggles: load/save (localStorage, wrapped) and apply as <html> attributes
@@ -375,7 +382,7 @@ style/                  FROZEN style workshop (don't maintain): /style/ dials, s
                         round5/ to round7/; they load stage1-app.css + workshop-tokens.css
                         (copies of the game's CSS from before the restyle)
 data/sets/world/        places.json (scopes + places), shapes.geo.json, pins.json (typing Hard's pins),
-                        layers/capital.json (capitals); all built, don't edit by hand
+                        layers/capital.json (capitals), layers/flag.json + layers/flags/ (flags); all built, don't edit by hand
 data/sets/us/           US states: places.json, shapes.geo.json, pins.json, layers/capital.json; built
 sketch/islands.*        comparison page for the map's fit and small islands (2026-11-18)
 sketch/progress.*       four progress-graph options (2026-11-19; Tyler picked 4, Rolling Recall). Frozen.
@@ -387,6 +394,8 @@ tools/build_data.py     Natural Earth → data/sets/world/ (downloads into .cach
 tools/build_us.py       Natural Earth admin-1 (lakes) + countries around + 1:10m places (capitals)
                         → data/sets/us/ (imports build_data.py)
 tools/build_capitals.py places.json + Natural Earth capitals + hand FIXES/ALIASES → layers/capital.json
+tools/build_flags.py    flagcdn.com's SVG pack (.cache/flagcdn/svg.zip) -> layers/flag.json + layers/flags/<id>.svg
+                        (copied unchanged, true shapes; fails unless all 197 askable places have one)
 tools/build_pins.py     built shapes + Natural Earth capitals → data/sets/<set>/pins.json (needs numpy;
                         run without -I, numpy is a user package). Rerun after build_data.py /
                         build_us.py: `python tools/build_pins.py [world|us]`

@@ -1,0 +1,795 @@
+{
+ "set": "world",
+ "layer": "flag",
+ "name": "Flags",
+ "places": {
+  "AFG": {
+   "file": "flags/AFG.svg",
+   "ratio": 1.5
+  },
+  "ALB": {
+   "file": "flags/ALB.svg",
+   "ratio": 1.4
+  },
+  "DZA": {
+   "file": "flags/DZA.svg",
+   "ratio": 1.5
+  },
+  "AND": {
+   "file": "flags/AND.svg",
+   "ratio": 1.4286
+  },
+  "AGO": {
+   "file": "flags/AGO.svg",
+   "ratio": 1.5
+  },
+  "ATG": {
+   "file": "flags/ATG.svg",
+   "ratio": 1.5
+  },
+  "ARG": {
+   "file": "flags/ARG.svg",
+   "ratio": 1.6
+  },
+  "ARM": {
+   "file": "flags/ARM.svg",
+   "ratio": 2.0
+  },
+  "AUS": {
+   "file": "flags/AUS.svg",
+   "ratio": 2.0
+  },
+  "AUT": {
+   "file": "flags/AUT.svg",
+   "ratio": 1.5
+  },
+  "AZE": {
+   "file": "flags/AZE.svg",
+   "ratio": 2.0
+  },
+  "BHS": {
+   "file": "flags/BHS.svg",
+   "ratio": 2.0
+  },
+  "BHR": {
+   "file": "flags/BHR.svg",
+   "ratio": 1.6667
+  },
+  "BGD": {
+   "file": "flags/BGD.svg",
+   "ratio": 1.6667
+  },
+  "BRB": {
+   "file": "flags/BRB.svg",
+   "ratio": 1.5
+  },
+  "BLR": {
+   "file": "flags/BLR.svg",
+   "ratio": 2.0
+  },
+  "BEL": {
+   "file": "flags/BEL.svg",
+   "ratio": 1.1538
+  },
+  "BLZ": {
+   "file": "flags/BLZ.svg",
+   "ratio": 1.6667
+  },
+  "BEN": {
+   "file": "flags/BEN.svg",
+   "ratio": 1.5
+  },
+  "BTN": {
+   "file": "flags/BTN.svg",
+   "ratio": 1.5
+  },
+  "BOL": {
+   "file": "flags/BOL.svg",
+   "ratio": 1.4667
+  },
+  "BIH": {
+   "file": "flags/BIH.svg",
+   "ratio": 2.0
+  },
+  "BWA": {
+   "file": "flags/BWA.svg",
+   "ratio": 1.5
+  },
+  "BRA": {
+   "file": "flags/BRA.svg",
+   "ratio": 1.4286
+  },
+  "BRN": {
+   "file": "flags/BRN.svg",
+   "ratio": 2.0
+  },
+  "BGR": {
+   "file": "flags/BGR.svg",
+   "ratio": 1.6667
+  },
+  "BFA": {
+   "file": "flags/BFA.svg",
+   "ratio": 1.5
+  },
+  "BDI": {
+   "file": "flags/BDI.svg",
+   "ratio": 1.6667
+  },
+  "CPV": {
+   "file": "flags/CPV.svg",
+   "ratio": 1.7
+  },
+  "KHM": {
+   "file": "flags/KHM.svg",
+   "ratio": 1.5625
+  },
+  "CMR": {
+   "file": "flags/CMR.svg",
+   "ratio": 1.5
+  },
+  "CAN": {
+   "file": "flags/CAN.svg",
+   "ratio": 2.0
+  },
+  "CAF": {
+   "file": "flags/CAF.svg",
+   "ratio": 1.5
+  },
+  "TCD": {
+   "file": "flags/TCD.svg",
+   "ratio": 1.5
+  },
+  "CHL": {
+   "file": "flags/CHL.svg",
+   "ratio": 1.5
+  },
+  "CHN": {
+   "file": "flags/CHN.svg",
+   "ratio": 1.5
+  },
+  "COL": {
+   "file": "flags/COL.svg",
+   "ratio": 1.5
+  },
+  "COM": {
+   "file": "flags/COM.svg",
+   "ratio": 1.6667
+  },
+  "CRI": {
+   "file": "flags/CRI.svg",
+   "ratio": 1.6667
+  },
+  "HRV": {
+   "file": "flags/HRV.svg",
+   "ratio": 2.0
+  },
+  "CUB": {
+   "file": "flags/CUB.svg",
+   "ratio": 2.0
+  },
+  "CYP": {
+   "file": "flags/CYP.svg",
+   "ratio": 1.5
+  },
+  "CZE": {
+   "file": "flags/CZE.svg",
+   "ratio": 1.5
+  },
+  "CIV": {
+   "file": "flags/CIV.svg",
+   "ratio": 1.5
+  },
+  "COD": {
+   "file": "flags/COD.svg",
+   "ratio": 1.3333
+  },
+  "DNK": {
+   "file": "flags/DNK.svg",
+   "ratio": 1.3214
+  },
+  "DJI": {
+   "file": "flags/DJI.svg",
+   "ratio": 1.5
+  },
+  "DMA": {
+   "file": "flags/DMA.svg",
+   "ratio": 2.0
+  },
+  "DOM": {
+   "file": "flags/DOM.svg",
+   "ratio": 1.5
+  },
+  "ECU": {
+   "file": "flags/ECU.svg",
+   "ratio": 1.5
+  },
+  "EGY": {
+   "file": "flags/EGY.svg",
+   "ratio": 1.5
+  },
+  "SLV": {
+   "file": "flags/SLV.svg",
+   "ratio": 1.7725
+  },
+  "GNQ": {
+   "file": "flags/GNQ.svg",
+   "ratio": 1.5
+  },
+  "ERI": {
+   "file": "flags/ERI.svg",
+   "ratio": 2.0
+  },
+  "EST": {
+   "file": "flags/EST.svg",
+   "ratio": 1.5714
+  },
+  "SWZ": {
+   "file": "flags/SWZ.svg",
+   "ratio": 1.5
+  },
+  "ETH": {
+   "file": "flags/ETH.svg",
+   "ratio": 2.0
+  },
+  "FJI": {
+   "file": "flags/FJI.svg",
+   "ratio": 2.0
+  },
+  "FIN": {
+   "file": "flags/FIN.svg",
+   "ratio": 1.6364
+  },
+  "FRA": {
+   "file": "flags/FRA.svg",
+   "ratio": 1.5
+  },
+  "GAB": {
+   "file": "flags/GAB.svg",
+   "ratio": 1.3333
+  },
+  "GEO": {
+   "file": "flags/GEO.svg",
+   "ratio": 1.5
+  },
+  "DEU": {
+   "file": "flags/DEU.svg",
+   "ratio": 1.6667
+  },
+  "GHA": {
+   "file": "flags/GHA.svg",
+   "ratio": 1.5
+  },
+  "GRC": {
+   "file": "flags/GRC.svg",
+   "ratio": 1.5
+  },
+  "GRD": {
+   "file": "flags/GRD.svg",
+   "ratio": 1.6667
+  },
+  "GTM": {
+   "file": "flags/GTM.svg",
+   "ratio": 1.6
+  },
+  "GIN": {
+   "file": "flags/GIN.svg",
+   "ratio": 1.5
+  },
+  "GNB": {
+   "file": "flags/GNB.svg",
+   "ratio": 2.0
+  },
+  "GUY": {
+   "file": "flags/GUY.svg",
+   "ratio": 1.6667
+  },
+  "HTI": {
+   "file": "flags/HTI.svg",
+   "ratio": 1.6667
+  },
+  "HND": {
+   "file": "flags/HND.svg",
+   "ratio": 2.0
+  },
+  "HUN": {
+   "file": "flags/HUN.svg",
+   "ratio": 2.0
+  },
+  "ISL": {
+   "file": "flags/ISL.svg",
+   "ratio": 1.3889
+  },
+  "IND": {
+   "file": "flags/IND.svg",
+   "ratio": 1.5
+  },
+  "IDN": {
+   "file": "flags/IDN.svg",
+   "ratio": 1.5
+  },
+  "IRN": {
+   "file": "flags/IRN.svg",
+   "ratio": 1.75
+  },
+  "IRQ": {
+   "file": "flags/IRQ.svg",
+   "ratio": 1.5
+  },
+  "IRL": {
+   "file": "flags/IRL.svg",
+   "ratio": 2.0
+  },
+  "ISR": {
+   "file": "flags/ISR.svg",
+   "ratio": 1.375
+  },
+  "ITA": {
+   "file": "flags/ITA.svg",
+   "ratio": 1.5
+  },
+  "JAM": {
+   "file": "flags/JAM.svg",
+   "ratio": 2.0
+  },
+  "JPN": {
+   "file": "flags/JPN.svg",
+   "ratio": 1.5
+  },
+  "JOR": {
+   "file": "flags/JOR.svg",
+   "ratio": 2.0
+  },
+  "KAZ": {
+   "file": "flags/KAZ.svg",
+   "ratio": 2.0
+  },
+  "KEN": {
+   "file": "flags/KEN.svg",
+   "ratio": 1.5
+  },
+  "KIR": {
+   "file": "flags/KIR.svg",
+   "ratio": 2.0
+  },
+  "XKX": {
+   "file": "flags/XKX.svg",
+   "ratio": 1.4
+  },
+  "KWT": {
+   "file": "flags/KWT.svg",
+   "ratio": 2.0
+  },
+  "KGZ": {
+   "file": "flags/KGZ.svg",
+   "ratio": 1.6667
+  },
+  "LAO": {
+   "file": "flags/LAO.svg",
+   "ratio": 1.5
+  },
+  "LVA": {
+   "file": "flags/LVA.svg",
+   "ratio": 2.0
+  },
+  "LBN": {
+   "file": "flags/LBN.svg",
+   "ratio": 1.5
+  },
+  "LSO": {
+   "file": "flags/LSO.svg",
+   "ratio": 1.5
+  },
+  "LBR": {
+   "file": "flags/LBR.svg",
+   "ratio": 1.9
+  },
+  "LBY": {
+   "file": "flags/LBY.svg",
+   "ratio": 2.0
+  },
+  "LIE": {
+   "file": "flags/LIE.svg",
+   "ratio": 1.6667
+  },
+  "LTU": {
+   "file": "flags/LTU.svg",
+   "ratio": 1.6667
+  },
+  "LUX": {
+   "file": "flags/LUX.svg",
+   "ratio": 1.6667
+  },
+  "MDG": {
+   "file": "flags/MDG.svg",
+   "ratio": 1.5
+  },
+  "MWI": {
+   "file": "flags/MWI.svg",
+   "ratio": 1.5
+  },
+  "MYS": {
+   "file": "flags/MYS.svg",
+   "ratio": 2.0
+  },
+  "MDV": {
+   "file": "flags/MDV.svg",
+   "ratio": 1.5
+  },
+  "MLI": {
+   "file": "flags/MLI.svg",
+   "ratio": 1.5
+  },
+  "MLT": {
+   "file": "flags/MLT.svg",
+   "ratio": 1.5
+  },
+  "MHL": {
+   "file": "flags/MHL.svg",
+   "ratio": 1.9
+  },
+  "MRT": {
+   "file": "flags/MRT.svg",
+   "ratio": 1.5
+  },
+  "MUS": {
+   "file": "flags/MUS.svg",
+   "ratio": 1.5
+  },
+  "MEX": {
+   "file": "flags/MEX.svg",
+   "ratio": 1.75
+  },
+  "FSM": {
+   "file": "flags/FSM.svg",
+   "ratio": 1.9
+  },
+  "MDA": {
+   "file": "flags/MDA.svg",
+   "ratio": 2.0
+  },
+  "MCO": {
+   "file": "flags/MCO.svg",
+   "ratio": 1.25
+  },
+  "MNG": {
+   "file": "flags/MNG.svg",
+   "ratio": 2.0
+  },
+  "MNE": {
+   "file": "flags/MNE.svg",
+   "ratio": 2.0
+  },
+  "MAR": {
+   "file": "flags/MAR.svg",
+   "ratio": 1.5
+  },
+  "MOZ": {
+   "file": "flags/MOZ.svg",
+   "ratio": 1.5
+  },
+  "MMR": {
+   "file": "flags/MMR.svg",
+   "ratio": 1.5
+  },
+  "NAM": {
+   "file": "flags/NAM.svg",
+   "ratio": 1.5
+  },
+  "NRU": {
+   "file": "flags/NRU.svg",
+   "ratio": 2.0
+  },
+  "NPL": {
+   "file": "flags/NPL.svg",
+   "ratio": 0.8203
+  },
+  "NLD": {
+   "file": "flags/NLD.svg",
+   "ratio": 1.5
+  },
+  "NZL": {
+   "file": "flags/NZL.svg",
+   "ratio": 2.0
+  },
+  "NIC": {
+   "file": "flags/NIC.svg",
+   "ratio": 1.6667
+  },
+  "NER": {
+   "file": "flags/NER.svg",
+   "ratio": 1.1667
+  },
+  "NGA": {
+   "file": "flags/NGA.svg",
+   "ratio": 2.0
+  },
+  "PRK": {
+   "file": "flags/PRK.svg",
+   "ratio": 2.0
+  },
+  "MKD": {
+   "file": "flags/MKD.svg",
+   "ratio": 2.0
+  },
+  "NOR": {
+   "file": "flags/NOR.svg",
+   "ratio": 1.375
+  },
+  "OMN": {
+   "file": "flags/OMN.svg",
+   "ratio": 1.75
+  },
+  "PAK": {
+   "file": "flags/PAK.svg",
+   "ratio": 1.5
+  },
+  "PLW": {
+   "file": "flags/PLW.svg",
+   "ratio": 1.6
+  },
+  "PSE": {
+   "file": "flags/PSE.svg",
+   "ratio": 2.0
+  },
+  "PAN": {
+   "file": "flags/PAN.svg",
+   "ratio": 1.5
+  },
+  "PNG": {
+   "file": "flags/PNG.svg",
+   "ratio": 1.3333
+  },
+  "PRY": {
+   "file": "flags/PRY.svg",
+   "ratio": 1.8182
+  },
+  "PER": {
+   "file": "flags/PER.svg",
+   "ratio": 1.5
+  },
+  "PHL": {
+   "file": "flags/PHL.svg",
+   "ratio": 2.0
+  },
+  "POL": {
+   "file": "flags/POL.svg",
+   "ratio": 1.6
+  },
+  "PRT": {
+   "file": "flags/PRT.svg",
+   "ratio": 1.5
+  },
+  "QAT": {
+   "file": "flags/QAT.svg",
+   "ratio": 2.5455
+  },
+  "COG": {
+   "file": "flags/COG.svg",
+   "ratio": 1.5
+  },
+  "ROU": {
+   "file": "flags/ROU.svg",
+   "ratio": 1.5
+  },
+  "RUS": {
+   "file": "flags/RUS.svg",
+   "ratio": 1.5
+  },
+  "RWA": {
+   "file": "flags/RWA.svg",
+   "ratio": 1.5
+  },
+  "KNA": {
+   "file": "flags/KNA.svg",
+   "ratio": 1.5
+  },
+  "LCA": {
+   "file": "flags/LCA.svg",
+   "ratio": 2.0
+  },
+  "VCT": {
+   "file": "flags/VCT.svg",
+   "ratio": 1.5
+  },
+  "WSM": {
+   "file": "flags/WSM.svg",
+   "ratio": 2.0
+  },
+  "SMR": {
+   "file": "flags/SMR.svg",
+   "ratio": 1.3333
+  },
+  "SAU": {
+   "file": "flags/SAU.svg",
+   "ratio": 1.5
+  },
+  "SEN": {
+   "file": "flags/SEN.svg",
+   "ratio": 1.5
+  },
+  "SRB": {
+   "file": "flags/SRB.svg",
+   "ratio": 1.5
+  },
+  "SYC": {
+   "file": "flags/SYC.svg",
+   "ratio": 2.0
+  },
+  "SLE": {
+   "file": "flags/SLE.svg",
+   "ratio": 1.5
+  },
+  "SGP": {
+   "file": "flags/SGP.svg",
+   "ratio": 1.5
+  },
+  "SVK": {
+   "file": "flags/SVK.svg",
+   "ratio": 1.5
+  },
+  "SVN": {
+   "file": "flags/SVN.svg",
+   "ratio": 2.0
+  },
+  "SLB": {
+   "file": "flags/SLB.svg",
+   "ratio": 2.0
+  },
+  "SOM": {
+   "file": "flags/SOM.svg",
+   "ratio": 1.5
+  },
+  "ZAF": {
+   "file": "flags/ZAF.svg",
+   "ratio": 1.5
+  },
+  "KOR": {
+   "file": "flags/KOR.svg",
+   "ratio": 1.5
+  },
+  "SSD": {
+   "file": "flags/SSD.svg",
+   "ratio": 2.0
+  },
+  "ESP": {
+   "file": "flags/ESP.svg",
+   "ratio": 1.5
+  },
+  "LKA": {
+   "file": "flags/LKA.svg",
+   "ratio": 2.0
+  },
+  "SDN": {
+   "file": "flags/SDN.svg",
+   "ratio": 2.0
+  },
+  "SUR": {
+   "file": "flags/SUR.svg",
+   "ratio": 1.5
+  },
+  "SWE": {
+   "file": "flags/SWE.svg",
+   "ratio": 1.6
+  },
+  "CHE": {
+   "file": "flags/CHE.svg",
+   "ratio": 1.0
+  },
+  "SYR": {
+   "file": "flags/SYR.svg",
+   "ratio": 1.5
+  },
+  "STP": {
+   "file": "flags/STP.svg",
+   "ratio": 2.0
+  },
+  "TWN": {
+   "file": "flags/TWN.svg",
+   "ratio": 1.5
+  },
+  "TJK": {
+   "file": "flags/TJK.svg",
+   "ratio": 2.0
+  },
+  "TZA": {
+   "file": "flags/TZA.svg",
+   "ratio": 1.5
+  },
+  "THA": {
+   "file": "flags/THA.svg",
+   "ratio": 1.5
+  },
+  "GMB": {
+   "file": "flags/GMB.svg",
+   "ratio": 1.5
+  },
+  "TLS": {
+   "file": "flags/TLS.svg",
+   "ratio": 2.0
+  },
+  "TGO": {
+   "file": "flags/TGO.svg",
+   "ratio": 1.618
+  },
+  "TON": {
+   "file": "flags/TON.svg",
+   "ratio": 2.0
+  },
+  "TTO": {
+   "file": "flags/TTO.svg",
+   "ratio": 1.6667
+  },
+  "TUN": {
+   "file": "flags/TUN.svg",
+   "ratio": 1.5
+  },
+  "TUR": {
+   "file": "flags/TUR.svg",
+   "ratio": 1.5
+  },
+  "TKM": {
+   "file": "flags/TKM.svg",
+   "ratio": 1.5
+  },
+  "TUV": {
+   "file": "flags/TUV.svg",
+   "ratio": 2.0
+  },
+  "UGA": {
+   "file": "flags/UGA.svg",
+   "ratio": 1.5
+  },
+  "UKR": {
+   "file": "flags/UKR.svg",
+   "ratio": 1.5
+  },
+  "ARE": {
+   "file": "flags/ARE.svg",
+   "ratio": 2.0
+  },
+  "GBR": {
+   "file": "flags/GBR.svg",
+   "ratio": 2.0
+  },
+  "USA": {
+   "file": "flags/USA.svg",
+   "ratio": 1.9
+  },
+  "URY": {
+   "file": "flags/URY.svg",
+   "ratio": 1.5
+  },
+  "UZB": {
+   "file": "flags/UZB.svg",
+   "ratio": 2.0
+  },
+  "VUT": {
+   "file": "flags/VUT.svg",
+   "ratio": 1.6667
+  },
+  "VAT": {
+   "file": "flags/VAT.svg",
+   "ratio": 1.0
+  },
+  "VEN": {
+   "file": "flags/VEN.svg",
+   "ratio": 1.5
+  },
+  "VNM": {
+   "file": "flags/VNM.svg",
+   "ratio": 1.5
+  },
+  "YEM": {
+   "file": "flags/YEM.svg",
+   "ratio": 1.5
+  },
+  "ZMB": {
+   "file": "flags/ZMB.svg",
+   "ratio": 1.5
+  },
+  "ZWE": {
+   "file": "flags/ZWE.svg",
+   "ratio": 2.0
+  }
+ }
+}

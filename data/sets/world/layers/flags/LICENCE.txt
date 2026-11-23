@@ -1,0 +1,4 @@
+Flags: flagcdn.com's SVG pack (https://flagcdn.com/svg.zip), by Flagpedia.net,
+based on Wikimedia Commons. Flag images are in the public domain (Flagpedia's
+terms: "can be used freely without restriction"). Copied unchanged by
+tools/build_flags.py; renamed from ISO alpha-2 to the set's place ids.

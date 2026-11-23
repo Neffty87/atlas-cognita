@@ -17,6 +17,7 @@
 export const SETTINGS = {
   shuffle: true,         // shuffle the queue (off: data order)
   wrongFlashMs: 900,     // how long a wrong click stays highlighted
+  flagNameMs: 1600,      // flags, Click: how long a wrong flag stays red with its name
   zoomInRegions: false,  // region rounds allow zooming too (world rounds always do)
 };
 
@@ -82,6 +83,18 @@ export const LAYER_MODES = {
     },
   },
 };
+
+// Flags (Tyler, 2026-11-22): Seterra's two modes, with no map and no
+// difficulty (main.js always runs them as 'normal'; the same rules stand for
+// every mode). Click: 3 tries, answered flags fade and can't be clicked
+// again. Type: 2 tries, one letter always forgiven (the skill is the flag,
+// not the spelling).
+const FLAG_GRID = { maxAttempts: 3, lockAnswered: true, tintFor: Infinity, borders: true, bufferPx: 0,
+                    forgiveTypo: false, pin: false, markAsked: false };
+const FLAG_TYPING = { maxAttempts: 2, lockAnswered: false, tintFor: 1, borders: true, bufferPx: 0,
+                      forgiveTypo: true, pin: false, markAsked: false };
+const everyMode = (rules) => ({ easy: rules, normal: rules, hard: rules });
+LAYER_MODES.flag = { locate: everyMode(FLAG_GRID), name: everyMode(FLAG_TYPING) };
 
 export function modeRules(qtype, mode, layer = 'location') {
   const rules = { forgiveTypo: false, pin: false, place: false, ...MODES[mode], ...QUESTION_MODES[qtype]?.[mode] };

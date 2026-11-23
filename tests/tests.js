@@ -7,9 +7,9 @@
 
 import { SETTINGS, MODES, MODE_NAMES, modeRules, shownResults, lockedPlaces, newRound, click, skip, current, score, misses,
          elapsed, shuffled, askKey, outcome, endOutcome, undo, canUndo, pause, resume } from '../src/game.js';
-import { QUESTIONS, CAPITAL_QUESTIONS } from '../src/questions.js';
+import { QUESTIONS, CAPITAL_QUESTIONS, FLAG_QUESTIONS } from '../src/questions.js';
 import { createStore, parseLog, STORE_SETTINGS } from '../src/store.js';
-import { loadSet, placesInScope, pinSpots, SETS, chosenSet, rememberSet } from '../src/sets.js';
+import { loadSet, placesInScope, pinSpots, flagOf, SETS, chosenSet, rememberSet } from '../src/sets.js';
 import { drawnElsewhere, mainShapes } from '../src/layout.js';
 import { createNames, createCapitalNames, nameKey, editDistance } from '../src/names.js';
 import { createMap, MAP_SETTINGS, clipConvex, hitCells, distanceToRings } from '../src/map.js';
@@ -1999,6 +1999,153 @@ group('US states: a round on the game page', () => {
       ok(g, 'the stats page did not start');
       eq([g.set.id, g.state.scope, doc().querySelectorAll('.island-panel').length], ['us', 'all', 2]);
     } finally { frame.remove(); }
+  });
+});
+
+// ----- flags (layer "flag", 2026-11-22: Seterra's two modes, no map) -----
+
+group('flags: data and rules', () => {
+  test('every askable country has a flag at its true shape', async () => {
+    const flags = world.layers.flag?.places || {};
+    eq(placesInScope(world, 'world', 'flag').length, 197);
+    eq(Object.keys(flags).length, 197);
+    eq([flags.NPL.ratio < 1, flags.CHE.ratio, flags.QAT.ratio > 2.5, flags.IDN.ratio === flags.MCO.ratio], [true, 1, true, false]);
+    const res = await fetch(flagOf(world, 'FRA').url);
+    eq([res.ok, res.headers.get('content-type')?.includes('svg')], [true, true]);
+  });
+  test('the US set has no flags', async () => {
+    const us = await loadSet('us');
+    eq([Boolean(us.layers.flag), flagOf(us, 'US-CA')], [false, null]);
+  });
+  test('flag rules are the same in every mode: Click 3 tries and locked, Type 2 tries and forgiving', () => {
+    const pick = (r) => [r.maxAttempts, r.lockAnswered, r.forgiveTypo, r.pin, r.markAsked];
+    for (const m of MODE_NAMES) {
+      eq(pick(modeRules('locate', m, 'flag')), [3, true, false, false, false]);
+      eq(pick(modeRules('name', m, 'flag')), [2, false, true, false, false]);
+    }
+    eq([FLAG_QUESTIONS.locate.layer, FLAG_QUESTIONS.name.typed], ['flag', true]);
+  });
+  test('the stats page leaves flags answers out', () => {
+    const h = readLog([logLine({ target: 'FRA' }), logLine({ layer: 'flag', target: 'DEU', round: 'r-2', clicked: 'DEU' })]);
+    eq(applyFilter(h, FAKE_SET).asks.map((a) => a.target), ['FRA']);
+  });
+});
+
+group('flags: a round on the game page', () => {
+  let frame;
+  const doc = () => frame.contentDocument;
+  const $f = (sel) => doc().querySelector(sel);
+  const geo = () => frame.contentWindow.geo;
+  const target = () => geo().round.queue[geo().round.index];
+  const saved = [];
+  async function openGame() {
+    frame?.remove();
+    frame = document.createElement('iframe');
+    frame.style.cssText = 'position:absolute;left:-5000px;top:0;width:1200px;height:760px';
+    frame.src = '../index.html?set=world';
+    document.body.appendChild(frame);
+    for (let i = 0; i < 100 && !frame.contentWindow?.geo; i++) await wait(50);
+    ok(geo(), 'the game did not start');
+    const store = geo().store;
+    const real = store.save.bind(store);
+    store.save = (line) => { saved.push(line); return real(line); };
+  }
+  const start = async (scope, ids, qtype) => {
+    geo().startRound(scope, ids && ids.map((id) => world.byId.get(id)), 'hard', qtype, 'flag');
+    await wait(60);
+  };
+  // A click on a flag in the grid, through real hit-testing.
+  function clickFlag(id) {
+    const cell = $f(`.flag-cell[data-id="${id}"]`);
+    cell.scrollIntoView({ block: 'nearest' });
+    const r = cell.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const el = doc().elementFromPoint(x, y);
+    el.dispatchEvent(new frame.contentWindow.MouseEvent('click', { bubbles: true, clientX: x, clientY: y }));
+    return el;
+  }
+  function type(text) {
+    $f('#answer').value = text;
+    $f('#answer').dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+  }
+
+  test('the menu has Flags: Click | Type stays, the modes go, and a "not saved" note', async () => {
+    await openGame();
+    $f('[data-layer-pick="flag"]').click();
+    eq(frame.contentWindow.localStorage.getItem('geo-trainer.layer'), 'flag');
+    eq([$f('#qtype-row').hidden, $f('#mode-row').hidden, $f('#qtype-note').hidden, $f('#layer-note').textContent],
+       [false, true, false, "Flags rounds aren't saved yet."]);
+    eq($f('#scopes [data-scope="world"] .count').textContent, '197');
+    $f('[data-layer-pick="location"]').click();
+    eq([$f('#mode-row').hidden, $f('#qtype-note').hidden], [false, true]);
+  });
+  test('Click: no map; a grid of every flag in the region, shuffled apart from the questions', async () => {
+    await start('europe', null, 'locate');
+    const r = geo().round;
+    eq([r.mode, $f('#mode-tag').textContent, getComputedStyle($f('#map')).visibility, $f('#flags').hidden],
+       ['normal', 'Flags · Click · not saved', 'hidden', false]);
+    eq(doc().querySelectorAll('.flag-cell').length, placesInScope(world, 'europe', 'flag').length);
+    eq($f('#prompt').textContent, `Click the flag of ${target().name}`);
+    ok(r.gridOrder.join() !== r.queue.map((p) => p.id).join(), 'the grid is in question order');
+    eq([...doc().querySelectorAll('.flag-cell img')].map((i) => i.alt).join(''), '');  // no names to find
+  });
+  test('Click: a wrong flag goes red with its name; the right one fades and can\'t be clicked', async () => {
+    await start('europe', ['FRA', 'ITA'], 'locate');
+    const t = target().id, other = t === 'FRA' ? 'ITA' : 'FRA';
+    saved.length = 0;
+    eq(clickFlag('DEU').closest('.flag-cell').dataset.id, 'DEU');
+    const cell = $f('.flag-cell[data-id="DEU"]');
+    ok(cell.classList.contains('wrong') && cell.classList.contains('named'), cell.className);
+    eq([$f('#feedback').textContent, getComputedStyle(cell.querySelector('.flag-name')).display], ["That's the flag of Germany.", 'block']);
+    clickFlag(t);
+    const done = $f(`.flag-cell[data-id="${t}"]`);
+    eq([done.classList.contains('off'), getComputedStyle(done).pointerEvents, target().id], [true, 'none', other]);
+    eq(saved.length, 0);  // flags aren't saved yet
+  });
+  test('Click: "I don\'t know" outlines the flag; clicking it goes on; the end shows the grid in colour', async () => {
+    await start('europe', ['FRA', 'ITA'], 'locate');
+    const t = target().id;
+    $f('#idk').click();
+    ok($f(`.flag-cell[data-id="${t}"]`).classList.contains('reveal'), 'the answer is not outlined');
+    eq($f('#feedback').textContent, 'Its flag is outlined: click it to go on.');
+    clickFlag('DEU');                       // only the shown flag moves on
+    eq(target().id, t);
+    clickFlag(t);
+    clickFlag(target().id);
+    await wait(30);
+    eq(doc().body.dataset.screen, 'end');
+    ok($f(`.flag-cell[data-id="${t}"]`).classList.contains('tint-miss'), 'the miss is not coloured');
+    eq(doc().querySelectorAll('.flag-cell').length, placesInScope(world, 'europe', 'flag').length);
+    ok($f('#misses .mini-flag'), 'no small flag in the list');
+  });
+  test('Type: one big flag; a real wrong country shows its flag beside it; the answer is named after the miss', async () => {
+    await start('africa', ['TCD', 'SEN'], 'name');
+    eq([$f('#answer').hidden, $f('#prompt').textContent, $f('#mode-tag').textContent],
+       [false, "Name this flag's country", 'Flags · Type · not saved']);
+    const t = target();
+    ok($f('.flag-big img').src.endsWith(`/flags/${t.id}.svg`), $f('.flag-big img').src);
+    const wrong = t.id === 'TCD' ? 'Romania' : 'Mali';
+    type(wrong);
+    eq([$f('.flag-other figcaption').textContent, $f('.flag-big figcaption').textContent], [wrong, '']);
+    type('xyz');                            // names no country: the comparison stays
+    eq([$f('.flag-other figcaption').textContent, $f('.flag-big figcaption').textContent, geo().round.phase],
+       [wrong, t.name, 'revealed']);
+    type(t.name);
+    const next = target();
+    ok($f('.flag-big img').src.endsWith(`/flags/${next.id}.svg`) && !$f('.flag-other'), 'the next flag is not shown alone');
+    type(next.name.slice(0, -1));           // one letter off still counts
+    await wait(30);
+    eq([doc().body.dataset.screen, geo().round.results[next.id]], ['end', 1]);
+    eq(doc().querySelectorAll('.flag-cell').length, 2);
+  });
+  test('Type: undo takes back a wrong name and the flag beside it', async () => {
+    await start('africa', ['TCD', 'SEN'], 'name');
+    type(target().id === 'TCD' ? 'Romania' : 'Mali');
+    ok($f('.flag-other'), 'no flag beside');
+    frame.contentDocument.dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', { key: 'z', code: 'KeyZ', altKey: true, bubbles: true }));
+    await wait(20);
+    eq([Boolean($f('.flag-other')), geo().round.attempt], [false, 1]);
+    frame.remove();
   });
 });
 

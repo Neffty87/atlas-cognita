@@ -10,7 +10,9 @@
 // the menu (remembered in this browser), else the first.
 
 const SETS_ROOT = new URL('../data/sets/', import.meta.url);
-export const LAYER_FILES = ['capital'];  // layers/<id>.json, made by tools/build_capitals.py
+// layers/<id>.json: capital (tools/build_capitals.py), flag (tools/build_flags.py; its
+// images are layers/flags/<id>.svg, flagUrl)
+export const LAYER_FILES = ['capital', 'flag'];
 export const SETS = [
   { id: 'world', name: 'World' },      // tools/build_data.py
   { id: 'us', name: 'US states' },     // tools/build_us.py
@@ -51,7 +53,8 @@ export async function loadSet(name, root = SETS_ROOT) {
   LAYER_FILES.forEach((id, i) => { if (layerFiles[i]) layers[id] = layerFiles[i]; });
   // regionNames: names for regions no scope has to itself (US: the Census regions).
   return { id: info.set, name: info.name, noun: { ...NOUN, ...info.noun }, regionNames: info.regions ?? {}, scopes: info.scopes,
-           places: info.places, byId, shapes, pins: pins?.pins ?? null, layers };
+           places: info.places, byId, shapes, pins: pins?.pins ?? null, layers,
+           dir: dir.href };  // the set's folder: where a layer's own files (flag images) are
 }
 
 export function scopeOf(set, scopeId) {
@@ -71,6 +74,12 @@ export function placesInScope(set, scopeId, layer = 'location') {
 // A place's capital: { name, at: [lon, lat], also?, aliases? }, or null.
 export function capitalOf(set, id) {
   return set.layers?.capital?.places?.[id] ?? null;
+}
+
+// A place's flag: { url, ratio (width / height) }, or null.
+export function flagOf(set, id) {
+  const f = set.layers?.flag?.places?.[id];
+  return f ? { url: new URL('layers/' + f.file, set.dir).href, ratio: f.ratio } : null;
 }
 
 // Where typing mode's Hard pin may go for a place: [[lon, lat, km], ...]
