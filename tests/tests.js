@@ -1690,6 +1690,30 @@ group('capitals: a round on the game page', () => {
     eq([geo().round.attempt, geo().round.wrongFor[other]], [2, [u.id]]);
     ok($f('#feedback').textContent.includes(world.byId.get(other).name), $f('#feedback').textContent);
   });
+  test('Easy: hovering a country grows its capital; in Normal the asked country looks hovered and its capital is blue', async () => {
+    const W = frame.contentWindow;
+    await start('europe', ['FRA', 'DEU', 'ESP'], 'easy');
+    const r = $f('#map').getBoundingClientRect();
+    const [x, y] = geo().map.project(world.byId.get('POL').anchor);
+    doc().elementFromPoint(r.left + x, r.top + y).dispatchEvent(new W.MouseEvent('mouseover', { bubbles: true }));
+    ok($f('#map .point[data-id="POL"]').classList.contains('hovered'), 'the capital is not marked as hovered');
+    const mark = $f('#map .point[data-id="POL"] .mark');
+    mark.style.transition = 'none';   // it grows over 90 ms, which a hidden tab may never play
+    eq(W.getComputedStyle(mark).transform, 'matrix(1.5, 0, 0, 1.5, 0, 0)');
+    mark.style.transition = '';
+    $f('#map').dispatchEvent(new W.MouseEvent('mouseleave'));
+    ok(!$f('#map .point[data-id="POL"]').classList.contains('hovered'), 'still marked after the mouse left');
+    await start('europe', ['POL'], 'normal');
+    const hover = W.getComputedStyle(doc().documentElement).getPropertyValue('--map-land-hover').trim();
+    const probe = doc().createElement('div');
+    probe.style.color = hover;
+    doc().body.append(probe);
+    eq(W.getComputedStyle($f('#map path.place[data-id="POL"]')).fill, W.getComputedStyle(probe).color);
+    probe.remove();
+    const cap = W.getComputedStyle($f('#map .point[data-id="POL"] .mark'));
+    const other = W.getComputedStyle($f('#map .point[data-id="DEU"] .mark'));
+    ok(cap.fill !== other.fill && cap.stroke === 'rgb(255, 255, 255)', `${cap.fill} ${cap.stroke}`);
+  });
   test('Easy: tiny countries keep their click areas under the capitals', async () => {
     await start('europe', ['VAT', 'MCO', 'SMR', 'LIE'], 'easy');
     const missed = [];

@@ -5,8 +5,7 @@
 Placeholders, chosen only so the game runs. Each is easy to change.
 
 - **Capitals (2026-11-22):** how near counts when placing (pixels for
-  now, undecided), wording, the dots' look; listed at the end of "Capitals
-  as a ladder" below. Capitals answers aren't saved until Tyler says so.
+  now, undecided), wording; listed under "Capitals as a ladder" below. Capitals answers aren't saved until Tyler says so.
 
 - **Look:** the round is in the chosen round 8 look (see "Restyle"
   below). Still the builder's, not designed by Tyler yet:
@@ -1524,7 +1523,7 @@ capital grows 1.5x and takes the asked country's outline colour**
 country turns blue with an outline. A capital shown after a miss looks the
 same and pulses. Checked by screenshot in both themes (Europe, Normal).
 
-### Capital markers, sketched (Tyler, 2026-11-22; waiting on his pick)
+### Capital markers, sketched (Tyler, 2026-11-22; picked, see "Final" below)
 
 Tyler: the grey diamonds are still too prominent; try a shape in the sea's
 colour, or in the land's colour with an edge like a country's border. In
@@ -1569,3 +1568,14 @@ default: the asked country exactly as a hovered country in Easy (the
 land's hover colour, its ordinary border), its capital bigger and the only
 blue thing, with a white outline (`--on-look-here`). After a miss only the
 capital pulses. Still waiting on Tyler.
+
+**Final (Tyler, 2026-11-22): now in the game.** A plain circle in the
+land's colour, edged like a border (`pointShape: 'circle'`, 2.8 px across
+at rest). In Easy, hovering a country grows its capital 1.5x (to 4.2 px)
+and steps its colour as the country's does (main.js `hoverCapital`, main
+map and panels; `--map-capital-hover`). The asked country looks just like
+a hovered one (the land's hover colour, its ordinary border, no outline);
+its capital grows and is the only blue, with a white outline
+(`--map-capital-asked*`). A capital shown after a miss looks the same and
+pulses. Answered capitals keep the land's colour, so they show on green
+or red countries. No stripes. The sketch is frozen.

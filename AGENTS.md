@@ -284,8 +284,9 @@ the working record. State here is dated; re-verify before relying on it.
   `round.step` in game.js; within `placePx`, 12 px for now, undecided, or
   it's a miss). Placing clicks log as type `place` (readers skip it; still
   not saved). The Hague, Putrajaya, Cotonou, Abidjan and Bujumbura no longer
-  count. 175 browser tests pass. Capitals are drawn as grey diamonds (`map.diamond`); the
-  asked country's grows and takes its outline colour.
+  count. 175 browser tests pass. Capitals are small land-coloured circles with a border edge
+  (`pointShape`); in Easy the hovered country's grows and steps its colour (`hoverCapital`);
+  the asked country looks hovered, its capital big, blue, white-edged. 176 browser tests pass.
 
 ## Working agreement
 
@@ -359,10 +360,8 @@ sketch/islands.*        comparison page for the map's fit and small islands (202
 sketch/progress.*       four progress-graph options (2026-11-19; Tyler picked 4, Rolling Recall). Frozen.
 sketch/stats-layout.*    four layouts of the stats page (2026-11-20); Tyler picked C, now the real page. Frozen.
 sketch/bar.*            four bottom bars on a still round screen (2026-11-21); Tyler picked B (changed). Frozen.
-sketch/capitals.*       capital markers on the capitals modes (2026-11-22): land + border edge, circle / circle
-                        with dot / diamond, smaller at rest and growing on hover (Easy) or when asked, asked
-                        country as blue fill or stripes (round 3: no outline, outline on the capital).
-                        Waiting on Tyler; the game still draws grey diamonds.
+sketch/capitals.*       capital markers on the capitals modes (2026-11-22); Tyler's pick is in the game.
+                        Frozen (its CSS overrides the game's, so it may drift).
 tools/build_data.py     Natural Earth → data/sets/world/ (downloads into .cache/, gitignored)
 tools/build_capitals.py places.json + Natural Earth capitals + hand FIXES/ALIASES → layers/capital.json
 tools/build_pins.py     built shapes + Natural Earth capitals → data/sets/world/pins.json (needs numpy;

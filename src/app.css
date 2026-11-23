@@ -135,27 +135,35 @@ body[data-screen="game"]:not([data-q="name"]) .dot:not(.tint-1, .tint-2, .tint-3
 
 /* ----- capitals (html[data-layer="capital"]; Tyler's ladder, 2026-11-22) ----- */
 
-/* The capitals are diamonds (map.setPoints, panels too), only to look at:
-   Easy clicks the countries under them. The countries' own dots give way
-   to them (their click areas stay), except the one asked in a typing round. */
+/* The capitals are small circles (map.setPoints, panels too), only to look
+   at: Easy clicks the countries under them. The countries' own dots give
+   way to them (their click areas stay), except the one asked in a typing
+   round. In Easy, hovering a country marks its capital "hovered" (main.js):
+   it grows and steps its colour as the country does. */
 .point .hit { fill: none; pointer-events: none; }
 .point .pip { fill: var(--map-border); pointer-events: none; }  /* a 'ringed' point's middle dot (map.js pointShape) */
 .point .mark {
   fill: var(--map-capital); stroke: var(--map-capital-ring); stroke-width: var(--map-capital-ring-w); pointer-events: none;
-  stroke-linejoin: round; transform-box: fill-box; transform-origin: center;
-}
-/* The asked country's capital (Normal), and one shown after a miss: bigger,
-   in the asked country's outline colour. */
-.point.asked .mark, .point.reveal .mark {
-  fill: var(--map-capital-asked) !important; transform: scale(var(--map-capital-asked-scale));
+  stroke-linejoin: round; transform-box: fill-box; transform-origin: center; transition: transform 90ms;
 }
 :root[data-layer="capital"] svg.map .dot:not(.asked) .mark { display: none; }
-.point.tint-1 .mark { fill: var(--answer-1); }
-.point.tint-2 .mark { fill: var(--answer-2); }
-.point.tint-3 .mark { fill: var(--answer-3); }
-.point.tint-miss .mark { fill: var(--answer-miss); }
-.point.wrong .mark { fill: var(--answer-wrong) !important; }
+body[data-screen="game"] .point.hovered .mark { transform: scale(var(--map-capital-big)); }
+body[data-screen="game"] .point.hovered:not(.tint-1, .tint-2, .tint-3, .tint-miss) .mark { fill: var(--map-capital-hover); }
+/* The asked country in a capitals round looks just like a hovered one
+   (its ordinary border, no outline); its capital grows and is the only
+   blue, with a white outline. A capital shown after a miss looks the same
+   and pulses. */
+:root[data-layer="capital"] .place.asked {
+  fill: var(--map-land-hover) !important; stroke: var(--map-border); stroke-width: var(--map-border-w); animation: none;
+}
+.point.asked .mark, .point.reveal .mark {
+  fill: var(--map-capital-asked) !important; stroke: var(--map-capital-asked-ring); stroke-width: var(--map-capital-asked-ring-w);
+  transform: scale(var(--map-capital-big));
+}
 .point.reveal .mark { animation: pulse 2s ease-in-out infinite; }
+/* An answered capital keeps the land's colour, so it shows on its green or
+   red country; a wrong click flashes it red with its country. */
+.point.wrong .mark { fill: var(--answer-wrong) !important; }
 /* Hard: the capital being placed stays hidden until it's answered or shown;
    placing clicks anywhere on the map. */
 :root[data-points="hidden"] .point:not(.tint-1, .tint-2, .tint-3, .tint-miss, .wrong, .reveal) .mark { display: none; }
