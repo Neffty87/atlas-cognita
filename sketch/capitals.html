@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Capital markers · sketch</title>
+  <link rel="stylesheet" href="../src/tokens.css">
+  <link rel="stylesheet" href="../src/app.css">
+  <link rel="stylesheet" href="capitals.css">
+  <script src="../vendor/d3.min.js"></script>
+</head>
+<!-- Sketch (2026-11-22): how a capital is marked, on the real map with the
+     game's own styles. Still pictures of each capitals mode; in Easy,
+     hovering a country shows how its capital reacts. Nothing is answered.
+     Not maintained once Tyler picks. -->
+<body data-screen="game">
+  <div id="play">
+    <div id="row">
+      <div id="mapwrap">
+        <div id="map"></div>
+        <svg id="ticks" aria-hidden="true"></svg>
+        <div id="hud">
+          <div id="hud-tl">
+            <div id="caption" class="caption"></div>
+            <div id="prompt"></div>
+            <div id="feedback"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="sketch-switch">
+    <button id="sketch-fold" title="Hide or show the switches (H)">Hide switches</button>
+    <div class="row"><span class="muted">Marker</span><span class="seg" data-pick="cap"></span></div>
+    <div class="row"><span class="muted">Size</span><span class="seg" data-pick="size"></span></div>
+    <div class="row"><span class="muted">Reacts</span><span class="seg" data-pick="react"></span></div>
+    <div class="row"><span class="muted">Mode</span><span class="seg" data-pick="mode"></span></div>
+    <div class="row"><span class="muted">Region</span><span class="seg" data-pick="region"></span></div>
+    <div class="row"><span class="muted">Theme</span><span class="seg" data-pick="theme"></span></div>
+    <div class="row"><span class="muted">Map</span><span class="seg" data-pick="outlines"></span><span class="seg" data-pick="graticule"></span></div>
+    <p id="sketch-note" class="muted"></p>
+  </div>
+
+  <script type="module" src="capitals.js"></script>
+</body>
+</html>

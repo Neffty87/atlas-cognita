@@ -1,0 +1,53 @@
+/* Capital markers sketch (2026-11-22). Only what the variants change; the
+   rest is the game's own app.css. Token names only. Each variant sets:
+     --cap-fill, --cap-edge, --cap-edge-w   the diamond at rest
+     --cap-asked-fill                       the asked country's capital (Normal),
+                                            and one shown after a miss (Hard)
+   and Size sets --cap-k. */
+
+:root { --cap-k: 1; }
+:root[data-size="small"] { --cap-k: 0.7; }
+:root[data-size="large"] { --cap-k: 1.3; }
+
+/* Sea: a hole in the land, the colour of the sea. */
+:root[data-cap="sea"] { --cap-fill: var(--map-sea); --cap-edge: var(--map-sea); --cap-edge-w: 0px; --cap-asked-fill: var(--map-sea); }
+/* Sea, with an edge like a country's border. */
+:root[data-cap="sea-edge"] { --cap-fill: var(--map-sea); --cap-edge: var(--map-border); --cap-edge-w: 1px; --cap-asked-fill: var(--map-sea); }
+/* Land, with an edge like a country's border: a tiny country of its own.
+   With outlines off, borders are sea-coloured gaps, and so is this edge. */
+:root[data-cap="land-edge"] { --cap-fill: var(--map-land); --cap-edge: var(--map-border); --cap-edge-w: 1px; --cap-asked-fill: var(--map-land); }
+/* Today's: the quiet ink, edged in the paper colour. */
+:root[data-cap="today"] { --cap-fill: var(--map-capital); --cap-edge: var(--map-capital-ring); --cap-edge-w: var(--map-capital-ring-w); --cap-asked-fill: var(--map-capital-asked); }
+
+.point .mark {
+  fill: var(--cap-fill); stroke: var(--cap-edge); stroke-width: var(--cap-edge-w);
+  transform: scale(var(--cap-k));
+}
+/* The asked country's capital: bigger, edged in the asked country's
+   outline colour, as the country turns blue with an outline. */
+.point.asked .mark, .point.reveal .mark {
+  fill: var(--cap-asked-fill) !important; stroke: var(--answer-reveal-line); stroke-width: 1.5px;
+  transform: scale(calc(var(--cap-k) * 1.5));
+}
+
+/* Reacts "like its country": on hover it steps toward the ink as the
+   country does (the land's hover colour is that same step), and an
+   answered one takes the answer's colour (app.css). "Only when asked":
+   neither, during the round. */
+:root[data-react="country"] .point.hovered:not(.tint-1, .tint-2, .tint-3, .tint-miss) .mark {
+  fill: color-mix(in oklab, var(--cap-fill) 86%, var(--ink));
+}
+:root[data-react="asked"] body[data-screen="game"] .point:is(.tint-1, .tint-2, .tint-3, .tint-miss) .mark { fill: var(--cap-fill); }
+
+/* the sketch's own switches, over the map */
+#sketch-switch {
+  position: fixed; bottom: 16px; right: 16px;
+  background: var(--paper); border: 1px solid var(--rule); padding: 8px 10px;
+  font-size: 12px; display: grid; gap: 5px; z-index: 10; max-width: 620px;
+}
+#sketch-switch .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+#sketch-switch .row > .muted { width: 52px; }
+#sketch-switch button { padding: 3px 7px; }
+#sketch-note { margin: 2px 0 0; max-width: 580px; }
+#sketch-fold { justify-self: end; }
+#sketch-switch.folded > :not(#sketch-fold) { display: none; }

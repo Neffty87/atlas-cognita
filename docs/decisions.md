@@ -1523,3 +1523,17 @@ capital grows 1.5x and takes the asked country's outline colour**
 (`--answer-reveal-line`: dark ink in light, near-white in dark), as the
 country turns blue with an outline. A capital shown after a miss looks the
 same and pulses. Checked by screenshot in both themes (Europe, Normal).
+
+### Capital markers, sketched (Tyler, 2026-11-22; waiting on his pick)
+
+Tyler: the grey diamonds are still too prominent; try a shape in the sea's
+colour, or in the land's colour with an edge like a country's border. In
+Easy, hovering a country should make its capital react as the country
+does. `sketch/capitals.html` shows the capitals modes still (Easy with
+hover, Normal, Hard after a miss, end screen) on the real map, with
+switches for the marker (Sea; Sea with a border edge; Land with a border
+edge; today's), size, how it reacts (like its country: a hover step toward
+the ink and the answer's colour; or only when asked), region, theme,
+outlines and lat/long lines. The asked capital grows and takes the asked
+country's outline colour in every variant. The game is unchanged until
+Tyler picks.
