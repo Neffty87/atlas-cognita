@@ -872,15 +872,15 @@ function onTyped() {
     const capitals = roundLayer() === 'capital';
     // A capitals round: a country's name instead of its capital's is said so.
     const country = capitals && m.kind === 'unknown' ? names.match(text, null) : null;
-    // On plain land (typing Normal, Hard) "That's Iran." points at a place
-    // that may be off screen; the red flash is enough to find it, so the line
-    // says what's still true and the tries left (Tyler, 2026-11-23).
+    // In a typing round "That's Iran." points at a place that may be off
+    // screen; the red flash is enough to find it, so the line says what's
+    // still true and the tries left (Tyler, 2026-11-23; all three modes).
     const left = round.settings.maxAttempts - round.attempt + 1;
     const another = left === 1 ? 'One more try.' : `${left} more tries.`;
     const said = m.kind === 'other'
       ? (capitals ? `That's the capital of ${set.byId.get(id).name}.`
         : flagRound() ? `No: ${set.byId.get(id).name}'s flag is beside it.`
-        : plainTyping() ? `Not ${set.byId.get(id).name}. ${another}`
+        : typingRound() ? `Not ${set.byId.get(id).name}. ${another}`
         : `That's ${set.byId.get(id).name}.`)
       : m.kind === 'ambiguous' ? 'Which one?'
       : m.kind === 'close' ? 'Close: check the spelling.'

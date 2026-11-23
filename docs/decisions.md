@@ -1861,6 +1861,6 @@ list of misses on the left keeps the order asked. 206 browser tests pass.
 In typing Normal and Hard, a wrong country's name said "That's Iran.",
 which points at a place often off screen. The red flash already shows
 where it is, so the line now says "Not Iran. One more try." (the tries
-left, as the bar no longer shows them). Easy (borders drawn) keeps
-"That's Iran."; capitals and flags keep their own lines. Wording is a
+left, as the bar no longer shows them). Easy too (Tyler, same day);
+capitals and flags keep their own lines. Wording is a
 placeholder. 207 browser tests pass.
