@@ -435,9 +435,9 @@ body[data-screen="end"] .flag-cell { cursor: default; }
 .flag-mark::after { transform: translate(-50%, -50%) rotate(-45deg); }
 /* Tick: an L turned on its corner (one stroke, no second bar). */
 .flag-cell.tint-1 .flag-mark::before {
-  width: 6px; height: 12px; background: none;
+  width: 4px; height: 8px; background: none;   /* as tall and wide as the cross */
   border: solid var(--on-answer); border-width: 0 3px 3px 0;
-  transform: translate(-50%, -62%) rotate(45deg);
+  transform: translate(-50%, -60%) rotate(45deg);
 }
 .flag-cell.tint-1 .flag-mark::after { display: none; }
 /* A cell's name: only after a wrong click on it, and on the end screen under the mouse. */
