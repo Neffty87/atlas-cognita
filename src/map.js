@@ -29,6 +29,8 @@ export const MAP_SETTINGS = {
   maxZoom: 40,
   pinRadius: 5,        // typing mode's pin (setPin), in screen pixels
   pointRadius: 4.5,    // a point (setPoints: a capital): a diamond this far from its middle to each corner, in screen pixels
+  pointShape: 'diamond',  // or 'circle' (0.8 x pointRadius across the middle), 'ringed' (a circle with a pip)
+  pipRadius: 1.3,      // the dot in the middle of a 'ringed' point
   pointHitRadius: 11,  // click area around a point, in screen pixels
   padding: 16,         // space around a fitted view, in pixels
   clickSlopPx: 4,      // a drag shorter than this still counts as a click
@@ -312,6 +314,13 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
 
   let points = [];          // { id, lonLat }
   let pointEls = new Map(); // id -> <g>, for points on screen now
+  let pointShape = settings.pointShape ?? MAP_SETTINGS.pointShape;
+
+  // Opt-in (the capitals sketch): draw the points as another shape.
+  function setPointShape(shape) {
+    pointShape = shape;
+    drawPoints();
+  }
 
   function setPoints(list) {
     points = (list || []).map(({ id, lonLat }) => ({ id, lonLat: [lonLat[0], lonLat[1]] }));
@@ -340,12 +349,16 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
       if (!g) {
         g = document.createElementNS(SVG_NS, 'g');
         g.setAttribute('data-id', id);
-        g.innerHTML = '<path class="hit"></path><path class="mark"></path>';
+        g.innerHTML = '<path class="hit"></path><path class="mark"></path><circle class="pip"></circle>';
         pointLayer.node().appendChild(g);
       }
       g.setAttribute('class', ['point', ...(marks.get(id) || [])].join(' '));
       applyStyle(g, id);
-      g.lastChild.setAttribute('d', diamond(x, y, settings.pointRadius ?? MAP_SETTINGS.pointRadius));
+      g.children[1].setAttribute('d', pointMark(pointShape, x, y, settings.pointRadius ?? MAP_SETTINGS.pointRadius));
+      const pip = g.children[2];
+      pip.setAttribute('cx', x);
+      pip.setAttribute('cy', y);
+      pip.setAttribute('r', pointShape === 'ringed' ? settings.pipRadius ?? MAP_SETTINGS.pipRadius : 0);
       g.firstChild.setAttribute('d', 'M' + cells[i].map((pt) => pt.join(',')).join('L') + 'Z');
       next.set(id, g);
     });
@@ -624,7 +637,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
   return {
     element: svg.node(),
     setView, setZoomable, resetZoom, ensureVisible, zoomAround, zoomAt, zoomAtBase, kmPerPx, lookAt, setTransform, setPin, ripple,
-    setPoints, resolvePoint,
+    setPoints, resolvePoint, setPointShape,
     get points() { return points.map((p) => ({ id: p.id, lonLat: p.lonLat.slice() })); },
     baseXY: (lonLat) => (projection ? projection(lonLat) : null),  // [x, y] at zoom 1
     sizeOf: (id) => base.get(id)?.size,                             // √area in px at zoom 1
@@ -648,6 +661,14 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
 // A point's mark: a diamond around x, y, r from its middle to each corner.
 export function diamond(x, y, r) {
   return `M${x},${y - r}L${x + r},${y}L${x},${y + r}L${x - r},${y}Z`;
+}
+
+// A point's mark in a shape (MAP_SETTINGS.pointShape): a diamond, or a
+// circle a little smaller across, so the two weigh about the same.
+export function pointMark(shape, x, y, r) {
+  if (shape === 'diamond') return diamond(x, y, r);
+  const c = r * 0.8;
+  return `M${x - c},${y}a${c},${c} 0 1,0 ${2 * c},0a${c},${c} 0 1,0 ${-2 * c},0Z`;
 }
 
 // A place's biggest piece (by area on the globe), as a feature.

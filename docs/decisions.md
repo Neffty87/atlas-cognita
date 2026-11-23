@@ -1537,3 +1537,14 @@ the ink and the answer's colour; or only when asked), region, theme,
 outlines and lat/long lines. The asked capital grows and takes the asked
 country's outline colour in every variant. The game is unchanged until
 Tyler picks.
+
+**Round 2 (Tyler):** land with a border edge, medium size, is the look.
+Back to circles: the sketch's Shape switch has a plain circle, a circle
+with a dot in the middle (`pointShape: 'ringed'`, a `.pip` in the border
+colour) and the diamond to compare (`map.setPointShape`, opt-in; the game
+still draws diamonds). Easy hover: the hovered country's capital gets
+bigger, a thicker edge, or both, with its colour staying or stepping like
+the country's (Tyler unsure about colour). Asked country: today's blue
+fill, or diagonal blue stripes over the land "as if half filled in" with
+the outline, its capital wholly blue. Answered capitals still take the
+answer colour. Waiting on Tyler's picks; then they go into the game.

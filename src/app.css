@@ -139,6 +139,7 @@ body[data-screen="game"]:not([data-q="name"]) .dot:not(.tint-1, .tint-2, .tint-3
    Easy clicks the countries under them. The countries' own dots give way
    to them (their click areas stay), except the one asked in a typing round. */
 .point .hit { fill: none; pointer-events: none; }
+.point .pip { fill: var(--map-border); pointer-events: none; }  /* a 'ringed' point's middle dot (map.js pointShape) */
 .point .mark {
   fill: var(--map-capital); stroke: var(--map-capital-ring); stroke-width: var(--map-capital-ring-w); pointer-events: none;
   stroke-linejoin: round; transform-box: fill-box; transform-origin: center;

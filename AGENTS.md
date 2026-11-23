@@ -359,8 +359,9 @@ sketch/islands.*        comparison page for the map's fit and small islands (202
 sketch/progress.*       four progress-graph options (2026-11-19; Tyler picked 4, Rolling Recall). Frozen.
 sketch/stats-layout.*    four layouts of the stats page (2026-11-20); Tyler picked C, now the real page. Frozen.
 sketch/bar.*            four bottom bars on a still round screen (2026-11-21); Tyler picked B (changed). Frozen.
-sketch/capitals.*       capital markers on the capitals modes (2026-11-22): sea / sea+edge / land+edge /
-                        today, size, hover reaction, theme and map settings. Waiting on Tyler's pick.
+sketch/capitals.*       capital markers on the capitals modes (2026-11-22): round 2 has land + border edge,
+                        circle / circle with dot / diamond, Easy hover (bigger, thicker edge), asked country
+                        as blue fill or blue stripes with a blue capital. Waiting on Tyler's pick.
 tools/build_data.py     Natural Earth → data/sets/world/ (downloads into .cache/, gitignored)
 tools/build_capitals.py places.json + Natural Earth capitals + hand FIXES/ALIASES → layers/capital.json
 tools/build_pins.py     built shapes + Natural Earth capitals → data/sets/world/pins.json (needs numpy;
