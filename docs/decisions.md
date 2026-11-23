@@ -1855,3 +1855,12 @@ in every flags mode (`END_ORDER` in main.js): missed, 3rd try, 2nd try,
 mixed up, then first tries; within a group, the order asked. In a Click
 replay the region's flags that weren't asked come last, uncoloured. The
 list of misses on the left keeps the order asked. 206 browser tests pass.
+
+### Typing on plain land: "Not X" (Tyler, 2026-11-23)
+
+In typing Normal and Hard, a wrong country's name said "That's Iran.",
+which points at a place often off screen. The red flash already shows
+where it is, so the line now says "Not Iran. One more try." (the tries
+left, as the bar no longer shows them). Easy (borders drawn) keeps
+"That's Iran."; capitals and flags keep their own lines. Wording is a
+placeholder. 207 browser tests pass.

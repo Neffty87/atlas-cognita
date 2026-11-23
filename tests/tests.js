@@ -1464,6 +1464,15 @@ group('typing: a round on the game page', () => {
     eq(doc().querySelectorAll('#map .place[class*="tint-"]').length, 0);
     eq(rings(), before);
   });
+  test('a wrong country on plain land says "Not X" and the tries left; Easy still says "That\'s X"', async () => {
+    const other = (t) => (t.id === 'DEU' ? 'France' : 'Germany');
+    await start('europe', ['DEU', 'FRA'], 'normal');
+    type(other(target()));
+    eq($f('#feedback').textContent, `Not ${other(target())}. One more try.`);
+    await start('europe', ['DEU', 'FRA'], 'easy');
+    type(other(target()));
+    eq($f('#feedback').textContent, `That's ${other(target())}.`);
+  });
   test('Easy keeps its colours and has no ring', async () => {
     await start('europe', ['DEU', 'FRA'], 'easy');
     const rings = () => doc().querySelectorAll('#map circle.ripple').length;
