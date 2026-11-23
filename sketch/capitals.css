@@ -1,19 +1,25 @@
 /* Capital markers sketch (2026-11-22). Only what the variants change; the
    rest is the game's own app.css. Token names only.
    Round 2 (Tyler): land with a border edge, medium size; circles (plain or
-   with a dot in the middle), the diamond kept to compare. */
+   with a dot in the middle), the diamond kept to compare.
+   Round 3 (Tyler): smaller at rest (--cap-rest, 2.8 px across a circle),
+   growing to a little over round 2's medium (--cap-big, 4.2 px) when its
+   country is hovered or asked; a striped asked country with no outline,
+   the outline on its capital only. */
+:root { --cap-rest: 0.78; --cap-big: 1.17; }
 
 /* The marker at rest: the land's colour, edged like a country's border.
    With outlines off, borders are sea-coloured gaps, and so is this edge. */
 .point .mark { fill: var(--map-land); stroke: var(--map-border); stroke-width: 1px; }
-.point .mark, .point .pip { transform-box: fill-box; transform-origin: center; transition: transform 90ms, stroke-width 90ms; }
+.point .mark, .point .pip { transform-box: fill-box; transform-origin: center; transition: transform 90ms, stroke-width 90ms;
+  transform: scale(var(--cap-rest)); }
 .point .pip { fill: var(--map-border); }
 
 /* Easy: hovering a country makes its capital stand out (data-hover):
    bigger, a thicker edge, or both. data-hover-colour "step" also moves its
    colour one step toward the ink, as the country's does on hover. */
 :root[data-hover="bigger"] .point.hovered :is(.mark, .pip),
-:root[data-hover="both"] .point.hovered :is(.mark, .pip) { transform: scale(1.5); }
+:root[data-hover="both"] .point.hovered :is(.mark, .pip) { transform: scale(var(--cap-big)); }
 :root[data-hover="thicker"] .point.hovered .mark,
 :root[data-hover="both"] .point.hovered .mark { stroke-width: 2.2px; }
 :root[data-hover-colour="step"] .point.hovered:not(.tint-1, .tint-2, .tint-3, .tint-miss) .mark {
@@ -24,12 +30,20 @@
    fill   today's: blue, with the outline; its capital bigger, edged in the
           outline colour
    stripes  diagonal blue stripes over the land, as if half filled in, with
-          the outline; its capital bigger and wholly blue */
-.point.asked :is(.mark, .pip), .point.reveal :is(.mark, .pip) { transform: scale(1.5); }
+          the outline; its capital bigger and wholly blue
+   stripes-plain  the stripes with the country's ordinary border (no
+          outline); its capital bigger, blue, with the outline (round 3) */
+.point.asked :is(.mark, .pip), .point.reveal :is(.mark, .pip) { transform: scale(var(--cap-big)); }
 :root[data-asked="fill"] .point.asked .mark, :root[data-asked="fill"] .point.reveal .mark {
   fill: var(--map-land) !important; stroke: var(--answer-reveal-line); stroke-width: 1.5px;
 }
 :root[data-asked="stripes"] svg.map .place.asked { fill: url(#asked-stripes) !important; }
+:root[data-asked="stripes-plain"] svg.map .place.asked {
+  fill: url(#asked-stripes) !important; stroke: var(--map-border); stroke-width: var(--map-border-w); animation: none;
+}
+:root[data-asked="stripes-plain"] .point.asked :is(.mark, .pip), :root[data-asked="stripes-plain"] .point.reveal :is(.mark, .pip) {
+  fill: var(--answer-reveal) !important; stroke: var(--answer-reveal-line); stroke-width: 1.5px;
+}
 :root[data-asked="stripes"] .point.asked :is(.mark, .pip), :root[data-asked="stripes"] .point.reveal :is(.mark, .pip) {
   fill: var(--answer-reveal) !important; stroke: var(--answer-reveal) !important;
 }

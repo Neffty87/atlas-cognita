@@ -1548,3 +1548,11 @@ the country's (Tyler unsure about colour). Asked country: today's blue
 fill, or diagonal blue stripes over the land "as if half filled in" with
 the outline, its capital wholly blue. Answered capitals still take the
 answer colour. Waiting on Tyler's picks; then they go into the game.
+
+**Round 3 (Tyler, 2026-11-22), in the sketch only:** circle; smaller at
+rest (2.8 px across), growing to 4.2 px (a little over round 2's medium)
+when its country is hovered in Easy or asked; colour stays on hover. A
+third asked look, the new default: the stripes with the country's
+ordinary border (no outline), the outline on its capital only (blue).
+(These were first put into the game by mistake and reverted: Tyler wasn't
+ready to finalize.) Still waiting on Tyler.
