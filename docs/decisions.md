@@ -2059,3 +2059,16 @@ is land 50% + white, hover white; Edge switch 55% or 45%). "Hovered: Paris
 on every map" shows the grown look everywhere at once. **Waiting on
 Tyler's picks.**
 
+**Tyler's picks (same day), now in the game** (tokens.css: the inside and
+hovered colours are per theme; the edge is shared):
+- Dark: test 2's inside +1 with the current edge: inside land 80% + ink,
+  hovered land 62% + ink, edge land 55% + near-black.
+- Light: test 3's "lighter, lighter on hover": inside land 50% + white,
+  hovered white, edge land 55% + near-black.
+
+Sketch test 4 (light map, lighter dots): edge across (land 62 / 55 / 48%
++ near-black: a touch less, current, a touch more; on the light map the
+edge is already strong), inside down (land 50 / 35 / 20% + white). Hovered
+is always white, so a whiter inside has a smaller colour step. **Waiting
+on Tyler's pick for light.**
+

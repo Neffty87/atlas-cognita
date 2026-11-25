@@ -342,6 +342,9 @@ the working record. State here is dated; re-verify before relying on it.
   a pin. Round 2: dots in about the hovered land's colour with a grey edge,
   and the city a click would hit grows quickly (`hoverPoint`, shared with
   Capitals Easy; click areas `CITY_HIT_PX` via `map.setPointHitRadius`).
+  Then Tyler's picks from `sketch/city-dots.html`: dot inside and hover
+  colours per theme in tokens.css (dark: a step lighter than the land;
+  light: lighter than the land, white on hover), one darker edge for both.
   223 browser tests pass. **Next:** Tyler plays it; his calls on wording,
   the dots' colour and sizes, 100 km, spellings.
 
@@ -426,8 +429,9 @@ sketch/stats-layout.*    four layouts of the stats page (2026-11-20); Tyler pick
 sketch/bar.*            four bottom bars on a still round screen (2026-11-21); Tyler picked B (changed). Frozen.
 sketch/capitals.*       capital markers on the capitals modes (2026-11-22); Tyler's pick is in the game.
                         Frozen (its CSS overrides the game's, so it may drift).
-sketch/city-dots.*      the Cities dots' colours (2026-11-25), three tests: edge lighter vs darker;
-                        dark map edge x inside; light map which way. Waiting on Tyler's picks. Uses the
+sketch/city-dots.*      the Cities dots' colours (2026-11-25), four tests: edge lighter vs darker;
+                        dark map edge x inside; light map which way; light map edge x inside. Waiting
+                        on Tyler's pick for light (dark is decided). Uses the
                         game's CSS, overrides --map-city, --map-city-ring, --map-city-hover per map.
 tools/build_data.py     Natural Earth → data/sets/world/ (downloads into .cache/, gitignored)
 tools/build_us.py       Natural Earth admin-1 (lakes) + countries around + 1:10m places (capitals)

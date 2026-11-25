@@ -9,8 +9,10 @@
 //      game's current value to more visible (Tyler: between current and a
 //      touch more visible; try the inside too)
 //   3  light map: which way the dots go from the land: darker and darker on
-//      hover (now), lighter and lighter, or a mix; the Edge switch gives
-//      each at the current edge or a more visible one
+//      hover, lighter and lighter (Tyler's pick, now in the game), or a mix;
+//      the Edge switch gives each at the current edge or a more visible one
+//   4  light map, lighter dots: the edge across (a touch less, current, a
+//      touch more visible), the inside down (current, then lighter)
 // "Show hovered" grows Paris on every map at once, to compare that look.
 
 import { loadSet, placesInScope, scopeOf } from '../src/sets.js';
@@ -20,7 +22,9 @@ const HIT_PX = 30;   // as the game (CITY_HIT_PX)
 const mixInk = (land) => `color-mix(in oklab, var(--map-land) ${land}%, var(--ink))`;
 const mixBlack = (land) => `color-mix(in oklab, var(--map-land) ${land}%, var(--grey-14))`;
 const mixWhite = (land) => `color-mix(in oklab, var(--map-land) ${land}%, var(--white))`;
-const NOW = { inside: 86, edge: 55, hoverStep: 18 };   // the game's values (tokens.css)
+// The game's values (tokens.css). Dark: inside land 80% + ink (Tyler, test 2,
+// inside +1), hovered 18 points lighter. Light: land 50% + white, hovered white.
+const NOW = { inside: 80, edge: 55, hoverStep: 18, lightInside: 50 };
 
 const TESTS = {
   1: {
@@ -44,7 +48,7 @@ const TESTS = {
     note: `Across: the darker edge, current, a touch more visible, then the earlier "more visible" step. Down: the inside, current, then two steps more visible. Hovered, the inside always steps ${NOW.hoverStep} points lighter than its own.`,
     cells: () => {
       const out = [];
-      for (const [inside, row] of [[86, 'inside current'], [80, 'inside +1'], [74, 'inside +2']]) {
+      for (const [inside, row] of [[86, 'inside round 2'], [80, "inside +1 (Tyler's pick)"], [74, 'inside +2']]) {
         for (const [edge, col] of [[55, 'edge current'], [48, 'edge a touch more'], [40, 'edge more']]) {
           out.push({
             title: `${row} · ${col}`,
@@ -62,12 +66,32 @@ const TESTS = {
     theme: 'light', columns: 2, edgeSwitch: true,
     note: 'Which way the dots go from the land, and which way the hovered one steps. All with the darker edge (Edge switch: current or more visible).',
     cells: (edge) => [
-      { title: 'Darker, darker on hover (now)', detail: 'inside: land 86% + ink · hover: land 68% + ink', current: edge === NOW.edge,
+      { title: 'Darker, darker on hover', detail: 'inside: land 86% + ink · hover: land 68% + ink',
         fill: mixInk(86), hover: mixInk(68) },
-      { title: 'Lighter, lighter on hover', detail: 'inside: land 50% + white · hover: white', fill: mixWhite(50), hover: 'var(--white)' },
+      { title: "Lighter, lighter on hover (Tyler's pick)", detail: 'inside: land 50% + white · hover: white', current: edge === NOW.edge,
+        fill: mixWhite(50), hover: 'var(--white)' },
       { title: 'Mix: lighter, darker on hover', detail: 'inside: land 50% + white · hover: land 68% + ink', fill: mixWhite(50), hover: mixInk(68) },
       { title: 'Mix: darker, lighter on hover', detail: 'inside: land 86% + ink · hover: white', fill: mixInk(86), hover: 'var(--white)' },
     ].map((c) => ({ ...c, ring: mixBlack(edge), detail: `${c.detail} · edge: land ${edge}% + near-black` })),
+  },
+  4: {
+    title: 'Light map: edge × inside',
+    theme: 'light', columns: 3,
+    note: "Lighter dots (Tyler's pick from test 3). Across: the darker edge, a touch less visible, current, a touch more (on the light map it is already strong). Down: the inside, current, then lighter (whiter). Hovered is always white, so as the inside gets whiter its colour step shrinks and the grow does more of the work.",
+    cells: () => {
+      const out = [];
+      for (const [inside, row] of [[50, 'inside current'], [35, 'inside lighter'], [20, 'inside lighter still']]) {
+        for (const [edge, col] of [[62, 'edge a touch less'], [55, 'edge current'], [48, 'edge a touch more']]) {
+          out.push({
+            title: `${row} · ${col}`,
+            detail: `inside: land ${inside}% + white · edge: land ${edge}% + near-black · hover: white`,
+            current: inside === NOW.lightInside && edge === NOW.edge,
+            fill: mixWhite(inside), hover: 'var(--white)', ring: mixBlack(edge),
+          });
+        }
+      }
+      return out;
+    },
   },
 };
 
@@ -77,7 +101,7 @@ const cities = placesInScope(set, 'europe', 'city').map((c) => ({ id: c.id, lonL
 // Western and central Europe, at about the game's Europe scale (~17 px a degree).
 const view = { ...scopeOf(set, 'europe'), view: [[-6, 41], [21, 57]] };
 
-const picked = { test: '2', theme: 'dark', borders: 'lines', edge: '55', show: 'off' };
+const picked = { test: '4', theme: 'light', borders: 'lines', edge: '55', show: 'off' };
 let maps = [];
 
 function build() {
