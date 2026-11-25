@@ -1,4 +1,4 @@
-# Geography trainer: plan
+# Atlas Cognita (the geography trainer): plan
 
 ## Context
 

@@ -387,8 +387,8 @@ focus ring shows when moving by keyboard.
 index.html              the page: map (+ #ticks, #hud), bottom #bar (#mode-tag #score #timer, #answer, #keys),
                         menu panel, #end column, saving warning
 play.bat                double-click: starts the server if needed, opens the browser
-tools/make_shortcuts.ps1  makes the Desktop + Start menu "Geography trainer" shortcuts to play.bat
-                        (made 2026-11-12; rerun if the folder moves)
+tools/make_shortcuts.ps1  makes the Desktop + Start menu "Atlas Cognita" shortcuts to play.bat and
+                        removes the old "Geography trainer" ones (rerun if the folder moves)
 src/main.js             boot, screens, wiring (map ↔ game ↔ store), menu settings; ?set=<name> picks the map set
 src/map.js              draws a set with D3 (Equal Earth), dots + click areas, highlights. No questions.
                         onZoom(fn) fires after every redraw; project/unproject; center;

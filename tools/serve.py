@@ -1,4 +1,4 @@
-"""Local server for the geography trainer.
+"""Local server for Atlas Cognita, the geography trainer.
 
 Serves the game's files (never cached, so an edited file always shows up on
 reload) and keeps the click log:
@@ -182,5 +182,5 @@ if __name__ == "__main__":
     # The preview pane may pick another port (in PORT) when the asked one is taken.
     port = int(args[0]) if args else int(os.environ.get("PORT", 5180))
     with Server(("127.0.0.1", port), Handler) as server:
-        print(f"Geography trainer at http://127.0.0.1:{port}/  (close this window to stop)")
+        print(f"Atlas Cognita at http://127.0.0.1:{port}/  (close this window to stop)")
         server.serve_forever()

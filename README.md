@@ -1,11 +1,12 @@
-# Geography trainer
+# Atlas Cognita
 
-A map quiz: it names a country, you click it.
+A geography trainer: a map quiz of countries, capitals, flags and cities.
+(It was called "Geography trainer" until 2026-11-25.)
 
 ## Play
 
-Double-click **Geography trainer** on the desktop, or press the Windows key
-and type "Geography" (right-click it there to pin it to the taskbar). Both
+Double-click **Atlas Cognita** on the desktop, or press the Windows key
+and type "Atlas" (right-click it there to pin it to the taskbar). Both
 run `play.bat`, which starts a small local server (a minimized window called
 "geo-trainer server"; close it to stop) and opens the game in your browser.
 
@@ -20,7 +21,7 @@ If the project folder moves or is renamed, remake the shortcuts:
      country still counts.
 2. Click the country named at the top. A wrong click flashes red and tells
    you what you clicked.
-3. After the last miss, or if you press **I don't know** (D), the answer
+3. After the last miss, or if you press **Skip** (S), the answer
    shows in blue and the line at the top says which region it's in. Click
    it to go on.
 4. **Undo** (Z or Backspace) takes back the last click. **Pause** (P)

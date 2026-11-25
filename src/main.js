@@ -516,7 +516,7 @@ function startRound(scopeId, targets = null, roundMode = mode, roundQtype = qtyp
   // one is coloured or shown.
   map.setPointHitRadius(cityRound() ? CITY_HIT_PX : null);
   setPoints(round.settings.points ? layerPoints(placesInScope(set, scopeId, roundLayerId)) : null);
-  $('#caption').textContent = $('#end-caption').textContent = `Geography trainer · ${scope.name}`;
+  $('#caption').textContent = $('#end-caption').textContent = `Atlas Cognita · ${scope.name}`;
   show('game');  // first, so the map is fitted to the space left above the bar
   map.setView(viewFor(scope));
   // Typing rounds can zoom in a region too (Tyler, 2026-11-22); zoomToQuestion

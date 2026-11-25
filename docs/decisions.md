@@ -41,7 +41,8 @@ Placeholders, chosen only so the game runs. Each is easy to change.
 - **Projection and views:** Equal Earth; each region's centre and box are in
   `SCOPES` in `tools/build_data.py`.
 - **Wording:** "Click on X", "That's Y.",
-  "Not saving: …", menu and end-screen text, the title "Geography trainer".
+  "Not saving: …", menu and end-screen text. The title is **Atlas Cognita**
+  (Tyler, 2026-11-25; was "Geography trainer").
 - **Country names:** Natural Earth's long names with a few overrides
   (`NAME_OVERRIDE` in `tools/build_data.py`), e.g. "Czechia", "Eswatini",
   "Republic of the Congo", "Timor-Leste", "Côte d'Ivoire", "The Gambia".
@@ -2140,3 +2141,25 @@ insets, pins and "Saint Paul"). Changed:
   readout went with the bar redesign).
 
 224 browser tests pass.
+
+## Name: Atlas Cognita (Tyler, 2026-11-25)
+
+Tyler picked "Atlas Cognita" (from the builder's list: Atlas Drill,
+Graticule, Terra Cognita, Waypoint, Mapwise, Pin & Place). It is the page
+title, the menu heading, the round caption ("Atlas Cognita · Europe"), the
+stats page title, the server's start line, the README and PLAN.md. The
+folder stays `geo-trainer`. `tools/make_shortcuts.ps1` now makes "Atlas
+Cognita" shortcuts and removes the old "Geography trainer" ones; it has
+not been run (Tyler's Desktop still has the old shortcut until he runs it).
+
+Also asked, answered in conversation (no change yet):
+- **Tiny countries in Countries Click Hard** are judged in pixels only: a
+  dot's hidden click area (11 px, split with neighbours, while the country
+  is under 10 px across) or 8 px from its outline (`MODES.hard.bufferPx`).
+  At full World view (about 27 km a pixel in a 1440 px window) that is
+  about 300 km, against Cities' 6 px (about 160 km); zoomed in 4x, 11 px is
+  about 75 km, the same as Cities. Same kind of rule, a larger floor.
+- **Several capitals per country:** typing already accepts the others
+  (`also` in capital.json); the dots and Hard's placing step would need to
+  know about more than one. Waiting on Tyler's answers on the details.
+
