@@ -2032,3 +2032,8 @@ grow on a still map is what draws attention; easier clicking is second.
 
 223 browser tests pass; checked by screenshot in both themes.
 
+Same day: Tyler liked round 2 and asked to try the edge **darker, not
+lighter**. It is now the land mixed 55% with near-black (grey-14), darker
+than the land in both themes (it was the land mixed with ink: lighter on
+the dark map). To go back, the old value is in the comment in tokens.css.
+

@@ -154,7 +154,10 @@
      one a click would hit grows quickly and steps its colour, as a capital
      does (main.js marks it "hovered"); the asked one is blue and that big. */
   --map-city: color-mix(in oklab, var(--map-land) 86%, var(--ink));
-  --map-city-ring: color-mix(in oklab, var(--map-land) 55%, var(--ink));
+  /* The edge is darker than the land in both themes (Tyler, 2026-11-25:
+     try darker, not lighter). It was color-mix(land 55%, ink): lighter on
+     the dark map. */
+  --map-city-ring: color-mix(in oklab, var(--map-land) 55%, var(--grey-14));
   --map-city-ring-w: 1px;
   --map-city-hover: color-mix(in oklab, var(--map-land) 68%, var(--ink));
   --map-city-size: 1.3;     /* x the capitals' 2.8 px: about 3.6 px */
