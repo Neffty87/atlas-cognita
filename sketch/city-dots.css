@@ -10,6 +10,7 @@ body {
 #switches h1 { font-size: 18px; font-weight: normal; margin: 0 0 10px; }
 #switches .row { display: flex; align-items: center; gap: 12px; margin: 6px 0; }
 #switches .row > .muted { width: 64px; }
+#switches .row[hidden] { display: none; }
 #switches p { margin: 10px 0 14px; max-width: 70ch; }
 .seg { display: inline-flex; border: 1px solid var(--rule); }
 .seg button {
@@ -29,3 +30,4 @@ body {
   border: 1px solid var(--rule);
 }
 .cell.current .mapbox { border-color: var(--ink-mid); }
+.label .now { color: var(--ink-mid); }

@@ -2045,3 +2045,17 @@ step less visible / current / a step more visible (land 68/55/42% and
 switches; hover grows the city as in the game. **Waiting on Tyler's
 pick**; the game keeps the darker edge meanwhile.
 
+City dots sketch, round 2 (Tyler, same day): on the dark map the darker
+edge looks much better on the map (the lighter one only in the abstract);
+he is between the current edge and a touch more visible, and wants the
+inside tried more visible too. On the light map both current options are
+the same, so: should dots be darker than the land and darken on hover,
+lighter and lighten, or a mix? `sketch/city-dots.html` now has a Test
+switch: 1 (round 1, edge lighter vs darker), 2 (dark map: darker edge at
+land 55 / 48 / 40% across, inside at land 86 / 80 / 74% + ink down; the
+hovered inside always 18 points lighter), 3 (light map: darker/darker
+(now), lighter/lighter, lighter then darker, darker then lighter; lighter
+is land 50% + white, hover white; Edge switch 55% or 45%). "Hovered: Paris
+on every map" shows the grown look everywhere at once. **Waiting on
+Tyler's picks.**
+

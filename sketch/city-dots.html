@@ -3,19 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>City dot edges · sketch</title>
+  <title>City dots · sketch</title>
   <link rel="stylesheet" href="../src/tokens.css">
   <link rel="stylesheet" href="../src/app.css">
   <link rel="stylesheet" href="city-dots.css">
   <script src="../vendor/d3.min.js"></script>
 </head>
-<!-- Sketch (2026-11-25): the Cities dots' edge, lighter (round 2) against darker
-     (now), each a step less and more visible, on the real map with the game's
-     own styles. Hover a map to see the quick grow. Nothing is answered.
-     Not maintained once Tyler picks. -->
+<!-- Sketch (2026-11-25): the Cities dots' colours compared, on the real map with
+     the game's own styles. Hover a map to see the quick grow. Nothing is
+     answered. Not maintained once Tyler picks. -->
 <body data-screen="game">
   <header id="switches">
-    <h1>City dot edges</h1>
+    <h1>City dots</h1>
+    <div class="row"><span class="muted">Test</span>
+      <span class="seg" data-pick="test">
+        <button data-value="1">1: Edge, lighter vs darker</button><button data-value="2">2: Dark map, edge × inside</button><button data-value="3">3: Light map, which way</button>
+      </span>
+    </div>
     <div class="row"><span class="muted">Theme</span>
       <span class="seg" data-pick="theme">
         <button data-value="light">Light</button><button data-value="dark">Dark</button>
@@ -26,7 +30,17 @@
         <button data-value="lines" title="As in Click and Type Easy">Lines (Easy)</button><button data-value="gaps" title="The menu's Country outlines setting off">Gaps (outlines off)</button><button data-value="none" title="As in Click and Type Normal">None (Normal)</button>
       </span>
     </div>
-    <p class="muted">Hover a map: the city a click would hit grows. Each label gives the edge's mix: land with ink (lighter on the dark map) or with near-black (darker in both themes).</p>
+    <div class="row" id="edge-row"><span class="muted">Edge</span>
+      <span class="seg" data-pick="edge">
+        <button data-value="55">Current (land 55%)</button><button data-value="45">More visible (land 45%)</button>
+      </span>
+    </div>
+    <div class="row"><span class="muted">Hovered</span>
+      <span class="seg" data-pick="show">
+        <button data-value="off">Only under the mouse</button><button data-value="on">Paris on every map</button>
+      </span>
+    </div>
+    <p id="note" class="muted"></p>
   </header>
   <main id="grid"></main>
   <script type="module" src="city-dots.js"></script>
