@@ -9,7 +9,7 @@ import { SETTINGS, MODES, MODE_NAMES, modeRules, shownResults, lockedPlaces, new
          elapsed, shuffled, askKey, outcome, endOutcome, undo, canUndo, pause, resume } from '../src/game.js';
 import { QUESTIONS, CAPITAL_QUESTIONS, FLAG_QUESTIONS } from '../src/questions.js';
 import { createStore, parseLog, STORE_SETTINGS } from '../src/store.js';
-import { loadSet, placesInScope, pinSpots, flagOf, SETS, chosenSet, rememberSet } from '../src/sets.js';
+import { loadSet, placesInScope, pinSpots, flagOf, capitalsOf, SETS, chosenSet, rememberSet } from '../src/sets.js';
 import { drawnElsewhere, mainShapes } from '../src/layout.js';
 import { createNames, createCapitalNames, createCityNames, nameKey, editDistance } from '../src/names.js';
 import { createMap, MAP_SETTINGS, clipConvex, hitCells, distanceToRings } from '../src/map.js';
@@ -1586,7 +1586,9 @@ group('capitals: data and rules', () => {
   test('every askable country has a capital with a name and a spot', () => {
     const askable = world.places.filter((p) => p.askable);
     eq(askable.filter((p) => !(caps[p.id]?.name && caps[p.id]?.at?.length === 2)).map((p) => p.id), []);
-    eq(placesInScope(world, 'world', 'capital').length, 197);
+    // One target per capital: 197 countries, 7 more for the six with several (2026-11-25).
+    const targets = placesInScope(world, 'world', 'capital');
+    eq([targets.length, new Set(targets.map((t) => t.answer)).size], [204, 197]);
   });
   test('capital names: "City" is needed, other capitals and spellings count, another capital is a mix-up', () => {
     const n = createCapitalNames(world);
@@ -1594,7 +1596,7 @@ group('capitals: data and rules', () => {
     eq(n.match('Kuwait', 'KWT').kind, 'unknown');
     eq(n.match('kuwait city', 'KWT').kind, 'right');
     eq([n.match('Cape Town', 'ZAF').kind, n.match('Kiev', 'UKR').kind, n.match('Bogota', 'COL').kind], ['right', 'right', 'right']);
-    eq(n.match('Tokyo', 'IND'), { kind: 'other', id: 'JPN' });
+    eq(n.match('Tokyo', 'IND'), { kind: 'other', id: 'JPN', capital: 0 });
     eq(n.match('Nairbi', 'KEN', { forgive: true }).typo, true);
     eq(n.match('Nairbi', 'KEN').kind, 'close');
   });
@@ -1695,7 +1697,7 @@ group('capitals: a round on the game page', () => {
   test('Easy: every capital is marked, the capital is named, and you click its country (on the dot too)', async () => {
     await start('europe', ['FRA', 'DEU', 'ESP'], 'easy', 'name');   // the mode decides: Easy clicks
     eq(geo().round.question.id, 'locate');
-    eq(doc().querySelectorAll('#map .point').length, placesInScope(world, 'europe').length);
+    eq(doc().querySelectorAll('#map .point').length, placesInScope(world, 'europe', 'capital').length);   // The Hague too
     const t = target();
     eq($f('#prompt').textContent, `${world.layers.capital.places[t.id].name}: click its country`);
     eq($f('#mode-tag').textContent, 'Capitals · Easy · not saved');
@@ -1749,8 +1751,8 @@ group('capitals: a round on the game page', () => {
     };
     eq(await inPanels('europe'), ['ITA', 'VAT']);
     eq(await inPanels('africa'), ['COD', 'COG']);
-    eq(await inPanels('asia'), ['ISR', 'PSE']);
-    eq(await inPanels('world'), ['COD', 'COG', 'ISR', 'ITA', 'PSE', 'VAT']);
+    eq(await inPanels('asia'), ['ISR', 'PSE', 'PSE~east-jerusalem']);
+    eq(await inPanels('world'), ['COD', 'COG', 'ISR', 'ITA', 'PSE', 'PSE~east-jerusalem', 'VAT']);
   });
   test('Normal: the country is shown with every capital marked; type the capital', async () => {
     await start('asia', ['KWT', 'JPN'], 'normal');
@@ -1758,7 +1760,7 @@ group('capitals: a round on the game page', () => {
     const other = t.id === 'KWT' ? 'JPN' : 'KWT';
     eq([$f('#prompt').textContent, Boolean($f('#map circle.pin')), Boolean($f(`#map .place.asked[data-id="${t.id}"]`))],
        ['Name this capital', false, true]);
-    eq(doc().querySelectorAll('#map .point').length, placesInScope(world, 'asia').length);
+    eq(doc().querySelectorAll('#map .point').length, placesInScope(world, 'asia', 'capital').length);
     eq(doc().documentElement.dataset.map, undefined);
     type(world.byId.get(t.id).name);
     eq($f('#feedback').textContent, "That's the country: name its capital.");
@@ -1795,6 +1797,96 @@ group('capitals: a round on the game page', () => {
   });
   test('nothing from a capitals round reaches the log (paused)', async () => {
     eq(saved.filter((l) => l.layer === 'capital').length, 0);
+    frame.remove();
+  });
+});
+
+// ----- capitals: several per country (Tyler, 2026-11-25) -----
+
+group('capitals: several per country', () => {
+  test('six countries have several capitals, each with a role; Israel has one', () => {
+    const several = Object.entries(world.layers.capital.places).filter(([, c]) => c.also?.length).map(([id]) => id).sort();
+    eq(several, ['BOL', 'LKA', 'NLD', 'PSE', 'SWZ', 'ZAF']);
+    eq(capitalsOf(world, 'ZAF').map((c) => [c.name, c.role]),
+       [['Pretoria', 'executive'], ['Cape Town', 'legislative'], ['Bloemfontein', 'judicial']]);
+    eq(capitalsOf(world, 'NLD').map((c) => c.name), ['Amsterdam', 'The Hague']);
+    eq(capitalsOf(world, 'ISR').map((c) => c.name), ['Jerusalem']);
+    eq(placesInScope(world, 'africa', 'capital').filter((t) => t.answer === 'ZAF').map((t) => t.id),
+       ['ZAF', 'ZAF~cape-town', 'ZAF~bloemfontein']);
+  });
+  test('typed: any capital not named yet counts; one named already is "done"', () => {
+    const n = createCapitalNames(world);
+    eq(n.match('Cape Town', 'ZAF'), { kind: 'right', id: 'ZAF', capital: 1, typo: false });
+    eq(n.match('Cape Town', 'ZAF', { allowed: [0, 2] }), { kind: 'done', id: 'ZAF', capital: 1 });
+    eq(n.match('Pretoria', 'ZAF', { allowed: [0, 2] }).kind, 'right');
+    eq(n.match('The Hague', 'NLD').capital, 1);
+  });
+  test('Easy: a click on a country answers each of its capitals; it locks once all are answered', () => {
+    const inAfrica = placesInScope(world, 'africa', 'capital');
+    const asks = [...inAfrica.filter((t) => t.answer === 'ZAF'), ...inAfrica.filter((t) => t.answer === 'KEN')];   // in this order
+    const r = newRound({ id: 'r-1', scope: 'test', targets: asks, question: CAPITAL_QUESTIONS.locate,
+                         now: 0, mode: 'easy', settings: { shuffle: false } });
+    eq(click(r, 'ZAF', 10).kind, 'correct');           // Pretoria
+    eq(lockedPlaces(r), []);                            // two more to go
+    eq(click(r, 'ZAF', 20).kind, 'correct');           // Cape Town
+    eq(click(r, 'ZAF', 30).kind, 'correct');           // Bloemfontein
+    eq(lockedPlaces(r), ['ZAF']);
+    eq(click(r, 'ZAF', 40).kind, 'ignored');           // now locked
+    eq(click(r, 'KEN', 50).kind, 'correct');
+  });
+});
+
+group('capitals: several per country on the game page', () => {
+  let frame;
+  const doc = () => frame.contentDocument;
+  const $f = (sel) => doc().querySelector(sel);
+  const geo = () => frame.contentWindow.geo;
+  const target = () => geo().round.queue[geo().round.index];
+  function clickAt([x, y]) {
+    const r = $f('#map').getBoundingClientRect();
+    const el = doc().elementFromPoint(r.left + x, r.top + y);
+    el.dispatchEvent(new frame.contentWindow.MouseEvent('click', { bubbles: true, clientX: r.left + x, clientY: r.top + y }));
+  }
+  function type(text) {
+    $f('#answer').value = text;
+    $f('#answer').dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+  }
+  const zaf = () => world.capitalTargets.filter((t) => t.answer === 'ZAF');
+  const start = async (mode) => {
+    geo().startRound('africa', zaf(), mode, null, 'capital');
+    await wait(60);
+  };
+
+  test('Easy: each capital is its own question, all answered by South Africa, the feedback naming its role', async () => {
+    frame = document.createElement('iframe');
+    frame.style.cssText = 'position:absolute;left:-5000px;top:0;width:1200px;height:760px';
+    frame.src = '../index.html?set=world';
+    document.body.appendChild(frame);
+    for (let i = 0; i < 100 && !frame.contentWindow?.geo; i++) await wait(50);
+    ok(geo(), 'the game did not start');
+    await start('easy');
+    eq(geo().round.queue.length, 3);
+    const t = target();
+    eq($f('#prompt').textContent, `${t.capital.name}: click its country`);
+    clickAt(geo().map.project(world.byId.get('ZAF').anchor));
+    ok($f('#feedback').textContent.startsWith(`Right: ${t.capital.name} is South Africa's ${t.capital.role} capital`), $f('#feedback').textContent);
+  });
+  test('Hard: name any capital and place it, then the others; one named already is not counted', async () => {
+    await start('hard');
+    eq($f('#prompt').textContent, "Name one of this country's three capitals");
+    type('Cape Town');
+    eq([geo().round.step, $f('#prompt').textContent], ['place', 'Where is Cape Town? Click it.']);
+    clickAt(geo().map.project([18.433, -33.9181]));
+    eq([geo().round.index, $f('#prompt').textContent], [1, 'Name one of its other two capitals']);
+    type('Cape Town');
+    eq([$f('#feedback').textContent, geo().round.attempt], ['Cape Town is done: name another.', 1]);
+    type('Pretoria');
+    clickAt(geo().map.project([28.2275, -25.705]));
+    eq($f('#prompt').textContent, 'Name its other capital');
+    type('Bloemfontein');
+    clickAt(geo().map.project([26.2299, -29.12]));
+    await wait(50);
+    eq([geo().round.phase, Object.values(geo().round.results)], ['done', [1, 1, 1]]);
     frame.remove();
   });
 });
@@ -1890,7 +1982,7 @@ group('US states: capitals', () => {
   test('typing: "St Paul" is Saint Paul; another state\'s capital is "other"', () => {
     const n = createCapitalNames(us);
     eq(n.match('St Paul', 'US-MN').kind, 'right');
-    eq(n.match('Columbus', 'US-SC'), { kind: 'other', id: 'US-OH' });
+    eq(n.match('Columbus', 'US-SC'), { kind: 'other', id: 'US-OH', capital: 0 });
   });
 });
 

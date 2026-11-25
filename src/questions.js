@@ -20,7 +20,9 @@
 // The target and the answer are still the country's id; the layer tells a
 // reader these lines apart from the countries' own.
 
-const isCorrect = (place, clickedId) => clickedId === place.id;
+// A target's answer is its own id, or for a capital its country's (answer).
+export const answerId = (place) => place.answer ?? place.id;
+const isCorrect = (place, clickedId) => clickedId === answerId(place);
 
 export const QUESTIONS = {
   locate: {

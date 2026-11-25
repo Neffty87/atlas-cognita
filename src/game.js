@@ -136,6 +136,16 @@ export function modeRules(qtype, mode, layer = 'location') {
 export const MODE_NAMES = ['easy', 'normal', 'hard'];
 export const MODE_IN_V1 = { normal: 'easy', hard: 'normal' };  // a missing mode in v1 is "normal" too
 
+// What answers a target: its own id, or (a capital) its country's.
+const answerOf = (t) => t.answer ?? t.id;
+
+// A place can't be clicked in Easy once every target it answers is answered
+// (a country with three capitals: after all three).
+function isLocked(round, clickedId) {
+  const asks = round.queue.filter((t) => answerOf(t) === clickedId);
+  return asks.length > 0 && asks.every((t) => t.id in round.results);
+}
+
 export function shuffled(items, rng = Math.random) {
   const a = items.slice();
   for (let i = a.length - 1; i > 0; i--) {
@@ -222,8 +232,9 @@ export function shownResults(round) {
 // this round, except the one waiting to be clicked after being revealed.
 export function lockedPlaces(round) {
   if (!round.settings.lockAnswered || round.phase === 'done') return [];
-  const waiting = round.phase === 'revealed' ? current(round).id : null;
-  return round.finished.filter((id) => id !== waiting);
+  const waiting = round.phase === 'revealed' ? answerOf(current(round)) : null;
+  const ids = new Set(round.queue.filter((t) => t.id in round.results).map(answerOf));
+  return [...ids].filter((id) => id !== waiting && isLocked(round, id));
 }
 
 // ----- undo -----
@@ -325,14 +336,14 @@ export function click(round, clickedId, now, { near = false, typed, typo = false
   const target = current(round);
   if (!target || round.pausedAt !== null) return { kind: 'ignored' };
   if (round.phase === 'revealed') {
-    if (clickedId !== target.id) return { kind: 'ignored', target };
+    if (clickedId !== answerOf(target)) return { kind: 'ignored', target };
     remember(round, 'next', target);
     if (placeNext(round)) toPlace(round, 0, now);
     else advance(round, now);
     return { kind: 'next', target };
   }
   // In easy mode a place answered earlier in the round can't be picked again.
-  if (round.settings.lockAnswered && clickedId in round.results) return { kind: 'ignored', target };
+  if (round.settings.lockAnswered && isLocked(round, clickedId)) return { kind: 'ignored', target };
   const correct = round.question.isCorrect(target, clickedId);
   const h = remember(round, correct ? 'correct' : 'wrong', target);
   const event = answerEvent(round, target, clickedId, correct, now);

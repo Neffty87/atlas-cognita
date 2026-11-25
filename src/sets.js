@@ -58,10 +58,21 @@ export async function loadSet(name, root = SETS_ROOT) {
   const cities = (layers.city?.cities || []).map((c) => ({
     ...c, kind: 'city', anchor: c.at, region: byId.get(c.country)?.region, askable: true,
   }));
+  // Capitals as round targets (2026-11-25): one per capital. A country's
+  // first capital keeps the country's id; its others are "<id>~<slug>". Each
+  // is answered by its country (answer) and carries its capital.
+  const capitalTargets = [];
+  for (const p of info.places) {
+    const all = capitalList(layers.capital?.places?.[p.id]);
+    all.forEach((cap, i) => capitalTargets.push({
+      ...p, id: capitalTargetId(p.id, cap, i), answer: p.id, capital: cap, capitalIndex: i, capitalCount: all.length,
+    }));
+  }
   // regionNames: names for regions no scope has to itself (US: the Census regions).
   return { id: info.set, name: info.name, noun: { ...NOUN, ...info.noun }, regionNames: info.regions ?? {}, scopes: info.scopes,
            places: info.places, byId, shapes, pins: pins?.pins ?? null, layers,
            cities, cityById: new Map(cities.map((c) => [c.id, c])),
+           capitalTargets, capitalById: new Map(capitalTargets.map((t) => [t.id, t])),
            dir: dir.href };  // the set's folder: where a layer's own files (flag images) are
 }
 
@@ -71,11 +82,15 @@ export function scopeOf(set, scopeId) {
 
 // The askable places a scope covers (all of them when it lists no regions).
 // With a layer, only the places that layer has a fact for.
-// Cities: the cities whose country is in the scope.
+// Cities: the cities whose country is in the scope. Capitals: one target per
+// capital (a country with several has several; sets.capitalTargets).
 export function placesInScope(set, scopeId, layer = 'location') {
   const scope = scopeOf(set, scopeId);
   if (!scope) throw new Error(`no scope "${scopeId}" in map set "${set.id}"`);
   if (layer === 'city') return (set.cities || []).filter((c) => !scope.regions || scope.regions.includes(c.region));
+  if (layer === 'capital') {
+    return (set.capitalTargets || []).filter((t) => t.askable && (!scope.regions || scope.regions.includes(t.region)));
+  }
   const facts = layer === 'location' ? null : set.layers?.[layer]?.places;
   return set.places.filter((p) => p.askable && (!scope.regions || scope.regions.includes(p.region))
     && (!facts || p.id in facts));
@@ -84,6 +99,24 @@ export function placesInScope(set, scopeId, layer = 'location') {
 // A place's capital: { name, at: [lon, lat], also?, aliases? }, or null.
 export function capitalOf(set, id) {
   return set.layers?.capital?.places?.[id] ?? null;
+}
+
+// All of a place's capitals, the first one first: [{ name, at, role }]
+// (role: what it is for, when there are several; Tyler, 2026-11-25).
+export function capitalsOf(set, id) {
+  return capitalList(capitalOf(set, id));
+}
+function capitalList(c) {
+  if (!c) return [];
+  return [{ name: c.name, at: c.at, role: c.role ?? null },
+          ...(c.also || []).map((a) => ({ name: a.name, at: a.at, role: a.role ?? null }))];
+}
+
+// The round target (and dot) id of a country's capital number i.
+export function capitalTargetId(countryId, cap, i) {
+  if (!i) return countryId;
+  const slug = cap.name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return `${countryId}~${slug}`;
 }
 
 // A place's flag: { url, ratio (width / height) }, or null.

@@ -181,14 +181,45 @@ export function createCityNames(set) {
 }
 
 // Typed capitals (capitals rounds, 2026-11-21): the same rules, over the
-// capitals layer. Each country's capital is its name; its other spellings
-// (`aliases`) and other capitals (`also`: Cape Town for South Africa) count
-// too. "other" is then another country's capital. Names with "City" need
-// it ("Kuwait" is the country, not Kuwait City; Tyler).
+// capitals layer. Each of a country's capitals is a name of its own (its
+// first one with its other spellings, `aliases`; the others, `also`: Cape
+// Town for South Africa). Names with "City" need it ("Kuwait" is the
+// country, not Kuwait City; Tyler).
+// match(text, countryId, { forgive, allowed }): allowed lists which of the
+// country's capitals (by number) count now (several capitals, typed one at
+// a time: the ones not named yet). Besides the kinds above:
+//   { kind: 'right', id, capital, typo }  capital: which one (its number)
+//   { kind: 'done', id, capital }         one of this country's, already named
+//   { kind: 'other', id, capital }        another country's capital
 export function createCapitalNames(set) {
   const caps = set.layers?.capital?.places || {};
-  const places = Object.entries(caps).map(([id, c]) => ({ id, name: c.name, askable: true }));
-  const aliases = Object.fromEntries(Object.entries(caps).map(([id, c]) =>
-    [id, [...(c.aliases || []), ...(c.also || []).map((a) => a.name)]]));
-  return createNames(places, { aliases, ambiguous: {} });
+  const records = [];
+  const aliases = {};
+  for (const [cid, c] of Object.entries(caps)) {
+    [c, ...(c.also || [])].forEach((a, i) => {
+      records.push({ id: `${cid}#${i}`, name: a.name, askable: true });
+      aliases[`${cid}#${i}`] = i === 0 ? c.aliases || [] : [];
+    });
+  }
+  const inner = createNames(records, { aliases, ambiguous: {} });
+  const count = (cid) => 1 + (caps[cid]?.also?.length || 0);
+
+  function match(text, targetId, { forgive = false, allowed = null } = {}) {
+    const ok = allowed ?? [...Array(count(targetId)).keys()];
+    let close = false, other = null;
+    for (const i of ok) {
+      const r = inner.match(text, `${targetId}#${i}`, { forgive });
+      if (r.kind === 'empty') return r;
+      if (r.kind === 'right') return { kind: 'right', id: targetId, capital: i, typo: r.typo };
+      if (r.kind === 'close') close = true;
+      if (r.kind === 'other') other = r.id;
+    }
+    if (!ok.length && nameKey(text)) other = inner.match(text, null).id ?? null;
+    if (other) {
+      const [cid, i] = other.split('#');
+      return { kind: cid === targetId ? 'done' : 'other', id: cid, capital: Number(i) };
+    }
+    return close ? { kind: 'close' } : { kind: 'unknown' };
+  }
+  return { match };
 }

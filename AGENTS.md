@@ -356,6 +356,17 @@ the working record. State here is dated; re-verify before relying on it.
   right; capitals feedback like Cities. US reveal line "Texas is in the
   South." (build_us.py, rebuilt). "I don't know" is "Skip" (S). 224
   browser tests pass.
+- **2026-11-25: Atlas Cognita, and several capitals.** The game is called
+  Atlas Cognita (page, menu, caption, stats, tests page, server window,
+  README, shortcut script; not the folder, the storage keys or the launch
+  configs). Six countries have several capitals (`also` + `role` in
+  capital.json, `roles` in build_capitals.py): every capital is a round
+  target and a dot (`set.capitalTargets`, ids `ZAF~cape-town`, `answer` =
+  the country; `questions.answerId`; game.js locks and "go on" by the
+  answer). Easy asks each; Normal and Hard ask the country once per
+  capital in a row (`groupByAnswer`), any order (`round.chosen`,
+  `capitalsLeft`, `capitalShown` in main.js; `createCapitalNames` gives
+  `capital` and `done`). 229 browser tests pass.
   223 browser tests pass. **Next:** Tyler plays it; his calls on wording,
   the dots' colour and sizes, 100 km, spellings.
 
@@ -413,7 +424,8 @@ stats.html              the stats page, off the menu. src/stats-layout.js arrang
                         `ready` (resolves to window.geoStats) for stats-layout.js to wait on.
 src/ui.js               el() and the number formats, shared by stats-page.js and stats-layout.js
 src/names.js            typing mode: what was typed -> a place (normalising, ALIASES, AMBIGUOUS, one-letter typos);
-                        createCapitalNames(set) for capitals
+                        createCapitalNames(set) for capitals (which capital, several per country),
+                        createCityNames(set) for cities (city + country in one box)
 src/game.js             rounds: queue, attempts, "I don't know" (skip), undo, pause, mix-ups, score,
                         misses, log-event fields. SETTINGS and MODES live here.
 src/questions.js        question types: "locate" (click) and "name" (type; typed: true), per layer

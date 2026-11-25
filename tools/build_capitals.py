@@ -8,12 +8,17 @@ Writes data/sets/world/layers/capital.json:
     "places": { "<country id>": {
         "name": "Nairobi",            the capital asked for and shown (its dot, its pin)
         "at": [lon, lat],
-        "also": [{"name", "at"}],     other cities that count as this country's capital
-                                      (not drawn; typing one is right)
+        "role": "executive",          (several capitals only) what this one is for
+        "also": [{"name", "at", "role"}],  the country's other capitals (Tyler,
+                                      2026-11-25: each asked and drawn, see below)
         "aliases": ["..."] } } }      other spellings that count when typed
 
-A question is about the country (the log's target is the country id), so
-a country has one question whatever its number of capitals. Natural
+Most countries have one capital, asked once. A country with several
+(Bolivia, Eswatini, the Netherlands, Palestine, South Africa, Sri Lanka:
+Tyler, 2026-11-25; Israel keeps Jerusalem only) has each drawn as a dot,
+and asked: Easy names each in turn ("Cape Town: click its country"); Normal
+and Hard ask the country once per capital, the player typing them in any
+order (sets.js, placesInScope; main.js). Natural
 Earth's own pick is wrong or out of date for some, and the names need
 hand work, so FIXES below overrides it; every entry there is a call for
 Tyler (docs/decisions.md, "Capitals").
@@ -33,13 +38,15 @@ from build_data import fetch, OUT  # noqa: E402
 # Natural Earth, or with their own "at").
 # Rule (Tyler, 2026-11-22): a city counts if it is commonly called that
 # country's capital, not if it only hosts the government or is the biggest
-# city. The official capital is shown; "also" lists real second capitals.
-# Old capitals don't count.
+# city; old capitals don't count. Several capitals (Tyler, 2026-11-25):
+# "also" lists the others, and "role" / "roles" say what each is for (the
+# feedback names them; placeholder wording, Tyler's call).
 FIXES = {
     "AND": {"name": "Andorra la Vella"},
     "BDI": {"name": "Gitega", "at": [29.9246, -3.4271]},  # capital since 2019; Bujumbura is the old one
     "BEN": {"pick": "Porto-Novo"},  # Cotonou: the biggest city and seat of government, not the capital
-    "BOL": {"pick": "Sucre", "also": ["La Paz"]},
+    "BOL": {"pick": "Sucre", "also": ["La Paz"],
+            "roles": {"Sucre": "constitutional", "La Paz": "seat of government"}},
     "CHL": {"pick": "Santiago"},
     "CIV": {"pick": "Yamoussoukro"},  # Abidjan: the economic capital
     "COL": {"name": "Bogotá"},
@@ -47,24 +54,29 @@ FIXES = {
     "ISR": {"pick": "Jerusalem"},
     "JPN": {"pick": "Tokyo"},
     "KAZ": {"name": "Astana"},  # Natural Earth still has Nur-Sultan (2019-2022)
-    "LKA": {"pick": "Sri Jayawardenepura Kotte", "also": ["Colombo"]},
+    "LKA": {"pick": "Sri Jayawardenepura Kotte", "also": ["Colombo"],
+            "roles": {"Sri Jayawardenepura Kotte": "legislative", "Colombo": "executive and commercial"}},
     "MAR": {"pick": "Rabat"},
     "MMR": {"pick": "Naypyidaw"},
     "MYS": {"pick": "Kuala Lumpur"},  # Putrajaya: the government's centre, not the capital
     "NGA": {"pick": "Abuja"},
-    "NLD": {"pick": "Amsterdam"},  # The Hague: the seat of government, not the capital
+    "NLD": {"pick": "Amsterdam", "also": [{"name": "The Hague", "at": [4.2994, 52.0705]}],
+            "roles": {"Amsterdam": "constitutional", "The Hague": "seat of government"}},
     "NRU": {"name": "Yaren", "at": [166.9209, -0.5477]},  # no official capital; the government sits here
     "PHL": {"pick": "Manila"},
     "PLW": {"name": "Ngerulmud"},  # Natural Earth names the state, Melekeok
     "PSE": {"name": "Ramallah", "at": [35.2034, 31.9038],
-            "also": [{"name": "East Jerusalem", "at": [35.2345, 31.7857]}]},
-    "SWZ": {"pick": "Mbabane", "also": ["Lobamba"]},
+            "also": [{"name": "East Jerusalem", "at": [35.2345, 31.7857]}],
+            "roles": {"Ramallah": "administrative", "East Jerusalem": "proclaimed"}},
+    "SWZ": {"pick": "Mbabane", "also": ["Lobamba"],
+            "roles": {"Mbabane": "administrative", "Lobamba": "royal and legislative"}},
     "TZA": {"pick": "Dodoma"},
     "USA": {"name": "Washington, D.C."},
     # The drawn Vatican (Natural Earth 1:50m) sits about 1.5 km west of the
     # real one; the dot goes on the drawn shape, where the Rome panel shows it.
     "VAT": {"at": [12.434, 41.902]},
-    "ZAF": {"pick": "Pretoria", "also": ["Cape Town", "Bloemfontein"]},
+    "ZAF": {"pick": "Pretoria", "also": ["Cape Town", "Bloemfontein"],
+            "roles": {"Pretoria": "executive", "Cape Town": "legislative", "Bloemfontein": "judicial"}},
 }
 
 # Other spellings that count when typed (no short forms: "Kuwait" is not
@@ -119,7 +131,12 @@ def main():
             else:
                 problems.append(f"{cid}: no {a} in Natural Earth")
         entry = {"name": " ".join(name.split()), "at": at}
+        roles = fix.get("roles", {})
         if also:
+            if set(roles) != {entry["name"]} | {a["name"] for a in also}:
+                problems.append(f"{cid}: every capital needs a role")
+            entry["role"] = roles.get(entry["name"])
+            also = [{**a, "role": roles.get(a["name"])} for a in also]
             entry["also"] = also
         if ALIASES.get(cid):
             entry["aliases"] = ALIASES[cid]

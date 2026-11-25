@@ -8,7 +8,7 @@ A geography trainer: a map quiz of countries, capitals, flags and cities.
 Double-click **Atlas Cognita** on the desktop, or press the Windows key
 and type "Atlas" (right-click it there to pin it to the taskbar). Both
 run `play.bat`, which starts a small local server (a minimized window called
-"geo-trainer server"; close it to stop) and opens the game in your browser.
+"Atlas Cognita server"; close it to stop) and opens the game in your browser.
 
 If the project folder moves or is renamed, remake the shortcuts:
 `powershell -ExecutionPolicy Bypass -File tools\make_shortcuts.ps1`

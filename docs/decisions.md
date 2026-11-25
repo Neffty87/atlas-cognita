@@ -2159,7 +2159,48 @@ Also asked, answered in conversation (no change yet):
   At full World view (about 27 km a pixel in a 1440 px window) that is
   about 300 km, against Cities' 6 px (about 160 km); zoomed in 4x, 11 px is
   about 75 km, the same as Cities. Same kind of rule, a larger floor.
-- **Several capitals per country:** typing already accepts the others
-  (`also` in capital.json); the dots and Hard's placing step would need to
-  know about more than one. Waiting on Tyler's answers on the details.
+- **Several capitals per country:** built the same day (below).
 
+## Capitals: several per country (Tyler, 2026-11-25)
+
+Bolivia (Sucre, La Paz), Eswatini (Mbabane, Lobamba), the Netherlands
+(Amsterdam, The Hague: new), Palestine (Ramallah, East Jerusalem), South
+Africa (Pretoria, Cape Town, Bloemfontein) and Sri Lanka (Sri
+Jayawardenepura Kotte, Colombo) have several capitals; Israel keeps
+Jerusalem only (Tyler). Each capital has a role (`roles` in
+build_capitals.py; placeholder wording): constitutional / seat of
+government, administrative / royal and legislative, executive /
+legislative / judicial, legislative / executive and commercial,
+administrative / proclaimed.
+
+- **Every capital is a dot and a round target** (`set.capitalTargets`:
+  the first keeps the country's id, the others are `ZAF~cape-town`; each
+  is answered by its country, `answer`). Menu counts count capitals
+  (World 204).
+- **Easy (Tyler):** each capital is its own question ("Cape Town: click
+  its country"), all answered by the country, which locks only once all
+  its capitals are answered. A right click says which one it was: "Right:
+  Cape Town is South Africa's legislative capital; all three: Pretoria
+  (executive), Cape Town (legislative) and Bloemfontein (judicial)." A
+  wrong click on such a country lists its capitals.
+- **Hard (Tyler):** the country is asked once per capital, one after
+  another: "Name one of this country's three capitals", type any, place it;
+  then "Name one of its other two capitals" ... "Name its other capital".
+  Typing one already named says "Cape Town is done: name another." without
+  using a try. **Normal works the same, without the placing (builder's
+  call; Tyler didn't say).** A right name says its role ("Right: Pretoria,
+  the executive capital."); after a miss the line says "Cape Town is in
+  South Africa (its legislative capital)."
+- Not saved, as before.
+
+## Atlas Cognita everywhere (Tyler, 2026-11-25)
+
+The name is now also the test page's title and the server window's title
+(play.bat, "Atlas Cognita server"). Left as they are, because they aren't
+the game's name: the folder `geo-trainer` (Tyler), the browser storage
+keys `geo-trainer.*` (renaming them would forget the remembered settings
+and picks), the preview server configs (`geo-trainer`, `geo-trainer-stats`,
+...), and the frozen sketches. Earlier entries in this file keep the old
+name where it was history.
+
+229 browser tests pass.

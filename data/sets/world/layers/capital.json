@@ -149,13 +149,15 @@
     -65.2595,
     -19.041
    ],
+   "role": "constitutional",
    "also": [
     {
      "name": "La Paz",
      "at": [
       -68.1519,
       -16.496
-     ]
+     ],
+     "role": "seat of government"
     }
    ]
   },
@@ -403,13 +405,15 @@
     31.1333,
     -26.3167
    ],
+   "role": "administrative",
    "also": [
     {
      "name": "Lobamba",
      "at": [
       31.2,
       -26.4667
-     ]
+     ],
+     "role": "royal and legislative"
     }
    ]
   },
@@ -878,6 +882,17 @@
    "at": [
     4.9147,
     52.3519
+   ],
+   "role": "constitutional",
+   "also": [
+    {
+     "name": "The Hague",
+     "at": [
+      4.2994,
+      52.0705
+     ],
+     "role": "seat of government"
+    }
    ]
   },
   "NZL": {
@@ -956,13 +971,15 @@
     35.2034,
     31.9038
    ],
+   "role": "administrative",
    "also": [
     {
      "name": "East Jerusalem",
      "at": [
       35.2345,
       31.7857
-     ]
+     ],
+     "role": "proclaimed"
     }
    ]
   },
@@ -1161,20 +1178,23 @@
     28.2275,
     -25.705
    ],
+   "role": "executive",
    "also": [
     {
      "name": "Cape Town",
      "at": [
       18.433,
       -33.9181
-     ]
+     ],
+     "role": "legislative"
     },
     {
      "name": "Bloemfontein",
      "at": [
       26.2299,
       -29.12
-     ]
+     ],
+     "role": "judicial"
     }
    ]
   },
@@ -1205,13 +1225,15 @@
     79.95,
     6.9
    ],
+   "role": "legislative",
    "also": [
     {
      "name": "Colombo",
      "at": [
       79.8578,
       6.932
-     ]
+     ],
+     "role": "executive and commercial"
     }
    ]
   },
