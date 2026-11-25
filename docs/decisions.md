@@ -1891,3 +1891,13 @@ the top 100 against 7% of people in million-plus cities, Africa at 3%
 against 12%: the skew the top-up is for. Not game data yet; no layer,
 no menu row.
 
+Tyler's read of the ranking (same day): he recognises nearly all of the
+top 75, about 40% of 76-100, about 10% after that, and a few of the
+big cities in neither index. So the list is now built as **the combined
+top 75, then a size top-up from everything else** (`CORE = 75`): the
+indexes' lower places compete on size with cities in neither. The first
+25 of the top-up are Dhaka, Kolkata, Karachi, Lagos, Manila, Kinshasa,
+Tehran, Lahore... up to Hanoi, Kabul, Shenyang. 75 + 25 is Europe 25%,
+Africa 6%, Asia 42% (against 7%, 12%, 56% of people in million-plus
+cities). Length still Tyler's call.
+

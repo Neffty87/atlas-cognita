@@ -31,7 +31,9 @@ SRC = os.path.join(ROOT, "tools", "city_sources")
 NE = os.path.join(ROOT, ".cache", "natural-earth", "ne_10m_populated_places.geojson")
 OUT = os.path.join(ROOT, "docs", "cities", "candidates.md")
 
-TOPUP = 40          # how many size top-up rows to list
+CORE = 75           # top of the combined ranking kept as is (Tyler, 2026-11-25)
+TOPUP = 50          # how many size top-up rows to list
+TOPUP_SHOWN = (25, 50)  # core + this many top-up rows, in the region table
 TOPUP_KM = 50       # a place this close to a listed city is the same city
 CAPITAL_KM = 30     # a listed city this close to its country's capital is that capital
 CUTOFFS = (50, 75, 100, 130)
@@ -150,8 +152,10 @@ def main():
 
     ranked = sorted(cities.values(), key=lambda c: (c["score"], c["kearney"] or 999))
 
-    # Size top-up: the largest places that aren't already a listed city.
-    taken = [c["at"] for c in ranked]
+    # Size top-up: the largest places that aren't one of the top CORE. Index
+    # cities below CORE compete here on size, under their index name and rank.
+    taken = [c["at"] for c in ranked[:CORE]]
+    tail = ranked[CORE:]
     topup = []
     for q in sorted(ne, key=people, reverse=True):
         if not q["POP2025"]:
@@ -162,11 +166,14 @@ def main():
         iso = q["ADM0_A3"] if q["ADM0_A3"] in places else q["SOV_A3"]
         place = places.get(iso)
         cap = capitals.get(iso)
+        index = next((c for c in tail if c["iso"] == iso and km(at, c["at"]) < TOPUP_KM), None)
         topup.append({
-            "name": q["NAME"], "iso": iso, "people": people(q), "uncounted": not q["POP2025"],
+            "name": index["name"] if index else q["NAME"], "iso": iso,
+            "people": people(q), "uncounted": False,
             "country": place["name"] if place else iso,
             "region": place["region"] if place else "?",
             "capital": bool(cap) and km(at, cap["at"]) < CAPITAL_KM,
+            "rank": ranked.index(index) + 1 if index else None,
         })
         taken.append(at)
         if len(topup) == TOPUP:
@@ -215,24 +222,24 @@ def write(ranked, topup, ref, ref_total):
     L.append("## Region shares at each cutoff")
     L.append("")
     L.append("Share of the list in each of the game's regions (the Middle East is in Asia; "
-             "Mexico and Central America are in North America). The last column is each "
-             "region's share of the people living in million-plus urban areas.")
+             "Mexico and Central America are in North America). \"Top N\" is the combined "
+             f"ranking alone; \"{CORE} + N\" is its top {CORE} plus the first N of the size "
+             "top-up. The last column is each region's share of the people living in "
+             "million-plus urban areas.")
     L.append("")
-    head = "| Region | " + " | ".join(f"Top {n}" for n in CUTOFFS) + f" | All {len(ranked)} | Urban people |"
-    L.append(head)
-    L.append("|---" * (len(CUTOFFS) + 3) + "|")
+    lists = [(f"Top {n}", ranked[:n]) for n in CUTOFFS]
+    lists += [(f"**{CORE} + {n}**", ranked[:CORE] + topup[:n]) for n in TOPUP_SHOWN]
+    L.append("| Region | " + " | ".join(name for name, _ in lists) + " | Urban people |")
+    L.append("|---" * (len(lists) + 2) + "|")
+
+    def share(rows, test):
+        k = sum(1 for c in rows if test(c))
+        return f"{k} ({100 * k / len(rows):.0f}%)"
     for r in regions:
-        cells = []
-        for n in CUTOFFS + (len(ranked),):
-            k = sum(1 for c in ranked[:n] if c["region"] == r)
-            cells.append(f"{k} ({100 * k / n:.0f}%)")
+        cells = [share(rows, lambda c: c["region"] == r) for _, rows in lists]
         cells.append(f"{100 * ref.get(r, 0) / ref_total:.0f}%")
         L.append(f"| {REGION_NAME[r]} | " + " | ".join(cells) + " |")
-    caps = []
-    for n in CUTOFFS + (len(ranked),):
-        k = sum(1 for c in ranked[:n] if c["capital"])
-        caps.append(f"{k} ({100 * k / n:.0f}%)")
-    L.append("| *Capitals* | " + " | ".join(caps) + " | |")
+    L.append("| *Capitals* | " + " | ".join(share(rows, lambda c: c["capital"]) for _, rows in lists) + " | |")
     L.append("")
 
     # Ranked table.
@@ -249,17 +256,21 @@ def write(ranked, topup, ref, ref_total):
     L.append("")
 
     # Top-up.
-    L.append(f"## Size top-up ({len(topup)} largest urban areas in neither index)")
+    L.append(f"## Size top-up ({len(topup)} largest urban areas outside the top {CORE})")
     L.append("")
-    L.append(f"Largest first; a place within {TOPUP_KM} km of a listed city counts as that city "
-             "(so Delhi is New Delhi, Kawasaki is Tokyo). Only places with a UN figure. "
-             "Natural Earth's names.")
+    L.append(f"Largest first, from everything outside the combined top {CORE}: the indexes' "
+             f"own lower places (their combined rank shown, under their index name) and "
+             f"cities in neither (Natural Earth's name, no rank). A place within {TOPUP_KM} km "
+             f"of a city already listed counts as that city (Delhi is New Delhi, Kawasaki is "
+             f"Tokyo). Only places with a UN figure. The # continues from {CORE}.")
     L.append("")
-    L.append("| # | City | Country | Region | People (M) | Capital |")
-    L.append("|---:|---|---|---|---:|:---:|")
-    for i, c in enumerate(topup, 1):
+    L.append("| # | City | Country | Region | People (M) | Ranked | Capital |")
+    L.append("|---:|---|---|---|---:|---:|:---:|")
+    for i, c in enumerate(topup, CORE + 1):
         L.append(f"| {i} | {c['name']} | {c['country']} | {REGION_NAME.get(c['region'], '?')} "
-                 f"| {fmt_people(c)} | {'yes' if c['capital'] else ''} |")
+                 f"| {fmt_people(c)} | {c['rank'] or '–'} | {'yes' if c['capital'] else ''} |")
+        if i - CORE in TOPUP_SHOWN[:-1]:
+            L.append(f"| | **— {i} —** | | | | | |")
     L.append("")
     L.append("## Sources")
     L.append("")

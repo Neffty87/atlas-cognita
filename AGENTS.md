@@ -322,7 +322,8 @@ the working record. State here is dated; re-verify before relying on it.
   writes `docs/cities/candidates.md`: Kearney GCI 2025 + Mori GPCI 2025
   (`tools/city_sources/*.tsv`, copied by hand from the reports' PDFs; the
   kearney.com web pages don't load for fetch tools), Natural Earth sizes,
-  region shares, a size top-up. No game code. **Next:** Tyler picks the
+  region shares, and a size top-up from everything outside the top 75
+  (`CORE`, Tyler's read). No game code. **Next:** Tyler picks the
   cutoff; then a `city` layer.
 
 ## Working agreement

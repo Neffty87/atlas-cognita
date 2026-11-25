@@ -8,17 +8,17 @@ Built by `tools/build_city_candidates.py` (rerun it; don't edit by hand). Not ga
 
 ## Region shares at each cutoff
 
-Share of the list in each of the game's regions (the Middle East is in Asia; Mexico and Central America are in North America). The last column is each region's share of the people living in million-plus urban areas.
+Share of the list in each of the game's regions (the Middle East is in Asia; Mexico and Central America are in North America). "Top N" is the combined ranking alone; "75 + N" is its top 75 plus the first N of the size top-up. The last column is each region's share of the people living in million-plus urban areas.
 
-| Region | Top 50 | Top 75 | Top 100 | Top 130 | All 159 | Urban people |
-|---|---|---|---|---|---|---|
-| Africa | 0 (0%) | 2 (3%) | 3 (3%) | 7 (5%) | 14 (9%) | 12% |
-| Asia | 13 (26%) | 22 (29%) | 39 (39%) | 59 (45%) | 80 (50%) | 56% |
-| Europe | 20 (40%) | 25 (33%) | 29 (29%) | 29 (22%) | 29 (18%) | 7% |
-| North America | 13 (26%) | 17 (23%) | 20 (20%) | 21 (16%) | 22 (14%) | 14% |
-| South America | 2 (4%) | 6 (8%) | 6 (6%) | 11 (8%) | 11 (7%) | 10% |
-| Oceania | 2 (4%) | 3 (4%) | 3 (3%) | 3 (2%) | 3 (2%) | 1% |
-| *Capitals* | 23 (46%) | 37 (49%) | 44 (44%) | 53 (41%) | 59 (37%) | |
+| Region | Top 50 | Top 75 | Top 100 | Top 130 | **75 + 25** | **75 + 50** | Urban people |
+|---|---|---|---|---|---|---|---|
+| Africa | 0 (0%) | 2 (3%) | 3 (3%) | 7 (5%) | 6 (6%) | 13 (10%) | 12% |
+| Asia | 13 (26%) | 22 (29%) | 39 (39%) | 59 (45%) | 42 (42%) | 52 (42%) | 56% |
+| Europe | 20 (40%) | 25 (33%) | 29 (29%) | 29 (22%) | 25 (25%) | 26 (21%) | 7% |
+| North America | 13 (26%) | 17 (23%) | 20 (20%) | 21 (16%) | 17 (17%) | 20 (16%) | 14% |
+| South America | 2 (4%) | 6 (8%) | 6 (6%) | 11 (8%) | 7 (7%) | 11 (9%) | 10% |
+| Oceania | 2 (4%) | 3 (4%) | 3 (3%) | 3 (2%) | 3 (3%) | 3 (2%) | 1% |
+| *Capitals* | 23 (46%) | 37 (49%) | 44 (44%) | 53 (41%) | 46 (46%) | 51 (41%) | |
 
 ## Ranked (159 cities)
 
@@ -188,52 +188,63 @@ Share of the list in each of the game's regions (the Middle East is in Asia; Mex
 | 158 | Khartoum | Sudan | Africa | 157.0 | 157 | – | 7.0 | yes |
 | 159 | Surat | India | Asia | 158.0 | 158 | – | 5.1 |  |
 
-## Size top-up (40 largest urban areas in neither index)
+## Size top-up (50 largest urban areas outside the top 75)
 
-Largest first; a place within 50 km of a listed city counts as that city (so Delhi is New Delhi, Kawasaki is Tokyo). Only places with a UN figure. Natural Earth's names.
+Largest first, from everything outside the combined top 75: the indexes' own lower places (their combined rank shown, under their index name) and cities in neither (Natural Earth's name, no rank). A place within 50 km of a city already listed counts as that city (Delhi is New Delhi, Kawasaki is Tokyo). Only places with a UN figure. The # continues from 75.
 
-| # | City | Country | Region | People (M) | Capital |
-|---:|---|---|---|---:|:---:|
-| 1 | Chattogram | Bangladesh | Asia | 6.7 |  |
-| 2 | Hanoi | Vietnam | Asia | 6.0 | yes |
-| 3 | Kabul | Afghanistan | Asia | 5.8 | yes |
-| 4 | Guiyang | China | Asia | 4.8 |  |
-| 5 | Dar es Salaam | Tanzania | Africa | 4.8 |  |
-| 6 | Detroit | United States | North America | 4.5 |  |
-| 7 | Kano | Nigeria | Africa | 4.5 |  |
-| 8 | Brasília | Brazil | South America | 4.5 | yes |
-| 9 | Algiers | Algeria | Africa | 4.2 | yes |
-| 10 | Kanpur | India | Asia | 4.1 |  |
-| 11 | Changchun | China | Asia | 4.1 |  |
-| 12 | Fortaleza | Brazil | South America | 4.0 |  |
-| 13 | Medellín | Colombia | South America | 4.0 |  |
-| 14 | Jaipur | India | Asia | 3.9 |  |
-| 15 | Zibo | China | Asia | 3.8 |  |
-| 16 | Faisalabad | Pakistan | Asia | 3.8 |  |
-| 17 | Ibadan | Nigeria | Africa | 3.8 |  |
-| 18 | Curitiba | Brazil | South America | 3.7 |  |
-| 19 | Dakar | Senegal | Africa | 3.7 | yes |
-| 20 | Taiyuan | China | Asia | 3.7 |  |
-| 21 | Aleppo | Syria | Asia | 3.6 |  |
-| 22 | Sanaa | Yemen | Asia | 3.6 | yes |
-| 23 | Lucknow | India | Asia | 3.5 |  |
-| 24 | Pyongyang | North Korea | Asia | 3.5 | yes |
-| 25 | Fuzhou | China | Asia | 3.4 |  |
-| 26 | Lanzhou | China | Asia | 3.4 |  |
-| 27 | Campinas | Brazil | South America | 3.4 |  |
-| 28 | Xiamen | China | Asia | 3.3 |  |
-| 29 | Athens | Greece | Europe | 3.3 | yes |
-| 30 | Damascus | Syria | Asia | 3.3 | yes |
-| 31 | Jinxi | China | Asia | 3.2 |  |
-| 32 | San Diego | United States | North America | 3.2 |  |
-| 33 | Nagpur | India | Asia | 3.2 |  |
-| 34 | Shijiazhuang | China | Asia | 3.2 |  |
-| 35 | Jilin | China | Asia | 3.2 |  |
-| 36 | Nanchang | China | Asia | 3.2 |  |
-| 37 | Guayaquil | Ecuador | South America | 3.2 |  |
-| 38 | Mashhad | Iran | Asia | 3.2 |  |
-| 39 | Wenzhou | China | Asia | 3.1 |  |
-| 40 | İzmir | Turkey | Asia | 3.1 |  |
+| # | City | Country | Region | People (M) | Ranked | Capital |
+|---:|---|---|---|---:|---:|:---:|
+| 76 | Dhaka | Bangladesh | Asia | 19.4 | 120 | yes |
+| 77 | Kolkata | India | Asia | 18.7 | 143 |  |
+| 78 | Karachi | Pakistan | Asia | 16.9 | 152 |  |
+| 79 | Lagos | Nigeria | Africa | 14.1 | 133 |  |
+| 80 | Manila | Philippines | Asia | 13.9 | 79 | yes |
+| 81 | Kinshasa | Democratic Republic of the Congo | Africa | 13.9 | 141 | yes |
+| 82 | Tehran | Iran | Asia | 9.4 | 132 | yes |
+| 83 | Lahore | Pakistan | Asia | 9.3 | 144 |  |
+| 84 | Chennai | India | Asia | 9.2 | 115 |  |
+| 85 | Wuhan | China | Asia | 8.8 | 89 |  |
+| 86 | Bangalore | India | Asia | 8.8 | 101 |  |
+| 87 | Tianjin | China | Asia | 8.7 | 100 |  |
+| 88 | Hyderabad | India | Asia | 8.2 | 129 |  |
+| 89 | Chongqing | China | Asia | 7.8 | 106 |  |
+| 90 | Baghdad | Iraq | Asia | 7.3 | 153 | yes |
+| 91 | Ho Chi Minh | Vietnam | Asia | 7.3 | 95 |  |
+| 92 | Luanda | Angola | Africa | 7.2 | 154 | yes |
+| 93 | Khartoum | Sudan | Africa | 7.0 | 158 | yes |
+| 94 | Ahmedabad | India | Asia | 7.0 | 151 |  |
+| 95 | Chattogram | Bangladesh | Asia | 6.7 | – |  |
+| 96 | Belo Horizonte | Brazil | South America | 6.6 | 105 |  |
+| 97 | Pune | India | Asia | 6.1 | 148 |  |
+| 98 | Hanoi | Vietnam | Asia | 6.0 | – | yes |
+| 99 | Kabul | Afghanistan | Asia | 5.8 | – | yes |
+| 100 | Shenyang | China | Asia | 5.8 | 128 |  |
+| | **— 100 —** | | | | | |
+| 101 | Abidjan | Côte d'Ivoire | Africa | 5.4 | 135 |  |
+| 102 | Yangon | Myanmar | Asia | 5.4 | 156 |  |
+| 103 | Alexandria | Egypt | Africa | 5.2 | 150 |  |
+| 104 | Surat | India | Asia | 5.1 | 159 |  |
+| 105 | Addis Ababa | Ethiopia | Africa | 5.1 | 147 | yes |
+| 106 | Chengdu | China | Asia | 5.0 | 81 |  |
+| 107 | Xi'an | China | Asia | 4.9 | 96 |  |
+| 108 | Nairobi | Kenya | Africa | 4.9 | 104 | yes |
+| 109 | Guadalajara | Mexico | North America | 4.8 | 109 |  |
+| 110 | Guiyang | China | Asia | 4.8 | – |  |
+| 111 | Dar es Salaam | Tanzania | Africa | 4.8 | – |  |
+| 112 | Porto Alegre | Brazil | South America | 4.5 | 102 |  |
+| 113 | Detroit | United States | North America | 4.5 | – |  |
+| 114 | Nanjing | China | Asia | 4.5 | 87 |  |
+| 115 | Kano | Nigeria | Africa | 4.5 | – |  |
+| 116 | Saint Petersburg | Russia | Europe | 4.5 | 99 |  |
+| 117 | Brasília | Brazil | South America | 4.5 | – | yes |
+| 118 | Harbin | China | Asia | 4.4 | 134 |  |
+| 119 | Ankara | Turkey | Asia | 4.4 | 103 | yes |
+| 120 | Monterrey | Mexico | North America | 4.3 | 97 |  |
+| 121 | Recife | Brazil | South America | 4.2 | 112 |  |
+| 122 | Algiers | Algeria | Africa | 4.2 | – | yes |
+| 123 | Kanpur | India | Asia | 4.1 | – |  |
+| 124 | Salvador | Brazil | South America | 4.1 | 111 |  |
+| 125 | Changchun | China | Asia | 4.1 | – |  |
 
 ## Sources
 
