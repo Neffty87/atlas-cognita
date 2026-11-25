@@ -1,0 +1,25 @@
+/* Sketch (2026-11-25): Click Hard's forgiveness. On top of the game's tokens.css and app.css. */
+
+body { display: flex; height: 100vh; overflow: hidden; font-size: 13px; }
+#stage { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+#zones { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.zone { fill: color-mix(in oklab, var(--answer-1) 14%, transparent); stroke: var(--answer-1); stroke-width: 1px; }
+.zone.px { fill: color-mix(in oklab, var(--look-here) 14%, transparent); stroke: var(--look-here); }
+#prompt-box { position: absolute; left: 20px; top: 14px; pointer-events: none; }
+#ask { font-size: 26px; }
+#said { margin-top: 4px; }
+
+#controls {
+  width: 340px; flex: none; padding: 16px 18px; overflow: auto;
+  border-left: 1px solid var(--rule); background: var(--paper); color: var(--ink);
+}
+#controls h1 { font-size: 16px; font-weight: normal; margin: 0 0 12px; }
+#controls .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+#controls .row > .muted { width: 52px; }
+#controls input[type="range"] { flex: 1; min-width: 120px; accent-color: var(--look-here); }
+#controls p { line-height: 1.45; }
+.muted { color: var(--ink-mid); }
+.small { font-size: 12px; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--rule); }
+.seg button { padding: 3px 8px; border: 0; }
+.seg button + button { border-left: 1px solid var(--rule); }

@@ -2295,7 +2295,8 @@ group('cities: data and rules', () => {
     eq(n.match('Seoul, Korea', 'city:seoul'), { kind: 'wrong-country', country: null, ambiguous: true });
     eq(n.match('Osaka, Narnia', 'city:osaka'), { kind: 'wrong-country', country: null });
     eq(n.match('Osak, Japn', 'city:osaka', { forgive: true }), { kind: 'right', id: 'city:osaka', typo: true });
-    eq(n.match('Osak, Japan', 'city:osaka').kind, 'close');
+    eq(n.match('Osak, Japan', 'city:osaka'), { kind: 'close', part: 'city' });
+    eq(n.match('Osaka, Japn', 'city:osaka'), { kind: 'close', part: 'country' });
     eq(n.match('Atlantis, Japan', 'city:osaka').kind, 'unknown');
   });
 });
@@ -2410,6 +2411,7 @@ group('cities: a round on the game page', () => {
     ok(/km off\.$/.test($f('#feedback').textContent), $f('#feedback').textContent);
     const u = target();
     clickAt(geo().map.project([-20, 40]));     // the Atlantic
+    eq($f('#feedback').textContent, 'Too far.');   // no distance yet: it would say where the city is
     clickAt(geo().map.project([-20, 40]));
     eq([geo().round.phase, geo().round.results[u.id]], ['revealed', 0]);
     const ev = geo().round.history.at(-1).event;
@@ -2429,7 +2431,7 @@ group('cities: a round on the game page', () => {
     eq([$f('#feedback').textContent, geo().round.history.length], ['Add its country.', 0]);
     type(`${t.name.slice(0, -1)}, Japn`);   // one letter off in each: forgiven in Easy
     eq(geo().round.results[t.id], 1);
-    ok($f('#feedback').textContent.includes(`${t.name}, Japan`), $f('#feedback').textContent);
+    eq($f('#feedback').textContent, `Right: you typed ${t.name.slice(0, -1)}, Japn; it's spelled ${t.name}, Japan.`);
     const u = target();
     type(`${t.name}, Japan`);               // the other city: a mix-up
     eq([geo().round.attempt, geo().round.wrongFor[t.id]], [2, [u.id]]);
@@ -2438,7 +2440,7 @@ group('cities: a round on the game page', () => {
     await start('asia', ['city:osaka'], 'normal', 'name');
     eq([doc().documentElement.dataset.map, shownMarks(), unseen()], ['plain', 22, []]);
     type('Osaka, South Korea');
-    ok($f('#feedback').textContent.startsWith("Osaka isn't in South Korea."), $f('#feedback').textContent);
+    eq($f('#feedback').textContent, 'Wrong country. One more try.');
     type('Osaka, Korea');
     eq(geo().round.phase, 'revealed');
     eq($f('#prompt').textContent, 'Osaka, Japan');
@@ -2457,6 +2459,17 @@ group('cities: a round on the game page', () => {
     await wait(50);
     eq([doc().body.dataset.screen, doc().querySelectorAll('#map .point').length], ['end', 3]);
     ok($f('#map .point[data-id="city:sydney"]').classList.contains('tint-1'), 'Sydney is not coloured');
+  });
+  test('Singapore and Hong Kong are named once; text naming nothing says "Incorrect."', async () => {
+    await start('asia', ['city:hong-kong'], 'normal', 'name');
+    type('Atlantis, Japan');
+    eq($f('#feedback').textContent, 'Incorrect.');
+    type('Nowhere');
+    eq($f('#prompt').textContent, 'Hong Kong');
+    await start('asia', ['city:bangkok', 'city:singapore'], 'easy', 'locate');
+    const right = target().id === 'city:singapore';
+    clickAt(at('city:singapore'));             // right ("Singapore.") or a mix-up ("That's Singapore.")
+    eq($f('#feedback').textContent, right ? 'Singapore.' : "That's Singapore.");
   });
   test('nothing from a cities round reaches the log (paused)', async () => {
     eq(saved.filter((l) => l.layer === 'city').length, 0);

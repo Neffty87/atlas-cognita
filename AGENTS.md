@@ -345,7 +345,10 @@ the working record. State here is dated; re-verify before relying on it.
   Then Tyler's picks from `sketch/city-dots.html`: dot inside and hover
   colours and edge per theme in tokens.css (dark: a step lighter than the
   land; light: lighter than the land, white on hover; edges darker than the
-  land, a little lighter on the light map). Colours decided.
+  land, a little lighter on the light map). Colours decided. Tyler's answers
+  on the placeholders: city-states named once (`cityLabel`), no distance
+  before the last Hard miss, plainer typing feedback; Click Hard's rule
+  waits on `sketch/city-hard.html`.
   223 browser tests pass. **Next:** Tyler plays it; his calls on wording,
   the dots' colour and sizes, 100 km, spellings.
 
@@ -430,6 +433,8 @@ sketch/stats-layout.*    four layouts of the stats page (2026-11-20); Tyler pick
 sketch/bar.*            four bottom bars on a still round screen (2026-11-21); Tyler picked B (changed). Frozen.
 sketch/capitals.*       capital markers on the capitals modes (2026-11-22); Tyler's pick is in the game.
                         Frozen (its CSS overrides the game's, so it may drift).
+sketch/city-hard.*      Cities Click Hard's forgiveness on the World map (2026-11-25): km / px / either,
+                        circles, scale readout, practice. Waiting on Tyler's pick.
 sketch/city-dots.*      the Cities dots' colours (2026-11-25), four tests: edge lighter vs darker;
                         dark map edge x inside; light map which way; light map edge x inside. Tyler's
                         picks are in the game; frozen. Uses the

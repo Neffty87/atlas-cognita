@@ -129,7 +129,8 @@ export function createNames(places, { aliases = ALIASES, ambiguous = AMBIGUOUS }
 //                                       text names none; ambiguous: "Korea")
 //   { kind: 'no-country' }              the asked city, no country typed
 //   { kind: 'no-city' }                 only a country typed
-//   { kind: 'close' } / { kind: 'unknown' } / { kind: 'empty' }  as above
+//   { kind: 'close', part }             one letter off, not forgiven; part: 'city' or 'country'
+//   { kind: 'unknown' } / { kind: 'empty' }  as above
 // main.js counts 'no-country' and 'no-city' as no answer: it says what's missing.
 export function createCityNames(set) {
   const cities = set.cities || [];
@@ -154,7 +155,7 @@ export function createCityNames(set) {
         const countryPart = (cityFirst ? w.slice(i) : w.slice(0, w.length - i)).join(' ');
         const c = cityNames.match(cityPart, targetId, { forgive });
         if (c.kind === 'other') { consider(2, { kind: 'other', id: c.id }); continue; }
-        if (c.kind === 'close') { consider(6, { kind: 'close' }); continue; }
+        if (c.kind === 'close') { consider(6, { kind: 'close', part: 'city' }); continue; }
         if (c.kind !== 'right') continue;
         if (!countryPart) {
           const alone = own.some((id) => countries.keysOf(id).includes(nameKey(target.name)));
@@ -167,7 +168,7 @@ export function createCityNames(set) {
         if (k.kind === 'right') consider(c.typo || k.typo ? 1 : 0, { kind: 'right', id: targetId, typo: c.typo || k.typo });
         else if (k.kind === 'other') consider(3, { kind: 'wrong-country', country: k.id });
         else if (k.kind === 'ambiguous') consider(3, { kind: 'wrong-country', country: null, ambiguous: true });
-        else if (k.kind === 'close') consider(5, { kind: 'close' });
+        else if (k.kind === 'close') consider(5, { kind: 'close', part: 'country' });
         else consider(5, { kind: 'wrong-country', country: null });
       }
     }

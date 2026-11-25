@@ -2077,3 +2077,32 @@ edge is now per theme too (dark keeps land 55%). The dots' colours are
 decided; `sketch/city-dots.*` is frozen. Sizes (3.6 px, 5.6 px hovered,
 30 px click areas) are still placeholders.
 
+### World cities: Tyler's answers on the placeholders (2026-11-25)
+
+Unmentioned items are accepted as they are (Tyler: assume approval).
+- **Click Hard's 100 km:** Tyler couldn't picture 12 px on the whole
+  world, so `sketch/city-hard.html` shows it: the World map as a World
+  round draws it, circles of what would count around every city (km only,
+  pixels only, or whichever is more generous), sliders, a scale readout
+  (in a 1440 px window: 1 px is about 36 km, so 12 px is about 430 km and
+  100 km under 3 px), and a practice mode. **Waiting on Tyler's pick.**
+- **Short regions (noted, not done):** if South America (4), Oceania (3)
+  and Africa (5) feel too short, Tyler would make them one round, a
+  category like "Southern Hemisphere".
+- **Singapore and Hong Kong are named once** ("Singapore.", not
+  "Singapore, Singapore."), in feedback, the typed answer and the end
+  screen (`cityLabel` in main.js).
+- **Menu, notes and everything on it:** Tyler will handle them later.
+- **Click Hard:** a far click says only "Too far." The distance comes with
+  the last miss (before it, it would say where the city is). A right click
+  still says how far off it was.
+- **Type feedback:** the right city in another country says "Wrong
+  country." (no name); a misspelling says which part ("Close: check the
+  city's spelling." / "... country's ..."); a forgiven typo says what was
+  typed ("Right: you typed Osak, Japn; it's spelled Osaka, Japan.");
+  anything naming no city says "Incorrect." (Cities only; Countries typing
+  is as it was.)
+- **Not saved yet** (Tyler).
+
+224 browser tests pass.
+

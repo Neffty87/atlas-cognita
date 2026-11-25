@@ -53,7 +53,7 @@ import { questionFor, LAYERS } from './questions.js';
 import { createStore } from './store.js';
 import { loadSet, scopeOf, placesInScope, pinSpots, capitalOf, flagOf, SETS, chosenSet, rememberSet } from './sets.js';
 import { createFlagBoard } from './flags.js';
-import { createNames, createCapitalNames, createCityNames } from './names.js';
+import { createNames, createCapitalNames, createCityNames, nameKey } from './names.js';
 import { THEMES, TOGGLES, loadSettings, saveSettings, applySettings } from './settings.js';
 import { drawTicks } from './ticks.js';
 import { viewOf, mainShapes, drawnElsewhere } from './layout.js';
@@ -220,12 +220,15 @@ const cityRound = () => roundLayer() === 'city';
 // A place or a city, by id (clicks, mix-ups and log lines carry either).
 const placeOf = (id) => (id ? set.byId.get(id) ?? set.cityById.get(id) : undefined);
 const countryOf = (city) => set.byId.get(city.country)?.name ?? city.country;
+// A city with its country ("Osaka, Japan"), or its name alone when the city
+// is its country (Singapore, Hong Kong; Tyler, 2026-11-25: name it once).
+const cityLabel = (city) => (nameKey(city.name) === nameKey(countryOf(city)) ? city.name : `${city.name}, ${countryOf(city)}`);
 
 // What is clicked or typed for a place in this round: its name, or its capital's.
 // Cities: a typed answer is the city and its country ("Osaka, Japan").
 function answerOf(place, r = round) {
   if (!place) return '';
-  if (place.kind === 'city') return r?.question.typed ? `${place.name}, ${countryOf(place)}` : place.name;
+  if (place.kind === 'city') return r?.question.typed ? cityLabel(place) : place.name;
   return r?.question.layer === 'capital' ? capitalOf(set, place.id)?.name ?? place.name : place.name;
 }
 
@@ -866,15 +869,16 @@ function answer(id, near, via = null, at = null) {
     syncMarks();
     // Cities: a right click names the city's country, to learn the link.
     feedback(res.kind === 'correct' && cityRound()
-      ? `${res.target.name}, ${countryOf(res.target)}.` + (round.settings.placeKm ? ` ${Math.round(lastKm)} km off.` : '')
+      ? `${cityLabel(res.target)}.` + (round.settings.placeKm ? ` ${Math.round(lastKm)} km off.` : '')
       : '');
   } else if (res.kind === 'wrong') {
     const clicked = placeOf(id);
     if (id && flagRound()) board.flash(id, ['wrong', 'named'], SETTINGS.flagNameMs);  // red, with its name for a moment
     else if (id) map.flash(id, 'wrong', SETTINGS.wrongFlashMs);
     else if (!(via === 'panel' && panels.ripple(lonLat, null, 700, 'ripple miss'))) map.ripple(lonLat, 'ripple miss');
-    const said = !id ? (cityRound() ? `Too far: ${Math.round(lastKm)} km away.` : 'Too far.')
-      : cityRound() ? `That's ${clicked.name}, ${countryOf(clicked)}.`
+    // Cities Hard: how far only with the last miss (before it, it would say where the city is; Tyler).
+    const said = !id ? (cityRound() && res.revealed ? `Too far: ${Math.round(lastKm)} km away.` : 'Too far.')
+      : cityRound() ? `That's ${cityLabel(clicked)}.`
       : flagRound() ? `That's the flag of ${clicked.name}.`
       : roundLayer() === 'capital' ? `That's ${clicked.name}, capital ${answerOf(clicked)}.` : `That's ${clicked.name}.`;
     if (res.revealed) { syncMarks(); reveal(res.target, said); }
@@ -936,7 +940,8 @@ function onTyped() {
       map.ripple(lonLat);
     }
     syncMarks();
-    feedback(m.typo ? `Right: it's spelled ${answerOf(target)}.` : '');
+    // Cities: a forgiven typo says what was typed too (Tyler, 2026-11-25).
+    feedback(!m.typo ? '' : cityRound() ? `Right: you typed ${text}; it's spelled ${answerOf(target)}.` : `Right: it's spelled ${answerOf(target)}.`);
     if (res.place) { box.blur(); syncPlacing(); }
   } else {
     if (id && !flagRound()) map.flash(id, 'wrong', SETTINGS.wrongFlashMs);
@@ -968,16 +973,13 @@ function onTyped() {
   afterMove();
 }
 
-// What a wrong typed city answer says (wording is a placeholder).
+// What a wrong typed city answer says (Tyler, 2026-11-25): the wrong
+// country without naming it, which part is misspelled, else "Incorrect."
 function citySaid(m, target, another) {
   if (m.kind === 'other') return `Not ${placeOf(m.id).name}. ${another}`;
-  if (m.kind === 'wrong-country') {
-    return m.ambiguous ? `Which one? ${another}`
-      : m.country ? `${target.name} isn't in ${set.byId.get(m.country).name}. ${another}`
-      : `Check the country. ${another}`;
-  }
-  if (m.kind === 'close') return 'Close: check the spelling.';
-  return 'Not one of the cities.';
+  if (m.kind === 'wrong-country') return m.ambiguous ? `Which one? ${another}` : `Wrong country. ${another}`;
+  if (m.kind === 'close') return `Close: check the ${m.part === 'country' ? "country's" : "city's"} spelling. ${another}`;
+  return 'Incorrect.';
 }
 
 function onIdk() {
@@ -1040,7 +1042,10 @@ function reveal(target, said) {
     feedback(`${said} ${answerOf(target)} is here: click it to go on.`.trim(), 'reveal', true);
   } else if (typingRound()) feedback(`${said} Type ${answerOf(target)} to go on.`.trim(), '', true);
   else if (roundLayer() === 'capital') feedback(`${said} ${answerOf(target)} is in ${target.name}.`.trim(), 'reveal', true);
-  else if (cityRound()) feedback(`${said} ${target.name}, ${countryOf(target)}, is in blue: click it to go on.`.trim(), 'reveal', true);
+  else if (cityRound()) {
+    const label = cityLabel(target);
+    feedback(`${said} ${label}${label.includes(',') ? ',' : ''} is in blue: click it to go on.`.trim(), 'reveal', true);
+  }
   else feedback(`${said} ${target.name} is in ${whereIs(target)}.`.trim(), 'reveal', true);
 }
 
@@ -1186,7 +1191,7 @@ function renderEnd() {
       : o === 'miss' ? 'missed' : `${o} tries`;
     const li = document.createElement('li');
     const what = roundLayer() === 'capital' ? `${answerOf(p)} <span class="muted">(${p.name})</span>`
-      : cityRound() ? `${p.name} <span class="muted">(${countryOf(p)})</span>`
+      : cityRound() ? (cityLabel(p) === p.name ? p.name : `${p.name} <span class="muted">(${countryOf(p)})</span>`)
       : flagRound() ? `<img class="mini-flag" src="${flagOf(set, p.id).url}" alt="">${p.name}` : p.name;
     li.innerHTML = `<span class="tint-swatch tint-${swatch}"></span>${what} <span class="muted">${note}</span>`;
     list.appendChild(li);

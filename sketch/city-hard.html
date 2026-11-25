@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layer="city" data-map="plain" data-points="hidden">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Click Hard forgiveness · sketch</title>
+  <link rel="stylesheet" href="../src/tokens.css">
+  <link rel="stylesheet" href="../src/app.css">
+  <link rel="stylesheet" href="city-hard.css">
+  <script src="../vendor/d3.min.js"></script>
+</head>
+<!-- Sketch (2026-11-25): how forgiving Cities Click Hard is on the whole World
+     map, by ground distance, by screen pixels, or whichever is more generous.
+     Circles show what would count; Practice asks cities and says how far off
+     a click was. Not maintained once Tyler picks. -->
+<body data-screen="game">
+  <div id="stage">
+    <div id="map"></div>
+    <svg id="zones" aria-hidden="true"></svg>
+    <div id="prompt-box"><div id="ask"></div><div id="said"></div></div>
+  </div>
+  <aside id="controls">
+    <h1>Click Hard: how near counts</h1>
+    <div class="row"><span class="muted">Rule</span>
+      <span class="seg" data-pick="rule">
+        <button data-value="km">Km only (now)</button><button data-value="px">Pixels only</button><button data-value="max">Whichever is more generous</button>
+      </span>
+    </div>
+    <div class="row"><span class="muted">Km</span><input id="km" type="range" min="25" max="400" step="25" value="100"><b id="km-out"></b></div>
+    <div class="row"><span class="muted">Pixels</span><input id="px" type="range" min="2" max="30" step="1" value="12"><b id="px-out"></b></div>
+    <div class="row"><span class="muted">Show</span>
+      <span class="seg" data-pick="zones"><button data-value="on">Circles</button><button data-value="off">No circles</button></span>
+      <span class="seg" data-pick="dots"><button data-value="off">No dots (as Hard)</button><button data-value="on">Dots</button></span>
+    </div>
+    <div class="row"><span class="muted">Map</span>
+      <span class="seg" data-pick="theme"><button data-value="light">Light</button><button data-value="dark">Dark</button></span>
+      <span class="seg" data-pick="borders"><button data-value="none">No borders (as Hard)</button><button data-value="lines">Borders</button></span>
+    </div>
+    <p id="scale" class="muted"></p>
+    <div class="row"><button id="practice">Practice: ask me a city</button><button id="reset-zoom">Whole world</button></div>
+    <p id="tally" class="muted"></p>
+    <p class="muted small">Scroll to zoom, drag to move. The circles are what would count around each city at this zoom: green-edged where the km rule decides, blue-edged where the pixels do.</p>
+  </aside>
+  <script type="module" src="city-hard.js"></script>
+</body>
+</html>
