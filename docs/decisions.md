@@ -2223,3 +2223,28 @@ the name is written `atlas-cognita` (both words in full). Done:
 - Still `geo-trainer`: the folder (Tyler), and history in this file.
 
 231 browser tests pass.
+
+## Capital dots like the cities' (Tyler, 2026-11-25; sketched, not built)
+
+Tyler: capitals and cities should look the same, with the cities' look
+and each layer keeping its own behaviour (capitals: hovering a country
+grows its capital, answered capitals stay uncoloured on their coloured
+country; cities: the dot is clicked and takes the answer colour).
+`sketch/capital-dots.html` shows it on the real map: Look switch (keys 1,
+2, 3) between capitals now, the cities' dots exactly, and the cities'
+colours at the capitals' sizes; Easy (hover, click to paint), Normal and
+Hard after a miss (N for another country), End screen; every region,
+both themes. Above the map, the dots side by side at 7x and real size,
+measured from the page (width across, edge included):
+
+| | at rest | hovered | asked |
+|---|---|---|---|
+| Capitals now | 6.6 px | 9.9 px | 10.7 px |
+| Cities (proposed) | 8.6 px | 13.2 px | 14.2 px |
+
+The sizes written earlier in this file and in tokens.css ("2.8 px across",
+"4.2 px", "3.6 px", "5.6 px") are the circle's radius scaled, not its
+width: the mark is a circle of radius 2.8 px (`pointMark`, 0.8 x
+`pointRadius` 3.5), so 5.6 px across before the edge.
+
+**Waiting on Tyler's pick**; the game is unchanged.

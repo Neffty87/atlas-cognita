@@ -1,0 +1,61 @@
+/* Capital dots sketch (2026-11-25). On top of the game's tokens.css and
+   app.css; only what the looks change. Token names only.
+   data-look on an ancestor of the dots:
+     now        the game's capitals (app.css, untouched)
+     proposed   the cities' dots exactly: colours, edge, sizes (--map-city*)
+     colours    the cities' colours and edge at the capitals' sizes
+   The asked or shown capital stays blue with the white edge in every look. */
+
+:is([data-look="proposed"], [data-look="colours"]) .point .mark {
+  fill: var(--map-city); stroke: var(--map-city-ring); stroke-width: var(--map-city-ring-w);
+}
+body[data-screen="game"] :is([data-look="proposed"], [data-look="colours"]) .point.hovered:not(.tint-1, .tint-2, .tint-3, .tint-miss) .mark {
+  fill: var(--map-city-hover);
+}
+:is([data-look="proposed"], [data-look="colours"]) .point:is(.asked, .reveal) .mark {
+  stroke: var(--map-capital-asked-ring); stroke-width: var(--map-capital-asked-ring-w);
+}
+[data-look="proposed"] .point .mark { transform: scale(var(--map-city-size)); }
+body[data-screen="game"] [data-look="proposed"] .point.hovered .mark,
+[data-look="proposed"] .point:is(.asked, .reveal) .mark { transform: scale(var(--map-city-big)); }
+
+/* ----- the page ----- */
+
+html, body { height: auto; overflow: auto; }
+body {
+  display: block; margin: 0; padding: 14px 20px 28px;
+  background: var(--paper); color: var(--ink); font-family: var(--font-text); font-size: 13px;
+}
+.muted { color: var(--ink-mid); }
+h1 { font-size: 18px; font-weight: normal; margin: 0 0 10px; }
+h2 { font-size: 15px; font-weight: normal; margin: 0 0 4px; }
+#switches .row { display: flex; align-items: center; gap: 10px; margin: 6px 0; flex-wrap: wrap; }
+#switches .row > .muted:first-child { width: 56px; }
+#switches .row[hidden] { display: none; }
+.seg { display: inline-flex; border: 1px solid var(--rule); flex-wrap: wrap; }
+.seg button, button.plain {
+  font: inherit; color: var(--ink); background: none; border: 0; padding: 4px 10px; cursor: pointer;
+}
+button.plain { border: 1px solid var(--rule); }
+.seg button + button { border-left: 1px solid var(--rule); }
+.seg button.pressed { background: var(--look-here); color: var(--on-look-here); }
+
+#sizes { margin: 18px 0; }
+#sizes p { margin: 0 0 10px; max-width: 80ch; }
+#strip { display: grid; grid-template-columns: 170px repeat(5, 120px); gap: 8px 12px; align-items: end; overflow-x: auto; padding-bottom: 4px; }
+#strip .head { color: var(--ink-mid); }
+#strip .look { line-height: 1.35; }
+#strip .look.on b { text-decoration: underline; text-underline-offset: 3px; }
+.cellbox svg { display: block; flex: none; }
+.cellbox .real { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.cellbox .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cellbox .num small { display: block; color: var(--ink-mid); }
+#strip .look { align-self: center; }
+#strip .point .mark { display: inline !important; }   /* Hard hides the map's unanswered capitals, not these */
+
+#map-wrap { position: relative; height: 82vh; min-height: 480px; border: 1px solid var(--rule); }
+#map { position: absolute; inset: 0; overflow: hidden; }
+#map-label {
+  position: absolute; top: 10px; left: 12px; pointer-events: none;
+  background: var(--paper); padding: 3px 8px; border: 1px solid var(--rule);
+}

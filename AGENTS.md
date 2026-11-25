@@ -463,6 +463,9 @@ sketch/city-dots.*      the Cities dots' colours (2026-11-25), four tests: edge 
                         dark map edge x inside; light map which way; light map edge x inside. Tyler's
                         picks are in the game; frozen. Uses the
                         game's CSS, overrides --map-city, --map-city-ring, --map-city-hover per map.
+sketch/capital-dots.*   capitals in the cities' dot look, capitals' behaviour (2026-11-25): Look switch
+                        (now / cities' dots / cities' colours at capital sizes), modes, measured sizes.
+                        Waiting on Tyler's pick.
 tools/build_data.py     Natural Earth → data/sets/world/ (downloads into .cache/, gitignored)
 tools/build_us.py       Natural Earth admin-1 (lakes) + countries around + 1:10m places (capitals)
                         → data/sets/us/ (imports build_data.py)

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-layer="capital">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Capital dots · sketch</title>
+  <link rel="stylesheet" href="../src/tokens.css">
+  <link rel="stylesheet" href="../src/app.css">
+  <link rel="stylesheet" href="capital-dots.css">
+  <script src="../vendor/d3.min.js"></script>
+</head>
+<!-- Sketch (2026-11-25): capitals in the Cities dots' look, with the capitals'
+     behaviour, on the real map with the game's own styles. Not maintained
+     once Tyler picks. -->
+<body data-screen="game">
+  <header id="switches">
+    <h1>Capital dots <span class="muted">· the Cities look with the capitals' behaviour</span></h1>
+    <div class="row"><span class="muted">Look</span>
+      <span class="seg" data-pick="look">
+        <button data-value="now">[1] Capitals now</button><button data-value="proposed">[2] Proposed: the cities' dots</button><button data-value="colours">[3] Cities' colours, capitals' sizes</button>
+      </span>
+    </div>
+    <div class="row"><span class="muted">Mode</span>
+      <span class="seg" data-pick="mode">
+        <button data-value="easy">Easy</button><button data-value="normal">Normal</button><button data-value="hard">Hard, after a miss</button><button data-value="end">End screen</button>
+      </span>
+      <span id="mode-note" class="muted"></span>
+    </div>
+    <div class="row" id="paint-row"><span class="muted">A click</span>
+      <span class="seg" data-pick="paint">
+        <button data-value="tint-1">First try</button><button data-value="tint-2">Second try</button><button data-value="tint-miss">Missed</button><button data-value="clear">Clear</button>
+      </span>
+      <button id="fill" class="plain">Fill half the region</button><button id="clear" class="plain">Clear all</button>
+    </div>
+    <div class="row"><span class="muted">Region</span><span class="seg" data-pick="region"></span></div>
+    <div class="row"><span class="muted">Theme</span>
+      <span class="seg" data-pick="theme"><button data-value="light">Light</button><button data-value="dark">Dark</button></span>
+      <span class="muted">Borders</span>
+      <span class="seg" data-pick="outlines"><button data-value="on">Lines</button><button data-value="off">Gaps (outlines off)</button></span>
+    </div>
+  </header>
+
+  <section id="sizes">
+    <h2>Sizes, side by side</h2>
+    <p class="muted">Each dot twice: 7 times bigger, and at real size under it. The number is
+      measured from the page: the width across, edge included. "Proposed" is exactly how the cities' dots look today.</p>
+    <div id="strip"></div>
+  </section>
+
+  <div id="map-wrap">
+    <div id="map"></div>
+    <div id="map-label"></div>
+  </div>
+  <script type="module" src="capital-dots.js"></script>
+</body>
+</html>
