@@ -2,6 +2,8 @@
 
 Built by `tools/build_city_candidates.py` (rerun it; don't edit by hand). Not game data: this is for choosing the list and its cutoff.
 
+**Tyler's pick (2026-11-25): the top 75 of the ranked list, nothing added by size.** The size top-up below is kept for reference.
+
 **How it's ranked.** Kearney's Global Cities Index 2025 (158 cities) and Mori's Global Power City Index 2025 (48 cities). Mori's rank is put on Kearney's scale first (its 1st = the best Kearney rank among Mori's cities, its 48th = the worst). In both: the mean of the two. In one: that one. Lower score is better. A city Mori doesn't cover (e.g. Miami) isn't marked down for it.
 
 **People** is millions in the urban area: the UN's figure for 2025 (World Urbanization Prospects, via Natural Earth), or Natural Earth's own estimate where the UN has none (marked \*, usually lower and less comparable). **Capital** means it's the answer in the game's Capitals quiz.

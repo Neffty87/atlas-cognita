@@ -323,8 +323,9 @@ the working record. State here is dated; re-verify before relying on it.
   (`tools/city_sources/*.tsv`, copied by hand from the reports' PDFs; the
   kearney.com web pages don't load for fetch tools), Natural Earth sizes,
   region shares, and a size top-up from everything outside the top 75
-  (`CORE`, Tyler's read). No game code. **Next:** Tyler picks the
-  cutoff; then a `city` layer.
+  (`CORE`, for reference). No game code. **Decided:** the combined top 75,
+  nothing added by size. **Next:** Tyler says how the mode plays; then a
+  `city` layer.
 
 ## Working agreement
 

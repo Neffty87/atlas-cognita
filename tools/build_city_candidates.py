@@ -206,6 +206,9 @@ def write(ranked, topup, ref, ref_total):
     L.append("Built by `tools/build_city_candidates.py` (rerun it; don't edit by hand). "
              "Not game data: this is for choosing the list and its cutoff.")
     L.append("")
+    L.append(f"**Tyler's pick (2026-11-25): the top {CORE} of the ranked list, nothing added "
+             "by size.** The size top-up below is kept for reference.")
+    L.append("")
     L.append("**How it's ranked.** Kearney's Global Cities Index 2025 (158 cities) and Mori's "
              "Global Power City Index 2025 (48 cities). Mori's rank is put on Kearney's scale "
              "first (its 1st = the best Kearney rank among Mori's cities, its 48th = the worst). "

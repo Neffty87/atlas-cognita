@@ -4,9 +4,9 @@
 
 Placeholders, chosen only so the game runs. Each is easy to change.
 
-- **World cities (2026-11-25):** not built. A candidate list is in
-  `docs/cities/candidates.md`; Tyler picks the cutoff (likely about 100,
-  capitals included). Listed under "World cities: candidate list" below.
+- **World cities (2026-11-25):** the list is decided (the combined
+  top 75, capitals included); the mode isn't built and how it plays is
+  open. Listed under "World cities: candidate list" below.
 
 - **Flags (2026-11-22):** two Seterra-like modes with no map (grid,
   typing); the look, wording, World only; listed under "Flags" below.
@@ -1900,4 +1900,10 @@ indexes' lower places compete on size with cities in neither. The first
 Tehran, Lahore... up to Hanoi, Kabul, Shenyang. 75 + 25 is Europe 25%,
 Africa 6%, Asia 42% (against 7%, 12%, 56% of people in million-plus
 cities). Length still Tyler's call.
+
+**Decided (Tyler, same day): the top 75 of the combined ranking, nothing
+added by size.** London to Düsseldorf in `docs/cities/candidates.md`.
+37 of the 75 are capitals; Europe 25, Asia 22, North America 17,
+South America 6, Oceania 3, Africa 2 (Cairo, Johannesburg). How the mode
+plays is not decided yet.
 
