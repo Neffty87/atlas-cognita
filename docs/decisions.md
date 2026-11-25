@@ -1935,9 +1935,13 @@ Oceania 3; 36 capitals.
   Normal = **borders off**, every dot, the asked one blue (the other
   dots give context, the country is less obvious). Hard = plain land,
   only a pin on the asked city. No "a city in Japan" hint.
-- Click Easy and Normal (builder's proposal, not confirmed): the round's
-  dots shown; Easy 3 tries, answered ones coloured; Normal 2 tries.
-  Feedback names the country ("Osaka, Japan").
+- **Click ladder** (Tyler, matching Type): Easy = borders on, the round's
+  dots, 3 tries, answered dots coloured and locked. Normal = **borders
+  off**, the same dots, 2 tries, answered dots stay clickable (only the
+  latest coloured). Hard = plain land, no dots, click the spot. How near
+  counts in Hard is a placeholder (builder's proposal: a ground distance,
+  about 100 km, not pixels). Feedback names the country ("Osaka,
+  Japan").
 - **Regions stay the game's six**, none merged or dropped (Tyler: keeps
   the simple organisation).
 - Needs: city ids of their own (`city:<slug>`) with a country each; today
