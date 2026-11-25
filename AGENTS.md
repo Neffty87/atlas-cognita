@@ -325,9 +325,20 @@ the working record. State here is dated; re-verify before relying on it.
   region shares, and a size top-up from everything outside the top 75
   (`CORE`, for reference). No game code. **Decided:** the combined top 75,
   nothing added by size, with Tyler's swaps (`picks.tsv`: + Cape Town,
-  Nairobi, Lagos; - Düsseldorf, Lima, Bogotá). How it plays is mostly
-  decided (`docs/decisions.md`, "World cities: how it plays"). **Next:**
-  a `city` layer when Tyler says build it.
+  Nairobi, Lagos; - Düsseldorf, Lima, Bogotá).
+- **2026-11-25: Cities is in the game** (layer `city`, World only;
+  `docs/decisions.md`, "World cities: how it plays" and "built").
+  `tools/build_cities.py` -> `data/sets/world/layers/city.json` (75; ids
+  `city:<slug>`, each with `country`). sets.js gives `set.cities` /
+  `set.cityById` (targets that look like places: name, anchor, region);
+  `placesInScope(set, scope, 'city')` and `pinSpots` know them. Click:
+  the cities are map points (`setPoints`) with click areas on (app.css,
+  `data-layer="city"`); Hard judges by ground distance (`cityAt`,
+  `placeKm`). Type: `createCityNames` (names.js) reads city + country in
+  one box. `LAYER_MODES.city` in game.js. No island panels
+  (`NO_PANELS`, layout.js). **Not saved** (`PAUSED_LAYERS`). 222 browser
+  tests pass. **Next:** Tyler plays it; his calls on wording, the dots,
+  100 km, spellings.
 
 ## Working agreement
 
@@ -400,7 +411,8 @@ style/                  FROZEN style workshop (don't maintain): /style/ dials, s
                         round5/ to round7/; they load stage1-app.css + workshop-tokens.css
                         (copies of the game's CSS from before the restyle)
 data/sets/world/        places.json (scopes + places), shapes.geo.json, pins.json (typing Hard's pins),
-                        layers/capital.json (capitals), layers/flag.json + layers/flags/ (flags); all built, don't edit by hand
+                        layers/capital.json (capitals), layers/flag.json + layers/flags/ (flags),
+                        layers/city.json (cities); all built, don't edit by hand
 data/sets/us/           US states: places.json, shapes.geo.json, pins.json, layers/capital.json,
                         layers/flag.json + layers/flags/; built
 sketch/islands.*        comparison page for the map's fit and small islands (2026-11-18)
@@ -417,7 +429,8 @@ tools/build_flags.py    flagcdn.com's SVG pack (.cache/flagcdn/svg.zip) -> layer
                         `us`: Wikimedia Commons files in .cache/us-flags/<id>.svg instead
                         (copied unchanged, true shapes; fails unless all 197 askable places have one)
 tools/build_city_candidates.py  Kearney + Mori rankings (tools/city_sources/) + Natural Earth
-                        -> docs/cities/candidates.md (not game data)
+                        -> docs/cities/candidates.md; its final list feeds build_cities.py
+tools/build_cities.py   the final 75 -> data/sets/world/layers/city.json (Cities rounds)
 tools/build_pins.py     built shapes + Natural Earth capitals → data/sets/<set>/pins.json (needs numpy;
                         run without -I, numpy is a user package). Rerun after build_data.py /
                         build_us.py: `python tools/build_pins.py [world|us]`

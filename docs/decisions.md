@@ -4,10 +4,11 @@
 
 Placeholders, chosen only so the game runs. Each is easy to change.
 
-- **World cities (2026-11-25):** the list is decided (75: the combined
-  top 75 with Tyler's swaps) and most of how it plays; not built.
-  Undecided: Easy/Normal details, other spellings accepted, saving.
-  Listed under "World cities: candidate list" below.
+- **World cities (2026-11-25):** built (Quiz: Cities, World only). Not
+  saved. Placeholders: wording (menu notes, prompts, feedback), the
+  dots' look (the capitals' circles), Click Hard's 100 km, the other
+  spellings and short forms accepted. Listed under "World cities: built"
+  below.
 
 - **Flags (2026-11-22):** two Seterra-like modes with no map (grid,
   typing); the look, wording, World only; listed under "Flags" below.
@@ -1947,3 +1948,39 @@ Oceania 3; 36 capitals.
 - Needs: city ids of their own (`city:<slug>`) with a country each; today
   every question is a country and the capital layer is keyed by country.
 
+### World cities: built (2026-11-25)
+
+Quiz row "Countries | Capitals | Flags | Cities" (World only: the US set
+has no `layers/city.json`), with Click | Type and the three modes as
+decided above. `tools/build_cities.py` writes
+`data/sets/world/layers/city.json` from the candidates builder's final
+list (rerun both after changing `picks.tsv`). A city has its own id
+(`city:osaka`) and its country; rounds ask cities, so logs would carry
+city ids as `target` / `clicked` (layer `city`). **Not saved**
+(`PAUSED_LAYERS`) until Tyler says.
+
+Builder's calls, all placeholders:
+- Dots are the capitals' small circles; answered ones take the answer
+  colours; a hovered one grows (Click Easy, Normal). The land does
+  nothing when clicked. No island panels in Cities rounds.
+- A right click says "Osaka, Japan." (Hard adds "N km off."); a wrong
+  one "That's Kyoto, Japan."; too far "Too far: N km away."; after the
+  last miss the city pulses blue and the line names its country.
+- Typing: "Osaka" alone says "Add its country." and "Japan" alone "Add
+  the city." without using a try; another city is a mix-up ("Not
+  Tokyo."); the right city in the wrong country says "Osaka isn't in
+  South Korea."; "Korea" asks "Which one?". After a miss the heading is
+  "Osaka, Japan", typed to go on.
+- Short forms: the countries' existing ones (US, USA, UK, UAE, ...) and
+  every ISO alpha-3 code (JPN). City spellings: Peking, Bombay, Canton,
+  New York City, Washington / Washington DC, Delhi, Tel Aviv-Yafo,
+  Frankfurt am Main, München. Hong Kong may be "Hong Kong, China";
+  Singapore and Hong Kong may stand alone.
+- Click Hard: within 100 km of the city counts; within 100 km of another
+  city of the region counts as that city (a mix-up). In World rounds
+  100 km is about 4 px unzoomed, so zooming in is needed there.
+- World Type rounds zoom to each city as countries' typing rounds do.
+
+222 browser tests pass (15 new). One older test (World typing Hard
+zoom on Brazil) failed once and passed on the rerun: its pin is random,
+and the zoom depends on where it lands; not touched by this change.

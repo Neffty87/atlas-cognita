@@ -96,6 +96,34 @@ const FLAG_TYPING = { maxAttempts: 2, lockAnswered: false, tintFor: 1, borders: 
 const everyMode = (rules) => ({ easy: rules, normal: rules, hard: rules });
 LAYER_MODES.flag = { locate: everyMode(FLAG_GRID), name: everyMode(FLAG_TYPING) };
 
+// Cities (Tyler, 2026-11-25): both ladders take away one kind of context
+// per rung. Every rung shows the round's cities as dots (points) but Hard.
+//   Click  easy    borders, the dots; 3 tries, answered dots coloured and locked
+//          normal  no borders, the dots; 2 tries, answered ones clickable
+//          hard    no borders, no dots: click the city's spot. A click within
+//                  placeKm of it counts (of another city in the round: that
+//                  city, a mix-up); farther is a miss. Ground distance, so it
+//                  doesn't change with zoom (placeholder, Tyler's call).
+//   Type   easy    borders, the dots, the asked one blue; one letter forgiven
+//          normal  no borders, the dots, the asked one blue
+//          hard    no borders, no dots, a pin on the city
+//   In every Type rung the answer is the city and its country in one box.
+const CITY_CLICK = { maxAttempts: 2, lockAnswered: false, tintFor: 1, borders: false, bufferPx: 0, points: true };
+const CITY_TYPING = { maxAttempts: 2, lockAnswered: false, tintFor: 1, borders: false, bufferPx: 0,
+                      forgiveTypo: false, pin: false, markAsked: true, points: true };
+LAYER_MODES.city = {
+  locate: {
+    easy: { ...MODES.easy, points: true },
+    normal: CITY_CLICK,
+    hard: { ...CITY_CLICK, hidePoints: true, placeKm: 100 },
+  },
+  name: {
+    easy: { ...CITY_TYPING, borders: true, forgiveTypo: true },
+    normal: CITY_TYPING,
+    hard: { ...CITY_TYPING, pin: true, markAsked: false, points: false },
+  },
+};
+
 export function modeRules(qtype, mode, layer = 'location') {
   const rules = { forgiveTypo: false, pin: false, place: false, ...MODES[mode], ...QUESTION_MODES[qtype]?.[mode] };
   return { markAsked: !rules.pin, ...rules, ...LAYER_MODES[layer]?.[qtype]?.[mode] };

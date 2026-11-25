@@ -169,6 +169,24 @@ body[data-screen="game"] .point.hovered:not(.tint-1, .tint-2, .tint-3, .tint-mis
 :root[data-points="hidden"] .point:not(.tint-1, .tint-2, .tint-3, .tint-miss, .wrong, .reveal) .mark { display: none; }
 body[data-placing] #map, body[data-placing] .island-panel { cursor: crosshair !important; }
 
+/* ----- cities (html[data-layer="city"]; Tyler, 2026-11-25) -----
+   The cities are the capitals' circles (setPoints). The countries can't be
+   clicked and their own dots are hidden; in Click Easy and Normal the
+   cities' click areas take clicks (cut between neighbours, map.js), and a
+   hovered one grows. Answered cities take the answer colours. Click Hard
+   hides them all until one is coloured, wrong or shown (data-points), and
+   clicks anywhere. */
+:root[data-layer="city"] svg.map .areas, :root[data-layer="city"] svg.map .dots { pointer-events: none; }
+:root[data-layer="city"] svg.map .dot .mark { display: none; }
+:root[data-layer="city"] body[data-screen="game"]:not([data-q="name"]) .point:not(.off) .hit { pointer-events: all; cursor: pointer; }
+:root[data-layer="city"][data-points="hidden"] body[data-screen="game"] .point .hit { pointer-events: none; }
+:root[data-layer="city"][data-points="hidden"] body[data-screen="game"] #map { cursor: crosshair; }
+:root[data-layer="city"] body[data-screen="game"]:not([data-q="name"]) .point:not(.off):hover .mark { transform: scale(var(--map-capital-big)); }
+:root[data-layer="city"] .point.tint-1 .mark { fill: var(--answer-1); }
+:root[data-layer="city"] .point.tint-2 .mark { fill: var(--answer-2); }
+:root[data-layer="city"] .point.tint-3 .mark { fill: var(--answer-3); }
+:root[data-layer="city"] .point.tint-miss .mark { fill: var(--answer-miss); }
+
 /* Degrees where each 10° line meets the left and bottom edges (src/ticks.js). */
 #ticks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 #ticks line { stroke: var(--map-tick); stroke-width: 1px; }

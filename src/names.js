@@ -113,6 +113,72 @@ export function createNames(places, { aliases = ALIASES, ambiguous = AMBIGUOUS }
   return { match, keysOf: (id) => (keysOf.get(id) || []).slice() };
 }
 
+// Typed cities (Cities, Type; Tyler, 2026-11-25): the city and its country
+// in one box, either order, a comma or not ("Osaka, Japan", "Japan Osaka").
+// The box is split at each word boundary, and each part is read by the
+// rules above: the city over the cities (their `aliases` count too), the
+// country over the set's places (ALIASES, and each country's ISO alpha-3
+// code: JPN; not alpha-2, which few know). A city's `also` countries count
+// as well (Hong Kong, China). A city that is its country (Singapore, Hong
+// Kong) may stand alone. Easy forgives one letter in each part. The best
+// reading wins:
+//   { kind: 'right', id, typo }         the asked city in its country
+//   { kind: 'other', id }               another city (a mix-up when in the round)
+//   { kind: 'wrong-country', country }  the asked city in another country
+//                                       (country: its id, or null when the
+//                                       text names none; ambiguous: "Korea")
+//   { kind: 'no-country' }              the asked city, no country typed
+//   { kind: 'no-city' }                 only a country typed
+//   { kind: 'close' } / { kind: 'unknown' } / { kind: 'empty' }  as above
+// main.js counts 'no-country' and 'no-city' as no answer: it says what's missing.
+export function createCityNames(set) {
+  const cities = set.cities || [];
+  const aliases = { ...ALIASES };
+  for (const p of set.places) if (/^[A-Z]{3}$/.test(p.id)) aliases[p.id] = [...(aliases[p.id] || []), p.id];
+  const countries = createNames(set.places, { aliases });
+  const cityNames = createNames(cities.map((c) => ({ id: c.id, name: c.name, askable: true })),
+    { aliases: Object.fromEntries(cities.map((c) => [c.id, c.aliases || []])), ambiguous: {} });
+  const words = (text) => String(text).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .replace(/&/g, ' and ').split(/[^a-z0-9]+/).filter(Boolean);
+
+  function match(text, targetId, { forgive = false } = {}) {
+    const w = words(text);
+    if (!w.length) return { kind: 'empty' };
+    const target = set.cityById.get(targetId);
+    const own = [target.country, ...(target.also || [])];
+    let best = null;
+    const consider = (rank, result) => { if (!best || rank < best.rank) best = { rank, result }; };
+    for (let i = 1; i <= w.length; i++) {
+      for (const cityFirst of i === w.length ? [true] : [true, false]) {
+        const cityPart = (cityFirst ? w.slice(0, i) : w.slice(w.length - i)).join(' ');
+        const countryPart = (cityFirst ? w.slice(i) : w.slice(0, w.length - i)).join(' ');
+        const c = cityNames.match(cityPart, targetId, { forgive });
+        if (c.kind === 'other') { consider(2, { kind: 'other', id: c.id }); continue; }
+        if (c.kind === 'close') { consider(6, { kind: 'close' }); continue; }
+        if (c.kind !== 'right') continue;
+        if (!countryPart) {
+          const alone = own.some((id) => countries.keysOf(id).includes(nameKey(target.name)));
+          if (alone) consider(c.typo ? 1 : 0, { kind: 'right', id: targetId, typo: c.typo });
+          else consider(4, { kind: 'no-country' });
+          continue;
+        }
+        const reads = own.map((id) => countries.match(countryPart, id, { forgive }));
+        const k = reads.find((m) => m.kind === 'right') || reads[0];
+        if (k.kind === 'right') consider(c.typo || k.typo ? 1 : 0, { kind: 'right', id: targetId, typo: c.typo || k.typo });
+        else if (k.kind === 'other') consider(3, { kind: 'wrong-country', country: k.id });
+        else if (k.kind === 'ambiguous') consider(3, { kind: 'wrong-country', country: null, ambiguous: true });
+        else if (k.kind === 'close') consider(5, { kind: 'close' });
+        else consider(5, { kind: 'wrong-country', country: null });
+      }
+    }
+    if (best) return best.result;
+    const only = countries.match(w.join(' '), target.country);
+    return only.kind === 'right' || only.kind === 'other' ? { kind: 'no-city' } : { kind: 'unknown' };
+  }
+
+  return { match, countries };
+}
+
 // Typed capitals (capitals rounds, 2026-11-21): the same rules, over the
 // capitals layer. Each country's capital is its name; its other spellings
 // (`aliases`) and other capitals (`also`: Cape Town for South Africa) count

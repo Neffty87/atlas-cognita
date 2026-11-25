@@ -1,0 +1,789 @@
+{
+ "set": "world",
+ "layer": "city",
+ "name": "Cities",
+ "source": "tools/build_cities.py (from docs/cities/candidates.md's final list)",
+ "cities": [
+  {
+   "id": "city:london",
+   "name": "London",
+   "country": "GBR",
+   "at": [
+    -0.1187,
+    51.5019
+   ],
+   "rank": 1
+  },
+  {
+   "id": "city:new-york",
+   "name": "New York",
+   "country": "USA",
+   "at": [
+    -73.982,
+    40.7519
+   ],
+   "rank": 2,
+   "aliases": [
+    "New York City"
+   ]
+  },
+  {
+   "id": "city:tokyo",
+   "name": "Tokyo",
+   "country": "JPN",
+   "at": [
+    139.7495,
+    35.687
+   ],
+   "rank": 3
+  },
+  {
+   "id": "city:paris",
+   "name": "Paris",
+   "country": "FRA",
+   "at": [
+    2.3314,
+    48.8686
+   ],
+   "rank": 4
+  },
+  {
+   "id": "city:singapore",
+   "name": "Singapore",
+   "country": "SGP",
+   "at": [
+    103.8539,
+    1.295
+   ],
+   "rank": 5
+  },
+  {
+   "id": "city:shanghai",
+   "name": "Shanghai",
+   "country": "CHN",
+   "at": [
+    121.4346,
+    31.2184
+   ],
+   "rank": 6
+  },
+  {
+   "id": "city:beijing",
+   "name": "Beijing",
+   "country": "CHN",
+   "at": [
+    116.3863,
+    39.9308
+   ],
+   "rank": 7,
+   "aliases": [
+    "Peking"
+   ]
+  },
+  {
+   "id": "city:seoul",
+   "name": "Seoul",
+   "country": "KOR",
+   "at": [
+    126.9978,
+    37.5683
+   ],
+   "rank": 8
+  },
+  {
+   "id": "city:madrid",
+   "name": "Madrid",
+   "country": "ESP",
+   "at": [
+    -3.6853,
+    40.402
+   ],
+   "rank": 9
+  },
+  {
+   "id": "city:amsterdam",
+   "name": "Amsterdam",
+   "country": "NLD",
+   "at": [
+    4.9147,
+    52.3519
+   ],
+   "rank": 10
+  },
+  {
+   "id": "city:hong-kong",
+   "name": "Hong Kong",
+   "country": "HKG",
+   "at": [
+    114.1831,
+    22.3069
+   ],
+   "rank": 11,
+   "also": [
+    "CHN"
+   ]
+  },
+  {
+   "id": "city:melbourne",
+   "name": "Melbourne",
+   "country": "AUS",
+   "at": [
+    144.9731,
+    -37.8181
+   ],
+   "rank": 12
+  },
+  {
+   "id": "city:berlin",
+   "name": "Berlin",
+   "country": "DEU",
+   "at": [
+    13.3996,
+    52.5238
+   ],
+   "rank": 13
+  },
+  {
+   "id": "city:dubai",
+   "name": "Dubai",
+   "country": "ARE",
+   "at": [
+    55.278,
+    25.2319
+   ],
+   "rank": 14
+  },
+  {
+   "id": "city:san-francisco",
+   "name": "San Francisco",
+   "country": "USA",
+   "at": [
+    -122.4172,
+    37.7692
+   ],
+   "rank": 15
+  },
+  {
+   "id": "city:los-angeles",
+   "name": "Los Angeles",
+   "country": "USA",
+   "at": [
+    -118.1819,
+    33.9919
+   ],
+   "rank": 16
+  },
+  {
+   "id": "city:sydney",
+   "name": "Sydney",
+   "country": "AUS",
+   "at": [
+    151.1832,
+    -33.9181
+   ],
+   "rank": 17
+  },
+  {
+   "id": "city:toronto",
+   "name": "Toronto",
+   "country": "CAN",
+   "at": [
+    -79.422,
+    43.7019
+   ],
+   "rank": 18
+  },
+  {
+   "id": "city:vienna",
+   "name": "Vienna",
+   "country": "AUT",
+   "at": [
+    16.3647,
+    48.202
+   ],
+   "rank": 19
+  },
+  {
+   "id": "city:chicago",
+   "name": "Chicago",
+   "country": "USA",
+   "at": [
+    -87.752,
+    41.8319
+   ],
+   "rank": 20
+  },
+  {
+   "id": "city:barcelona",
+   "name": "Barcelona",
+   "country": "ESP",
+   "at": [
+    2.1814,
+    41.3852
+   ],
+   "rank": 21
+  },
+  {
+   "id": "city:brussels",
+   "name": "Brussels",
+   "country": "BEL",
+   "at": [
+    4.3314,
+    50.8353
+   ],
+   "rank": 22
+  },
+  {
+   "id": "city:miami",
+   "name": "Miami",
+   "country": "USA",
+   "at": [
+    -80.2261,
+    25.7896
+   ],
+   "rank": 23
+  },
+  {
+   "id": "city:stockholm",
+   "name": "Stockholm",
+   "country": "SWE",
+   "at": [
+    18.0954,
+    59.3527
+   ],
+   "rank": 24
+  },
+  {
+   "id": "city:istanbul",
+   "name": "Istanbul",
+   "country": "TUR",
+   "at": [
+    29.0081,
+    41.1069
+   ],
+   "rank": 25
+  },
+  {
+   "id": "city:frankfurt",
+   "name": "Frankfurt",
+   "country": "DEU",
+   "at": [
+    8.675,
+    50.1
+   ],
+   "rank": 26,
+   "aliases": [
+    "Frankfurt am Main"
+   ]
+  },
+  {
+   "id": "city:copenhagen",
+   "name": "Copenhagen",
+   "country": "DNK",
+   "at": [
+    12.5615,
+    55.6805
+   ],
+   "rank": 27
+  },
+  {
+   "id": "city:rome",
+   "name": "Rome",
+   "country": "ITA",
+   "at": [
+    12.4813,
+    41.8979
+   ],
+   "rank": 28
+  },
+  {
+   "id": "city:boston",
+   "name": "Boston",
+   "country": "USA",
+   "at": [
+    -71.072,
+    42.3319
+   ],
+   "rank": 29
+  },
+  {
+   "id": "city:zurich",
+   "name": "Zurich",
+   "country": "CHE",
+   "at": [
+    8.5481,
+    47.3819
+   ],
+   "rank": 30
+  },
+  {
+   "id": "city:montreal",
+   "name": "Montreal",
+   "country": "CAN",
+   "at": [
+    -73.5852,
+    45.5019
+   ],
+   "rank": 31
+  },
+  {
+   "id": "city:washington-d-c",
+   "name": "Washington, D.C.",
+   "country": "USA",
+   "at": [
+    -77.0114,
+    38.9015
+   ],
+   "rank": 32,
+   "aliases": [
+    "Washington",
+    "Washington DC"
+   ]
+  },
+  {
+   "id": "city:houston",
+   "name": "Houston",
+   "country": "USA",
+   "at": [
+    -95.3419,
+    29.8219
+   ],
+   "rank": 33
+  },
+  {
+   "id": "city:milan",
+   "name": "Milan",
+   "country": "ITA",
+   "at": [
+    9.2031,
+    45.4719
+   ],
+   "rank": 34
+  },
+  {
+   "id": "city:osaka",
+   "name": "Osaka",
+   "country": "JPN",
+   "at": [
+    135.4582,
+    34.752
+   ],
+   "rank": 35
+  },
+  {
+   "id": "city:taipei",
+   "name": "Taipei",
+   "country": "TWN",
+   "at": [
+    121.5683,
+    25.0358
+   ],
+   "rank": 36
+  },
+  {
+   "id": "city:atlanta",
+   "name": "Atlanta",
+   "country": "USA",
+   "at": [
+    -84.4019,
+    33.832
+   ],
+   "rank": 37
+  },
+  {
+   "id": "city:dublin",
+   "name": "Dublin",
+   "country": "IRL",
+   "at": [
+    -6.2509,
+    53.335
+   ],
+   "rank": 38
+  },
+  {
+   "id": "city:bangkok",
+   "name": "Bangkok",
+   "country": "THA",
+   "at": [
+    100.5147,
+    13.7519
+   ],
+   "rank": 39
+  },
+  {
+   "id": "city:sao-paulo",
+   "name": "São Paulo",
+   "country": "BRA",
+   "at": [
+    -46.627,
+    -23.5567
+   ],
+   "rank": 40
+  },
+  {
+   "id": "city:moscow",
+   "name": "Moscow",
+   "country": "RUS",
+   "at": [
+    37.6136,
+    55.7541
+   ],
+   "rank": 41
+  },
+  {
+   "id": "city:munich",
+   "name": "Munich",
+   "country": "DEU",
+   "at": [
+    11.573,
+    48.1319
+   ],
+   "rank": 42,
+   "aliases": [
+    "München"
+   ]
+  },
+  {
+   "id": "city:geneva",
+   "name": "Geneva",
+   "country": "CHE",
+   "at": [
+    6.14,
+    46.21
+   ],
+   "rank": 43
+  },
+  {
+   "id": "city:lisbon",
+   "name": "Lisbon",
+   "country": "PRT",
+   "at": [
+    -9.1468,
+    38.7247
+   ],
+   "rank": 44
+  },
+  {
+   "id": "city:vancouver",
+   "name": "Vancouver",
+   "country": "CAN",
+   "at": [
+    -123.1236,
+    49.2754
+   ],
+   "rank": 45
+  },
+  {
+   "id": "city:dallas",
+   "name": "Dallas",
+   "country": "USA",
+   "at": [
+    -96.842,
+    32.822
+   ],
+   "rank": 46
+  },
+  {
+   "id": "city:buenos-aires",
+   "name": "Buenos Aires",
+   "country": "ARG",
+   "at": [
+    -58.3995,
+    -34.6006
+   ],
+   "rank": 47
+  },
+  {
+   "id": "city:fukuoka",
+   "name": "Fukuoka",
+   "country": "JPN",
+   "at": [
+    130.4081,
+    33.597
+   ],
+   "rank": 48
+  },
+  {
+   "id": "city:prague",
+   "name": "Prague",
+   "country": "CZE",
+   "at": [
+    14.464,
+    50.0853
+   ],
+   "rank": 49
+  },
+  {
+   "id": "city:abu-dhabi",
+   "name": "Abu Dhabi",
+   "country": "ARE",
+   "at": [
+    54.3666,
+    24.4667
+   ],
+   "rank": 50
+  },
+  {
+   "id": "city:kuala-lumpur",
+   "name": "Kuala Lumpur",
+   "country": "MYS",
+   "at": [
+    101.698,
+    3.1686
+   ],
+   "rank": 51
+  },
+  {
+   "id": "city:helsinki",
+   "name": "Helsinki",
+   "country": "FIN",
+   "at": [
+    24.9322,
+    60.1775
+   ],
+   "rank": 52
+  },
+  {
+   "id": "city:mexico-city",
+   "name": "Mexico City",
+   "country": "MEX",
+   "at": [
+    -99.1329,
+    19.4444
+   ],
+   "rank": 53
+  },
+  {
+   "id": "city:doha",
+   "name": "Doha",
+   "country": "QAT",
+   "at": [
+    51.533,
+    25.2866
+   ],
+   "rank": 54
+  },
+  {
+   "id": "city:seattle",
+   "name": "Seattle",
+   "country": "USA",
+   "at": [
+    -122.3419,
+    47.5719
+   ],
+   "rank": 55
+  },
+  {
+   "id": "city:guangzhou",
+   "name": "Guangzhou",
+   "country": "CHN",
+   "at": [
+    113.3231,
+    23.1469
+   ],
+   "rank": 56,
+   "aliases": [
+    "Canton"
+   ]
+  },
+  {
+   "id": "city:philadelphia",
+   "name": "Philadelphia",
+   "country": "USA",
+   "at": [
+    -75.1719,
+    40.0019
+   ],
+   "rank": 57
+  },
+  {
+   "id": "city:riyadh",
+   "name": "Riyadh",
+   "country": "SAU",
+   "at": [
+    46.7708,
+    24.6428
+   ],
+   "rank": 58
+  },
+  {
+   "id": "city:budapest",
+   "name": "Budapest",
+   "country": "HUN",
+   "at": [
+    19.0814,
+    47.502
+   ],
+   "rank": 59
+  },
+  {
+   "id": "city:warsaw",
+   "name": "Warsaw",
+   "country": "POL",
+   "at": [
+    20.9981,
+    52.2519
+   ],
+   "rank": 60
+  },
+  {
+   "id": "city:santiago",
+   "name": "Santiago",
+   "country": "CHL",
+   "at": [
+    -70.669,
+    -33.4481
+   ],
+   "rank": 61
+  },
+  {
+   "id": "city:tel-aviv",
+   "name": "Tel Aviv",
+   "country": "ISR",
+   "at": [
+    34.7681,
+    32.0819
+   ],
+   "rank": 62,
+   "aliases": [
+    "Tel Aviv-Yafo"
+   ]
+  },
+  {
+   "id": "city:oslo",
+   "name": "Oslo",
+   "country": "NOR",
+   "at": [
+    10.748,
+    59.9186
+   ],
+   "rank": 63
+  },
+  {
+   "id": "city:minneapolis",
+   "name": "Minneapolis",
+   "country": "USA",
+   "at": [
+    -93.2537,
+    44.9819
+   ],
+   "rank": 64
+  },
+  {
+   "id": "city:shenzhen",
+   "name": "Shenzhen",
+   "country": "CHN",
+   "at": [
+    114.1202,
+    22.5543
+   ],
+   "rank": 65
+  },
+  {
+   "id": "city:new-delhi",
+   "name": "New Delhi",
+   "country": "IND",
+   "at": [
+    77.2281,
+    28.6719
+   ],
+   "rank": 66,
+   "aliases": [
+    "Delhi"
+   ]
+  },
+  {
+   "id": "city:mumbai",
+   "name": "Mumbai",
+   "country": "IND",
+   "at": [
+    72.855,
+    19.0189
+   ],
+   "rank": 67,
+   "aliases": [
+    "Bombay"
+   ]
+  },
+  {
+   "id": "city:rio-de-janeiro",
+   "name": "Rio de Janeiro",
+   "country": "BRA",
+   "at": [
+    -43.227,
+    -22.9231
+   ],
+   "rank": 68
+  },
+  {
+   "id": "city:jakarta",
+   "name": "Jakarta",
+   "country": "IDN",
+   "at": [
+    106.8275,
+    -6.1725
+   ],
+   "rank": 69
+  },
+  {
+   "id": "city:cairo",
+   "name": "Cairo",
+   "country": "EGY",
+   "at": [
+    31.248,
+    30.0519
+   ],
+   "rank": 72
+  },
+  {
+   "id": "city:perth",
+   "name": "Perth",
+   "country": "AUS",
+   "at": [
+    115.8381,
+    -31.9531
+   ],
+   "rank": 73
+  },
+  {
+   "id": "city:johannesburg",
+   "name": "Johannesburg",
+   "country": "ZAF",
+   "at": [
+    28.0281,
+    -26.1681
+   ],
+   "rank": 74
+  },
+  {
+   "id": "city:cape-town",
+   "name": "Cape Town",
+   "country": "ZAF",
+   "at": [
+    18.433,
+    -33.9181
+   ],
+   "rank": 86
+  },
+  {
+   "id": "city:nairobi",
+   "name": "Nairobi",
+   "country": "KEN",
+   "at": [
+    36.8147,
+    -1.2814
+   ],
+   "rank": 104
+  },
+  {
+   "id": "city:lagos",
+   "name": "Lagos",
+   "country": "NGA",
+   "at": [
+    3.3896,
+    6.4452
+   ],
+   "rank": 133
+  }
+ ]
+}

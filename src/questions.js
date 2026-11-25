@@ -70,8 +70,30 @@ export const FLAG_QUESTIONS = {
   },
 };
 
-export const LAYERS = ['location', 'capital', 'flag'];
+// Cities (layer "city", 2026-11-25): the targets are cities (sets.js), each
+// in one country, so questions only go city -> country, never the other way.
+//   locate  a city is named; click its dot (Hard: its spot on plain land)
+//   name    a city's dot is shown (Hard: a pin); type the city and its
+//           country in one box (src/names.js, createCityNames)
+export const CITY_QUESTIONS = {
+  locate: {
+    id: 'locate',
+    layer: 'city',
+    prompt: (city, { answer = city.name } = {}) => `Click on ${answer}`,
+    isCorrect,
+  },
+  name: {
+    id: 'name',
+    layer: 'city',
+    prompt: () => 'Name this city and its country',
+    isCorrect,
+    typed: true,
+  },
+};
+
+export const LAYERS = ['location', 'capital', 'flag', 'city'];
+const BY_LAYER = { capital: CAPITAL_QUESTIONS, flag: FLAG_QUESTIONS, city: CITY_QUESTIONS };
 
 export function questionFor(layer, qtype) {
-  return (layer === 'capital' ? CAPITAL_QUESTIONS : layer === 'flag' ? FLAG_QUESTIONS : QUESTIONS)[qtype];
+  return (BY_LAYER[layer] || QUESTIONS)[qtype];
 }

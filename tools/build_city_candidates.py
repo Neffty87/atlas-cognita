@@ -87,7 +87,8 @@ def people(q):
     return (q["POP2025"] or 0) * 1000 or (q["POP_MAX"] or 0)
 
 
-def main():
+def build():
+    """Everything the document shows; build_cities.py takes `final` from it."""
     kearney = read_tsv("kearney_gci_2025.tsv")
     mori = read_tsv("mori_gpci_2025.tsv")
     assert [r for r, _, _ in kearney] == list(range(1, 159)), "Kearney ranks should be 1..158"
@@ -207,8 +208,14 @@ def main():
     for c in ranked:
         c["rank"] = pos[c["name"]] + 1
 
-    write(ranked, topup, ref, ref_total, final, picks)
-    print(f"{len(ranked)} ranked, {len(topup)} top-up -> {os.path.relpath(OUT, ROOT)}")
+    return {"ranked": ranked, "topup": topup, "ref": ref, "ref_total": ref_total,
+            "final": final, "picks": picks}
+
+
+def main():
+    b = build()
+    write(b["ranked"], b["topup"], b["ref"], b["ref_total"], b["final"], b["picks"])
+    print(f"{len(b['ranked'])} ranked, {len(b['topup'])} top-up -> {os.path.relpath(OUT, ROOT)}")
 
 
 def fmt_people(c):

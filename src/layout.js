@@ -108,7 +108,11 @@ export function viewOf(set, scope, askedIds) {
   return view;
 }
 
+// Cities rounds have no island panels: no city is in one, and they'd cover the sea for nothing.
+const NO_PANELS = new Set(['city']);
+
 export function panelsOf(set, scopeId, layer = 'location') {
+  if (NO_PANELS.has(layer)) return [];
   const own = LAYOUT[set.id]?.panels?.[scopeId] || [];
   const more = LAYOUT[set.id]?.layerPanels?.[layer]?.[scopeId] || [];
   // A layer's panel stacked "above" counts from the start of its own list.

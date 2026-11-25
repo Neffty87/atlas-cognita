@@ -271,6 +271,12 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     if (!(x >= 0 && x <= width && y >= 0 && y <= height)) resetZoom();
   }
 
+  // The same for a spot that isn't a place (a city).
+  function ensureVisibleAt(lonLat) {
+    const xy = project(lonLat);
+    if (xy && !(xy[0] >= 0 && xy[0] <= width && xy[1] >= 0 && xy[1] <= height)) resetZoom();
+  }
+
   // ----- dots -----
 
   function drawDots() {
@@ -636,7 +642,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
 
   return {
     element: svg.node(),
-    setView, setZoomable, resetZoom, ensureVisible, zoomAround, zoomAt, zoomAtBase, kmPerPx, lookAt, setTransform, setPin, ripple,
+    setView, setZoomable, resetZoom, ensureVisible, ensureVisibleAt, zoomAround, zoomAt, zoomAtBase, kmPerPx, lookAt, setTransform, setPin, ripple,
     setPoints, resolvePoint, setPointShape,
     get points() { return points.map((p) => ({ id: p.id, lonLat: p.lonLat.slice() })); },
     baseXY: (lonLat) => (projection ? projection(lonLat) : null),  // [x, y] at zoom 1

@@ -11,7 +11,7 @@ import { QUESTIONS, CAPITAL_QUESTIONS, FLAG_QUESTIONS } from '../src/questions.j
 import { createStore, parseLog, STORE_SETTINGS } from '../src/store.js';
 import { loadSet, placesInScope, pinSpots, flagOf, SETS, chosenSet, rememberSet } from '../src/sets.js';
 import { drawnElsewhere, mainShapes } from '../src/layout.js';
-import { createNames, createCapitalNames, nameKey, editDistance } from '../src/names.js';
+import { createNames, createCapitalNames, createCityNames, nameKey, editDistance } from '../src/names.js';
 import { createMap, MAP_SETTINGS, clipConvex, hitCells, distanceToRings } from '../src/map.js';
 import { DEFAULT_SETTINGS, SETTINGS_KEY, TOGGLES, cleanSettings, loadSettings, saveSettings, applySettings } from '../src/settings.js';
 import { edgeTicks } from '../src/ticks.js';
@@ -2242,6 +2242,188 @@ group('flags: US states on the game page', () => {
       await wait(30);
       eq([geo().round.phase, $f('#score').textContent], ['done', '100%']);
     } finally { frame.remove(); }
+  });
+});
+
+// ----- cities (layer "city", 2026-11-25: the world's 75 major cities) -----
+
+group('cities: data and rules', () => {
+  const cities = world.cities;
+  test('75 cities, each in a country of the world set, with a spot and its own id', () => {
+    eq(cities.length, 75);
+    eq(cities.filter((c) => !(world.byId.get(c.country) && c.at?.length === 2 && c.id.startsWith('city:'))).map((c) => c.name), []);
+    eq(new Set(cities.map((c) => c.id)).size, 75);
+    const names = cities.map((c) => c.name);
+    eq(['Cape Town', 'Nairobi', 'Lagos'].map((n) => names.includes(n)), [true, true, true]);     // Tyler's additions
+    eq(['Düsseldorf', 'Lima', 'Bogotá'].map((n) => names.includes(n)), [false, false, false]);  // and removals
+  });
+  test('regions count cities by their country', () => {
+    const n = (scope) => placesInScope(world, scope, 'city').length;
+    eq(['world', 'africa', 'asia', 'europe', 'north-america', 'south-america', 'oceania'].map(n), [75, 5, 22, 24, 17, 4, 3]);
+    eq(pinSpots(world, 'city:osaka'), [[world.cityById.get('city:osaka').at[0], world.cityById.get('city:osaka').at[1], null]]);
+  });
+  test('the Click ladder: Easy has borders and locks; Normal has no borders; Hard has no dots and a distance', () => {
+    const pick = (m) => { const r = modeRules('locate', m, 'city'); return [r.maxAttempts, r.borders, r.lockAnswered, r.points, Boolean(r.hidePoints), r.placeKm ?? null]; };
+    eq(MODE_NAMES.map(pick), [[3, true, true, true, false, null], [2, false, false, true, false, null], [2, false, false, true, true, 100]]);
+  });
+  test('the Type ladder: Easy has borders and forgives a letter; Normal has no borders; Hard a pin, no dots', () => {
+    const pick = (m) => { const r = modeRules('name', m, 'city'); return [r.borders, r.forgiveTypo, r.points, r.markAsked, r.pin]; };
+    eq(MODE_NAMES.map(pick), [[true, true, true, true, false], [false, false, true, true, false], [false, false, false, false, true]]);
+  });
+  test('typed: the city and its country in one box, either order, comma or not, short forms', () => {
+    const n = createCityNames(world);
+    const kinds = (target, ...texts) => texts.map((t) => n.match(t, target).kind);
+    eq(kinds('city:osaka', 'Osaka, Japan', 'osaka japan', 'Japan, Osaka', 'Japan Osaka', 'Osaka JPN'), ['right', 'right', 'right', 'right', 'right']);
+    eq(kinds('city:new-york', 'New York, United States', 'New York USA', 'US New York', 'New York City, America'), ['right', 'right', 'right', 'right']);
+    eq(kinds('city:mexico-city', 'Mexico City, Mexico', 'Mexico, Mexico City', 'Mexico City'), ['right', 'right', 'no-country']);
+    eq(kinds('city:washington-d-c', 'Washington, D.C., United States', 'Washington DC USA'), ['right', 'right']);
+    eq(kinds('city:rio-de-janeiro', 'Rio de Janeiro Brazil'), ['right']);
+    eq(kinds('city:mumbai', 'Bombay, India'), ['right']);
+    eq(kinds('city:dubai', 'Dubai UAE'), ['right']);
+    eq(kinds('city:london', 'London UK', 'London'), ['right', 'no-country']);
+    eq(kinds('city:singapore', 'Singapore', 'Singapore, Singapore'), ['right', 'right']);       // a city that is its country
+    eq(kinds('city:hong-kong', 'Hong Kong', 'Hong Kong, China'), ['right', 'right']);
+    eq(kinds('city:osaka', 'Japan', ''), ['no-city', 'empty']);
+  });
+  test('typed: another city is a mix-up; the right city in the wrong country is wrong; typos only in Easy', () => {
+    const n = createCityNames(world);
+    eq(n.match('Tokyo, Japan', 'city:osaka'), { kind: 'other', id: 'city:tokyo' });
+    eq(n.match('Osaka, South Korea', 'city:osaka'), { kind: 'wrong-country', country: 'KOR' });
+    eq(n.match('Seoul, Korea', 'city:seoul'), { kind: 'wrong-country', country: null, ambiguous: true });
+    eq(n.match('Osaka, Narnia', 'city:osaka'), { kind: 'wrong-country', country: null });
+    eq(n.match('Osak, Japn', 'city:osaka', { forgive: true }), { kind: 'right', id: 'city:osaka', typo: true });
+    eq(n.match('Osak, Japan', 'city:osaka').kind, 'close');
+    eq(n.match('Atlantis, Japan', 'city:osaka').kind, 'unknown');
+  });
+});
+
+group('cities: a round on the game page', () => {
+  let frame;
+  const doc = () => frame.contentDocument;
+  const $f = (sel) => doc().querySelector(sel);
+  const geo = () => frame.contentWindow.geo;
+  const target = () => geo().round.queue[geo().round.index];
+  const saved = [];
+  const start = async (scope, ids, mode, qtype) => {
+    geo().startRound(scope, ids && ids.map((id) => world.cityById.get(id)), mode, qtype, 'city');
+    await wait(60);
+  };
+  function clickAt([x, y]) {
+    const r = $f('#map').getBoundingClientRect();
+    const el = doc().elementFromPoint(r.left + x, r.top + y);
+    el.dispatchEvent(new frame.contentWindow.MouseEvent('click', { bubbles: true, clientX: r.left + x, clientY: r.top + y }));
+    return el;
+  }
+  const at = (id) => geo().map.project(world.cityById.get(id).at);
+  const shownMarks = () => [...doc().querySelectorAll('#map .point .mark')].filter((c) => getComputedStyle(c).display !== 'none').length;
+  function type(text) {
+    $f('#answer').value = text;
+    $f('#answer').dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+  }
+  const EU = ['city:paris', 'city:berlin', 'city:madrid'];
+
+  test('the menu has Cities (World), with Click | Type and a "not saved" note', async () => {
+    frame = document.createElement('iframe');
+    frame.style.cssText = 'position:absolute;left:-5000px;top:0;width:1200px;height:760px';
+    frame.src = '../index.html?set=world';
+    document.body.appendChild(frame);
+    for (let i = 0; i < 100 && !frame.contentWindow?.geo; i++) await wait(50);
+    ok(geo(), 'the game did not start');
+    const store = geo().store;
+    const real = store.save.bind(store);
+    store.save = (line) => { saved.push(line); return real(line); };
+    ok(!$f('[data-layer-pick="city"]').hidden, 'no Cities button');
+    $f('[data-layer-pick="city"]').click();
+    eq([$f('#layer-note').hidden, $f('#qtype-row').hidden, $f('#mode-row').hidden], [false, false, false]);
+    eq($f('#scopes [data-scope="europe"] .count').textContent, '24');
+    $f('[data-layer-pick="location"]').click();
+  });
+  test('Click Easy: borders, every city in the region a dot; click its dot; the country is named', async () => {
+    await start('europe', EU, 'easy', 'locate');
+    eq([$f('#mode-tag').textContent, doc().documentElement.dataset.map], ['Cities · Click · Easy · not saved', undefined]);
+    eq(doc().querySelectorAll('#map .point').length, 24);
+    eq(doc().querySelectorAll('.island-panel').length, 0);
+    const t = target();
+    eq($f('#prompt').textContent, `Click on ${t.name}`);
+    ok(clickAt(at(t.id)).closest(`[data-id="${t.id}"]`), 'the click did not reach the city');
+    eq(geo().round.results[t.id], 1);
+    eq($f('#feedback').textContent, `${t.name}, ${world.byId.get(t.country).name}.`);
+    ok($f(`#map .point[data-id="${t.id}"]`).classList.contains('off'), 'an answered city is not locked');
+    const u = target();
+    const other = EU.find((id) => id !== u.id && !(id in geo().round.results));
+    clickAt(at(other));
+    eq([geo().round.attempt, geo().round.wrongFor[other]], [2, [u.id]]);
+  });
+  test('Click Easy: a click on the land, away from every city, does nothing', async () => {
+    await start('europe', EU, 'easy', 'locate');
+    clickAt(geo().map.project([24, 64]));   // Finland's forests, far from Helsinki
+    eq([geo().round.history.length, geo().round.attempt], [0, 1]);
+  });
+  test('Click Normal: no borders, the dots still there', async () => {
+    await start('europe', EU, 'normal', 'locate');
+    eq([doc().documentElement.dataset.map, shownMarks()], ['plain', 24]);
+    const t = target();
+    clickAt(at(t.id));
+    eq(geo().round.results[t.id], 1);
+  });
+  test('Click Hard: no dots; near the spot counts, far is a miss that says how far; then the city is shown', async () => {
+    await start('europe', EU, 'hard', 'locate');
+    eq([doc().documentElement.dataset.map, shownMarks()], ['plain', 0]);
+    const t = target();
+    const [x, y] = at(t.id);
+    clickAt([x + 4, y + 3]);
+    eq(geo().round.results[t.id], 1);
+    ok(/km off\.$/.test($f('#feedback').textContent), $f('#feedback').textContent);
+    const u = target();
+    clickAt(geo().map.project([-20, 40]));     // the Atlantic
+    clickAt(geo().map.project([-20, 40]));
+    eq([geo().round.phase, geo().round.results[u.id]], ['revealed', 0]);
+    const ev = geo().round.history.at(-1).event;
+    eq([ev.clicked, ev.at.length], [null, 2]);
+    ok($f('#feedback').textContent.startsWith('Too far: '), $f('#feedback').textContent);
+    eq(shownMarks(), 1);   // only the one shown (Hard colours only the latest answer, this one)
+    ok(getComputedStyle($f(`#map .point[data-id="${u.id}"] .mark`)).display !== 'none', 'the city is not shown');
+    clickAt(at(u.id));
+    eq(geo().round.index, 2);
+  });
+  test('Type Easy: the asked city is blue; half an answer is not counted; city and country is', async () => {
+    await start('asia', ['city:osaka', 'city:tokyo'], 'easy', 'name');
+    const t = target();
+    eq([$f('#prompt').textContent, doc().documentElement.dataset.map], ['Name this city and its country', undefined]);
+    ok($f(`#map .point[data-id="${t.id}"]`).classList.contains('asked'), 'the asked city is not marked');
+    type(t.name);
+    eq([$f('#feedback').textContent, geo().round.history.length], ['Add its country.', 0]);
+    type(`${t.name.slice(0, -1)}, Japn`);   // one letter off in each: forgiven in Easy
+    eq(geo().round.results[t.id], 1);
+    ok($f('#feedback').textContent.includes(`${t.name}, Japan`), $f('#feedback').textContent);
+    const u = target();
+    type(`${t.name}, Japan`);               // the other city: a mix-up
+    eq([geo().round.attempt, geo().round.wrongFor[t.id]], [2, [u.id]]);
+  });
+  test('Type Normal: no borders, the other cities still marked; the wrong country says so', async () => {
+    await start('asia', ['city:osaka'], 'normal', 'name');
+    eq([doc().documentElement.dataset.map, shownMarks()], ['plain', 22]);
+    type('Osaka, South Korea');
+    ok($f('#feedback').textContent.startsWith("Osaka isn't in South Korea."), $f('#feedback').textContent);
+    type('Osaka, Korea');
+    eq(geo().round.phase, 'revealed');
+    eq($f('#prompt').textContent, 'Osaka, Japan');
+    type('Osaka, Japan');
+    await wait(50);
+    eq(doc().body.dataset.screen, 'end');
+    ok($f('#misses').textContent.includes('Osaka (Japan)'), $f('#misses').textContent);
+  });
+  test('Type Hard: a pin on plain land, no dots; the end screen shows the cities coloured', async () => {
+    await start('oceania', ['city:sydney'], 'hard', 'name');
+    eq([doc().documentElement.dataset.map, doc().querySelectorAll('#map .point').length, Boolean($f('#map circle.pin'))], ['plain', 0, true]);
+    type('Sydney, Australia');
+    await wait(50);
+    eq([doc().body.dataset.screen, doc().querySelectorAll('#map .point').length], ['end', 3]);
+    ok($f('#map .point[data-id="city:sydney"]').classList.contains('tint-1'), 'Sydney is not coloured');
+  });
+  test('nothing from a cities round reaches the log (paused)', async () => {
+    eq(saved.filter((l) => l.layer === 'city').length, 0);
+    frame.remove();
   });
 });
 

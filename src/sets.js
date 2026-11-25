@@ -11,8 +11,9 @@
 
 const SETS_ROOT = new URL('../data/sets/', import.meta.url);
 // layers/<id>.json: capital (tools/build_capitals.py), flag (tools/build_flags.py; its
-// images are layers/flags/<id>.svg, flagUrl)
-export const LAYER_FILES = ['capital', 'flag'];
+// images are layers/flags/<id>.svg, flagUrl), city (tools/build_cities.py: the world's
+// cities, World only)
+export const LAYER_FILES = ['capital', 'flag', 'city'];
 export const SETS = [
   { id: 'world', name: 'World' },      // tools/build_data.py
   { id: 'us', name: 'US states' },     // tools/build_us.py
@@ -51,9 +52,16 @@ export async function loadSet(name, root = SETS_ROOT) {
   const byId = new Map(info.places.map((p) => [p.id, p]));
   const layers = {};
   LAYER_FILES.forEach((id, i) => { if (layerFiles[i]) layers[id] = layerFiles[i]; });
+  // Cities (2026-11-25) are things of their own, not facts about a place: a
+  // city has its own id (city:<slug>) and the place it is in (country). As
+  // round targets they look like places: name, anchor (its spot), region.
+  const cities = (layers.city?.cities || []).map((c) => ({
+    ...c, kind: 'city', anchor: c.at, region: byId.get(c.country)?.region, askable: true,
+  }));
   // regionNames: names for regions no scope has to itself (US: the Census regions).
   return { id: info.set, name: info.name, noun: { ...NOUN, ...info.noun }, regionNames: info.regions ?? {}, scopes: info.scopes,
            places: info.places, byId, shapes, pins: pins?.pins ?? null, layers,
+           cities, cityById: new Map(cities.map((c) => [c.id, c])),
            dir: dir.href };  // the set's folder: where a layer's own files (flag images) are
 }
 
@@ -63,9 +71,11 @@ export function scopeOf(set, scopeId) {
 
 // The askable places a scope covers (all of them when it lists no regions).
 // With a layer, only the places that layer has a fact for.
+// Cities: the cities whose country is in the scope.
 export function placesInScope(set, scopeId, layer = 'location') {
   const scope = scopeOf(set, scopeId);
   if (!scope) throw new Error(`no scope "${scopeId}" in map set "${set.id}"`);
+  if (layer === 'city') return (set.cities || []).filter((c) => !scope.regions || scope.regions.includes(c.region));
   const facts = layer === 'location' ? null : set.layers?.[layer]?.places;
   return set.places.filter((p) => p.askable && (!scope.regions || scope.regions.includes(p.region))
     && (!facts || p.id in facts));
@@ -84,7 +94,10 @@ export function flagOf(set, id) {
 
 // Where typing mode's Hard pin may go for a place: [[lon, lat, km], ...]
 // (km: that spot's distance to the nearest other place, null if unknown).
+// A city's pin is on the city.
 export function pinSpots(set, id) {
+  const city = set.cityById?.get(id);
+  if (city) return [[city.at[0], city.at[1], null]];
   const spots = set.pins?.[id]?.points;
   if (spots?.length) return spots;
   const p = set.byId.get(id);
