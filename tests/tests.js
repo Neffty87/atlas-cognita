@@ -2330,10 +2330,6 @@ group('cities: a round on the game page', () => {
   const markOf = (id) => $f(`#map .point[data-id="${id}"] .mark`);
   // (with the 90 ms grow switched off: a hidden tab may never play it)
   const looks = (id) => { markOf(id).style.transition = 'none'; const st = getComputedStyle(markOf(id)); return [st.fill, st.stroke, st.transform]; };
-  function moveTo([x, y]) {
-    const r = $f('#map').getBoundingClientRect();
-    $f('#map').dispatchEvent(new frame.contentWindow.MouseEvent('mousemove', { bubbles: true, clientX: r.left + x, clientY: r.top + y }));
-  }
   function type(text) {
     $f('#answer').value = text;
     $f('#answer').dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
@@ -2377,19 +2373,23 @@ group('cities: a round on the game page', () => {
     clickAt(geo().map.project([24, 64]));   // Finland's forests, far from Helsinki
     eq([geo().round.history.length, geo().round.attempt], [0, 1]);
   });
-  test('Click Easy: the dots near the mouse grow, the nearest most; a click a little off a dot still hits it', async () => {
+  test('Click Easy: the city under the mouse grows and steps its colour; a click a little off a dot still hits it', async () => {
     await start('europe', EU, 'easy', 'locate');
     const t = target();
     const [x, y] = at(t.id);
-    moveTo([x + 2, y]);
-    const near = (id) => Number(markOf(id).style.getPropertyValue('--near') || 0);
-    const far = world.cities.find((c) => c.region === 'europe' && Math.hypot(...at(c.id).map((v, i) => v - [x, y][i])) > 200);
-    ok(near(t.id) > 0.9 && near(far.id) === 0, `${near(t.id)} ${near(far.id)}`);
-    $f('#map').dispatchEvent(new frame.contentWindow.MouseEvent('mouseleave'));
-    eq(near(t.id), 0);
+    const W = frame.contentWindow;
     const other = world.cities.filter((c) => c.region === 'europe' && c.id !== t.id)
       .map((c) => Math.hypot(...at(c.id).map((v, i) => v - [x, y][i]))).sort((a, b) => a - b)[0];
-    const off = Math.min(15, other / 2 - 1);   // within the click area, and nearer this city than any other
+    const off = Math.min(25, other / 2 - 1);   // within the click area, and nearer this city than any other
+    const r = $f('#map').getBoundingClientRect();
+    const under = doc().elementFromPoint(r.left + x + off, r.top + y);
+    const before = looks(t.id);
+    under.dispatchEvent(new W.MouseEvent('mouseover', { bubbles: true }));
+    ok(markOf(t.id).parentNode.classList.contains('hovered'), `the city ${off} px away is not marked as hovered`);
+    const after = looks(t.id);
+    eq([after[2], after[0] !== before[0]], ['matrix(2, 0, 0, 2, 0, 0)', true]);
+    $f('#map').dispatchEvent(new W.MouseEvent('mouseleave'));
+    ok(!markOf(t.id).parentNode.classList.contains('hovered'), 'still marked after the mouse left');
     ok(clickAt([x + off, y]).closest(`[data-id="${t.id}"]`), `a click ${off} px off did not reach the city`);
     eq(geo().round.results[t.id], 1);
   });

@@ -460,7 +460,7 @@ function buildMenu() {
 
 function showMenu() {
   stopTimer();
-  hoverCapital(null);
+  hoverPoint(null);
   round = null;
   setPin(null);
   setPoints(null);
@@ -501,7 +501,7 @@ function startRound(scopeId, targets = null, roundMode = mode, roundQtype = qtyp
   zoomedFor = null;
   boardFor = null;
   map.clearMarks();
-  hoveredCapital = null;
+  hoveredPoint = null;
   setPin(null);
   feedback('');
   relabelKeys();
@@ -511,9 +511,8 @@ function startRound(scopeId, targets = null, roundMode = mode, roundQtype = qtyp
   // Cities: every city in the region (a replay too, so misses aren't found
   // by elimination); in Click Hard they are there but hidden (app.css) until
   // one is coloured or shown.
-  map.setPointHitRadius(cityRound() ? CITY_NEAR.hitPx : null);
+  map.setPointHitRadius(cityRound() ? CITY_HIT_PX : null);
   setPoints(round.settings.points ? layerPoints(placesInScope(set, scopeId, roundLayerId)) : null);
-  growNearCities();
   $('#caption').textContent = $('#end-caption').textContent = `Geography trainer · ${scope.name}`;
   show('game');  // first, so the map is fitted to the space left above the bar
   map.setView(viewFor(scope));
@@ -1088,36 +1087,22 @@ function feedback(text, kind = '', sticky = false) {
   if (text && !sticky) feedbackTimer = setTimeout(() => feedback(''), 2500);
 }
 
-// ----- cities, Click Easy and Normal: the dots near the mouse grow -----
+// ----- the dot under the mouse grows quickly and steps its colour (app.css) -----
 
-// Every city within radiusPx of the mouse grows the closer it is (--near,
-// 0 at the edge of the radius to 1 on it; app.css turns it into a size),
-// and each city's click area reaches hitPx, so the one that would be
-// clicked is the full size (Tyler, 2026-11-25: quick to find; numbers are
-// placeholders).
-const CITY_NEAR = { radiusPx: 90, hitPx: 20 };
-let mouseXY = null;   // the mouse on the main map, or null
-// Run on every mouse move and zoom step: cheap (75 dots at most).
-function growNearCities() {
-  const on = round && cityRound() && !typingRound() && !round.settings.hidePoints
-    && round.phase !== 'done' && document.body.dataset.screen === 'game' && mouseXY;
-  const near = new Map(on ? map.pointsNear(mouseXY).map((p) => [p.id, Math.max(0, 1 - p.d / CITY_NEAR.radiusPx)]) : []);
-  for (const g of document.querySelectorAll('#map .point')) {
-    const v = near.get(g.getAttribute('data-id')) || 0;
-    const mark = g.querySelector('.mark');
-    if (v) mark.style.setProperty('--near', v.toFixed(3));
-    else mark.style.removeProperty('--near');
-  }
-}
-// ----- capitals Easy: the hovered country's capital grows and steps its colour like the country (app.css) -----
-
-let hoveredCapital = null;
-function hoverCapital(id) {
-  const on = round && roundLayer() === 'capital' && !round.question.typed && round.phase !== 'done';
+// Capitals Easy: the hovered country's capital (the country's id is on
+// both). Cities, Click Easy and Normal (Tyler, 2026-11-25: a quick grow
+// catches the eye on a still map): the city whose click area the mouse is
+// in. A city's click area reaches CITY_HIT_PX (cut between neighbours), so
+// the city that grows is the one a click would hit. A placeholder.
+const CITY_HIT_PX = 30;
+let hoveredPoint = null;
+function hoverPoint(id) {
+  const on = round && !round.question.typed && round.phase !== 'done'
+    && (roundLayer() === 'capital' || (cityRound() && !round.settings.hidePoints));
   if (!on) id = null;
-  if (id === hoveredCapital) return;
-  if (hoveredCapital) map.unmark(hoveredCapital, 'hovered');
-  hoveredCapital = id;
+  if (id === hoveredPoint) return;
+  if (hoveredPoint) map.unmark(hoveredPoint, 'hovered');
+  hoveredPoint = id;
   if (id) map.mark(id, 'hovered');
 }
 
@@ -1173,14 +1158,13 @@ function stopTimer() { clearInterval(timerId); }
 
 function endRound() {
   stopTimer();
-  hoverCapital(null);
+  hoverPoint(null);
   feedback('');
   updateBar();
   syncPlacing();
   if (round.settings.place) setPoints(capitalPoints(round.queue));  // every capital asked, coloured
   if (cityRound()) setPoints(layerPoints(placesInScope(set, round.scope, 'city')));  // every city of the region, coloured
   syncMarks(true);  // the whole round's colours, behind the end screen
-  growNearCities();  // back to their own size
   setPin(null);
   renderEnd();
   show('end');
@@ -1284,18 +1268,10 @@ async function boot() {
 
   $('#map').addEventListener('mousemove', moveCursorBox);
   $('#map').addEventListener('mouseleave', () => { $('#cursor-box').hidden = true; });
-  // Cities: the dots near the mouse grow; they move under it when the map zooms.
-  $('#map').addEventListener('mousemove', (e) => {
-    const r = $('#map').getBoundingClientRect();
-    mouseXY = [e.clientX - r.left, e.clientY - r.top];
-    growNearCities();
-  });
-  $('#map').addEventListener('mouseleave', () => { mouseXY = null; growNearCities(); });
-  map.onZoom(growNearCities);
-  // Capitals Easy: the hovered country's capital grows (app.css).
+  // Capitals Easy: the hovered country's capital grows; Cities: the hovered city (app.css).
   for (const el of [$('#map'), $('#panels')]) {
-    el.addEventListener('mouseover', (e) => hoverCapital(e.target.closest?.('.place.askable, .dot')?.getAttribute('data-id') ?? null));
-    el.addEventListener('mouseleave', () => hoverCapital(null));
+    el.addEventListener('mouseover', (e) => hoverPoint(e.target.closest?.('.place.askable, .dot, .point')?.getAttribute('data-id') ?? null));
+    el.addEventListener('mouseleave', () => hoverPoint(null));
   }
   $('#idk').onclick = onIdk;
   $('#undo').onclick = onUndo;

@@ -2011,3 +2011,24 @@ and the zoom depends on where it lands; not touched by this change.
   is random, and Hard zooms to at most 3x, less far from other land. It
   now checks a range. 223 browser tests pass.
 
+### World cities: dots, round 2 (Tyler, 2026-11-25)
+
+Tyler: ink dots stood out too much (nothing on the map is that high
+contrast); use the hovered country's colour, with an eye on contrast at
+small sizes. And the gradual growth didn't catch the eye: Capitals' quick
+grow on a still map is what draws attention; easier clicking is second.
+
+- Colour: about the hovered land's colour, edged in about the borders'
+  grey (both mixed from land and ink in tokens.css, so plain land can't
+  hide them), about 3.6 px across. The edge is what keeps a small dot
+  visible, as with the capitals.
+- Growth: no gradual swelling. One city at a time, the one whose click
+  area the mouse is in, grows quickly (the capitals' 90 ms) to about
+  5.6 px and steps its colour (main.js `hoverPoint`, shared with
+  Capitals Easy). Click areas reach 30 px (`CITY_HIT_PX`), cut between
+  neighbours, so the city that grows is the one a click would hit.
+- The asked city keeps the blue with a white edge (the cities' grey edge
+  had been covering it).
+
+223 browser tests pass; checked by screenshot in both themes.
+

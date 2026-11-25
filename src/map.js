@@ -336,11 +336,6 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     drawPoints();
   }
 
-  // The points on screen now, with their distance in pixels from xy.
-  function pointsNear(xy) {
-    return pointsOnScreen().map((p) => ({ ...p, d: Math.hypot(p.x - xy[0], p.y - xy[1]) }));
-  }
-
   function setPoints(list) {
     points = (list || []).map(({ id, lonLat }) => ({ id, lonLat: [lonLat[0], lonLat[1]] }));
     drawPoints();
@@ -656,7 +651,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
   return {
     element: svg.node(),
     setView, setZoomable, resetZoom, ensureVisible, ensureVisibleAt, zoomAround, zoomAt, zoomAtBase, kmPerPx, lookAt, setTransform, setPin, ripple,
-    setPoints, resolvePoint, setPointShape, setPointHitRadius, pointsNear,
+    setPoints, resolvePoint, setPointShape, setPointHitRadius,
     get points() { return points.map((p) => ({ id: p.id, lonLat: p.lonLat.slice() })); },
     baseXY: (lonLat) => (projection ? projection(lonLat) : null),  // [x, y] at zoom 1
     sizeOf: (id) => base.get(id)?.size,                             // √area in px at zoom 1

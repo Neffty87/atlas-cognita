@@ -174,22 +174,22 @@ body[data-placing] #map, body[data-placing] .island-panel { cursor: crosshair !i
    --map-city: not the land's or the border's, which plain land makes the
    same). The countries can't be clicked and their own dots are hidden. In
    Click Easy and Normal the cities' click areas take clicks (cut between
-   neighbours, map.js; wider than the capitals'); near the mouse they grow
-   with --near (main.js), and the one a click would hit (its area hovered)
-   is full size. Answered cities take the answer colours. Hard (Click and
-   Type) hides them all until one is asked, coloured, wrong or shown
-   (data-points); Click Hard clicks anywhere. */
+   neighbours, map.js; wider than the capitals'), and the city whose area
+   the mouse is in is marked "hovered" (main.js): it grows quickly (the
+   capitals' 90 ms) and steps its colour, so it catches the eye. Answered
+   cities take the answer colours. Hard (Click and Type) hides them all
+   until one is asked, coloured, wrong or shown (data-points); Click Hard
+   clicks anywhere. */
 :root[data-layer="city"] svg.map .areas, :root[data-layer="city"] svg.map .dots { pointer-events: none; }
 :root[data-layer="city"] svg.map .dot .mark { display: none; }
 :root[data-layer="city"] .point .mark {
   fill: var(--map-city); stroke: var(--map-city-ring); stroke-width: var(--map-city-ring-w);
+  transform: scale(var(--map-city-size));
 }
-:root[data-layer="city"] .point:not(.asked, .reveal) .mark {
-  transform: scale(calc(var(--map-city-size) + var(--near, 0) * (var(--map-city-big) - var(--map-city-size))));
-}
-:root[data-layer="city"] .point.asked .mark, :root[data-layer="city"] .point.reveal .mark { transform: scale(var(--map-city-big)); }
+:root[data-layer="city"] .point:is(.hovered, .asked, .reveal) .mark { transform: scale(var(--map-city-big)); }
+:root[data-layer="city"] .point:is(.asked, .reveal) .mark { stroke: var(--map-capital-asked-ring); stroke-width: var(--map-capital-asked-ring-w); }
+:root[data-layer="city"] .point.hovered:not(.tint-1, .tint-2, .tint-3, .tint-miss) .mark { fill: var(--map-city-hover); }
 :root[data-layer="city"] body[data-screen="game"]:not([data-q="name"]) .point:not(.off) .hit { pointer-events: all; cursor: pointer; }
-:root[data-layer="city"] body[data-screen="game"]:not([data-q="name"]) .point:not(.off):hover .mark { transform: scale(var(--map-city-big)); }
 :root[data-layer="city"][data-points="hidden"] body[data-screen="game"] .point .hit { pointer-events: none; }
 :root[data-layer="city"][data-points="hidden"] body[data-screen="game"]:not([data-q="name"]) #map { cursor: crosshair; }
 :root[data-layer="city"][data-points="hidden"] .point.asked .mark { display: inline; }
