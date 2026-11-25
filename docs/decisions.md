@@ -1923,14 +1923,21 @@ Oceania 3; 36 capitals.
 - **Click Hard:** a city is named; click its spot on plain land (no
   dots). No country step first: Tyler, placing a city without borders
   already means knowing the country.
-- **Type Hard:** a dot on plain land; type the city and its country
-  (builder's proposal: city first, then country, each its own step; a
-  miss on either is a miss).
-- Easy and Normal (builder's proposal, not confirmed): Click shows the
-  round's dots (Easy 3 tries, answered ones coloured; Normal 2 tries);
-  Type shows every dot with the asked one blue (Easy, one letter
-  forgiven) or only the asked one (Normal). Feedback names the country
-  ("Osaka, Japan").
+- **Type, every mode: city and country in one box** ("Osaka, Japan"),
+  either order, comma optional; short forms count (builder's proposal:
+  full names, US/USA/UK/UAE, ISO alpha-3; not alpha-2). A city-state
+  alone counts (Singapore); Hong Kong alone or with China. Right city,
+  wrong country is a miss. Tyler: the country being easy in Easy and
+  Normal is intended; typing it is practice (muscle and auditory
+  memory).
+- **Type ladder** (Tyler): Easy = borders on, every city's dot, the
+  asked one blue (one letter forgiven; show the right spelling anyway).
+  Normal = **borders off**, every dot, the asked one blue (the other
+  dots give context, the country is less obvious). Hard = plain land,
+  only a pin on the asked city. No "a city in Japan" hint.
+- Click Easy and Normal (builder's proposal, not confirmed): the round's
+  dots shown; Easy 3 tries, answered ones coloured; Normal 2 tries.
+  Feedback names the country ("Osaka, Japan").
 - **Regions stay the game's six**, none merged or dropped (Tyler: keeps
   the simple organisation).
 - Needs: city ids of their own (`city:<slug>`) with a country each; today
