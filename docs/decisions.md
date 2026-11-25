@@ -4,6 +4,10 @@
 
 Placeholders, chosen only so the game runs. Each is easy to change.
 
+- **World cities (2026-11-25):** not built. A candidate list is in
+  `docs/cities/candidates.md`; Tyler picks the cutoff (likely about 100,
+  capitals included). Listed under "World cities: candidate list" below.
+
 - **Flags (2026-11-22):** two Seterra-like modes with no map (grid,
   typing); the look, wording, World only; listed under "Flags" below.
   Flags answers aren't saved until Tyler says so.
@@ -1864,3 +1868,26 @@ where it is, so the line now says "Not Iran. One more try." (the tries
 left, as the bar no longer shows them). Easy too (Tyler, same day);
 capitals and flags keep their own lines. Wording is a
 placeholder. 207 browser tests pass.
+
+## World cities: candidate list (Tyler, 2026-11-25)
+
+Tyler is considering a mode for the world's major cities, "generally
+aware": the kind of city where knowing it would mildly impress, not
+surprise. Population alone gave too many unfamiliar names, GDP too
+US-centred. His pick: a composite of **Kearney's Global Cities Index**
+and **Mori's Global Power City Index** (both 2025), topped up by size.
+Length: about 100, cutoff to be set by reading the names around 90-110
+and 130-150. **Capitals are included** even though the Capitals quiz
+covers them.
+
+`tools/build_city_candidates.py` builds `docs/cities/candidates.md` from
+the two rankings (copied by hand into `tools/city_sources/*.tsv`, with
+sources) and Natural Earth's 1:10m places (UN urban-area figures for
+2025). Mori ranks only 48, so its rank is put on Kearney's scale before
+averaging; a city in one index gets that index's rank. The size top-up
+lists the 40 largest UN urban areas in neither index (Hanoi, Kabul, Dar
+es Salaam, Brasília, Athens...). The region table shows Europe at 29% of
+the top 100 against 7% of people in million-plus cities, Africa at 3%
+against 12%: the skew the top-up is for. Not game data yet; no layer,
+no menu row.
+

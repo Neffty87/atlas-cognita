@@ -317,6 +317,13 @@ the working record. State here is dated; re-verify before relying on it.
   tools/build_flags.py us` (Wikimedia Commons files in `.cache/us-flags/`;
   flagcdn has no state flags). 51 flags with D.C.; Flags wording follows the
   set noun. Not saved. 206 browser tests pass.
+- **2026-11-25: world cities, candidate list only** (`docs/decisions.md`,
+  "World cities: candidate list"). `python -I tools/build_city_candidates.py`
+  writes `docs/cities/candidates.md`: Kearney GCI 2025 + Mori GPCI 2025
+  (`tools/city_sources/*.tsv`, copied by hand from the reports' PDFs; the
+  kearney.com web pages don't load for fetch tools), Natural Earth sizes,
+  region shares, a size top-up. No game code. **Next:** Tyler picks the
+  cutoff; then a `city` layer.
 
 ## Working agreement
 
@@ -405,6 +412,8 @@ tools/build_capitals.py places.json + Natural Earth capitals + hand FIXES/ALIASE
 tools/build_flags.py    flagcdn.com's SVG pack (.cache/flagcdn/svg.zip) -> layers/flag.json + layers/flags/<id>.svg;
                         `us`: Wikimedia Commons files in .cache/us-flags/<id>.svg instead
                         (copied unchanged, true shapes; fails unless all 197 askable places have one)
+tools/build_city_candidates.py  Kearney + Mori rankings (tools/city_sources/) + Natural Earth
+                        -> docs/cities/candidates.md (not game data)
 tools/build_pins.py     built shapes + Natural Earth capitals → data/sets/<set>/pins.json (needs numpy;
                         run without -I, numpy is a user package). Rerun after build_data.py /
                         build_us.py: `python tools/build_pins.py [world|us]`
