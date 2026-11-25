@@ -146,6 +146,17 @@
   --map-capital-asked-ring: var(--on-look-here);
   --map-capital-asked-ring-w: 1.5px;
   --map-capital-big: 1.5;   /* hovered or asked: 2.8 px across the middle grows to 4.2 */
+  /* Cities (2026-11-25; placeholder, Tyler's call): the capitals' circle,
+     but in ink with a paper edge, so it stands out from land and sea in
+     both themes and on plain land (the answer colours keep their meanings).
+     Bigger than a capital; near the mouse they grow towards --map-city-big
+     (main.js sets --near, 0..1), and the one a click would hit is that big.
+     The asked one is blue and that big too, in every mode. */
+  --map-city: var(--ink);
+  --map-city-ring: var(--paper);
+  --map-city-ring-w: 1px;
+  --map-city-size: 1.3;     /* x the capitals' 2.8 px: about 3.6 px */
+  --map-city-big: 2.2;      /* about 6.2 px */
   /* Island panels: a soft grey line round each (solid) and round its area
      on the main map (dashed); island countries in them a little stronger
      than the land, so they show without outlines. */

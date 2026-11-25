@@ -1525,7 +1525,10 @@ group('typing: a round on the game page', () => {
     await depth('RUS', 'normal');
     const [x0, y0, x1, y1] = geo().map.boxOf('RUS'), t = geo().map.transform, [w, h] = geo().map.size;
     ok(x0 * t.k + t.x >= 0 && x1 * t.k + t.x <= w && y0 * t.k + t.y >= 0 && y1 * t.k + t.y <= h, "Russia's main piece is not all on screen");
-    eq([await depth('BRA', 'hard'), await depth('MCO', 'hard')], [3, 8]);
+    // Hard: at most 3x (8x for a speck); less when the random pin lands far from other land (Brazil's middle)
+    const bra = await depth('BRA', 'hard');
+    ok(bra <= 3 && bra >= 1.5, `Brazil (Hard) at ${bra}x`);
+    eq(await depth('MCO', 'hard'), 8);
     ok(await depth('FSM', 'hard') <= 3, 'Micronesia (Hard) is zoomed in too far');
   });
   test('a region typing round can zoom, and goes back to the whole region for the next question', async () => {
@@ -2266,9 +2269,9 @@ group('cities: data and rules', () => {
     const pick = (m) => { const r = modeRules('locate', m, 'city'); return [r.maxAttempts, r.borders, r.lockAnswered, r.points, Boolean(r.hidePoints), r.placeKm ?? null]; };
     eq(MODE_NAMES.map(pick), [[3, true, true, true, false, null], [2, false, false, true, false, null], [2, false, false, true, true, 100]]);
   });
-  test('the Type ladder: Easy has borders and forgives a letter; Normal has no borders; Hard a pin, no dots', () => {
-    const pick = (m) => { const r = modeRules('name', m, 'city'); return [r.borders, r.forgiveTypo, r.points, r.markAsked, r.pin]; };
-    eq(MODE_NAMES.map(pick), [[true, true, true, true, false], [false, false, true, true, false], [false, false, false, false, true]]);
+  test('the Type ladder: Easy has borders and forgives a letter; Normal has no borders; Hard only the asked dot', () => {
+    const pick = (m) => { const r = modeRules('name', m, 'city'); return [r.borders, r.forgiveTypo, r.points, r.markAsked, r.pin, Boolean(r.hidePoints)]; };
+    eq(MODE_NAMES.map(pick), [[true, true, true, true, false, false], [false, false, true, true, false, false], [false, false, true, true, false, true]]);
   });
   test('typed: the city and its country in one box, either order, comma or not, short forms', () => {
     const n = createCityNames(world);
@@ -2316,6 +2319,21 @@ group('cities: a round on the game page', () => {
   }
   const at = (id) => geo().map.project(world.cityById.get(id).at);
   const shownMarks = () => [...doc().querySelectorAll('#map .point .mark')].filter((c) => getComputedStyle(c).display !== 'none').length;
+  // A city's dot stands out from the land: neither its fill nor its edge is the land's colour.
+  const unseen = () => {
+    const land = getComputedStyle($f('#map path.place.askable')).fill;
+    return [...doc().querySelectorAll('#map .point:not(.asked) .mark')]
+      .filter((c) => getComputedStyle(c).display !== 'none')
+      .filter((c) => [getComputedStyle(c).fill, getComputedStyle(c).stroke].every((v) => v === land || v === 'none'))
+      .map((c) => c.parentNode.getAttribute('data-id'));
+  };
+  const markOf = (id) => $f(`#map .point[data-id="${id}"] .mark`);
+  // (with the 90 ms grow switched off: a hidden tab may never play it)
+  const looks = (id) => { markOf(id).style.transition = 'none'; const st = getComputedStyle(markOf(id)); return [st.fill, st.stroke, st.transform]; };
+  function moveTo([x, y]) {
+    const r = $f('#map').getBoundingClientRect();
+    $f('#map').dispatchEvent(new frame.contentWindow.MouseEvent('mousemove', { bubbles: true, clientX: r.left + x, clientY: r.top + y }));
+  }
   function type(text) {
     $f('#answer').value = text;
     $f('#answer').dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
@@ -2359,9 +2377,25 @@ group('cities: a round on the game page', () => {
     clickAt(geo().map.project([24, 64]));   // Finland's forests, far from Helsinki
     eq([geo().round.history.length, geo().round.attempt], [0, 1]);
   });
-  test('Click Normal: no borders, the dots still there', async () => {
+  test('Click Easy: the dots near the mouse grow, the nearest most; a click a little off a dot still hits it', async () => {
+    await start('europe', EU, 'easy', 'locate');
+    const t = target();
+    const [x, y] = at(t.id);
+    moveTo([x + 2, y]);
+    const near = (id) => Number(markOf(id).style.getPropertyValue('--near') || 0);
+    const far = world.cities.find((c) => c.region === 'europe' && Math.hypot(...at(c.id).map((v, i) => v - [x, y][i])) > 200);
+    ok(near(t.id) > 0.9 && near(far.id) === 0, `${near(t.id)} ${near(far.id)}`);
+    $f('#map').dispatchEvent(new frame.contentWindow.MouseEvent('mouseleave'));
+    eq(near(t.id), 0);
+    const other = world.cities.filter((c) => c.region === 'europe' && c.id !== t.id)
+      .map((c) => Math.hypot(...at(c.id).map((v, i) => v - [x, y][i]))).sort((a, b) => a - b)[0];
+    const off = Math.min(15, other / 2 - 1);   // within the click area, and nearer this city than any other
+    ok(clickAt([x + off, y]).closest(`[data-id="${t.id}"]`), `a click ${off} px off did not reach the city`);
+    eq(geo().round.results[t.id], 1);
+  });
+  test('Click Normal: no borders, the dots still there and still easy to see (not the land colour)', async () => {
     await start('europe', EU, 'normal', 'locate');
-    eq([doc().documentElement.dataset.map, shownMarks()], ['plain', 24]);
+    eq([doc().documentElement.dataset.map, shownMarks(), unseen()], ['plain', 24, []]);
     const t = target();
     clickAt(at(t.id));
     eq(geo().round.results[t.id], 1);
@@ -2402,7 +2436,7 @@ group('cities: a round on the game page', () => {
   });
   test('Type Normal: no borders, the other cities still marked; the wrong country says so', async () => {
     await start('asia', ['city:osaka'], 'normal', 'name');
-    eq([doc().documentElement.dataset.map, shownMarks()], ['plain', 22]);
+    eq([doc().documentElement.dataset.map, shownMarks(), unseen()], ['plain', 22, []]);
     type('Osaka, South Korea');
     ok($f('#feedback').textContent.startsWith("Osaka isn't in South Korea."), $f('#feedback').textContent);
     type('Osaka, Korea');
@@ -2413,9 +2447,12 @@ group('cities: a round on the game page', () => {
     eq(doc().body.dataset.screen, 'end');
     ok($f('#misses').textContent.includes('Osaka (Japan)'), $f('#misses').textContent);
   });
-  test('Type Hard: a pin on plain land, no dots; the end screen shows the cities coloured', async () => {
+  test('Type Hard: only the asked dot on plain land, looking as it does in Normal; the end screen shows them all', async () => {
+    await start('oceania', ['city:sydney'], 'normal', 'name');
+    const normal = looks('city:sydney');
     await start('oceania', ['city:sydney'], 'hard', 'name');
-    eq([doc().documentElement.dataset.map, doc().querySelectorAll('#map .point').length, Boolean($f('#map circle.pin'))], ['plain', 0, true]);
+    eq([doc().documentElement.dataset.map, shownMarks(), Boolean($f('#map circle.pin'))], ['plain', 1, false]);
+    eq(looks('city:sydney'), normal);
     type('Sydney, Australia');
     await wait(50);
     eq([doc().body.dataset.screen, doc().querySelectorAll('#map .point').length], ['end', 3]);

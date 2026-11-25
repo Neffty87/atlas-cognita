@@ -328,6 +328,19 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     drawPoints();
   }
 
+  // Opt-in (cities): how far a point's click area reaches, in screen
+  // pixels (null: back to MAP_SETTINGS.pointHitRadius).
+  let pointHitRadius = null;
+  function setPointHitRadius(px) {
+    pointHitRadius = px;
+    drawPoints();
+  }
+
+  // The points on screen now, with their distance in pixels from xy.
+  function pointsNear(xy) {
+    return pointsOnScreen().map((p) => ({ ...p, d: Math.hypot(p.x - xy[0], p.y - xy[1]) }));
+  }
+
   function setPoints(list) {
     points = (list || []).map(({ id, lonLat }) => ({ id, lonLat: [lonLat[0], lonLat[1]] }));
     drawPoints();
@@ -348,7 +361,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
 
   function drawPoints() {
     const shown = pointsOnScreen();
-    const cells = hitCells(shown, settings.pointHitRadius ?? MAP_SETTINGS.pointHitRadius, [-60, -60, width + 60, height + 60], d3);
+    const cells = hitCells(shown, pointHitRadius ?? settings.pointHitRadius ?? MAP_SETTINGS.pointHitRadius, [-60, -60, width + 60, height + 60], d3);
     const next = new Map();
     shown.forEach(({ id, x, y }, i) => {
       let g = pointEls.get(id);
@@ -643,7 +656,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
   return {
     element: svg.node(),
     setView, setZoomable, resetZoom, ensureVisible, ensureVisibleAt, zoomAround, zoomAt, zoomAtBase, kmPerPx, lookAt, setTransform, setPin, ripple,
-    setPoints, resolvePoint, setPointShape,
+    setPoints, resolvePoint, setPointShape, setPointHitRadius, pointsNear,
     get points() { return points.map((p) => ({ id: p.id, lonLat: p.lonLat.slice() })); },
     baseXY: (lonLat) => (projection ? projection(lonLat) : null),  // [x, y] at zoom 1
     sizeOf: (id) => base.get(id)?.size,                             // √area in px at zoom 1

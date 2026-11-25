@@ -106,7 +106,8 @@ LAYER_MODES.flag = { locate: everyMode(FLAG_GRID), name: everyMode(FLAG_TYPING) 
 //                  doesn't change with zoom (placeholder, Tyler's call).
 //   Type   easy    borders, the dots, the asked one blue; one letter forgiven
 //          normal  no borders, the dots, the asked one blue
-//          hard    no borders, no dots, a pin on the city
+//          hard    no borders, only the asked city's dot (the same blue dot as
+//                  Easy and Normal, not a pin: Tyler, 2026-11-25)
 //   In every Type rung the answer is the city and its country in one box.
 const CITY_CLICK = { maxAttempts: 2, lockAnswered: false, tintFor: 1, borders: false, bufferPx: 0, points: true };
 const CITY_TYPING = { maxAttempts: 2, lockAnswered: false, tintFor: 1, borders: false, bufferPx: 0,
@@ -120,7 +121,7 @@ LAYER_MODES.city = {
   name: {
     easy: { ...CITY_TYPING, borders: true, forgiveTypo: true },
     normal: CITY_TYPING,
-    hard: { ...CITY_TYPING, pin: true, markAsked: false, points: false },
+    hard: { ...CITY_TYPING, hidePoints: true },
   },
 };
 

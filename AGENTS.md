@@ -336,9 +336,13 @@ the working record. State here is dated; re-verify before relying on it.
   `data-layer="city"`); Hard judges by ground distance (`cityAt`,
   `placeKm`). Type: `createCityNames` (names.js) reads city + country in
   one box. `LAYER_MODES.city` in game.js. No island panels
-  (`NO_PANELS`, layout.js). **Not saved** (`PAUSED_LAYERS`). 222 browser
-  tests pass. **Next:** Tyler plays it; his calls on wording, the dots,
-  100 km, spellings.
+  (`NO_PANELS`, layout.js). **Not saved** (`PAUSED_LAYERS`).
+  Same day, Tyler's notes: city dots have their own tokens (`--map-city*`;
+  they had vanished on plain land), Type Hard shows the asked dot instead of
+  a pin, and in Click Easy/Normal the dots near the mouse grow (`--near`,
+  `growNearCities`, `CITY_NEAR`; `map.setPointHitRadius`, `map.pointsNear`).
+  223 browser tests pass. **Next:** Tyler plays it; his calls on wording,
+  the dots' colour and sizes, 100 km, spellings.
 
 ## Working agreement
 

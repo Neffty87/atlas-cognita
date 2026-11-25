@@ -1984,3 +1984,30 @@ Builder's calls, all placeholders:
 222 browser tests pass (15 new). One older test (World typing Hard
 zoom on Brazil) failed once and passed on the rerun: its pin is random,
 and the zoom depends on where it lands; not touched by this change.
+
+### World cities: Tyler's first notes (2026-11-25)
+
+- **Bug fixed:** in Normal (Click and Type) only the asked city showed.
+  The dots borrowed the capitals' look (land fill, border edge), and on
+  plain land the border is the land colour. Cities now have their own
+  tokens (`--map-city*` in tokens.css), untouched by plain land.
+- **Type Hard** shows the asked city as the same blue dot as Easy and
+  Normal, on its own, not a pin (Tyler: no reason for the look to change).
+- **Quicker to find** (Tyler: nearly invisible; learn from Capitals; a
+  colour apart from land and sea; bigger near the mouse). Builder's
+  picks, placeholders:
+  - Colour: ink with a paper edge (near-white on dark, near-black on
+    light), so green, red and blue keep their meanings; amber was the
+    other candidate. About 3.6 px across, a little bigger than a capital.
+  - Near the mouse (Click Easy, Normal): every city within 90 px grows
+    smoothly the closer it is (to about 6.2 px), and each city's click
+    area reaches 20 px (cut between neighbours), so the city a click
+    would hit is the full size. Of Tyler's options (closest city, a big
+    radius, all within a radius): all within a radius, with the closest
+    full size. Type rounds don't use the mouse, so their dots don't grow.
+- The box that follows the mouse (it names the city to click) is now
+  always hidden when a typing round shows.
+- An older test (World typing Hard zoom on Brazil) failed twice: its pin
+  is random, and Hard zooms to at most 3x, less far from other land. It
+  now checks a range. 223 browser tests pass.
+
