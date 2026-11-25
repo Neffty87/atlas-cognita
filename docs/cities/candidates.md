@@ -2,7 +2,89 @@
 
 Built by `tools/build_city_candidates.py` (rerun it; don't edit by hand). Not game data: this is for choosing the list and its cutoff.
 
-**Tyler's pick (2026-11-25): the top 75 of the ranked list, nothing added by size.** The size top-up below is kept for reference.
+**Tyler's pick (2026-11-25): the top 75 of the ranked list, nothing added by size, with his own changes (`tools/city_sources/picks.tsv`): added Cape Town, Nairobi, Lagos; removed Düsseldorf, Lima, Bogotá.** That's the final list just below, 75 cities. The size top-up further down is kept for reference.
+
+## Final list (75 cities)
+
+Africa 5, Asia 22, Europe 24, North America 17, South America 4, Oceania 3; 36 capitals. In the order of the combined ranking.
+
+| # | City | Country | Region | Ranked | Capital |
+|---:|---|---|---|---:|:---:|
+| 1 | London | United Kingdom | Europe | 1 | yes |
+| 2 | New York | United States | North America | 2 |  |
+| 3 | Tokyo | Japan | Asia | 3 | yes |
+| 4 | Paris | France | Europe | 4 | yes |
+| 5 | Singapore | Singapore | Asia | 5 | yes |
+| 6 | Shanghai | China | Asia | 6 |  |
+| 7 | Beijing | China | Asia | 7 | yes |
+| 8 | Seoul | South Korea | Asia | 8 | yes |
+| 9 | Madrid | Spain | Europe | 9 | yes |
+| 10 | Amsterdam | Netherlands | Europe | 10 | yes |
+| 11 | Hong Kong | Hong Kong | Asia | 11 |  |
+| 12 | Melbourne | Australia | Oceania | 12 |  |
+| 13 | Berlin | Germany | Europe | 13 | yes |
+| 14 | Dubai | United Arab Emirates | Asia | 14 |  |
+| 15 | San Francisco | United States | North America | 15 |  |
+| 16 | Los Angeles | United States | North America | 16 |  |
+| 17 | Sydney | Australia | Oceania | 17 |  |
+| 18 | Toronto | Canada | North America | 18 |  |
+| 19 | Vienna | Austria | Europe | 19 | yes |
+| 20 | Chicago | United States | North America | 20 |  |
+| 21 | Barcelona | Spain | Europe | 21 |  |
+| 22 | Brussels | Belgium | Europe | 22 | yes |
+| 23 | Miami | United States | North America | 23 |  |
+| 24 | Stockholm | Sweden | Europe | 24 | yes |
+| 25 | Istanbul | Turkey | Asia | 25 |  |
+| 26 | Frankfurt | Germany | Europe | 26 |  |
+| 27 | Copenhagen | Denmark | Europe | 27 | yes |
+| 28 | Rome | Italy | Europe | 28 | yes |
+| 29 | Boston | United States | North America | 29 |  |
+| 30 | Zurich | Switzerland | Europe | 30 |  |
+| 31 | Montreal | Canada | North America | 31 |  |
+| 32 | Washington, D.C. | United States | North America | 32 | yes |
+| 33 | Houston | United States | North America | 33 |  |
+| 34 | Milan | Italy | Europe | 34 |  |
+| 35 | Osaka | Japan | Asia | 35 |  |
+| 36 | Taipei | Taiwan | Asia | 36 | yes |
+| 37 | Atlanta | United States | North America | 37 |  |
+| 38 | Dublin | Ireland | Europe | 38 | yes |
+| 39 | Bangkok | Thailand | Asia | 39 | yes |
+| 40 | São Paulo | Brazil | South America | 40 |  |
+| 41 | Moscow | Russia | Europe | 41 | yes |
+| 42 | Munich | Germany | Europe | 42 |  |
+| 43 | Geneva | Switzerland | Europe | 43 |  |
+| 44 | Lisbon | Portugal | Europe | 44 | yes |
+| 45 | Vancouver | Canada | North America | 45 |  |
+| 46 | Dallas | United States | North America | 46 |  |
+| 47 | Buenos Aires | Argentina | South America | 47 | yes |
+| 48 | Fukuoka | Japan | Asia | 48 |  |
+| 49 | Prague | Czechia | Europe | 49 | yes |
+| 50 | Abu Dhabi | United Arab Emirates | Asia | 50 | yes |
+| 51 | Kuala Lumpur | Malaysia | Asia | 51 | yes |
+| 52 | Helsinki | Finland | Europe | 52 | yes |
+| 53 | Mexico City | Mexico | North America | 53 | yes |
+| 54 | Doha | Qatar | Asia | 54 | yes |
+| 55 | Seattle | United States | North America | 55 |  |
+| 56 | Guangzhou | China | Asia | 56 |  |
+| 57 | Philadelphia | United States | North America | 57 |  |
+| 58 | Riyadh | Saudi Arabia | Asia | 58 | yes |
+| 59 | Budapest | Hungary | Europe | 59 | yes |
+| 60 | Warsaw | Poland | Europe | 60 | yes |
+| 61 | Santiago | Chile | South America | 61 | yes |
+| 62 | Tel Aviv | Israel | Asia | 62 |  |
+| 63 | Oslo | Norway | Europe | 63 | yes |
+| 64 | Minneapolis | United States | North America | 64 |  |
+| 65 | Shenzhen | China | Asia | 65 |  |
+| 66 | New Delhi | India | Asia | 66 | yes |
+| 67 | Mumbai | India | Asia | 67 |  |
+| 68 | Rio de Janeiro | Brazil | South America | 68 |  |
+| 69 | Jakarta | Indonesia | Asia | 69 | yes |
+| 70 | Cairo | Egypt | Africa | 72 | yes |
+| 71 | Perth | Australia | Oceania | 73 |  |
+| 72 | Johannesburg | South Africa | Africa | 74 |  |
+| 73 | Cape Town (added) | South Africa | Africa | 86 |  |
+| 74 | Nairobi (added) | Kenya | Africa | 104 | yes |
+| 75 | Lagos (added) | Nigeria | Africa | 133 |  |
 
 **How it's ranked.** Kearney's Global Cities Index 2025 (158 cities) and Mori's Global Power City Index 2025 (48 cities). Mori's rank is put on Kearney's scale first (its 1st = the best Kearney rank among Mori's cities, its 48th = the worst). In both: the mean of the two. In one: that one. Lower score is better. A city Mori doesn't cover (e.g. Miami) isn't marked down for it.
 
@@ -12,15 +94,15 @@ Built by `tools/build_city_candidates.py` (rerun it; don't edit by hand). Not ga
 
 Share of the list in each of the game's regions (the Middle East is in Asia; Mexico and Central America are in North America). "Top N" is the combined ranking alone; "75 + N" is its top 75 plus the first N of the size top-up. The last column is each region's share of the people living in million-plus urban areas.
 
-| Region | Top 50 | Top 75 | Top 100 | Top 130 | **75 + 25** | **75 + 50** | Urban people |
-|---|---|---|---|---|---|---|---|
-| Africa | 0 (0%) | 2 (3%) | 3 (3%) | 7 (5%) | 6 (6%) | 13 (10%) | 12% |
-| Asia | 13 (26%) | 22 (29%) | 39 (39%) | 59 (45%) | 42 (42%) | 52 (42%) | 56% |
-| Europe | 20 (40%) | 25 (33%) | 29 (29%) | 29 (22%) | 25 (25%) | 26 (21%) | 7% |
-| North America | 13 (26%) | 17 (23%) | 20 (20%) | 21 (16%) | 17 (17%) | 20 (16%) | 14% |
-| South America | 2 (4%) | 6 (8%) | 6 (6%) | 11 (8%) | 7 (7%) | 11 (9%) | 10% |
-| Oceania | 2 (4%) | 3 (4%) | 3 (3%) | 3 (2%) | 3 (3%) | 3 (2%) | 1% |
-| *Capitals* | 23 (46%) | 37 (49%) | 44 (44%) | 53 (41%) | 46 (46%) | 51 (41%) | |
+| Region | Top 50 | Top 75 | Top 100 | Top 130 | 75 + 25 by size | 75 + 50 by size | **Final** | Urban people |
+|---|---|---|---|---|---|---|---|---|
+| Africa | 0 (0%) | 2 (3%) | 3 (3%) | 7 (5%) | 6 (6%) | 13 (10%) | 5 (7%) | 12% |
+| Asia | 13 (26%) | 22 (29%) | 39 (39%) | 59 (45%) | 42 (42%) | 52 (42%) | 22 (29%) | 56% |
+| Europe | 20 (40%) | 25 (33%) | 29 (29%) | 29 (22%) | 25 (25%) | 26 (21%) | 24 (32%) | 7% |
+| North America | 13 (26%) | 17 (23%) | 20 (20%) | 21 (16%) | 17 (17%) | 20 (16%) | 17 (23%) | 14% |
+| South America | 2 (4%) | 6 (8%) | 6 (6%) | 11 (8%) | 7 (7%) | 11 (9%) | 4 (5%) | 10% |
+| Oceania | 2 (4%) | 3 (4%) | 3 (3%) | 3 (2%) | 3 (3%) | 3 (2%) | 3 (4%) | 1% |
+| *Capitals* | 23 (46%) | 37 (49%) | 44 (44%) | 53 (41%) | 46 (46%) | 51 (41%) | 36 (48%) | |
 
 ## Ranked (159 cities)
 

@@ -324,8 +324,10 @@ the working record. State here is dated; re-verify before relying on it.
   kearney.com web pages don't load for fetch tools), Natural Earth sizes,
   region shares, and a size top-up from everything outside the top 75
   (`CORE`, for reference). No game code. **Decided:** the combined top 75,
-  nothing added by size. **Next:** Tyler says how the mode plays; then a
-  `city` layer.
+  nothing added by size, with Tyler's swaps (`picks.tsv`: + Cape Town,
+  Nairobi, Lagos; - Düsseldorf, Lima, Bogotá). How it plays is mostly
+  decided (`docs/decisions.md`, "World cities: how it plays"). **Next:**
+  a `city` layer when Tyler says build it.
 
 ## Working agreement
 

@@ -4,9 +4,10 @@
 
 Placeholders, chosen only so the game runs. Each is easy to change.
 
-- **World cities (2026-11-25):** the list is decided (the combined
-  top 75, capitals included); the mode isn't built and how it plays is
-  open. Listed under "World cities: candidate list" below.
+- **World cities (2026-11-25):** the list is decided (75: the combined
+  top 75 with Tyler's swaps) and most of how it plays; not built.
+  Undecided: Easy/Normal details, other spellings accepted, saving.
+  Listed under "World cities: candidate list" below.
 
 - **Flags (2026-11-22):** two Seterra-like modes with no map (grid,
   typing); the look, wording, World only; listed under "Flags" below.
@@ -1906,4 +1907,32 @@ added by size.** London to Düsseldorf in `docs/cities/candidates.md`.
 37 of the 75 are capitals; Europe 25, Asia 22, North America 17,
 South America 6, Oceania 3, Africa 2 (Cairo, Johannesburg). How the mode
 plays is not decided yet.
+
+**Tyler's swaps (same day):** added Cape Town, Nairobi, Lagos; removed
+Düsseldorf, Lima, Bogotá, so the list stays at 75 (`tools/city_sources/
+picks.tsv`; the final list is at the top of `docs/cities/candidates.md`).
+Africa 5, Asia 22, Europe 24, North America 17, South America 4,
+Oceania 3; 36 capitals.
+
+### World cities: how it plays (Tyler, 2026-11-25; not built)
+
+- A city is linked to one country, so questions only go **city ->
+  country**, never country -> city (a country may have several cities).
+  Capitals' ladder doesn't fit for that reason.
+- Quiz "Cities", with the Click | Type row.
+- **Click Hard:** a city is named; click its spot on plain land (no
+  dots). No country step first: Tyler, placing a city without borders
+  already means knowing the country.
+- **Type Hard:** a dot on plain land; type the city and its country
+  (builder's proposal: city first, then country, each its own step; a
+  miss on either is a miss).
+- Easy and Normal (builder's proposal, not confirmed): Click shows the
+  round's dots (Easy 3 tries, answered ones coloured; Normal 2 tries);
+  Type shows every dot with the asked one blue (Easy, one letter
+  forgiven) or only the asked one (Normal). Feedback names the country
+  ("Osaka, Japan").
+- **Regions stay the game's six**, none merged or dropped (Tyler: keeps
+  the simple organisation).
+- Needs: city ids of their own (`city:<slug>`) with a country each; today
+  every question is a country and the capital layer is keyed by country.
 

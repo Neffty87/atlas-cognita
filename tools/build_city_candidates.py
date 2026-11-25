@@ -188,7 +188,26 @@ def main():
             ref[region] = ref.get(region, 0) + q["POP2025"]
     ref_total = sum(ref.values())
 
-    write(ranked, topup, ref, ref_total)
+    # Tyler's picks: the top CORE, minus his removals, plus his additions.
+    picks = {"add": [], "remove": []}
+    with open(os.path.join(SRC, "picks.tsv"), encoding="utf-8") as f:
+        for line in f:
+            if line.startswith("#") or not line.strip():
+                continue
+            what, name = line.rstrip("\n").split("\t")
+            picks[what].append(name)
+    pos = {c["name"]: i for i, c in enumerate(ranked)}
+    for name in picks["add"] + picks["remove"]:
+        if name not in pos:
+            sys.exit(f"picks.tsv: no city named {name!r}")
+    if any(pos[n] < CORE for n in picks["add"]) or any(pos[n] >= CORE for n in picks["remove"]):
+        sys.exit("picks.tsv: add only from outside the top CORE, remove only from inside it")
+    final = sorted([c for c in ranked[:CORE] if c["name"] not in picks["remove"]]
+                   + [ranked[pos[n]] for n in picks["add"]], key=lambda c: pos[c["name"]])
+    for c in ranked:
+        c["rank"] = pos[c["name"]] + 1
+
+    write(ranked, topup, ref, ref_total, final, picks)
     print(f"{len(ranked)} ranked, {len(topup)} top-up -> {os.path.relpath(OUT, ROOT)}")
 
 
@@ -198,7 +217,7 @@ def fmt_people(c):
     return s + ("*" if c["uncounted"] else "")
 
 
-def write(ranked, topup, ref, ref_total):
+def write(ranked, topup, ref, ref_total, final, picks):
     regions = list(REGION_NAME)
     L = []
     L.append("# World cities: candidate list")
@@ -207,7 +226,25 @@ def write(ranked, topup, ref, ref_total):
              "Not game data: this is for choosing the list and its cutoff.")
     L.append("")
     L.append(f"**Tyler's pick (2026-11-25): the top {CORE} of the ranked list, nothing added "
-             "by size.** The size top-up below is kept for reference.")
+             "by size, with his own changes (`tools/city_sources/picks.tsv`): added "
+             + ", ".join(picks["add"]) + "; removed " + ", ".join(picks["remove"])
+             + f".** That's the final list just below, {len(final)} cities. "
+             "The size top-up further down is kept for reference.")
+    L.append("")
+
+    L.append(f"## Final list ({len(final)} cities)")
+    L.append("")
+    counts = {r: sum(1 for c in final if c["region"] == r) for r in regions}
+    L.append(", ".join(f"{REGION_NAME[r]} {counts[r]}" for r in regions)
+             + f"; {sum(1 for c in final if c['capital'])} capitals. "
+             "In the order of the combined ranking.")
+    L.append("")
+    L.append("| # | City | Country | Region | Ranked | Capital |")
+    L.append("|---:|---|---|---|---:|:---:|")
+    for i, c in enumerate(final, 1):
+        added = " (added)" if c["name"] in picks["add"] else ""
+        L.append(f"| {i} | {c['name']}{added} | {c['country']} | {REGION_NAME.get(c['region'], '?')} "
+                 f"| {c['rank']} | {'yes' if c['capital'] else ''} |")
     L.append("")
     L.append("**How it's ranked.** Kearney's Global Cities Index 2025 (158 cities) and Mori's "
              "Global Power City Index 2025 (48 cities). Mori's rank is put on Kearney's scale "
@@ -231,7 +268,8 @@ def write(ranked, topup, ref, ref_total):
              "million-plus urban areas.")
     L.append("")
     lists = [(f"Top {n}", ranked[:n]) for n in CUTOFFS]
-    lists += [(f"**{CORE} + {n}**", ranked[:CORE] + topup[:n]) for n in TOPUP_SHOWN]
+    lists += [(f"{CORE} + {n} by size", ranked[:CORE] + topup[:n]) for n in TOPUP_SHOWN]
+    lists.append(("**Final**", final))
     L.append("| Region | " + " | ".join(name for name, _ in lists) + " | Urban people |")
     L.append("|---" * (len(lists) + 2) + "|")
 
