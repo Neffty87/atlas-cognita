@@ -133,62 +133,54 @@ body[data-screen="game"]:not([data-q="name"]) .dot:not(.tint-1, .tint-2, .tint-3
 /* A placing click too far from the capital (capitals Hard): the same ring, in red. */
 .ripple.miss { stroke: var(--answer-wrong); }
 
-/* ----- capitals (html[data-layer="capital"]; Tyler's ladder, 2026-11-22) ----- */
-
-/* The capitals are small circles (map.setPoints, panels too), only to look
-   at: Easy clicks the countries under them. The countries' own dots give
-   way to them (their click areas stay), except the one asked in a typing
-   round. In Easy, hovering a country marks its capital "hovered" (main.js):
-   it grows and steps its colour as the country does. */
+/* ----- capitals and cities: one dot (tokens.css --map-point*; Tyler, 2026-11-25) -----
+   Circles (map.setPoints, panels too). The one the mouse would act on is
+   marked "hovered" (main.js hoverPoint): it grows quickly and steps its
+   colour. The asked or shown one is that big and the only blue, with a
+   white edge; a shown one pulses. A wrong click flashes it red. */
 .point .hit { fill: none; pointer-events: none; }
 .point .pip { fill: var(--map-border); pointer-events: none; }  /* a 'ringed' point's middle dot (map.js pointShape) */
 .point .mark {
-  fill: var(--map-capital); stroke: var(--map-capital-ring); stroke-width: var(--map-capital-ring-w); pointer-events: none;
+  fill: var(--map-point); stroke: var(--map-point-ring); stroke-width: var(--map-point-ring-w); pointer-events: none;
   stroke-linejoin: round; transform-box: fill-box; transform-origin: center; transition: transform 90ms;
+  transform: scale(var(--map-point-size));
 }
+body[data-screen="game"] .point.hovered .mark { transform: scale(var(--map-point-big)); }
+body[data-screen="game"] .point.hovered:not(.tint-1, .tint-2, .tint-3, .tint-miss) .mark { fill: var(--map-point-hover); }
+.point.asked .mark, .point.reveal .mark {
+  fill: var(--map-point-asked) !important; stroke: var(--map-point-asked-ring); stroke-width: var(--map-point-asked-ring-w);
+  transform: scale(var(--map-point-big));
+}
+.point.reveal .mark { animation: pulse 2s ease-in-out infinite; }
+.point.wrong .mark { fill: var(--answer-wrong) !important; }
+
+/* ----- capitals (html[data-layer="capital"]; Tyler's ladder, 2026-11-22) -----
+   Capitals are only to look at: Easy clicks the countries under them. The
+   countries' own dots give way to them (their click areas stay), except
+   the one asked in a typing round. In Easy, hovering a country marks its
+   capital "hovered" (main.js). An answered capital keeps its own colour, so
+   it shows on its green or red country. */
 :root[data-layer="capital"] svg.map .dot:not(.asked) .mark { display: none; }
-body[data-screen="game"] .point.hovered .mark { transform: scale(var(--map-capital-big)); }
-body[data-screen="game"] .point.hovered:not(.tint-1, .tint-2, .tint-3, .tint-miss) .mark { fill: var(--map-capital-hover); }
 /* The asked country in a capitals round looks just like a hovered one
-   (its ordinary border, no outline); its capital grows and is the only
-   blue, with a white outline. A capital shown after a miss looks the same
-   and pulses. */
+   (its ordinary border, no outline); its capital is the blue dot. */
 :root[data-layer="capital"] .place.asked {
   fill: var(--map-land-hover) !important; stroke: var(--map-border); stroke-width: var(--map-border-w); animation: none;
 }
-.point.asked .mark, .point.reveal .mark {
-  fill: var(--map-capital-asked) !important; stroke: var(--map-capital-asked-ring); stroke-width: var(--map-capital-asked-ring-w);
-  transform: scale(var(--map-capital-big));
-}
-.point.reveal .mark { animation: pulse 2s ease-in-out infinite; }
-/* An answered capital keeps the land's colour, so it shows on its green or
-   red country; a wrong click flashes it red with its country. */
-.point.wrong .mark { fill: var(--answer-wrong) !important; }
 /* Hard: the capital being placed stays hidden until it's answered or shown;
    placing clicks anywhere on the map. */
 :root[data-points="hidden"] .point:not(.tint-1, .tint-2, .tint-3, .tint-miss, .wrong, .reveal) .mark { display: none; }
 body[data-placing] #map, body[data-placing] .island-panel { cursor: crosshair !important; }
 
 /* ----- cities (html[data-layer="city"]; Tyler, 2026-11-25) -----
-   The cities are circles (setPoints) in their own colours (tokens.css,
-   --map-city: not the land's or the border's, which plain land makes the
-   same). The countries can't be clicked and their own dots are hidden. In
-   Click Easy and Normal the cities' click areas take clicks (cut between
-   neighbours, map.js; wider than the capitals'), and the city whose area
-   the mouse is in is marked "hovered" (main.js): it grows quickly (the
-   capitals' 90 ms) and steps its colour, so it catches the eye. Answered
-   cities take the answer colours. Hard (Click and Type) hides them all
-   until one is asked, coloured, wrong or shown (data-points); Click Hard
-   clicks anywhere. */
+   The countries can't be clicked and their own dots are hidden. In Click
+   Easy and Normal the cities' click areas take clicks (cut between
+   neighbours, map.js; wider than the dots), and the city whose area the
+   mouse is in is "hovered" (main.js). Answered cities take the answer
+   colours (the land under them doesn't). Hard (Click and Type) hides them
+   all until one is asked, coloured, wrong or shown (data-points); Click
+   Hard clicks anywhere. */
 :root[data-layer="city"] svg.map .areas, :root[data-layer="city"] svg.map .dots { pointer-events: none; }
 :root[data-layer="city"] svg.map .dot .mark { display: none; }
-:root[data-layer="city"] .point .mark {
-  fill: var(--map-city); stroke: var(--map-city-ring); stroke-width: var(--map-city-ring-w);
-  transform: scale(var(--map-city-size));
-}
-:root[data-layer="city"] .point:is(.hovered, .asked, .reveal) .mark { transform: scale(var(--map-city-big)); }
-:root[data-layer="city"] .point:is(.asked, .reveal) .mark { stroke: var(--map-capital-asked-ring); stroke-width: var(--map-capital-asked-ring-w); }
-:root[data-layer="city"] .point.hovered:not(.tint-1, .tint-2, .tint-3, .tint-miss) .mark { fill: var(--map-city-hover); }
 :root[data-layer="city"] body[data-screen="game"]:not([data-q="name"]) .point:not(.off) .hit { pointer-events: all; cursor: pointer; }
 :root[data-layer="city"][data-points="hidden"] body[data-screen="game"] .point .hit { pointer-events: none; }
 :root[data-layer="city"][data-points="hidden"] body[data-screen="game"]:not([data-q="name"]) #map { cursor: crosshair; }

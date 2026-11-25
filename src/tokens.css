@@ -73,12 +73,12 @@
   --map-dot-ring: var(--grey-5c);
   --map-graticule: var(--grey-da); /* latitude and longitude lines */
   --map-tick: var(--ink-mid);       /* degrees at the edge */
-  /* City dots (Tyler, 2026-11-25, sketch/city-dots.html tests 3 and 4):
-     lighter than the land, white when hovered, the edge a touch lighter
-     than the dark map's. */
-  --map-city: color-mix(in oklab, var(--map-land) 50%, var(--white));
-  --map-city-hover: var(--white);
-  --map-city-ring: color-mix(in oklab, var(--map-land) 62%, var(--grey-14));
+  /* Capital and city dots (Tyler, 2026-11-25, sketch/city-dots.html tests
+     3 and 4; capitals too since sketch/capital-dots.html): lighter than the
+     land, white when hovered, the edge a touch lighter than the dark map's. */
+  --map-point: color-mix(in oklab, var(--map-land) 50%, var(--white));
+  --map-point-hover: var(--white);
+  --map-point-ring: color-mix(in oklab, var(--map-land) 62%, var(--grey-14));
 
   --answer-reveal-line: var(--grey-2b);
 
@@ -101,9 +101,9 @@
     --map-dot: var(--grey-4b);
     --map-dot-ring: var(--grey-d6);
     --map-graticule: var(--grey-42);
-    --map-city: color-mix(in oklab, var(--map-land) 80%, var(--ink));        /* Tyler, test 2: inside +1 */
-    --map-city-hover: color-mix(in oklab, var(--map-land) 62%, var(--ink));  /* 18 points lighter */
-    --map-city-ring: color-mix(in oklab, var(--map-land) 55%, var(--grey-14));
+    --map-point: color-mix(in oklab, var(--map-land) 80%, var(--ink));        /* Tyler, test 2: inside +1 */
+    --map-point-hover: color-mix(in oklab, var(--map-land) 62%, var(--ink));  /* 18 points lighter */
+    --map-point-ring: color-mix(in oklab, var(--map-land) 55%, var(--grey-14));
     --answer-reveal-line: var(--grey-f2);
     --panel-line: color-mix(in oklab, var(--ink-mid) 35%, var(--paper));
     color-scheme: dark;
@@ -122,9 +122,9 @@
   --map-dot: var(--grey-4b);
   --map-dot-ring: var(--grey-d6);
   --map-graticule: var(--grey-42);
-  --map-city: color-mix(in oklab, var(--map-land) 80%, var(--ink));        /* Tyler, test 2: inside +1 */
-  --map-city-hover: color-mix(in oklab, var(--map-land) 62%, var(--ink));  /* 18 points lighter */
-  --map-city-ring: color-mix(in oklab, var(--map-land) 55%, var(--grey-14));
+  --map-point: color-mix(in oklab, var(--map-land) 80%, var(--ink));        /* Tyler, test 2: inside +1 */
+  --map-point-hover: color-mix(in oklab, var(--map-land) 62%, var(--ink));  /* 18 points lighter */
+  --map-point-ring: color-mix(in oklab, var(--map-land) 55%, var(--grey-14));
   --answer-reveal-line: var(--grey-f2);
   --panel-line: color-mix(in oklab, var(--ink-mid) 35%, var(--paper));
   color-scheme: dark;
@@ -145,30 +145,25 @@
   --answer-wrong: var(--red);      /* the flash on a wrong click */
   --on-answer: var(--white);       /* the tick or cross on an answer colour (flags review) */
   --map-dot-hover: var(--map-land-hover);
-  /* Capitals (Tyler, 2026-11-22, picked on sketch/capitals.html): a small
-     circle in the land's colour, edged like a country's border. In Easy,
-     hovering a country grows its capital and steps its colour as the
-     country's steps. The asked country looks just like a hovered one; its
-     capital grows and is the only blue, with a white outline (app.css). */
-  --map-capital: var(--map-land);
-  --map-capital-ring: var(--map-border);
-  --map-capital-ring-w: 1px;
-  --map-capital-hover: color-mix(in oklab, var(--map-land) 86%, var(--ink));
-  --map-capital-asked: var(--answer-reveal);
-  --map-capital-asked-ring: var(--on-look-here);
-  --map-capital-asked-ring-w: 1.5px;
-  --map-capital-big: 1.5;   /* hovered or asked: 2.8 px across the middle grows to 4.2 */
-  /* Cities (2026-11-25; Tyler: in the map's own low-contrast language;
-     placeholder sizes). A circle lighter than the land, edged darker than
-     the land in both themes (Tyler: darker, not lighter); the inside, its
-     hovered colour and the edge are per theme, above. All mixed from the land (not
-     the border itself: plain land makes the border the land colour, which
-     hid them). A little bigger than a capital. The one a click would hit
-     grows quickly and steps its colour, as a capital does (main.js marks it
-     "hovered"); the asked one is blue and that big. */
-  --map-city-ring-w: 1px;
-  --map-city-size: 1.3;     /* x the capitals' 2.8 px: about 3.6 px */
-  --map-city-big: 2;        /* hovered or asked: about 5.6 px */
+  /* Capital and city dots: one look (Tyler, 2026-11-25; picked on
+     sketch/capital-dots.html: the cities' dots, for capitals too, at a size
+     between the two). A circle lighter than the land, edged darker than the
+     land; the inside, its hovered colour and the edge are per theme, above,
+     all mixed from the land (not the border itself: plain land makes the
+     border the land colour, which hid them). The dot the mouse would act on
+     (a hovered country's capital in Capitals Easy; the city whose click area
+     the mouse is in) grows quickly and steps its colour; the asked or shown
+     one is that big and the only blue, with a white edge. Each layer keeps
+     its behaviour (app.css). Sizes: map.js draws a circle of radius 2.8 px
+     (5.6 px across); these scale it. Measured with the edge: about 7.9 px
+     at rest, 11.9 px hovered, 12.8 px asked (capitals were 6.6 / 9.9 /
+     10.7, cities 8.6 / 13.2 / 14.2). */
+  --map-point-ring-w: 1px;
+  --map-point-size: 1.2;
+  --map-point-big: 1.8;      /* hovered or asked */
+  --map-point-asked: var(--answer-reveal);
+  --map-point-asked-ring: var(--on-look-here);
+  --map-point-asked-ring-w: 1.5px;
   /* Island panels: a soft grey line round each (solid) and round its area
      on the main map (dashed); island countries in them a little stronger
      than the land, so they show without outlines. */

@@ -2247,4 +2247,16 @@ The sizes written earlier in this file and in tokens.css ("2.8 px across",
 width: the mark is a circle of radius 2.8 px (`pointMark`, 0.8 x
 `pointRadius` 3.5), so 5.6 px across before the edge.
 
-**Waiting on Tyler's pick**; the game is unchanged.
+**Picked (Tyler, same day): the cities' dots for both, at one size a
+little smaller than the cities' and bigger than the capitals'.** Built:
+tokens.css has one set, `--map-point*` (the `--map-capital*` and
+`--map-city*` names are gone): the cities' colours and edge per theme,
+`--map-point-size` 1.2 and `--map-point-big` 1.8 (hovered or asked).
+Measured with the edge: 7.9 px at rest, 11.9 px hovered, 12.8 px asked.
+app.css draws every point from those; only behaviour stays per layer
+(Capitals: hidden while placing in Hard, uncoloured when answered;
+Cities: click areas, answer colours, hidden in Hard). Two tests now read
+the grow size from the token. `sketch/capital-dots.*` and
+`sketch/city-dots.*` are frozen: their overrides use the old names, so
+their looks no longer differ from the game's. 231 browser tests pass;
+checked by screenshot (Capitals Easy dark, Cities Click Easy light).

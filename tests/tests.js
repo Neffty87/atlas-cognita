@@ -1719,7 +1719,8 @@ group('capitals: a round on the game page', () => {
     ok($f('#map .point[data-id="POL"]').classList.contains('hovered'), 'the capital is not marked as hovered');
     const mark = $f('#map .point[data-id="POL"] .mark');
     mark.style.transition = 'none';   // it grows over 90 ms, which a hidden tab may never play
-    eq(W.getComputedStyle(mark).transform, 'matrix(1.5, 0, 0, 1.5, 0, 0)');
+    const big = W.getComputedStyle(doc().documentElement).getPropertyValue('--map-point-big').trim();
+    eq(W.getComputedStyle(mark).transform, `matrix(${big}, 0, 0, ${big}, 0, 0)`);
     mark.style.transition = '';
     $f('#map').dispatchEvent(new W.MouseEvent('mouseleave'));
     ok(!$f('#map .point[data-id="POL"]').classList.contains('hovered'), 'still marked after the mouse left');
@@ -2511,7 +2512,8 @@ group('cities: a round on the game page', () => {
     under.dispatchEvent(new W.MouseEvent('mouseover', { bubbles: true }));
     ok(markOf(t.id).parentNode.classList.contains('hovered'), `the city ${off} px away is not marked as hovered`);
     const after = looks(t.id);
-    eq([after[2], after[0] !== before[0]], ['matrix(2, 0, 0, 2, 0, 0)', true]);
+    const big = W.getComputedStyle(doc().documentElement).getPropertyValue('--map-point-big').trim();
+    eq([after[2], after[0] !== before[0]], [`matrix(${big}, 0, 0, ${big}, 0, 0)`, true]);
     $f('#map').dispatchEvent(new W.MouseEvent('mouseleave'));
     ok(!markOf(t.id).parentNode.classList.contains('hovered'), 'still marked after the mouse left');
     ok(clickAt([x + off, y]).closest(`[data-id="${t.id}"]`), `a click ${off} px off did not reach the city`);

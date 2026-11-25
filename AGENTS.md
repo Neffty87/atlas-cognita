@@ -372,6 +372,11 @@ the working record. State here is dated; re-verify before relying on it.
   menu). In code the name is `atlas-cognita`. 231 browser tests pass.
   223 browser tests pass. **Next:** Tyler plays it; his calls on wording,
   the dots' colour and sizes, 100 km, spellings.
+- **2026-11-25: one dot for capitals and cities** (`docs/decisions.md`,
+  "Capital dots like the cities'"). Both use the cities' colours and edge
+  at one size (`--map-point*` in tokens.css: 1.2x at rest, 1.8x hovered or
+  asked; about 7.9 / 11.9 / 12.8 px across). Behaviour stays per layer.
+  231 browser tests pass.
 
 ## Working agreement
 
@@ -465,7 +470,7 @@ sketch/city-dots.*      the Cities dots' colours (2026-11-25), four tests: edge 
                         game's CSS, overrides --map-city, --map-city-ring, --map-city-hover per map.
 sketch/capital-dots.*   capitals in the cities' dot look, capitals' behaviour (2026-11-25): Look switch
                         (now / cities' dots / cities' colours at capital sizes), modes, measured sizes.
-                        Waiting on Tyler's pick.
+                        Tyler picked the cities' dots for both at one size between; in the game. Frozen.
 tools/build_data.py     Natural Earth → data/sets/world/ (downloads into .cache/, gitignored)
 tools/build_us.py       Natural Earth admin-1 (lakes) + countries around + 1:10m places (capitals)
                         → data/sets/us/ (imports build_data.py)
