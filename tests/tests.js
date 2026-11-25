@@ -1402,7 +1402,7 @@ group('typing: a round on the game page', () => {
     await start('europe', ['DEU', 'FRA', 'ESP'], 'normal');
     eq([$f('#answer').hidden, doc().activeElement, doc().body.dataset.q], [false, $f('#answer'), 'name']);
     ok($f(`#map path.place[data-id="${target().id}"]`).classList.contains('asked'), 'the asked country is not marked');
-    eq($f('#idk kbd').textContent, 'Alt+D');
+    eq([$f('#idk kbd').textContent, $f('#idk .word').textContent], ['Alt+S', 'Skip']);
     eq([$f('#mode-tag').textContent, $f('#tries'), $f('#score').textContent], ['Type · Normal', null, '–']);
     eq($f('#prompt').textContent, 'Name this country');
     ok(!$f('#hud').textContent.includes(target().name), 'the answer shows on screen');
@@ -1425,7 +1425,7 @@ group('typing: a round on the game page', () => {
     eq($f('#score').textContent, '100%');
     $f('#undo').click();
     eq([geo().round.attempt, $f('#answer').value, doc().activeElement], [1, t.name.slice(0, -1), $f('#answer')]);
-    key({ key: 'd', code: 'KeyD', altKey: true });
+    key({ key: 's', code: 'KeyS', altKey: true });
     eq([geo().round.phase, doc().activeElement], ['revealed', $f('#answer')]);
     eq([$f('#prompt .answer').textContent, $f('#feedback').textContent], [t.name, `Type ${t.name} to go on.`]);
     type('Nope');
@@ -1603,7 +1603,10 @@ group('capitals: data and rules', () => {
     eq(pick(modeRules('locate', 'easy', 'capital')), [3, true, true, false, true, false]);
     eq(pick(modeRules('name', 'normal', 'capital')), [2, true, true, false, true, false]);
     eq(pick(modeRules('name', 'hard', 'capital')), [2, false, true, true, true, false]);
-    eq([modeRules('name', 'hard', 'capital').placePx, modeRules('name', 'normal', 'capital').forgiveTypo], [12, true]);
+    // Placing: within 75 km or 6 px, whichever is more generous; Hard's name spelled right (Tyler, 2026-11-25)
+    const hard = modeRules('name', 'hard', 'capital');
+    eq([hard.placeKm, hard.placePx, hard.forgiveTypo, modeRules('name', 'normal', 'capital').forgiveTypo], [75, 6, false, true]);
+    eq([modeRules('locate', 'hard', 'city').placeKm, modeRules('locate', 'hard', 'city').placePx], [75, 6]);
     eq(MODE_NAMES.map((m) => [modeRules('name', m).markAsked, modeRules('name', m).place]),
        [[true, false], [true, false], [false, false]]);   // countries as they were
   });
@@ -1785,7 +1788,7 @@ group('capitals: a round on the game page', () => {
     eq([geo().round.index, geo().round.step, $f('#answer').disabled], [1, 'answer', false]);
     type(world.layers.capital.places[u.id].name);
     const [x, y] = capAt(u.id);
-    clickAt([x + 8, y]);
+    clickAt([x + 5, y]);   // within 6 px
     await wait(50);
     eq(geo().round.results[u.id], 1);
     eq(doc().querySelectorAll('#map .point').length, 2);   // the end screen shows both, coloured
@@ -2267,7 +2270,7 @@ group('cities: data and rules', () => {
   });
   test('the Click ladder: Easy has borders and locks; Normal has no borders; Hard has no dots and a distance', () => {
     const pick = (m) => { const r = modeRules('locate', m, 'city'); return [r.maxAttempts, r.borders, r.lockAnswered, r.points, Boolean(r.hidePoints), r.placeKm ?? null]; };
-    eq(MODE_NAMES.map(pick), [[3, true, true, true, false, null], [2, false, false, true, false, null], [2, false, false, true, true, 100]]);
+    eq(MODE_NAMES.map(pick), [[3, true, true, true, false, null], [2, false, false, true, false, null], [2, false, false, true, true, 75]]);
   });
   test('the Type ladder: Easy has borders and forgives a letter; Normal has no borders; Hard only the asked dot', () => {
     const pick = (m) => { const r = modeRules('name', m, 'city'); return [r.borders, r.forgiveTypo, r.points, r.markAsked, r.pin, Boolean(r.hidePoints)]; };

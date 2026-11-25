@@ -35,7 +35,7 @@
    "kind": "state",
    "name": "Alabama",
    "region": "south",
-   "subregion": "the South (East South Central)",
+   "subregion": "the South",
    "geometry": "area",
    "anchor": [
     -86.718,
@@ -48,7 +48,7 @@
    "kind": "state",
    "name": "Alaska",
    "region": "west",
-   "subregion": "the West (Pacific)",
+   "subregion": "the West",
    "geometry": "area",
    "anchor": [
     -151.604,
@@ -61,7 +61,7 @@
    "kind": "state",
    "name": "Arizona",
    "region": "west",
-   "subregion": "the West (Mountain)",
+   "subregion": "the West",
    "geometry": "area",
    "anchor": [
     -111.935,
@@ -74,7 +74,7 @@
    "kind": "state",
    "name": "Arkansas",
    "region": "south",
-   "subregion": "the South (West South Central)",
+   "subregion": "the South",
    "geometry": "area",
    "anchor": [
     -92.143,
@@ -87,7 +87,7 @@
    "kind": "state",
    "name": "California",
    "region": "west",
-   "subregion": "the West (Pacific)",
+   "subregion": "the West",
    "geometry": "area",
    "anchor": [
     -119.591,
@@ -100,7 +100,7 @@
    "kind": "state",
    "name": "Colorado",
    "region": "west",
-   "subregion": "the West (Mountain)",
+   "subregion": "the West",
    "geometry": "area",
    "anchor": [
     -105.543,
@@ -113,7 +113,7 @@
    "kind": "state",
    "name": "Connecticut",
    "region": "northeast",
-   "subregion": "the Northeast (New England)",
+   "subregion": "the Northeast",
    "geometry": "area",
    "anchor": [
     -72.759,
@@ -126,7 +126,7 @@
    "kind": "state",
    "name": "Delaware",
    "region": "south",
-   "subregion": "the South (South Atlantic)",
+   "subregion": "the South",
    "geometry": "area",
    "anchor": [
     -75.411,
@@ -139,7 +139,7 @@
    "kind": "state",
    "name": "Florida",
    "region": "south",
-   "subregion": "the South (South Atlantic)",
+   "subregion": "the South",
    "geometry": "area",
    "anchor": [
     -81.623,
@@ -152,7 +152,7 @@
    "kind": "state",
    "name": "Georgia",
    "region": "south",
-   "subregion": "the South (South Atlantic)",
+   "subregion": "the South",
    "geometry": "area",
    "anchor": [
     -83.408,
@@ -165,7 +165,7 @@
    "kind": "state",
    "name": "Hawaii",
    "region": "west",
-   "subregion": "the West (Pacific)",
+   "subregion": "the West",
    "geometry": "area",
    "anchor": [
     -157.999,
@@ -178,7 +178,7 @@
    "kind": "state",
    "name": "Idaho",
    "region": "west",
-   "subregion": "the West (Mountain)",
+   "subregion": "the West",
    "geometry": "area",
    "anchor": [
     -114.133,
@@ -191,7 +191,7 @@
    "kind": "state",
    "name": "Illinois",
    "region": "midwest",
-   "subregion": "the Midwest (East North Central)",
+   "subregion": "the Midwest",
    "geometry": "area",
    "anchor": [
     -89.199,
@@ -204,7 +204,7 @@
    "kind": "state",
    "name": "Indiana",
    "region": "midwest",
-   "subregion": "the Midwest (East North Central)",
+   "subregion": "the Midwest",
    "geometry": "area",
    "anchor": [
     -86.14,
@@ -217,7 +217,7 @@
    "kind": "state",
    "name": "Iowa",
    "region": "midwest",
-   "subregion": "the Midwest (West North Central)",
+   "subregion": "the Midwest",
    "geometry": "area",
    "anchor": [
     -93.389,
@@ -230,7 +230,7 @@
    "kind": "state",
    "name": "Kansas",
    "region": "midwest",
-   "subregion": "the Midwest (West North Central)",
+   "subregion": "the Midwest",
    "geometry": "area",
    "anchor": [
     -98.331,
@@ -243,7 +243,7 @@
    "kind": "state",
    "name": "Kentucky",
    "region": "south",
-   "subregion": "the South (East South Central)",
+   "subregion": "the South",
    "geometry": "area",
    "anchor": [
     -85.573,
@@ -256,7 +256,7 @@
    "kind": "state",
    "name": "Louisiana",
    "region": "south",
-   "subregion": "the South (West South Central)",
+   "subregion": "the South",
    "geometry": "area",
    "anchor": [
     -91.999,
@@ -269,7 +269,7 @@
    "kind": "state",
    "name": "Maine",
    "region": "northeast",
-   "subregion": "the Northeast (New England)",
+   "subregion": "the Northeast",
    "geometry": "area",
    "anchor": [
     -69.197,
@@ -282,7 +282,7 @@
    "kind": "state",
    "name": "Maryland",
    "region": "south",
-   "subregion": "the South (South Atlantic)",
+   "subregion": "the South",
    "geometry": "area",
    "anchor": [
     -77.045,
@@ -295,7 +295,7 @@
    "kind": "state",
    "name": "Massachusetts",
    "region": "northeast",
-   "subregion": "the Northeast (New England)",
+   "subregion": "the Northeast",
    "geometry": "area",
    "anchor": [
     -71.999,
@@ -308,7 +308,7 @@
    "kind": "state",
    "name": "Michigan",
    "region": "midwest",
-   "subregion": "the Midwest (East North Central)",
+   "subregion": "the Midwest",
    "geometry": "area",
    "anchor": [
     -84.948,
@@ -321,7 +321,7 @@
    "kind": "state",
    "name": "Minnesota",
    "region": "midwest",
-   "subregion": "the Midwest (West North Central)",
+   "subregion": "the Midwest",
    "geometry": "area",
    "anchor": [
     -93.364,
@@ -334,7 +334,7 @@
    "kind": "state",
    "name": "Mississippi",
    "region": "south",
-   "subregion": "the South (East South Central)",
+   "subregion": "the South",
    "geometry": "area",
    "anchor": [
     -89.719,
@@ -347,7 +347,7 @@
    "kind": "state",
    "name": "Missouri",
    "region": "midwest",
-   "subregion": "the Midwest (West North Central)",
+   "subregion": "the Midwest",
    "geometry": "area",
    "anchor": [
     -92.446,
@@ -360,7 +360,7 @@
    "kind": "state",
    "name": "Montana",
    "region": "west",
-   "subregion": "the West (Mountain)",
+   "subregion": "the West",
    "geometry": "area",
    "anchor": [
     -110.044,
@@ -373,7 +373,7 @@
    "kind": "state",
    "name": "Nebraska",
    "region": "midwest",
-   "subregion": "the Midwest (West North Central)",
+   "subregion": "the Midwest",
    "geometry": "area",
    "anchor": [
     -99.686,
@@ -386,7 +386,7 @@
    "kind": "state",
    "name": "Nevada",
    "region": "west",
-   "subregion": "the West (Mountain)",
+   "subregion": "the West",
    "geometry": "area",
    "anchor": [
     -117.02,
@@ -399,7 +399,7 @@
    "kind": "state",
    "name": "New Hampshire",
    "region": "northeast",
-   "subregion": "the Northeast (New England)",
+   "subregion": "the Northeast",
    "geometry": "area",
    "anchor": [
     -71.63,
@@ -412,7 +412,7 @@
    "kind": "state",
    "name": "New Jersey",
    "region": "northeast",
-   "subregion": "the Northeast (Middle Atlantic)",
+   "subregion": "the Northeast",
    "geometry": "area",
    "anchor": [
     -74.465,
@@ -425,7 +425,7 @@
    "kind": "state",
    "name": "New Mexico",
    "region": "west",
-   "subregion": "the West (Mountain)",
+   "subregion": "the West",
    "geometry": "area",
    "anchor": [
     -106.024,
@@ -438,7 +438,7 @@
    "kind": "state",
    "name": "New York",
    "region": "northeast",
-   "subregion": "the Northeast (Middle Atlantic)",
+   "subregion": "the Northeast",
    "geometry": "area",
    "anchor": [
     -75.324,
@@ -451,7 +451,7 @@
    "kind": "state",
    "name": "North Carolina",
    "region": "south",
-   "subregion": "the South (South Atlantic)",
+   "subregion": "the South",
    "geometry": "area",
    "anchor": [
     -78.866,
@@ -464,7 +464,7 @@
    "kind": "state",
    "name": "North Dakota",
    "region": "midwest",
-   "subregion": "the Midwest (West North Central)",
+   "subregion": "the Midwest",
    "geometry": "area",
    "anchor": [
     -100.302,
@@ -477,7 +477,7 @@
    "kind": "state",
    "name": "Ohio",
    "region": "midwest",
-   "subregion": "the Midwest (East North Central)",
+   "subregion": "the Midwest",
    "geometry": "area",
    "anchor": [
     -82.672,
@@ -490,7 +490,7 @@
    "kind": "state",
    "name": "Oklahoma",
    "region": "south",
-   "subregion": "the South (West South Central)",
+   "subregion": "the South",
    "geometry": "area",
    "anchor": [
     -97.131,
@@ -503,7 +503,7 @@
    "kind": "state",
    "name": "Oregon",
    "region": "west",
-   "subregion": "the West (Pacific)",
+   "subregion": "the West",
    "geometry": "area",
    "anchor": [
     -120.386,
@@ -516,7 +516,7 @@
    "kind": "state",
    "name": "Pennsylvania",
    "region": "northeast",
-   "subregion": "the Northeast (Middle Atlantic)",
+   "subregion": "the Northeast",
    "geometry": "area",
    "anchor": [
     -77.609,
@@ -529,7 +529,7 @@
    "kind": "state",
    "name": "Rhode Island",
    "region": "northeast",
-   "subregion": "the Northeast (New England)",
+   "subregion": "the Northeast",
    "geometry": "area",
    "anchor": [
     -71.508,
@@ -542,7 +542,7 @@
    "kind": "state",
    "name": "South Carolina",
    "region": "south",
-   "subregion": "the South (South Atlantic)",
+   "subregion": "the South",
    "geometry": "area",
    "anchor": [
     -80.647,
@@ -555,7 +555,7 @@
    "kind": "state",
    "name": "South Dakota",
    "region": "midwest",
-   "subregion": "the Midwest (West North Central)",
+   "subregion": "the Midwest",
    "geometry": "area",
    "anchor": [
     -100.255,
@@ -568,7 +568,7 @@
    "kind": "state",
    "name": "Tennessee",
    "region": "south",
-   "subregion": "the South (East South Central)",
+   "subregion": "the South",
    "geometry": "area",
    "anchor": [
     -86.341,
@@ -581,7 +581,7 @@
    "kind": "state",
    "name": "Texas",
    "region": "south",
-   "subregion": "the South (West South Central)",
+   "subregion": "the South",
    "geometry": "area",
    "anchor": [
     -98.761,
@@ -594,7 +594,7 @@
    "kind": "state",
    "name": "Utah",
    "region": "west",
-   "subregion": "the West (Mountain)",
+   "subregion": "the West",
    "geometry": "area",
    "anchor": [
     -111.544,
@@ -607,7 +607,7 @@
    "kind": "state",
    "name": "Vermont",
    "region": "northeast",
-   "subregion": "the Northeast (New England)",
+   "subregion": "the Northeast",
    "geometry": "area",
    "anchor": [
     -72.732,
@@ -620,7 +620,7 @@
    "kind": "state",
    "name": "Virginia",
    "region": "south",
-   "subregion": "the South (South Atlantic)",
+   "subregion": "the South",
    "geometry": "area",
    "anchor": [
     -78.243,
@@ -633,7 +633,7 @@
    "kind": "state",
    "name": "Washington",
    "region": "west",
-   "subregion": "the West (Pacific)",
+   "subregion": "the West",
    "geometry": "area",
    "anchor": [
     -120.361,
@@ -646,7 +646,7 @@
    "kind": "district",
    "name": "Washington, D.C.",
    "region": "south",
-   "subregion": "the South (South Atlantic)",
+   "subregion": "the South",
    "geometry": "area",
    "anchor": [
     -77.011,
@@ -659,7 +659,7 @@
    "kind": "state",
    "name": "West Virginia",
    "region": "south",
-   "subregion": "the South (South Atlantic)",
+   "subregion": "the South",
    "geometry": "area",
    "anchor": [
     -80.713,
@@ -672,7 +672,7 @@
    "kind": "state",
    "name": "Wisconsin",
    "region": "midwest",
-   "subregion": "the Midwest (East North Central)",
+   "subregion": "the Midwest",
    "geometry": "area",
    "anchor": [
     -89.583,
@@ -685,7 +685,7 @@
    "kind": "state",
    "name": "Wyoming",
    "region": "west",
-   "subregion": "the West (Mountain)",
+   "subregion": "the West",
    "geometry": "area",
    "anchor": [
     -107.552,

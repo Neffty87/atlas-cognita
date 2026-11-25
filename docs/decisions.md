@@ -6,8 +6,8 @@ Placeholders, chosen only so the game runs. Each is easy to change.
 
 - **World cities (2026-11-25):** built (Quiz: Cities, World only). Not
   saved. Placeholders: wording (menu notes, prompts, feedback), the
-  dots' sizes (colours decided), Click Hard's 100 km, the other
-  spellings and short forms accepted. Listed under "World cities: built"
+  dots' sizes (colours decided), the other spellings and short forms
+  accepted. Click Hard: decided (75 km or 6 px, whichever is more). Listed under "World cities: built"
   below.
 
 - **Flags (2026-11-22):** two Seterra-like modes with no map (grid,
@@ -18,8 +18,8 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   and place; state capitals' names; listed under "US states" below.
   US capitals aren't saved either.
 
-- **Capitals (2026-11-22):** how near counts when placing (pixels for
-  now, undecided), wording; listed under "Capitals as a ladder" below. Capitals answers aren't saved until Tyler says so.
+- **Capitals (2026-11-22):** wording; listed under "Capitals as a ladder"
+  below. Placing: decided (2026-11-25, as Cities Hard). Capitals answers aren't saved until Tyler says so.
 
 - **Look:** the round is in the chosen round 8 look (see "Restyle"
   below). Still the builder's, not designed by Tyler yet:
@@ -37,8 +37,7 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   - **Small choices:** the hint "Scroll to zoom, drag to move." under the
     progress; the "Not saving" box low in the middle of the map; wrong-click
     feedback text in ink, the reveal text in blue; edge degrees thinned to
-    every 20° / 30° / … when zoomed out; at under 900 px the lat/long readout
-    is hidden.
+    every 20° / 30° / … when zoomed out. (Tyler accepted these, 2026-11-25.)
 - **Projection and views:** Equal Earth; each region's centre and box are in
   `SCOPES` in `tools/build_data.py`.
 - **Wording:** "Click on X", "That's Y.",
@@ -54,8 +53,9 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   shapes. Could raise or lower the threshold (`MAP_SETTINGS.dotBelowPx`).
 - **Region rounds don't zoom** (as planned). `SETTINGS.zoomInRegions` turns it on.
 - **Name of the project folder** ("geo-trainer").
-- **Which keys:** Z / Backspace (undo), D (I don't know), P (pause), Esc
-  in a round, shown on each button. The menu and
+- **Which keys:** Z / Backspace (undo), S (Skip), Esc (pause / resume),
+  I (island panels), M (menu) in a round, shown on each button; Alt + the
+  letter in typing rounds. The menu and
   end screen use Tab / Shift+Tab, Enter or Space (Tyler: no menu hotkeys).
 - **Mode names and the menu wording** ("Mode", "Easy / Normal / Hard",
   the note under it, the mode tag in the bar).
@@ -64,7 +64,8 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   the grey line and the panel island colour (`--panel-line`,
   `--panel-island` in tokens.css), the key I and the button word "Panels".
   World centred and North America nudged (×1.15, 5% left, 6% up).
-- **Gameplay wording (2026-11-18):** "I don't know", "Undo", "Pause" /
+- **Gameplay wording (2026-11-18):** "Skip" (was "I don't know"; Tyler,
+  2026-11-25), "Undo", "Pause" /
   "Resume", a big pause symbol (two bars, Tyler) in the middle of the
   blurred map, "Took back X.", "X is in Eastern Africa." (Tyler dropped
   ": click it to go on"; Natural Earth's
@@ -1640,7 +1641,8 @@ Waiting on Tyler (placeholders):
 - **Names:** "US states" (the set), "All states" (the round), "Washington,
   D.C." (typing also takes "District of Columbia", "Washington DC", "DC";
   no postal codes for the states). "Name this state" is asked for D.C. too.
-- **Reveal line:** "Texas is in the South (West South Central)." (Census
+- **Reveal line:** shortened (Tyler, 2026-11-25) to "Texas is in the
+  South."; it was "Texas is in the South (West South Central)." (Census
   region and division).
 - **Insets:** size and place; the far-west Aleutians (Attu to Kiska) are
   left out to make Alaska bigger.
@@ -2106,3 +2108,35 @@ Unmentioned items are accepted as they are (Tyler: assume approval).
 
 224 browser tests pass.
 
+## Small "Waiting on Tyler" items settled (Tyler, 2026-11-25)
+
+Tyler went through the list; anything he didn't mention is accepted as it
+is (country names, borderline regions, dot threshold, Countries Hard's
+8 px buffer, region rounds not zooming, the in-round wording and small
+look choices, island panels, Flags' look and wording, the US names,
+insets, pins and "Saint Paul"). Changed:
+- **Placing, Cities Click Hard and Capitals Hard:** within **75 km or
+  6 px, whichever is more generous** (`PLACE` in game.js; from
+  `sketch/city-hard.html`). On the whole world 6 px decides (about
+  160 km in a 1440 px window); zoomed in, the 75 km do. Island panels
+  use the same rule on their own scale. The playground's round 2: the
+  map has the whole window (the game has no side panel), the controls
+  float, and H shows just the map.
+- **Capitals Hard:** the capital must be spelled right (no letter
+  forgiven), as in Countries typing; Normal still forgives one.
+  Capitalization and accents never matter anywhere (Tyler asked).
+- **Capitals feedback, like Cities:** "Incorrect." where it said "Not a
+  capital."; a forgiven typo says what was typed.
+- **US states:** the line after a miss is "Texas is in the South."
+  (`tools/build_us.py`; the data was rebuilt, only that field changed).
+- **"I don't know" is now "Skip"**, key S (Alt+S in typing rounds). The
+  log is unchanged (clicked: null without typed).
+- **Kept for now, with details asked:** which capital counts where a
+  country has several (Tyler: keep; the builder explained each case).
+- **Noted:** US inhabited territories as a possible add-on (wording it
+  would need was explained, not done); a few alternative titles for
+  "Geography trainer" were offered.
+- The list's stale bits were corrected (P no longer pauses; the lat/long
+  readout went with the bar redesign).
+
+224 browser tests pass.

@@ -349,6 +349,13 @@ the working record. State here is dated; re-verify before relying on it.
   on the placeholders: city-states named once (`cityLabel`), no distance
   before the last Hard miss, plainer typing feedback; Click Hard's rule
   waits on `sketch/city-hard.html`.
+- **2026-11-25: small "Waiting on Tyler" items settled** (`docs/decisions.md`,
+  "Small ... settled"). Cities Click Hard and Capitals Hard placing: 75 km
+  or 6 px, whichever is more (`PLACE` in game.js, `placeReachPx` /
+  `cityAt` in main.js, panels on their own scale). Capitals Hard spelled
+  right; capitals feedback like Cities. US reveal line "Texas is in the
+  South." (build_us.py, rebuilt). "I don't know" is "Skip" (S). 224
+  browser tests pass.
   223 browser tests pass. **Next:** Tyler plays it; his calls on wording,
   the dots' colour and sizes, 100 km, spellings.
 
@@ -366,9 +373,9 @@ letters), Esc is still Pause, Enter answers, and Tab goes round the box
 and the bar's buttons (`wrapBarTab`). When
 adding a button to the round, give it a `data-key` (see the top of
 `src/main.js`); the key shows on the button and pressing it clicks the
-visible button that has it. Current keys: Z or Backspace (undo), D (I
-don't know), Esc (pause / resume), I (island panels, where a region has
-them), M (menu). **The menu and end screen have no keys** (Tyler doesn't want them);
+visible button that has it. Current keys: Z or Backspace (undo), S
+(Skip; "I don't know" until 2026-11-25), Esc (pause / resume), I (island
+panels, where a region has them), M (menu). **The menu and end screen have no keys** (Tyler doesn't want them);
 they must work well with Tab / Shift+Tab instead: buttons in visual order,
 Tab wraps inside the open panel, each screen focuses its likely button
 (menu: the region last played; end: Replay misses, else Play again), and a
@@ -434,7 +441,7 @@ sketch/bar.*            four bottom bars on a still round screen (2026-11-21); T
 sketch/capitals.*       capital markers on the capitals modes (2026-11-22); Tyler's pick is in the game.
                         Frozen (its CSS overrides the game's, so it may drift).
 sketch/city-hard.*      Cities Click Hard's forgiveness on the World map (2026-11-25): km / px / either,
-                        circles, scale readout, practice. Waiting on Tyler's pick.
+                        circles, scale readout, practice, H for just the map. Picked: 75 km or 6 px.
 sketch/city-dots.*      the Cities dots' colours (2026-11-25), four tests: edge lighter vs darker;
                         dark map edge x inside; light map which way; light map edge x inside. Tyler's
                         picks are in the game; frozen. Uses the

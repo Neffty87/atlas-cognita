@@ -28,9 +28,10 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 //   onClick(id, near, lonLat)  a place was clicked in a panel; id null with
 //                       lonLat: a click on nothing that counts (points judged
 //                       by distance, capitals Hard)
-//   clickRule()         { bufferPx, prefer, points } for the current question;
-//                       points: 'hidden' (a click is judged by its distance
-//                       to the points: placing a capital) or absent (places)
+//   clickRule()         { bufferPx, placeKm, prefer, points } for the current
+//                       question; points: 'hidden' (a click is judged by its
+//                       distance to the points: placing a capital, within
+//                       bufferPx or placeKm, whichever is more) or absent (places)
 //   onMove(e, lonLat)   the mouse moved over a panel (lonLat or null)
 export function createPanels({ main, set, container, areas, onClick, clickRule = () => ({}), onMove = () => {} },
                              d3 = window.d3) {
@@ -118,8 +119,13 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
   function resolve(p, under, e) {
     const r = p.el.querySelector('.panel-map').getBoundingClientRect();
     const xy = [e.clientX - r.left, e.clientY - r.top];
-    const { bufferPx = 0, prefer = null, points: mode } = clickRule();
-    if (mode === 'hidden') return { ...pointAt(p, xy, Math.max(PANEL_SETTINGS.bufferPx, bufferPx), prefer), xy };
+    const { bufferPx = 0, placeKm = 0, prefer = null, points: mode } = clickRule();
+    if (mode === 'hidden') {
+      const spot = points.find((q) => q.id === prefer)?.lonLat;
+      const kpp = spot && placeKm ? p.map.kmPerPx(spot) : null;
+      const reach = Math.max(PANEL_SETTINGS.bufferPx, bufferPx, kpp ? placeKm / kpp : 0);
+      return { ...pointAt(p, xy, reach, prefer), xy };
+    }
     return p.map.resolveClick(under, xy, {
       bufferPx: Math.max(PANEL_SETTINGS.bufferPx, bufferPx), prefer: bufferPx ? prefer : null,
     });

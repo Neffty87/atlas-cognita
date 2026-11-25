@@ -109,7 +109,7 @@ const MODE_NOTE = (n) => ({
   'city-locate': {
     easy: `A city is named: click its dot. Borders shown; ${modeRules('locate', 'easy', 'city').maxAttempts} tries; answered cities stay coloured and can't be clicked again.`,
     normal: `A city is named: click its dot. No borders; ${modeRules('locate', 'normal', 'city').maxAttempts} tries.`,
-    hard: `A city is named: click where it is, with no dots and no borders. Within ${modeRules('locate', 'hard', 'city').placeKm} km counts.`,
+    hard: `A city is named: click where it is, with no dots and no borders. Within ${modeRules('locate', 'hard', 'city').placeKm} km or ${modeRules('locate', 'hard', 'city').placePx} px counts.`,
   },
   'city-name': {
     easy: 'A city is shown: type it and its country ("Osaka, Japan"). Borders shown; one letter off still counts.',
@@ -698,17 +698,25 @@ const capitalPoints = (places) => places.map((p) => ({ id: p.id, lonLat: capital
 // The dots for a round's layer: capitals, or the cities themselves.
 const layerPoints = (places) => (cityRound() ? places.map((c) => ({ id: c.id, lonLat: c.at })) : capitalPoints(places));
 
+// How far a placing click may be from a spot, in screen pixels at this zoom:
+// placeKm on the ground or placePx on screen, whichever is more (PLACE).
+function placeReachPx(lonLat, m = map) {
+  const kpp = m.kmPerPx(lonLat);
+  return Math.max(round.settings.placePx, kpp ? round.settings.placeKm / kpp : 0);
+}
+
 // Cities, Click Hard: the city a click on the map counts as. The asked city
-// if the spot is within placeKm of it; else the nearest other city of the
-// region within placeKm (a mix-up); else none. km: to the asked city.
-function cityAt(lonLat) {
+// if the spot is within its reach; else the nearest other city of the
+// region within its reach (a mix-up); else none. km: to the asked city.
+function cityAt(lonLat, xy) {
   const R = 6371, d3 = window.d3, t = current(round);
   const km = (c) => d3.geoDistance(lonLat, c.at) * R;
-  const limit = round.settings.placeKm;
-  if (km(t) <= limit) return { id: t.id, km: km(t) };
+  const px = (c) => { const p = map.project(c.at); return p ? Math.hypot(p[0] - xy[0], p[1] - xy[1]) : Infinity; };
+  const near = (c) => px(c) <= placeReachPx(c.at);
+  if (near(t)) return { id: t.id, km: km(t) };
   let best = null;
   for (const c of placesInScope(set, round.scope, 'city')) {
-    if (c.id !== t.id && km(c) <= limit && (!best || km(c) < km(best))) best = c;
+    if (c.id !== t.id && near(c) && (!best || px(c) < px(best))) best = c;
   }
   return { id: best?.id ?? null, km: km(t) };
 }
@@ -810,7 +818,7 @@ function focusBox() {
 function onMapClick(under, event, xy) {
   if (!round || round.phase === 'done' || round.pausedAt !== null) return;
   if (placing()) {
-    const { id, near } = map.resolvePoint(xy, { bufferPx: round.settings.placePx, prefer: current(round).id });
+    const { id, near } = map.resolvePoint(xy, { bufferPx: placeReachPx(capitalOf(set, current(round).id).at), prefer: current(round).id });
     return answer(id, near, null, id ? null : map.unproject(xy));
   }
   if (typingRound()) return;
@@ -818,7 +826,7 @@ function onMapClick(under, event, xy) {
     if (round.settings.placeKm) {  // Hard: the spot, by ground distance
       const at = map.unproject(xy);
       if (!at) return;
-      const { id, km } = cityAt(at);
+      const { id, km } = cityAt(at, xy);
       lastKm = km;
       return answer(id, false, null, at);
     }
@@ -842,7 +850,7 @@ function onPanelClick(id, near, lonLat) {
 // overlaps; while placing a capital, its distance.
 function panelClickRule() {
   if (!round || round.phase === 'done') return {};
-  if (placing()) return { bufferPx: round.settings.placePx, prefer: current(round)?.id, points: 'hidden' };
+  if (placing()) return { bufferPx: round.settings.placePx, placeKm: round.settings.placeKm, prefer: current(round)?.id, points: 'hidden' };
   return { bufferPx: round.settings.bufferPx, prefer: current(round)?.id };
 }
 
@@ -941,7 +949,9 @@ function onTyped() {
     }
     syncMarks();
     // Cities: a forgiven typo says what was typed too (Tyler, 2026-11-25).
-    feedback(!m.typo ? '' : cityRound() ? `Right: you typed ${text}; it's spelled ${answerOf(target)}.` : `Right: it's spelled ${answerOf(target)}.`);
+    // Cities and Capitals: a forgiven typo says what was typed too (Tyler, 2026-11-25).
+    feedback(!m.typo ? '' : cityRound() || roundLayer() === 'capital'
+      ? `Right: you typed ${text}; it's spelled ${answerOf(target)}.` : `Right: it's spelled ${answerOf(target)}.`);
     if (res.place) { box.blur(); syncPlacing(); }
   } else {
     if (id && !flagRound()) map.flash(id, 'wrong', SETTINGS.wrongFlashMs);
@@ -966,7 +976,7 @@ function onTyped() {
       : m.kind === 'ambiguous' ? 'Which one?'
       : m.kind === 'close' ? 'Close: check the spelling.'
       : country?.kind === 'other' ? (country.id === target.id ? `That's the ${set.noun.one}: name its capital.` : `That's a ${set.noun.one}, not a capital.`)
-      : capitals ? 'Not a capital.' : `Not a ${set.noun.one} name.`;
+      : capitals ? 'Incorrect.' : `Not a ${set.noun.one} name.`;
     if (res.revealed) { syncMarks(); reveal(res.target, `You typed ${text}.`); }
     else feedback(said, 'wrong');
   }

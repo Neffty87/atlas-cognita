@@ -46,8 +46,8 @@ CAPITAL_ALIASES = {}
 # Names: Natural Earth's, except these (placeholder wording, Tyler's call).
 STATE_NAME = {"US-DC": "Washington, D.C."}
 
-# Census regions; the reveal line after a miss names the division too
-# ("Texas is in the South (West South Central)"). Placeholder wording.
+# Census regions; the reveal line after a miss names the region
+# ("Texas is in the South."; the division was dropped, Tyler 2026-11-25).
 REGION_ID = {"Northeast": "northeast", "Midwest": "midwest", "South": "south", "West": "west"}
 
 # Countries drawn around the states (never asked): any whose box reaches
@@ -87,7 +87,7 @@ def main():
             "kind": "state" if p["type_en"] == "State" else "district",
             "name": STATE_NAME.get(pid, p["name"]),
             "region": region,
-            "subregion": f"the {p['region']} ({p['region_sub']})",
+            "subregion": f"the {p['region']}",  # Tyler, 2026-11-25: shorter, no division
             "geometry": "area",
             "anchor": [round(p["longitude"], 3), round(p["latitude"], 3)],
             "askable": True,

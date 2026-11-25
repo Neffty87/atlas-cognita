@@ -1,7 +1,10 @@
 /* Sketch (2026-11-25): Click Hard's forgiveness. On top of the game's tokens.css and app.css. */
 
-body { display: flex; height: 100vh; overflow: hidden; font-size: 13px; }
-#stage { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+body { display: block; height: 100vh; overflow: hidden; font-size: 13px; }
+/* The map has the whole window, as in a round; the controls float over it. */
+#stage { position: absolute; inset: 0; overflow: hidden; }
+body.bare #controls, body.bare #zones, body.bare #prompt-box { display: none; }
+#show-all { position: absolute; right: 12px; top: 12px; z-index: 2; background: var(--paper); border: 1px solid var(--rule); padding: 4px 10px; }
 #zones { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .zone { fill: color-mix(in oklab, var(--answer-1) 14%, transparent); stroke: var(--answer-1); stroke-width: 1px; }
 .zone.px { fill: color-mix(in oklab, var(--look-here) 14%, transparent); stroke: var(--look-here); }
@@ -10,10 +13,13 @@ body { display: flex; height: 100vh; overflow: hidden; font-size: 13px; }
 #said { margin-top: 4px; }
 
 #controls {
-  width: 340px; flex: none; padding: 16px 18px; overflow: auto;
-  border-left: 1px solid var(--rule); background: var(--paper); color: var(--ink);
+  position: absolute; right: 12px; top: 12px; z-index: 2; width: 340px; max-height: calc(100vh - 24px);
+  padding: 12px 16px; overflow: auto;
+  border: 1px solid var(--rule); background: color-mix(in oklab, var(--paper) 92%, transparent); color: var(--ink);
 }
-#controls h1 { font-size: 16px; font-weight: normal; margin: 0 0 12px; }
+#controls h1 { font-size: 15px; font-weight: normal; margin: 0; flex: 1; }
+#controls .row.top { margin-top: 0; }
+#hide-all { border: 1px solid var(--rule); padding: 2px 8px; }
 #controls .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
 #controls .row > .muted { width: 52px; }
 #controls input[type="range"] { flex: 1; min-width: 120px; accent-color: var(--look-here); }

@@ -19,7 +19,7 @@ map.setView(viewOf(set, world, placesInScope(set, 'world').map((p) => p.id)));  
 map.setZoomable(true);
 map.setPoints(cities.map((c) => ({ id: c.id, lonLat: c.at })));
 
-const picked = { rule: 'km', zones: 'on', dots: 'off', theme: 'dark', borders: 'none' };
+const picked = { rule: 'max', zones: 'on', dots: 'off', theme: 'dark', borders: 'none' };
 const limits = () => ({ km: Number($('#km').value), px: Number($('#px').value) });
 
 // How far from a city a click may be, in screen pixels, at this zoom, and which rule decides.
@@ -96,6 +96,17 @@ map.onClick((id, event, xy) => {
   asked = null;
 });
 $('#practice').onclick = ask;
+// Just the map: the controls, circles and question hidden (H toggles; the
+// practice mode still answers clicks).
+function setBare(on) {
+  document.body.classList.toggle('bare', on);
+  $('#show-all').hidden = !on;
+}
+$('#hide-all').onclick = () => setBare(true);
+$('#show-all').onclick = () => setBare(false);
+document.addEventListener('keydown', (e) => {
+  if ((e.key === 'h' || e.key === 'H') && !e.ctrlKey && !e.metaKey && !e.altKey) setBare(!document.body.classList.contains('bare'));
+});
 $('#reset-zoom').onclick = () => map.resetZoom();
 
 // ----- switches -----

@@ -60,13 +60,18 @@ export const QUESTION_MODES = {
 // name and its country (main.js picks the question type: CAPITAL_QTYPE):
 //   easy    a capital is named; click its country (every capital marked)
 //   normal  the country is shown with every capital marked; type its capital
-//   hard    the country is shown, no capitals; type its capital, then place
-//           it: a click within placePx of it, or the question is a miss
+//   hard    the country is shown, no capitals; type its capital (spelled
+//           right: Tyler, 2026-11-25), then place it: a click within PLACE
+//           of it, or the question is a miss
 //   points       every capital in the region is drawn as a dot (not clickable)
 //   markAsked    typing mode fills or outlines the asked country
 //   place        after the name, the place step (see click)
-//   placePx      how near the capital a placing click must be, in screen
-//                pixels (Tyler: pixels for now, undecided)
+//   placeKm, placePx  how near a placing click must be: within placeKm on
+//                the ground or placePx on screen, whichever is more generous
+//                (PLACE; Tyler, 2026-11-25, from sketch/city-hard.html: on the
+//                whole world 75 km is a couple of pixels, so 6 px decides;
+//                zoomed in, the km do). Cities Click Hard uses the same.
+export const PLACE = { placeKm: 75, placePx: 6 };
 const CAPITAL_TYPING = { maxAttempts: 2, lockAnswered: false, tintFor: 1, borders: true, bufferPx: 0,
                          forgiveTypo: true, pin: false, markAsked: true };
 export const LAYER_MODES = {
@@ -79,7 +84,7 @@ export const LAYER_MODES = {
     name: {
       easy: { ...CAPITAL_TYPING, points: true },
       normal: { ...CAPITAL_TYPING, points: true },
-      hard: { ...CAPITAL_TYPING, points: false, place: true, placePx: 12 },
+      hard: { ...CAPITAL_TYPING, forgiveTypo: false, points: false, place: true, ...PLACE },
     },
   },
 };
@@ -101,9 +106,8 @@ LAYER_MODES.flag = { locate: everyMode(FLAG_GRID), name: everyMode(FLAG_TYPING) 
 //   Click  easy    borders, the dots; 3 tries, answered dots coloured and locked
 //          normal  no borders, the dots; 2 tries, answered ones clickable
 //          hard    no borders, no dots: click the city's spot. A click within
-//                  placeKm of it counts (of another city in the round: that
-//                  city, a mix-up); farther is a miss. Ground distance, so it
-//                  doesn't change with zoom (placeholder, Tyler's call).
+//                  PLACE of it counts (of another city in the region: that
+//                  city, a mix-up); farther is a miss.
 //   Type   easy    borders, the dots, the asked one blue; one letter forgiven
 //          normal  no borders, the dots, the asked one blue
 //          hard    no borders, only the asked city's dot (the same blue dot as
@@ -116,7 +120,7 @@ LAYER_MODES.city = {
   locate: {
     easy: { ...MODES.easy, points: true },
     normal: CITY_CLICK,
-    hard: { ...CITY_CLICK, hidePoints: true, placeKm: 100 },
+    hard: { ...CITY_CLICK, hidePoints: true, ...PLACE },
   },
   name: {
     easy: { ...CITY_TYPING, borders: true, forgiveTypo: true },

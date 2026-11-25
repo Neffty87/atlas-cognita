@@ -12,22 +12,25 @@
 <!-- Sketch (2026-11-25): how forgiving Cities Click Hard is on the whole World
      map, by ground distance, by screen pixels, or whichever is more generous.
      Circles show what would count; Practice asks cities and says how far off
-     a click was. Not maintained once Tyler picks. -->
+     a click was. Round 2: the map fills the window (the game has no side
+     panel), the controls float over it, and H hides everything but the map.
+     Tyler picked 75 km or 6 px, whichever is more generous (now the game's). -->
 <body data-screen="game">
   <div id="stage">
     <div id="map"></div>
     <svg id="zones" aria-hidden="true"></svg>
     <div id="prompt-box"><div id="ask"></div><div id="said"></div></div>
   </div>
+  <button id="show-all" hidden title="Show the controls and circles again (H)">Show controls [H]</button>
   <aside id="controls">
-    <h1>Click Hard: how near counts</h1>
+    <div class="row top"><h1>Click Hard: how near counts</h1><button id="hide-all" title="Only the map (H)">Just the map [H]</button></div>
     <div class="row"><span class="muted">Rule</span>
       <span class="seg" data-pick="rule">
-        <button data-value="km">Km only (now)</button><button data-value="px">Pixels only</button><button data-value="max">Whichever is more generous</button>
+        <button data-value="km">Km only</button><button data-value="px">Pixels only</button><button data-value="max">Whichever is more generous (now)</button>
       </span>
     </div>
-    <div class="row"><span class="muted">Km</span><input id="km" type="range" min="25" max="400" step="25" value="100"><b id="km-out"></b></div>
-    <div class="row"><span class="muted">Pixels</span><input id="px" type="range" min="2" max="30" step="1" value="12"><b id="px-out"></b></div>
+    <div class="row"><span class="muted">Km</span><input id="km" type="range" min="25" max="400" step="25" value="75"><b id="km-out"></b></div>
+    <div class="row"><span class="muted">Pixels</span><input id="px" type="range" min="2" max="30" step="1" value="6"><b id="px-out"></b></div>
     <div class="row"><span class="muted">Show</span>
       <span class="seg" data-pick="zones"><button data-value="on">Circles</button><button data-value="off">No circles</button></span>
       <span class="seg" data-pick="dots"><button data-value="off">No dots (as Hard)</button><button data-value="on">Dots</button></span>
