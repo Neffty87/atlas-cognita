@@ -426,6 +426,8 @@ sketch/stats-layout.*    four layouts of the stats page (2026-11-20); Tyler pick
 sketch/bar.*            four bottom bars on a still round screen (2026-11-21); Tyler picked B (changed). Frozen.
 sketch/capitals.*       capital markers on the capitals modes (2026-11-22); Tyler's pick is in the game.
                         Frozen (its CSS overrides the game's, so it may drift).
+sketch/city-dots.*      the Cities dots' edge, lighter vs darker, each a step less/more visible
+                        (2026-11-25); waiting on Tyler's pick. Uses the game's CSS, overrides --map-city-ring.
 tools/build_data.py     Natural Earth → data/sets/world/ (downloads into .cache/, gitignored)
 tools/build_us.py       Natural Earth admin-1 (lakes) + countries around + 1:10m places (capitals)
                         → data/sets/us/ (imports build_data.py)

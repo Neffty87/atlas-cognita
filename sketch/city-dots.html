@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layer="city">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>City dot edges · sketch</title>
+  <link rel="stylesheet" href="../src/tokens.css">
+  <link rel="stylesheet" href="../src/app.css">
+  <link rel="stylesheet" href="city-dots.css">
+  <script src="../vendor/d3.min.js"></script>
+</head>
+<!-- Sketch (2026-11-25): the Cities dots' edge, lighter (round 2) against darker
+     (now), each a step less and more visible, on the real map with the game's
+     own styles. Hover a map to see the quick grow. Nothing is answered.
+     Not maintained once Tyler picks. -->
+<body data-screen="game">
+  <header id="switches">
+    <h1>City dot edges</h1>
+    <div class="row"><span class="muted">Theme</span>
+      <span class="seg" data-pick="theme">
+        <button data-value="light">Light</button><button data-value="dark">Dark</button>
+      </span>
+    </div>
+    <div class="row"><span class="muted">Borders</span>
+      <span class="seg" data-pick="borders">
+        <button data-value="lines" title="As in Click and Type Easy">Lines (Easy)</button><button data-value="gaps" title="The menu's Country outlines setting off">Gaps (outlines off)</button><button data-value="none" title="As in Click and Type Normal">None (Normal)</button>
+      </span>
+    </div>
+    <p class="muted">Hover a map: the city a click would hit grows. Each label gives the edge's mix: land with ink (lighter on the dark map) or with near-black (darker in both themes).</p>
+  </header>
+  <main id="grid"></main>
+  <script type="module" src="city-dots.js"></script>
+</body>
+</html>

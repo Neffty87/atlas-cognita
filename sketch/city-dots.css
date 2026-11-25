@@ -1,0 +1,31 @@
+/* Sketch (2026-11-25): the city dot edges compared. On top of the game's tokens.css and app.css. */
+
+html, body { height: auto; overflow: auto; }
+body {
+  display: block; margin: 0; padding: 16px 20px 28px;
+  background: var(--paper); color: var(--ink); font-family: var(--font-text); font-size: 13px;
+}
+.muted { color: var(--ink-mid); }
+
+#switches h1 { font-size: 18px; font-weight: normal; margin: 0 0 10px; }
+#switches .row { display: flex; align-items: center; gap: 12px; margin: 6px 0; }
+#switches .row > .muted { width: 64px; }
+#switches p { margin: 10px 0 14px; max-width: 70ch; }
+.seg { display: inline-flex; border: 1px solid var(--rule); }
+.seg button {
+  font: inherit; color: var(--ink); background: none; border: 0; padding: 4px 10px; cursor: pointer;
+}
+.seg button + button { border-left: 1px solid var(--rule); }
+.seg button.pressed { background: var(--look-here); color: var(--on-look-here); }
+
+/* Fixed-size maps, so the map is at about the game's Europe scale whatever
+   the window's width (a narrow window scrolls sideways). */
+#grid { display: grid; grid-template-columns: repeat(3, 440px); gap: 14px; }
+.cell { min-width: 0; }
+.cell .label { margin-bottom: 6px; line-height: 1.4; }
+.cell.current .label b { text-decoration: underline; text-underline-offset: 3px; }
+.mapbox {
+  position: relative; height: 320px; overflow: hidden;
+  border: 1px solid var(--rule);
+}
+.cell.current .mapbox { border-color: var(--ink-mid); }

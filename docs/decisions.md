@@ -2037,3 +2037,11 @@ lighter**. It is now the land mixed 55% with near-black (grey-14), darker
 than the land in both themes (it was the land mixed with ink: lighter on
 the dark map). To go back, the old value is in the comment in tokens.css.
 
+Same day: `sketch/city-dots.html` compares the two edges side by side
+(Tyler asked): six small maps of Western Europe at about game scale, rows
+lighter edge (land + ink) and darker edge (land + near-black), columns a
+step less visible / current / a step more visible (land 68/55/42% and
+70/55/40%), with Theme (light, dark) and Borders (lines, gaps, none)
+switches; hover grows the city as in the game. **Waiting on Tyler's
+pick**; the game keeps the darker edge meanwhile.
+
