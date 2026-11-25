@@ -24,7 +24,7 @@ const mixBlack = (land) => `color-mix(in oklab, var(--map-land) ${land}%, var(--
 const mixWhite = (land) => `color-mix(in oklab, var(--map-land) ${land}%, var(--white))`;
 // The game's values (tokens.css). Dark: inside land 80% + ink (Tyler, test 2,
 // inside +1), hovered 18 points lighter. Light: land 50% + white, hovered white.
-const NOW = { inside: 80, edge: 55, hoverStep: 18, lightInside: 50 };
+const NOW = { inside: 80, edge: 55, hoverStep: 18, lightInside: 50, lightEdge: 62 };
 
 const TESTS = {
   1: {
@@ -85,7 +85,7 @@ const TESTS = {
           out.push({
             title: `${row} · ${col}`,
             detail: `inside: land ${inside}% + white · edge: land ${edge}% + near-black · hover: white`,
-            current: inside === NOW.lightInside && edge === NOW.edge,
+            current: inside === NOW.lightInside && edge === NOW.lightEdge,
             fill: mixWhite(inside), hover: 'var(--white)', ring: mixBlack(edge),
           });
         }

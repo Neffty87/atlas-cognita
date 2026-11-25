@@ -6,7 +6,7 @@ Placeholders, chosen only so the game runs. Each is easy to change.
 
 - **World cities (2026-11-25):** built (Quiz: Cities, World only). Not
   saved. Placeholders: wording (menu notes, prompts, feedback), the
-  dots' look (the capitals' circles), Click Hard's 100 km, the other
+  dots' sizes (colours decided), Click Hard's 100 km, the other
   spellings and short forms accepted. Listed under "World cities: built"
   below.
 
@@ -2069,6 +2069,11 @@ hovered colours are per theme; the edge is shared):
 Sketch test 4 (light map, lighter dots): edge across (land 62 / 55 / 48%
 + near-black: a touch less, current, a touch more; on the light map the
 edge is already strong), inside down (land 50 / 35 / 20% + white). Hovered
-is always white, so a whiter inside has a smaller colour step. **Waiting
-on Tyler's pick for light.**
+is always white, so a whiter inside has a smaller colour step.
+
+**Light picked (Tyler, same day): inside current, edge a touch less**
+(inside land 50% + white, hovered white, edge land 62% + near-black). The
+edge is now per theme too (dark keeps land 55%). The dots' colours are
+decided; `sketch/city-dots.*` is frozen. Sizes (3.6 px, 5.6 px hovered,
+30 px click areas) are still placeholders.
 

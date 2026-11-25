@@ -73,10 +73,12 @@
   --map-dot-ring: var(--grey-5c);
   --map-graticule: var(--grey-da); /* latitude and longitude lines */
   --map-tick: var(--ink-mid);       /* degrees at the edge */
-  /* City dots (Tyler, 2026-11-25, sketch/city-dots.html test 3): lighter
-     than the land, white when hovered. */
+  /* City dots (Tyler, 2026-11-25, sketch/city-dots.html tests 3 and 4):
+     lighter than the land, white when hovered, the edge a touch lighter
+     than the dark map's. */
   --map-city: color-mix(in oklab, var(--map-land) 50%, var(--white));
   --map-city-hover: var(--white);
+  --map-city-ring: color-mix(in oklab, var(--map-land) 62%, var(--grey-14));
 
   --answer-reveal-line: var(--grey-2b);
 
@@ -101,6 +103,7 @@
     --map-graticule: var(--grey-42);
     --map-city: color-mix(in oklab, var(--map-land) 80%, var(--ink));        /* Tyler, test 2: inside +1 */
     --map-city-hover: color-mix(in oklab, var(--map-land) 62%, var(--ink));  /* 18 points lighter */
+    --map-city-ring: color-mix(in oklab, var(--map-land) 55%, var(--grey-14));
     --answer-reveal-line: var(--grey-f2);
     --panel-line: color-mix(in oklab, var(--ink-mid) 35%, var(--paper));
     color-scheme: dark;
@@ -121,6 +124,7 @@
   --map-graticule: var(--grey-42);
   --map-city: color-mix(in oklab, var(--map-land) 80%, var(--ink));        /* Tyler, test 2: inside +1 */
   --map-city-hover: color-mix(in oklab, var(--map-land) 62%, var(--ink));  /* 18 points lighter */
+  --map-city-ring: color-mix(in oklab, var(--map-land) 55%, var(--grey-14));
   --answer-reveal-line: var(--grey-f2);
   --panel-line: color-mix(in oklab, var(--ink-mid) 35%, var(--paper));
   color-scheme: dark;
@@ -155,14 +159,13 @@
   --map-capital-asked-ring-w: 1.5px;
   --map-capital-big: 1.5;   /* hovered or asked: 2.8 px across the middle grows to 4.2 */
   /* Cities (2026-11-25; Tyler: in the map's own low-contrast language;
-     placeholder sizes). A circle lighter than the land (the inside and its
-     hovered colour are per theme, above), edged darker than the land in
-     both themes (Tyler: darker, not lighter), all mixed from the land (not
+     placeholder sizes). A circle lighter than the land, edged darker than
+     the land in both themes (Tyler: darker, not lighter); the inside, its
+     hovered colour and the edge are per theme, above. All mixed from the land (not
      the border itself: plain land makes the border the land colour, which
      hid them). A little bigger than a capital. The one a click would hit
      grows quickly and steps its colour, as a capital does (main.js marks it
      "hovered"); the asked one is blue and that big. */
-  --map-city-ring: color-mix(in oklab, var(--map-land) 55%, var(--grey-14));
   --map-city-ring-w: 1px;
   --map-city-size: 1.3;     /* x the capitals' 2.8 px: about 3.6 px */
   --map-city-big: 2;        /* hovered or asked: about 5.6 px */
