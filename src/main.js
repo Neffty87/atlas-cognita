@@ -45,6 +45,7 @@
 // (Hard: the only dot, on plain land); type the city and its country in one box
 // (names.js, createCityNames). Feedback names the country. Not saved yet.
 
+import './storage.js';  // moves the old storage keys first
 import { createMap, MAP_SETTINGS } from './map.js';
 import { SETTINGS, MODES, MODE_NAMES, MODE_IN_V1, modeRules, newRound, click, skip, undo, canUndo, pause, resume,
          current, score, elapsed, misses, askKey, outcome, endOutcome, shownResults,
@@ -91,7 +92,8 @@ let lastScopeId = null;  // the menu focuses this region's button when it opens
 let view = applySettings(loadSettings());  // theme and map elements (menu, "Settings")
 
 // The chosen mode is remembered in this browser (a convenience only).
-// geo-trainer.mode is the old two-mode key, read once with the old meanings.
+// atlas-cognita.mode is the old two-mode key (geo-trainer.mode before the
+// rename; src/storage.js moved it), read once with the old meanings.
 const MODE_LABEL = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 const LAYER_LABEL = { location: 'Countries', capital: 'Capitals', flag: 'Flags', city: 'Cities' };
 // n: what the set's places are called (set.noun: country/countries, state/states).
@@ -137,46 +139,46 @@ const QTYPE_TITLE = (n) => ({
 });
 const titleKey = (l) => (l === 'flag' || l === 'city' ? l : 'location');
 function loadPanelsOn() {
-  try { return localStorage.getItem('geo-trainer.panels') !== 'off'; } catch { return true; }
+  try { return localStorage.getItem('atlas-cognita.panels') !== 'off'; } catch { return true; }
 }
 function setPanelsOn(on) {
   panelsOn = on;
-  try { localStorage.setItem('geo-trainer.panels', on ? 'on' : 'off'); } catch { /* not remembered */ }
+  try { localStorage.setItem('atlas-cognita.panels', on ? 'on' : 'off'); } catch { /* not remembered */ }
   showPanels();
 }
 
 function loadMode() {
   try {
-    const m = localStorage.getItem('geo-trainer.difficulty');
+    const m = localStorage.getItem('atlas-cognita.difficulty');
     if (MODES[m]) return m;
-    return MODE_IN_V1[localStorage.getItem('geo-trainer.mode')] || 'normal';
+    return MODE_IN_V1[localStorage.getItem('atlas-cognita.mode')] || 'normal';
   } catch { return 'normal'; }
 }
 function loadQtype() {
   try {
-    const q = localStorage.getItem('geo-trainer.question');
+    const q = localStorage.getItem('atlas-cognita.question');
     return QTYPES.includes(q) ? q : 'locate';
   } catch { return 'locate'; }
 }
 function loadLayer() {
   try {
-    const l = localStorage.getItem('geo-trainer.layer');
+    const l = localStorage.getItem('atlas-cognita.layer');
     return LAYERS.includes(l) ? l : 'location';
   } catch { return 'location'; }
 }
 function setLayer(l) {
   layer = l;
-  try { localStorage.setItem('geo-trainer.layer', l); } catch { /* not remembered */ }
+  try { localStorage.setItem('atlas-cognita.layer', l); } catch { /* not remembered */ }
   updateModeButtons();
 }
 function setQtype(q) {
   qtype = q;
-  try { localStorage.setItem('geo-trainer.question', q); } catch { /* not remembered */ }
+  try { localStorage.setItem('atlas-cognita.question', q); } catch { /* not remembered */ }
   updateModeButtons();
 }
 function setMode(m) {
   mode = m;
-  try { localStorage.setItem('geo-trainer.difficulty', m); } catch { /* not remembered */ }
+  try { localStorage.setItem('atlas-cognita.difficulty', m); } catch { /* not remembered */ }
   updateModeButtons();
 }
 function updateModeButtons() {

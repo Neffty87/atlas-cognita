@@ -4,7 +4,9 @@
 // defaults. Applied as attributes on <html>, which tokens.css and app.css
 // react to.
 
-export const SETTINGS_KEY = 'geo-trainer.settings';
+import './storage.js';  // moves the old storage keys first
+
+export const SETTINGS_KEY = 'atlas-cognita.settings';
 
 export const THEMES = ['system', 'light', 'dark'];   // system = follow Windows
 

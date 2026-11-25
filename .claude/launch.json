@@ -2,7 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "geo-trainer",
+      "name": "atlas-cognita",
       "runtimeExecutable": "python",
       "runtimeArgs": [
         "tools/serve.py",
@@ -13,7 +13,7 @@
       "url": "http://127.0.0.1:5181"
     },
     {
-      "name": "geo-trainer-stats",
+      "name": "atlas-cognita-stats",
       "runtimeExecutable": "python",
       "runtimeArgs": [
         "tools/serve.py",
@@ -24,7 +24,7 @@
       "url": "http://127.0.0.1:5182"
     },
     {
-      "name": "geo-trainer-long",
+      "name": "atlas-cognita-long",
       "runtimeExecutable": "python",
       "runtimeArgs": [
         "tools/serve.py",
@@ -35,7 +35,7 @@
       "url": "http://127.0.0.1:5183"
     },
     {
-      "name": "geo-trainer-stats-2",
+      "name": "atlas-cognita-stats-2",
       "runtimeExecutable": "python",
       "runtimeArgs": [
         "tools/serve.py",

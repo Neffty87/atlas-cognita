@@ -10,7 +10,7 @@
     // Before the first paint, so the page doesn't flash the wrong theme.
     // (main.js applies all the settings through src/settings.js.)
     try {
-      const t = JSON.parse(localStorage.getItem('geo-trainer.settings')).theme;
+      const t = JSON.parse(localStorage.getItem('atlas-cognita.settings') ?? localStorage.getItem('geo-trainer.settings')).theme;
       if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
     } catch { /* follow Windows */ }
   </script>

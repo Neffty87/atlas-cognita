@@ -9,6 +9,8 @@
 // one a page shows: ?set=<id> in the address, else the one last picked on
 // the menu (remembered in this browser), else the first.
 
+import './storage.js';  // moves the old storage keys first
+
 const SETS_ROOT = new URL('../data/sets/', import.meta.url);
 // layers/<id>.json: capital (tools/build_capitals.py), flag (tools/build_flags.py; its
 // images are layers/flags/<id>.svg, flagUrl), city (tools/build_cities.py: the world's
@@ -18,7 +20,7 @@ export const SETS = [
   { id: 'world', name: 'World' },      // tools/build_data.py
   { id: 'us', name: 'US states' },     // tools/build_us.py
 ];
-const SET_KEY = 'geo-trainer.set';
+const SET_KEY = 'atlas-cognita.set';
 
 export function chosenSet(search = location.search) {
   const asked = new URLSearchParams(search).get('set');

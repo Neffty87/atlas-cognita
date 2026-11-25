@@ -5,6 +5,7 @@
 // No keys (like the menu): Tab / Shift+Tab, Enter or Space. Layout, words,
 // colours and the thresholds below are placeholders (Tyler's call).
 
+import './storage.js';  // moves the old storage keys first
 import { createMap } from './map.js';
 import { createPanels } from './panels.js';
 import { createStore } from './store.js';
@@ -19,7 +20,7 @@ const d3 = window.d3;
 const $ = (sel, root = document) => root.querySelector(sel);
 const SET_NAME = chosenSet();
 // What the page shows is remembered per map set (World's under the old key).
-const STATE_KEY = SET_NAME === 'world' ? 'geo-trainer.stats' : `geo-trainer.stats.${SET_NAME}`;
+const STATE_KEY = SET_NAME === 'world' ? 'atlas-cognita.stats' : `atlas-cognita.stats.${SET_NAME}`;
 applySettings(loadSettings());
 
 const RANGES = [

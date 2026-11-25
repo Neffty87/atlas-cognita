@@ -2204,3 +2204,22 @@ and picks), the preview server configs (`geo-trainer`, `geo-trainer-stats`,
 name where it was history.
 
 229 browser tests pass.
+
+Same day, Tyler: the storage keys too, keeping his settings, and in code
+the name is written `atlas-cognita` (both words in full). Done:
+- **Browser storage keys** are `atlas-cognita.*` (settings, set, layer,
+  question, difficulty, panels, stats, stats-layout). `src/storage.js`
+  moves each old `geo-trainer.*` key to its new name on the first page
+  load (an already-set new key wins) and removes the old one; every
+  module that reads a key imports it first. The pages' early theme line
+  reads the new key, then the old one. Checked: old-style settings (dark,
+  outlines off, Hard) were moved and applied after one reload. The frozen
+  sketches keep their own keys.
+- **Preview configs** are `atlas-cognita`, `atlas-cognita-stats`,
+  `atlas-cognita-long`, `atlas-cognita-stats-2` (same ports).
+- **Shortcuts:** `tools/make_shortcuts.ps1` was run: "Atlas Cognita" on
+  the Desktop and in the Start menu; the "Geography trainer" ones are gone.
+  A taskbar pin of the old one (if any) needs pinning again.
+- Still `geo-trainer`: the folder (Tyler), and history in this file.
+
+231 browser tests pass.

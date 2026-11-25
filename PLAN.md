@@ -543,7 +543,7 @@ respects the count (number of failures first). Functions:
   switch); the page loads, filters change the map and the charts, Tab goes
   through it; no raw colours (the existing test, widened to the new CSS).
   All earlier tests still pass.
-- **Tyler's real log, on a copy only:** a launch config `geo-trainer-stats`
+- **Tyler's real log, on a copy only:** a launch config `atlas-cognita-stats`
   on port 5182 with `--log .cache/stats-log.jsonl`, copied from
   `log/clicks.jsonl` before each check (never the file itself, never port
   5180). A short independent Python count over the same copy (asks per
@@ -596,7 +596,7 @@ for now, worth a summary or compression from the server before it hurts.
 
 1. Run `python tools/build_data.py`; it reports 197 askable places, each with
    a shape.
-2. Start the `geo-trainer` preview config and open `/tests/`. Every line says
+2. Start the `atlas-cognita` preview config and open `/tests/`. Every line says
    ok. Checks cover: queue and attempt rules in `game.js`, every askable place
    having a clickable element at least the minimum size, every place id in
    `places.json` matching a shape, and the game loading its set by name

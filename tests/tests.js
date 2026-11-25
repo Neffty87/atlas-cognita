@@ -15,6 +15,7 @@ import { createNames, createCapitalNames, createCityNames, nameKey, editDistance
 import { createMap, MAP_SETTINGS, clipConvex, hitCells, distanceToRings } from '../src/map.js';
 import { DEFAULT_SETTINGS, SETTINGS_KEY, TOGGLES, cleanSettings, loadSettings, saveSettings, applySettings } from '../src/settings.js';
 import { edgeTicks } from '../src/ticks.js';
+import { moveOldKeys } from '../src/storage.js';
 import { readLog, localParts, dayNumber } from '../src/history.js';
 import { applyFilter, summary as statsSummary, byDay, byWeek, byPlace, troubleOrder, mixUps, byMode,
          correctMs, denseRank, stretch, rolling, rollingWindow, byRegion } from '../src/stats.js';
@@ -43,9 +44,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // The game pages tested below share this origin's localStorage: a round
 // starts with the remembered quiz (Countries or Capitals), so start from
 // Countries, as the older tests expect.
-try { localStorage.removeItem('geo-trainer.layer'); } catch { /* none */ }
+try { localStorage.removeItem('atlas-cognita.layer'); } catch { /* none */ }
 // The same for the map set: pages without ?set= open the one picked last.
-try { localStorage.removeItem('geo-trainer.set'); } catch { /* none */ }
+try { localStorage.removeItem('atlas-cognita.set'); } catch { /* none */ }
 
 // A repeatable random number generator, so shuffles are the same every run.
 function seeded(seed) {
@@ -780,7 +781,7 @@ group('a round on the game page', () => {
     frame = document.createElement('iframe');
     frame.style.cssText = 'position:absolute;left:-5000px;top:0;width:1200px;height:760px';
     frame.src = '../index.html';
-    localStorage.removeItem('geo-trainer.question');  // click rounds, whatever was picked last
+    localStorage.removeItem('atlas-cognita.question');  // click rounds, whatever was picked last
     document.body.appendChild(frame);
     for (let i = 0; i < 100 && !frame.contentWindow?.geo; i++) await wait(50);
     ok(geo(), 'the game did not start');
@@ -1394,7 +1395,7 @@ group('typing: a round on the game page', () => {
   test('the menu has Click | Type, remembered', async () => {
     await openGame();
     $f('[data-qtype-pick="name"]').click();
-    eq(frame.contentWindow.localStorage.getItem('geo-trainer.question'), 'name');
+    eq(frame.contentWindow.localStorage.getItem('atlas-cognita.question'), 'name');
     ok($f('[data-qtype-pick="name"]').classList.contains('pressed'), 'Type is not shown as picked');
     $f('[data-qtype-pick="locate"]').click();
   });
@@ -1689,7 +1690,7 @@ group('capitals: a round on the game page', () => {
   test('the menu has Countries | Capitals, remembered, with a "not saved" note; Capitals hides Click | Type', async () => {
     await openGame();
     $f('[data-layer-pick="capital"]').click();
-    eq(frame.contentWindow.localStorage.getItem('geo-trainer.layer'), 'capital');
+    eq(frame.contentWindow.localStorage.getItem('atlas-cognita.layer'), 'capital');
     eq([$f('#layer-note').hidden, $f('#qtype-row').hidden], [false, true]);
     $f('[data-layer-pick="location"]').click();
     eq([$f('#layer-note').hidden, $f('#qtype-row').hidden], [true, false]);
@@ -1798,6 +1799,33 @@ group('capitals: a round on the game page', () => {
   test('nothing from a capitals round reaches the log (paused)', async () => {
     eq(saved.filter((l) => l.layer === 'capital').length, 0);
     frame.remove();
+  });
+});
+
+// ----- storage keys: geo-trainer.* -> atlas-cognita.* (the rename, 2026-11-25) -----
+
+group('storage keys after the rename', () => {
+  // A stand-in for localStorage, so the real one isn't touched.
+  const fakeStore = (entries) => {
+    const m = new Map(Object.entries(entries));
+    return { get length() { return m.size; }, key: (i) => [...m.keys()][i] ?? null,
+             getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)),
+             removeItem: (k) => m.delete(k), dump: () => Object.fromEntries(m) };
+  };
+  test('old keys move to their new names and are removed; a new key already set wins; sketches keep theirs', () => {
+    const st = fakeStore({
+      'geo-trainer.settings': '{"theme":"dark","outlines":false}', 'geo-trainer.difficulty': 'hard',
+      'geo-trainer.layer': 'city', 'atlas-cognita.layer': 'capital', 'geo-trainer.sketch-islands': 'x', other: 'y',
+    });
+    eq(moveOldKeys(st), 3);   // settings, difficulty, layer (the sketch's stays)
+    eq(st.dump(), {
+      'atlas-cognita.layer': 'capital', 'geo-trainer.sketch-islands': 'x', other: 'y',
+      'atlas-cognita.settings': '{"theme":"dark","outlines":false}', 'atlas-cognita.difficulty': 'hard',
+    });
+    eq(moveOldKeys(st), 0);   // nothing left to move
+  });
+  test('a storage that throws (blocked) moves nothing and does not break', () => {
+    eq(moveOldKeys({ get length() { throw new Error('blocked'); } }), 0);
   });
 });
 
@@ -1950,17 +1978,17 @@ group('US states: the map and the insets', () => {
     } finally { box.remove(); }
   });
   test('the set comes from ?set=, else the one picked last, else World', () => {
-    const before = localStorage.getItem('geo-trainer.set');
+    const before = localStorage.getItem('atlas-cognita.set');
     try {
       eq(SETS.map((s) => s.id), ['world', 'us']);
-      localStorage.removeItem('geo-trainer.set');
+      localStorage.removeItem('atlas-cognita.set');
       eq([chosenSet(''), chosenSet('?set=us')], ['world', 'us']);
       rememberSet('us');
       eq([chosenSet(''), chosenSet('?set=world')], ['us', 'world']);
-      localStorage.setItem('geo-trainer.set', 'no-such-set');
+      localStorage.setItem('atlas-cognita.set', 'no-such-set');
       eq(chosenSet(''), 'world');
     } finally {
-      if (before === null) localStorage.removeItem('geo-trainer.set'); else localStorage.setItem('geo-trainer.set', before);
+      if (before === null) localStorage.removeItem('atlas-cognita.set'); else localStorage.setItem('atlas-cognita.set', before);
     }
   });
 });
@@ -2076,7 +2104,7 @@ group('US states: a round on the game page', () => {
         await wait(30);
       }
       eq([geo().round.phase, $f('#score').textContent, $f('#mode-tag').textContent], ['done', '100%', 'Capitals · Easy · not saved']);
-    } finally { frame.remove(); localStorage.removeItem('geo-trainer.layer'); }
+    } finally { frame.remove(); localStorage.removeItem('atlas-cognita.layer'); }
   });
   test('capitals Hard: type Juneau, then place it in the Alaska inset', async () => {
     await openGame();
@@ -2182,7 +2210,7 @@ group('flags: a round on the game page', () => {
   test('the menu has Flags: Click | Type stays, the modes go, and a "not saved" note', async () => {
     await openGame();
     $f('[data-layer-pick="flag"]').click();
-    eq(frame.contentWindow.localStorage.getItem('geo-trainer.layer'), 'flag');
+    eq(frame.contentWindow.localStorage.getItem('atlas-cognita.layer'), 'flag');
     eq([$f('#qtype-row').hidden, $f('#mode-row').hidden, $f('#qtype-note').hidden, $f('#layer-note').textContent],
        [false, true, false, "Flags rounds aren't saved yet."]);
     eq($f('#scopes [data-scope="world"] .count').textContent, '197');
@@ -2312,7 +2340,7 @@ group('flags: US states on the game page', () => {
       b.click();
       ok($f('#qtype-note').textContent.startsWith('A state is named') || $f('#qtype-note').textContent.startsWith('A flag is shown: type its state'),
          `note: ${$f('#qtype-note').textContent}`);
-    } finally { frame.remove(); localStorage.removeItem('geo-trainer.layer'); }
+    } finally { frame.remove(); localStorage.removeItem('atlas-cognita.layer'); }
   });
   test('Click: a grid of all 51 flags; clicking the right one moves on', async () => {
     await openGame();

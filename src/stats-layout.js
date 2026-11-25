@@ -5,13 +5,14 @@
 // (window.geoStats). Map | Time and the view live on the page; the
 // region and the filters open from icon buttons in the column.
 
+import './storage.js';  // moves the old storage keys first
 import * as S from './stats.js';
 import { dayNumber, dayFromNumber } from './history.js';
 import { el, pct, secs, num } from './ui.js';
 import { isWhole } from './sets.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
-const KEY = 'geo-trainer.stats-layout';
+const KEY = 'atlas-cognita.stats-layout';
 
 let mem = {};
 try { mem = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* not remembered */ }

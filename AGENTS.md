@@ -82,7 +82,7 @@ the working record. State here is dated; re-verify before relying on it.
   along the left and bottom edges follow zoom (`src/ticks.js`, redrawn from
   `map.onZoom`). Menu has a Settings section (theme Follow Windows / Light /
   Dark; toggles for outlines, lat/long lines, lat labels, lon labels),
-  remembered in localStorage (`geo-trainer.settings`, `src/settings.js`),
+  remembered in localStorage (`atlas-cognita.settings`, `src/settings.js`),
   applied as attributes on `<html>`. End screen is a column on the right,
   so the round's colours stay visible. Menu and end screen layout are plain
   placeholders ("Waiting on Tyler"). The workshop pages (`/style/`,
@@ -145,7 +145,7 @@ the working record. State here is dated; re-verify before relying on it.
   the main map; World is centred on its countries and North America is
   nudged (`src/layout.js`). `src/panels.js` draws them, mirrors every
   highlight from the main map, and hands clicks back (logged `via:
-  "panel"`). `[I] Panels` hides them (remembered, `geo-trainer.panels`).
+  "panel"`). `[I] Panels` hides them (remembered, `atlas-cognita.panels`).
   78 browser tests pass. The sketch page stays as it was.
 - **2026-11-19: Stage 2 planned** (PLAN.md, "Stage 2: the stats page"),
   with Tyler's answers: its own page `stats.html` off the menu, the map as
@@ -191,7 +191,7 @@ the working record. State here is dated; re-verify before relying on it.
   four rearrange the real page's sections and load `src/stats-page.js`,
   which gained opt-in hooks for it (`geoStats.onChange` and friends).
   **Waiting on Tyler's pick** (`docs/decisions.md`, "Stats page layouts,
-  sketched"). Config `geo-trainer-stats-2` (5184) also serves the log
+  sketched"). Config `atlas-cognita-stats-2` (5184) also serves the log
   copy, for when 5182 is taken.
   **Round 2 of C** (Tyler's favourite; `docs/decisions.md`, "Stats layout
   C, round 2"): the column follows the view, a region switch on top,
@@ -291,7 +291,7 @@ the working record. State here is dated; re-verify before relying on it.
   map set `us` (`tools/build_us.py`; 50 states + D.C. asked, ids `US-CA`,
   neighbours drawn), one scope `all`. Menu row "Map: World | US states"
   (`SETS`, `chosenSet` in sets.js: `?set=`, else remembered
-  `geo-trainer.set`, else World); switching reloads the page. Alaska and
+  `atlas-cognita.set`, else World); switching reloads the page. Alaska and
   Hawaii are **insets** (`LAYOUT.us`, panel `inset: true`): drawn only
   there (the main map gets `mainShapes(set)`), always shown, not hidden by
   [I]. Wording uses the set's `noun`. 188 browser tests pass.
@@ -367,6 +367,9 @@ the working record. State here is dated; re-verify before relying on it.
   capital in a row (`groupByAnswer`), any order (`round.chosen`,
   `capitalsLeft`, `capitalShown` in main.js; `createCapitalNames` gives
   `capital` and `done`). 229 browser tests pass.
+  Then: storage keys `atlas-cognita.*` (`src/storage.js` moves the old
+  ones), preview configs `atlas-cognita*`, shortcuts remade (Desktop, Start
+  menu). In code the name is `atlas-cognita`. 231 browser tests pass.
   223 browser tests pass. **Next:** Tyler plays it; his calls on wording,
   the dots' colour and sizes, 100 km, spellings.
 
@@ -413,6 +416,8 @@ src/flags.js            flags rounds' board, in place of the map: the grid (Clic
 src/panels.js           island panels: small maps over the main map; copy its highlights (map.onChange);
                         clicks come back as place ids (main.js answers them)
 src/settings.js         theme + map toggles: load/save (localStorage, wrapped) and apply as <html> attributes
+src/storage.js          storage keys are atlas-cognita.*; moves old geo-trainer.* keys on first load
+                        (imported first by every module that reads a key)
 src/history.js          THE log reader (Stage 2): raw lines -> asks + rounds, every reading rule
                         ("Log review" in docs/decisions.md). Stats and the Stage 3 tracker use it.
 src/stats.js            numbers for the stats page from asks/rounds (filter, summary, streaks,
@@ -485,7 +490,7 @@ with a script.
 ## Running it
 
 - Python 3.13 and git are installed; Node is not. No build step.
-- **Port 5180 is Tyler's** (play.bat, real log). Claude's `geo-trainer`
+- **Port 5180 is Tyler's** (play.bat, real log). Claude's `atlas-cognita`
   config in `.claude/launch.json` runs on **5181 with a scratch log**
   (`--log .cache/preview-log.jsonl`). Never point a Claude-run server at
   5180: play.bat sees it answering, doesn't start its own, and when the
@@ -497,13 +502,13 @@ with a script.
 - Server by hand: `python tools/serve.py [port] [--log path]` (default 5180,
   or `PORT`; `--log` and `GEO_TRAINER_LOG` are relative to the project).
 - Server checks: `python tools/test_serve.py` (own port, temp log).
-- **Stats on real data:** the `geo-trainer-stats` config runs on **5182**
+- **Stats on real data:** the `atlas-cognita-stats` config runs on **5182**
   with `--log .cache/stats-log.jsonl`. Refresh that copy first
   (`cp log/clicks.jsonl .cache/stats-log.jsonl`); never point it at the real
   file. `python -I tools/check_stats.py .cache/stats-log.jsonl` counts the
   same numbers independently. `window.geoStats` on the page is
   `{ set, map, history, cur, placeStats, state }`.
-  For long spans, `geo-trainer-long` (5183) serves a 900-day synthetic log
+  For long spans, `atlas-cognita-long` (5183) serves a 900-day synthetic log
   (`.cache/long-log.jsonl`; regenerate it if .cache was cleared).
 - Tests: http://127.0.0.1:5181/tests/ (preview config). Every line should say ok;
   `window.testResults` is `{ passed, failed, failures }`.
@@ -512,7 +517,7 @@ with a script.
   US states: `python -I tools/build_us.py` (51 places), then
   `python tools/build_pins.py us`.
 - Pages open the set last picked on the menu unless the address has
-  `?set=`; the tests clear `geo-trainer.set` first.
+  `?set=`; the tests clear `atlas-cognita.set` first.
 - Debugging: `window.geo` is `{ set, map, store, round, startRound, showMenu }`.
 - If the browser pane is hidden, screenshots time out and the map may measure
   itself at the wrong size until it's shown; use `javascript_tool` instead.
