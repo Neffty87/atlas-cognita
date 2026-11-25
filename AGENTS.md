@@ -318,7 +318,9 @@ the working record. State here is dated; re-verify before relying on it.
   flagcdn has no state flags). 51 flags with D.C.; Flags wording follows the
   set noun. Not saved. 206 browser tests pass.
 - **2026-11-25: world cities, candidate list only** (`docs/decisions.md`,
-  "World cities: candidate list"). `python -I tools/build_city_candidates.py`
+  "World cities: candidate list"). `python -I tools/build_lakes.py    Natural Earth ne_50m_lakes, a hand list (LAKES) -> data/sets/world/lakes.geo.json
+                        (big lakes the map paints over the land; World only)
+tools/build_city_candidates.py`
   writes `docs/cities/candidates.md`: Kearney GCI 2025 + Mori GPCI 2025
   (`tools/city_sources/*.tsv`, copied by hand from the reports' PDFs; the
   kearney.com web pages don't load for fetch tools), Natural Earth sizes,
@@ -384,6 +386,11 @@ the working record. State here is dated; re-verify before relying on it.
   the latest answer, then fades it after 3 s (`fadeLatest`, class
   `faded`). Exit (key X) only while paused, replacing Undo and Skip.
   232 browser tests pass.
+- **2026-11-25: big lakes** (`docs/decisions.md`, "Big lakes"). 21 lakes
+  (Great Lakes, Victoria, Baikal, Titicaca, ...) from `tools/build_lakes.py`,
+  painted over the land in the sea's colour (`createMap({ lakes })`), in
+  every mode; a click on one is water. Game and stats maps, not panels.
+  233 browser tests pass.
 
 ## Working agreement
 
@@ -461,7 +468,7 @@ style/                  FROZEN style workshop (don't maintain): /style/ dials, s
                         (copies of the game's CSS from before the restyle)
 data/sets/world/        places.json (scopes + places), shapes.geo.json, pins.json (typing Hard's pins),
                         layers/capital.json (capitals), layers/flag.json + layers/flags/ (flags),
-                        layers/city.json (cities); all built, don't edit by hand
+                        layers/city.json (cities), lakes.geo.json (big lakes); all built, don't edit by hand
 data/sets/us/           US states: places.json, shapes.geo.json, pins.json, layers/capital.json,
                         layers/flag.json + layers/flags/; built
 sketch/islands.*        comparison page for the map's fit and small islands (2026-11-18)

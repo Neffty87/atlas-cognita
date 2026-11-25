@@ -41,7 +41,10 @@ export const MAP_SETTINGS = {
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-export function createMap(container, { places, shapes, settings = MAP_SETTINGS, d3 = window.d3 }) {
+// lakes (optional): big lakes, painted over the land in the sea's colour.
+// The places keep their lakes as land; a lake has no id, so a click on one
+// is a click on the water (Tyler, 2026-11-25).
+export function createMap(container, { places, shapes, lakes = null, settings = MAP_SETTINGS, d3 = window.d3 }) {
   const placeById = new Map(places.map((p) => [p.id, p]));
   const features = shapes.features.filter((f) => placeById.has(f.id));
   const featureById = new Map(features.map((f) => [f.id, f]));
@@ -58,6 +61,10 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
   const sphere = zoomLayer.append('path').attr('class', 'sphere');
   const graticule = zoomLayer.append('path').attr('class', 'graticule'); // shown only if the look gives it a colour
   const areaLayer = zoomLayer.append('g').attr('class', 'areas');
+  const lakePaths = zoomLayer.append('g').attr('class', 'lakes').selectAll('path')
+    .data(lakes?.features ?? [])
+    .join('path')
+    .attr('class', 'lake');
   const dotLayer = svg.append('g').attr('class', 'dots');
   const pointLayer = svg.append('g').attr('class', 'points');  // setPoints: drawn in screen pixels
   const pinLayer = svg.append('g').attr('class', 'pins');  // typing mode: one pin, drawn in screen pixels
@@ -154,6 +161,7 @@ export function createMap(container, { places, shapes, settings = MAP_SETTINGS, 
     sphere.attr('d', path({ type: 'Sphere' }));
     graticule.attr('d', path(d3.geoGraticule10()));
     areaPaths.attr('d', path);
+    lakePaths.attr('d', path);
     base = new Map();
     outlines = new Map();
     mainBoxes = new Map();

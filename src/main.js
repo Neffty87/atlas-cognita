@@ -1384,7 +1384,7 @@ async function boot() {
     $('#menu').hidden = false;
     return;
   }
-  map = createMap($('#map'), { places: set.places, shapes: mainShapes(set) });
+  map = createMap($('#map'), { places: set.places, shapes: mainShapes(set), lakes: set.lakes });
   names = createNames(set.places);
   capitalNames = createCapitalNames(set);
   cityNames = createCityNames(set);

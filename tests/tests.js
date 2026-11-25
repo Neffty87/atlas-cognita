@@ -897,6 +897,21 @@ group('a round on the game page', () => {
     ok($f('#misses').textContent.includes(world.byId.get(second).name), 'not in the review list');
     frame.remove();
   });
+  test('big lakes are water: drawn over the land, and a click on one is no answer', async () => {
+    await openGame();
+    geo().startRound('africa', ['UGA', 'KEN'].map((id) => world.byId.get(id)), 'easy');
+    await wait(50);
+    eq(doc().querySelectorAll('#map path.lake').length, 21);
+    const r = $f('#map').getBoundingClientRect();
+    const [x, y] = geo().map.project([33, -1]);   // the middle of Lake Victoria
+    const el = doc().elementFromPoint(r.left + x, r.top + y);
+    ok(el.classList.contains('lake'), `${el.getAttribute('class')} under Lake Victoria`);
+    eq(frame.contentWindow.getComputedStyle(el).fill, css('.sphere', 'fill'));
+    const attempt = geo().round.attempt;
+    clickAt([x, y]);
+    eq([geo().round.index, geo().round.attempt, Object.keys(geo().round.results).length], [0, attempt, 0]);
+    frame.remove();
+  });
 });
 
 group('look', () => {

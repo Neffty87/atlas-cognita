@@ -887,7 +887,7 @@ async function boot() {
     return null;
   }
   if (!set.scopes.some((s) => s.id === state.scope)) state.scope = set.scopes[0].id;
-  map = createMap($('#map'), { places: set.places, shapes: mainShapes(set) });
+  map = createMap($('#map'), { places: set.places, shapes: mainShapes(set), lakes: set.lakes });
   document.body.toggleAttribute('data-insets', drawnElsewhere(set).length > 0);  // the key moves out of their corner
   map.onClick((id) => pick(id));
   map.onZoom(drawMixLines);

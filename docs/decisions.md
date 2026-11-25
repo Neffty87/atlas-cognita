@@ -2281,3 +2281,30 @@ checked by screenshot (Capitals Easy dark, Cities Click Easy light).
 
 232 browser tests pass; checked by screenshot (paused bar, muted and
 normal colours on a Europe round).
+
+## Big lakes (Tyler, 2026-11-25)
+
+Why they were missing: Natural Earth's 1:50m countries (the World set's
+source) keep lakes as land; only the Caspian and the Black Sea were water.
+The US set already used the "lakes" variant (border lakes cut out).
+
+Tyler's first set, 21 lakes: Superior, Michigan, Huron, Erie, Ontario,
+Great Bear, Great Slave, Winnipeg; Victoria, Tanganyika, Malawi, Turkana,
+Volta; Ladoga, Onega, Vänern; Baikal, Balkhash, Issyk-Kul; Titicaca,
+Nicaragua. Shown in every mode, Hard included (Tyler). Left out on
+purpose: the Aral Sea, Lake Chad, Lake Urmia (Natural Earth's outlines
+are far bigger than the lakes are now). Possible later: Kivu, Albert,
+Kariba, Geneva, Constance, Peipus, Ohrid, Prespa, Van, Tonlé Sap.
+
+**Drawn on top, not cut out** (builder's call, explained to Tyler): the
+country shapes stay as they are, so nothing built from them changes (dot
+sizes, Hard's buffer distances, typing zoom boxes, pins.json, the stats
+map's shapes), no geometry library is needed, and the list can change by
+rerunning one small script. `tools/build_lakes.py` -> 
+`data/sets/world/lakes.geo.json` (ne_50m_lakes; 75 KB); `loadSet` reads it
+if the set has one (`set.lakes`); `createMap({ lakes })` paints them over
+the land in the sea's colour, edged like a coast (`.lake` in app.css). A
+lake has no id, so a click on one is a click on the water (Hard's buffer
+still reaches the shore). The game map and the stats map draw them; the
+island panels don't (no listed lake is in a panel). 233 browser tests
+pass; checked by screenshot (North America light, Africa Hard dark).

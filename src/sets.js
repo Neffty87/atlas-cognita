@@ -1,4 +1,5 @@
 // Loading a map set by name: data/sets/<name>/places.json and shapes.geo.json,
+// lakes.geo.json if it has one (big lakes the map paints over the land),
 // and pins.json if the set has one (typing mode's Hard pins, made by
 // tools/build_pins.py; without it a pin goes on each place's anchor), and
 // any layer files in data/sets/<name>/layers/ (LAYER_FILES: facts about the
@@ -47,8 +48,8 @@ export async function loadSet(name, root = SETS_ROOT) {
     return res.json();
   };
   const optional = (file) => fetch(new URL(file, dir)).then((res) => (res.ok ? res.json() : null), () => null);
-  const [info, shapes, pins, ...layerFiles] = await Promise.all([
-    get('places.json'), get('shapes.geo.json'), optional('pins.json'),
+  const [info, shapes, pins, lakes, ...layerFiles] = await Promise.all([
+    get('places.json'), get('shapes.geo.json'), optional('pins.json'), optional('lakes.geo.json'),
     ...LAYER_FILES.map((id) => optional(`layers/${id}.json`)),
   ]);
   const byId = new Map(info.places.map((p) => [p.id, p]));
@@ -73,6 +74,7 @@ export async function loadSet(name, root = SETS_ROOT) {
   // regionNames: names for regions no scope has to itself (US: the Census regions).
   return { id: info.set, name: info.name, noun: { ...NOUN, ...info.noun }, regionNames: info.regions ?? {}, scopes: info.scopes,
            places: info.places, byId, shapes, pins: pins?.pins ?? null, layers,
+           lakes: lakes ?? null,  // big lakes drawn over the land (tools/build_lakes.py; World only)
            cities, cityById: new Map(cities.map((c) => [c.id, c])),
            capitalTargets, capitalById: new Map(capitalTargets.map((t) => [t.id, t])),
            dir: dir.href };  // the set's folder: where a layer's own files (flag images) are
