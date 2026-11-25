@@ -377,6 +377,13 @@ the working record. State here is dated; re-verify before relying on it.
   at one size (`--map-point*` in tokens.css: 1.2x at rest, 1.8x hovered or
   asked; about 7.9 / 11.9 / 12.8 px across). Behaviour stays per layer.
   231 browser tests pass.
+- **2026-11-25: muted colours, Hard fade, Exit** (`docs/decisions.md`,
+  "Muted colours, Hard fade, Exit while paused"). Settings toggle
+  `muted` (`data-colours="muted"`, 40% less chroma; a TOGGLES entry with
+  `when` sets its attribute when on). Countries Hard (click and type) fills
+  the latest answer, then fades it after 3 s (`fadeLatest`, class
+  `faded`). Exit (key X) only while paused, replacing Undo and Skip.
+  232 browser tests pass.
 
 ## Working agreement
 
@@ -394,7 +401,8 @@ adding a button to the round, give it a `data-key` (see the top of
 `src/main.js`); the key shows on the button and pressing it clicks the
 visible button that has it. Current keys: Z or Backspace (undo), S
 (Skip; "I don't know" until 2026-11-25), Esc (pause / resume), I (island
-panels, where a region has them), M (menu). **The menu and end screen have no keys** (Tyler doesn't want them);
+panels, where a region has them), X (Exit, shown only while paused, in
+Undo and Skip's place; M until 2026-11-25). **The menu and end screen have no keys** (Tyler doesn't want them);
 they must work well with Tab / Shift+Tab instead: buttons in visual order,
 Tab wraps inside the open panel, each screen focuses its likely button
 (menu: the region last played; end: Replay misses, else Play again), and a
@@ -420,7 +428,7 @@ src/flags.js            flags rounds' board, in place of the map: the grid (Clic
                         with a wrong country's beside it (Type); marks like the map's. No rules.
 src/panels.js           island panels: small maps over the main map; copy its highlights (map.onChange);
                         clicks come back as place ids (main.js answers them)
-src/settings.js         theme + map toggles: load/save (localStorage, wrapped) and apply as <html> attributes
+src/settings.js         theme, map toggles, muted colours: load/save (localStorage, wrapped) and apply as <html> attributes
 src/storage.js          storage keys are atlas-cognita.*; moves old geo-trainer.* keys on first load
                         (imported first by every module that reads a key)
 src/history.js          THE log reader (Stage 2): raw lines -> asks + rounds, every reading rule

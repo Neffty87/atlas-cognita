@@ -643,10 +643,9 @@ function save(line) {
 function syncMarks(all = false) {
   if (flagRound()) return syncBoard(all);
   // Typing Normal colours nothing during the round (a coloured country would
-  // show its shape); typing Hard outlines the latest answer in its colour
-  // once it's answered (Tyler, 2026-11-22; app.css). The end screen colours
-  // them all.
+  // show its shape). The end screen colours them all.
   const shown = new Set(all ? round.finished : plainTyping() && !usesPin() ? [] : shownResults(round));
+  const faded = fadeLatest(shown, all);
   const locked = new Set(lockedPlaces(round));
   if (usesPin()) {
     const t = current(round);
@@ -680,7 +679,27 @@ function syncMarks(all = false) {
     else map.unmark(id, 'reveal');
     if (asked.has(id)) map.mark(id, 'asked');
     else map.unmark(id, 'asked');
+    if (faded === id) map.mark(id, 'faded');
+    else map.unmark(id, 'faded');
   }
+}
+
+// Countries Hard, click and type (Tyler, 2026-11-25): the latest answer
+// shows in its colour, then fades back into the plain land after FADE_MS
+// (app.css .faded), so the map is plain again for the next question. A new
+// answer, an undo or a "go on" after a miss starts it again; nothing fades
+// while the answer waits to be clicked or typed. Returns the place faded now.
+const FADE_MS = 3000;
+let fade = { key: null, done: false, timer: null };
+function fadeLatest(shown, all) {
+  const on = !all && round.mode === 'hard' && roundLayer() === 'location' && round.phase === 'asking';
+  const id = on ? [...shown].at(-1) : undefined;
+  const key = id === undefined ? null : `${round.id}|${round.finished.length}|${id}`;
+  if (key !== fade.key) {
+    clearTimeout(fade.timer);
+    fade = { key, done: false, timer: key && setTimeout(() => { fade.done = true; if (round?.phase === 'asking') syncMarks(); }, FADE_MS) };
+  }
+  return fade.done ? id : null;
 }
 
 // Flags: the board's marks. Click: answered flags fade ('off', can't be
@@ -1163,9 +1182,14 @@ function whereIs(place) {
 
 // ----- pause: the clock stops, the map is blurred, nothing can be clicked -----
 
+// Paused, Exit takes Undo and Skip's place (Tyler, 2026-11-25): leaving a
+// round is only offered while it's paused.
 function setPaused(on) {
   document.body.toggleAttribute('data-paused', on);
   $('#paused').hidden = !on;
+  $('#quit').hidden = !on;
+  $('#undo').hidden = on;
+  $('#idk').hidden = on;
   const b = $('#pause');
   setLabel(b, on ? 'Resume' : 'Pause');
   b.classList.toggle('pressed', on);

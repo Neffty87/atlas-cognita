@@ -10,6 +10,7 @@
      data-outlines="off"             gaps between countries instead of borders
      data-graticule="off"            no latitude/longitude lines
      data-lat-labels="off", data-lon-labels="off"  (handled in app.css)
+     data-colours="muted"            the palette's colours about 40% less saturated
    and by src/main.js during a Hard round:
      data-map="plain"                no borders, nothing that shows a shape
 
@@ -55,6 +56,18 @@
   --excel-red: #f8696b;
   --excel-yellow: #ffeb84;
   --excel-green: #63be7b;
+}
+
+/* Muted colours (a setting, data-colours="muted"; Tyler, 2026-11-25): every
+   colour above with 40% less chroma, same lightness and hue. The greys have
+   none to lose. Raw values again, since a colour can't be made from itself. */
+:root[data-colours="muted"] {
+  --green: oklch(from #46a758 l calc(c * 0.6) h);
+  --red:   oklch(from #e5484d l calc(c * 0.6) h);
+  --blue:  oklch(from #0090ff l calc(c * 0.6) h);
+  --excel-red: oklch(from #f8696b l calc(c * 0.6) h);
+  --excel-yellow: oklch(from #ffeb84 l calc(c * 0.6) h);
+  --excel-green: oklch(from #63be7b l calc(c * 0.6) h);
 }
 
 /* ===== roles: Notebook light (the default) ===== */

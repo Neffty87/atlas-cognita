@@ -2260,3 +2260,24 @@ the grow size from the token. `sketch/capital-dots.*` and
 `sketch/city-dots.*` are frozen: their overrides use the old names, so
 their looks no longer differ from the game's. 231 browser tests pass;
 checked by screenshot (Capitals Easy dark, Cities Click Easy light).
+
+## Muted colours, Hard fade, Exit while paused (Tyler, 2026-11-25)
+
+- **Muted colours** (a menu setting, Colours row, off by default;
+  remembered with the others as `muted`): `data-colours="muted"` on
+  `<html>` gives the palette's colours (green, red, blue, and the stats
+  page's Excel scale) 40% less chroma, same lightness and hue (tokens.css).
+  Everything made from them follows. Wording "Muted colours" is a
+  placeholder.
+- **Countries Hard, click and type:** the latest answer is filled in its
+  colour (typing Hard used to outline it only, from 2026-11-22), then fades
+  back into the plain land after 3 s (`FADE_MS` in main.js, a 1 s fade in
+  app.css). Builder's call: a miss fades too, once it has been clicked or
+  typed to go on (nothing fades while the answer is waiting); Capitals and
+  Cities Hard are unchanged.
+- **Exit** (was Menu) shows only while the round is paused, in Undo and
+  Skip's place (they hide while paused). Key X (Alt+X in typing rounds):
+  a placeholder; M is free again.
+
+232 browser tests pass; checked by screenshot (paused bar, muted and
+normal colours on a Europe round).

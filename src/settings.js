@@ -10,17 +10,19 @@ export const SETTINGS_KEY = 'atlas-cognita.settings';
 
 export const THEMES = ['system', 'light', 'dark'];   // system = follow Windows
 
-// Each toggle: its setting name, the <html> attribute it sets to "off".
+// Each toggle: its setting name and the <html> attribute it sets: to "off"
+// when the toggle is off, or, with `when`, to that value when it is on.
 export const TOGGLES = [
   { id: 'outlines', attr: 'data-outlines' },
   { id: 'graticule', attr: 'data-graticule' },
   { id: 'latLabels', attr: 'data-lat-labels' },
   { id: 'lonLabels', attr: 'data-lon-labels' },
+  { id: 'muted', attr: 'data-colours', when: 'muted' },   // Tyler, 2026-11-25: colours about 40% less saturated
 ];
 
 export const DEFAULT_SETTINGS = {
   theme: 'system',
-  outlines: true, graticule: true, latLabels: true, lonLabels: true,
+  outlines: true, graticule: true, latLabels: true, lonLabels: true, muted: false,
 };
 
 // Anything missing or not understood falls back to its default.
@@ -47,8 +49,9 @@ export function applySettings(settings, root = document.documentElement) {
   const s = cleanSettings(settings);
   root.setAttribute('data-theme', s.theme);
   for (const t of TOGGLES) {
-    if (s[t.id]) root.removeAttribute(t.attr);
-    else root.setAttribute(t.attr, 'off');
+    const value = t.when ? (s[t.id] ? t.when : null) : (s[t.id] ? null : 'off');
+    if (value === null) root.removeAttribute(t.attr);
+    else root.setAttribute(t.attr, value);
   }
   return s;
 }

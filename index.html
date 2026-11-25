@@ -110,6 +110,10 @@
               <button class="check" data-toggle="latLabels" aria-pressed="true">Latitude labels</button>
               <button class="check" data-toggle="lonLabels" aria-pressed="true">Longitude labels</button>
             </div>
+            <div class="setting" role="group" aria-labelledby="colours-label">
+              <div id="colours-label" class="muted">Colours</div>
+              <button class="check" data-toggle="muted" aria-pressed="false">Muted colours</button>
+            </div>
           </section>
         </div>
 
@@ -125,11 +129,11 @@
       <input id="answer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60"
              placeholder="Name, then Enter" aria-label="Name" hidden>
       <span id="keys">
+        <button id="quit" data-key="x" title="Leave the round, back to the menu" hidden>Exit</button>
         <button id="undo" data-key="z Backspace" title="Take back the last click or Skip" disabled>Undo</button>
         <button id="idk" data-key="s" title="Show me the answer (counts as a miss)">Skip</button>
         <button id="pause" data-key="Escape" title="Stop the clock and hide the map">Pause</button>
         <button id="panels-toggle" data-key="i" title="Show or hide the island panels" hidden>Panels</button>
-        <button id="quit" data-key="m" title="Back to the menu">Menu</button>
       </span>
     </div>
   </div>

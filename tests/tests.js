@@ -677,7 +677,7 @@ function fakeStorage(start = {}) {
 
 group('settings', () => {
   test('defaults: follow Windows, everything shown', () => {
-    eq(loadSettings(fakeStorage()), { theme: 'system', outlines: true, graticule: true, latLabels: true, lonLabels: true });
+    eq(loadSettings(fakeStorage()), { theme: 'system', outlines: true, graticule: true, latLabels: true, lonLabels: true, muted: false });
   });
   test('settings are saved and read back', () => {
     const st = fakeStorage();
@@ -700,6 +700,8 @@ group('settings', () => {
     eq([el.hasAttribute('data-outlines'), el.hasAttribute('data-lon-labels')], [false, false]);
     applySettings(DEFAULT_SETTINGS, el);
     eq(TOGGLES.filter((t) => el.hasAttribute(t.attr)), []);
+    applySettings({ ...DEFAULT_SETTINGS, muted: true }, el);
+    eq(el.getAttribute('data-colours'), 'muted');   // a toggle that's off by default sets its value when on
   });
 });
 
@@ -743,7 +745,12 @@ group('settings on the game page', () => {
     eq([css('#ticks .lat', 'display'), css('#ticks .lon', 'display')], ['none', 'inline']);
     $f('[data-toggle="lonLabels"]').click();
     eq(css('#ticks .lon', 'display'), 'none');
-    eq(pressed(), ['false', 'false', 'false', 'false']);
+    eq(pressed(), ['false', 'false', 'false', 'false', 'false']);
+    const green = () => frame.contentWindow.getComputedStyle(doc().documentElement).getPropertyValue('--answer-1');
+    const vivid = green();
+    $f('[data-toggle="muted"]').click();
+    eq(doc().documentElement.getAttribute('data-colours'), 'muted');
+    ok(green() !== vivid, 'the green did not change');
 
     $f('[data-theme-pick="dark"]').click();
     eq(doc().documentElement.getAttribute('data-theme'), 'dark');
@@ -757,8 +764,8 @@ group('settings on the game page', () => {
       await openGame();
       const root = doc().documentElement;
       eq(root.getAttribute('data-theme'), 'light');
-      eq(TOGGLES.map((t) => root.getAttribute(t.attr)), ['off', 'off', 'off', 'off']);
-      eq(pressed(), ['false', 'false', 'false', 'false']);
+      eq(TOGGLES.map((t) => root.getAttribute(t.attr)), ['off', 'off', 'off', 'off', 'muted']);
+      eq(pressed(), ['false', 'false', 'false', 'false', 'true']);
       ok($f('[data-theme-pick="light"]').classList.contains('pressed'), 'the Light button is not shown as picked');
       $f('[data-toggle="outlines"]').click();
       eq(JSON.parse(localStorage.getItem(SETTINGS_KEY)).outlines, true);
@@ -824,9 +831,12 @@ group('a round on the game page', () => {
     ok(doc().body.hasAttribute('data-paused'), 'not paused');
     ok(css('#map', 'filter').includes('blur'), 'the map is not blurred');
     eq([$f('#paused').hidden, $f('#undo').disabled, $f('#idk').disabled], [false, true, true]);
+    // Paused, Exit takes Undo and Skip's place; not paused, there is no Exit.
+    eq([$f('#quit').hidden, $f('#undo').hidden, $f('#idk').hidden, $f('#quit .word').textContent], [false, true, true, 'Exit']);
     clickAt(at(second));                     // ignored while paused
     eq(geo().round.results[second], undefined);
     $f('#pause').click();
+    eq([$f('#quit').hidden, $f('#undo').hidden, $f('#idk').hidden], [true, false, false]);
     clickAt(at(second));
     eq(geo().round.results[second], 1);
   });
@@ -1441,7 +1451,7 @@ group('typing: a round on the game page', () => {
     eq(doc().activeElement, $f('#answer'));
     const seen = [];
     for (let i = 0; i < 6; i++) { key({ key: 'Tab' }); seen.push(doc().activeElement.id); }
-    eq(seen, ['undo', 'idk', 'pause', 'quit', 'answer', 'undo']);
+    eq(seen, ['undo', 'idk', 'pause', 'answer', 'undo', 'idk']);   // Exit shows only while paused
   });
   test('Easy: borders, 2 tries, one letter off still counts and the spelling is shown', async () => {
     await start('europe', ['DEU', 'FRA'], 'easy');
@@ -1492,12 +1502,11 @@ group('typing: a round on the game page', () => {
     ok(world.pins[t.id].points.some((q) => q[0] === spot[0] && q[1] === spot[1]), 'the pin is not one of its spots');
     type(t.name);
     eq(geo().round.history[0].event.pin, [spot[0], spot[1]]);
-    // Answered: outlined in its colour, the land left plain.
+    // Answered: filled in its colour, as in Click Hard (it fades later).
     const done = $f(`#map path.place[data-id="${t.id}"]`);
     ok(done.classList.contains('tint-1'), 'the answer is not marked');
     const other = $f(`#map path.place[data-id="${target().id}"]`);
-    eq(frame.contentWindow.getComputedStyle(done).fill, frame.contentWindow.getComputedStyle(other).fill);
-    ok(frame.contentWindow.getComputedStyle(done).stroke !== frame.contentWindow.getComputedStyle(other).stroke, 'no outline');
+    ok(frame.contentWindow.getComputedStyle(done).fill !== frame.contentWindow.getComputedStyle(other).fill, 'not filled');
   });
   test("Hard on the Europe map: Russia's pin is in the frame", async () => {
     for (let i = 0; i < 5; i++) {
@@ -1557,14 +1566,29 @@ group('typing: a round on the game page', () => {
     type('Tuvalu');
     eq(dots(), 0);
   });
-  test('Esc pauses and resumes; Alt+M is the menu', async () => {
+  test('Hard: a right answer fills its country, then fades back into the land', async () => {
+    await start('europe', ['DEU', 'FRA'], 'hard');
+    const W = frame.contentWindow;
+    const first = target();
+    type(first.name);
+    const el = $f(`#map .place[data-id="${first.id}"]`);
+    ok(el.classList.contains('tint-1') && !el.classList.contains('faded'), el.getAttribute('class'));
+    const plain = W.getComputedStyle($f(`#map .place[data-id="${target().id}"]`)).fill;
+    ok(W.getComputedStyle(el).fill !== plain, 'the answer is not filled');
+    await wait(3200);
+    ok(el.classList.contains('faded'), 'not faded after a few seconds');
+  });
+  test('Esc pauses and resumes; Alt+X exits, only while paused', async () => {
     await start('europe', ['DEU', 'FRA'], 'normal');
     key({ key: 'Escape', code: 'Escape' });
     ok(geo().round.pausedAt !== null, 'not paused');
     key({ key: 'Escape', code: 'Escape' });
     eq(geo().round.pausedAt, null);
-    eq($f('#quit kbd').textContent, 'Alt+M');
-    key({ key: 'm', code: 'KeyM', altKey: true });
+    eq($f('#quit kbd').textContent, 'Alt+X');
+    key({ key: 'x', code: 'KeyX', altKey: true });
+    eq(doc().body.dataset.screen, 'game');   // not paused: no Exit
+    key({ key: 'Escape', code: 'Escape' });
+    key({ key: 'x', code: 'KeyX', altKey: true });
     eq(doc().body.dataset.screen, 'menu');
   });
   test('end screen: a mix-up reads "typed for"; the pin and the box are gone', async () => {
