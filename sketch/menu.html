@@ -15,7 +15,7 @@
        b  annotated: close up on the real map, the question and its input
           together, the rules as tags, labels pointing at what's special
        c  diagram: a made-up map in the game's colours, the same card
-     ?p=a|b|c&heads=plain|ruled&rows=beside|divided|above|none&nest=name|count&what=location|capital|flag|city&where=<scope>|us&q=locate|name&mode=easy|normal|hard&theme=light|dark
+     ?p=a|b|c&what=location|capital|flag|city&where=<scope>|us&q=locate|name&mode=easy|normal|hard&theme=light|dark
      Round 1 is frozen at menu-round1.html. Not wired to the game; nothing saved. -->
 <body data-screen="menu">
   <div id="shell">
@@ -23,20 +23,20 @@
       <h1 id="title">Atlas Cognita</h1>
 
       <section class="step" id="what-step" aria-labelledby="what-h">
-        <h2 id="what-h" class="caption">What</h2>
+        <h2 id="what-h" class="caption">What <span class="kbd-hint">Enter or ↓ to open</span></h2>
         <div class="seg" id="what"></div>
         <div class="dd" id="what-dd" hidden></div>
       </section>
 
       <section class="step" id="where-step" aria-labelledby="where-h">
-        <h2 id="where-h" class="caption">Where</h2>
+        <h2 id="where-h" class="caption">Where <span class="kbd-hint">↑ ↓ to choose · → ← to open, shut</span></h2>
         <div id="where" role="tree"></div>
       </section>
 
       <section class="step" id="how-step" aria-labelledby="how-h">
-        <h2 id="how-h" class="caption">How</h2>
-        <div class="pair" id="q-pair"><span class="muted">Question</span><div class="seg" id="qtype"></div></div>
-        <div class="pair" id="m-pair"><span class="muted">Mode</span><div class="seg" id="mode"></div></div>
+        <h2 id="how-h" class="caption">How <span class="kbd-hint">← → to choose</span></h2>
+        <div class="pair" id="q-pair"><div class="seg" id="qtype" role="radiogroup" aria-label="Question"></div></div>
+        <div class="pair" id="m-pair"><div class="seg" id="mode" role="radiogroup" aria-label="Mode"></div></div>
       </section>
 
       <!-- The bottom of the column: always in the same place. -->
@@ -107,12 +107,6 @@
   <!-- The sketch's own switches: a speck in the corner until hovered. -->
   <div id="dev" aria-label="Sketch switches">
     <div id="dev-strip">
-      <span class="muted">Headings</span>
-      <span class="seg" data-dev="heads"><button data-value="plain">Plain</button><button data-value="ruled">Ruled</button></span>
-      <span class="muted">Question/Mode labels</span>
-      <span class="seg" data-dev="rows"><button data-value="beside">Beside</button><button data-value="divided">Divided</button><button data-value="above">Above</button><button data-value="none">None</button></span>
-      <span class="muted">Chevron</span>
-      <span class="seg" data-dev="nest"><button data-value="name">After the name</button><button data-value="count">Before the count</button></span>
       <span class="muted">Preview</span>
       <span class="seg" data-dev="p"><button data-value="a">[1] Game, tuned</button><button data-value="b">[2] Annotated</button><button data-value="c">[3] Diagram</button></span>
       <span class="seg" data-dev="theme"><button data-value="light">Light</button><button data-value="dark">Dark</button></span>

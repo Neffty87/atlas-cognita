@@ -410,8 +410,11 @@ tools/build_city_candidates.py`
   Stats and Settings at the very bottom. **Round 5:** the chevron after
   North America's name (or before its count), a blue (i) alone, the
   original buttons only, switches for ruled headings and for Question /
-  Mode's labels (beside, divided, above, none). **Waiting on Tyler; the
-  right panel (preview) is next.**
+  Mode's labels (beside, divided, above, none). **Round 6:** those picked
+  and fixed (plain headings, chevron after the name, no labels); a plainer
+  dropdown; keyboard: Tab between sections, arrows within (a change to
+  the menu's Tab-only rule, for Tyler to confirm). **Next: the right
+  panel (preview).**
 
 ## Working agreement
 

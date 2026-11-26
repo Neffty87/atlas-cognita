@@ -2464,3 +2464,33 @@ Checked by screenshot at 1360 × 800, light and dark, every switch.
 - **Button styles: back to the original** (Ink and Bar dropped, with
   Raised and Marker before them).
 Checked by screenshot at 1360 × 800, light and dark, every switch.
+
+### Menu round 5 notes, round 6 (Tyler, 2026-11-25)
+
+- **Picked:** plain headings, the chevron after North America's name, no
+  labels for Question and Mode. These are fixed now (the switches are gone).
+- **United States:** indented, without the guide line.
+- **The What dropdown, simpler** (Tyler's screenshot: too many edges and
+  rectangles, more so with rows highlighted). Now one thin outline round the
+  current pick; open, the list hangs from it inside the same outline; no
+  filled rows: the pick is in blue, the row under the mouse or the keyboard
+  a faint tint; the chevron in the quiet ink.
+- **Without a mouse** (Tyler: must be very intuitive). Builder's design,
+  **a change to the rule "the menu works with Tab / Shift+Tab" (AGENTS.md),
+  for Tyler to confirm:** Tab moves between sections (What, Where,
+  Question, Mode, (i), Play, Stats, Settings; it wraps), the arrow keys move
+  within one and pick as they go (the preview follows):
+  - What: Enter, Space or ↓ opens it on the current pick; ↑ ↓ move; Enter
+    picks; Esc shuts it; Tab shuts it and moves on.
+  - Where (a tree): ↑ ↓ pick; → opens North America, or steps into it; ←
+    steps out to North America, or shuts it; Enter on North America opens
+    or shuts it.
+  - Question, Mode (and the theme row in Settings): ← → (or ↑ ↓) pick.
+  - Settings opens with the keyboard on the theme row; Esc shuts it.
+  - A small hint shows at the right of a section's heading while the
+    keyboard is in it ("↑ ↓ to choose · → ← to open, shut"), and only after
+    a key was pressed (a mouse click hides them again).
+  These are the standard keys for a list, a tree and a row of choices, not
+  shortcuts: nothing happens unless the keyboard is already on the group.
+Checked with real key presses (every step above) and by screenshot, light
+and dark.

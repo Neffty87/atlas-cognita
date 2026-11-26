@@ -24,55 +24,46 @@
    United States sits one level down, a region like the rest. */
 #where { display: grid; gap: 1px; }
 .node { display: flex; align-items: center; }
-.twisty, .twisty-gap { flex: none; width: 20px; height: 26px; }
-.twisty {
-  display: flex; align-items: center; justify-content: center;
-  border: 0; padding: 0; background: none; color: var(--ink-mid);
-}
-.twisty svg { transition: transform 120ms; }
-.twisty.open svg { transform: rotate(90deg); }
-.twisty:hover:not(:disabled) { background: none; color: var(--ink); }
 button.region {
   flex: 1; display: flex; justify-content: space-between; gap: 8px;
   border-color: transparent; padding: 5px 8px; font-size: 13px; white-space: nowrap;
 }
-.kids { margin-left: 9px; padding-left: 0; border-left: 1px solid var(--rule); }
-/* North America's chevron: after its name, or just before its count. */
+.kids { margin-left: 16px; }   /* indented, no guide line (Tyler) */
+/* North America's chevron: after its name (Tyler). */
 .chev { display: inline-flex; vertical-align: -1px; margin-left: 7px; color: var(--ink-mid); padding: 0 2px; }
-.count .chev { margin: 0 6px 0 0; }
 .chev svg { transition: transform 120ms; }
 .chev.open svg { transform: rotate(90deg); }
 button.region:hover:not(:disabled) .chev, button.region.pressed .chev { color: inherit; }
 button.region.holds { color: var(--look-here); }
 button.region.holds .chev, button.region.holds .count { color: var(--look-here); }
-.kids .twisty-gap { width: 10px; }
-/* The folder's other looks (switch: North America). */
-#where[data-nest="hover"] .twisty:not(.open) { opacity: 0; transition: opacity 120ms; }
-#where[data-nest="hover"]:hover .twisty, #where[data-nest="hover"]:focus-within .twisty { opacity: 1; }
-#where:is([data-nest="trail"], [data-nest="open"]) .lvl0 > .twisty-gap { display: none; }
-#where:is([data-nest="trail"], [data-nest="open"]) .kids { margin-left: 9px; }
-#where[data-nest="trail"] .folder > .twisty { width: 26px; margin-left: 2px; }
 .count { color: var(--ink-mid); }
 button:hover:not(:disabled) .count, button.pressed .count { color: inherit; }
 
-/* What as a dropdown: the picked one with its line; the list opens under it. */
+/* What as a dropdown, kept plain (Tyler): one thin outline round the
+   current pick; open, the list hangs from it inside the same outline. No
+   filled rows: the pick is in blue, the row under the mouse or the keyboard
+   gets a faint tint. */
 .dd { position: relative; }
-.dd-trigger {
+.dd-trigger, .dd-trigger:hover:not(:disabled) {
   width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 6px 10px;
+  padding: 6px 10px; background: none; color: var(--ink); border: 1px solid var(--rule);
 }
-.dd-name { display: block; }
+.dd-trigger:hover:not(:disabled), .dd.open .dd-trigger { border-color: var(--ink-mid); }
+.dd.open .dd-trigger { border-bottom-color: transparent; }
+.dd-chev { color: var(--ink-mid); }
 .dd-chev svg { transform: rotate(90deg); display: block; }
-.dd-trigger[aria-expanded="true"] .dd-chev svg { transform: rotate(-90deg); }
+.dd.open .dd-chev svg { transform: rotate(-90deg); }
 .dd-list {
-  position: absolute; left: 0; right: 0; top: calc(100% + 2px); z-index: 6;
-  background: var(--paper); border: 1px solid var(--ink); padding: 4px;
-  display: grid; gap: 2px;
+  position: absolute; left: 0; right: 0; top: 100%; z-index: 6;
+  background: var(--paper); border: 1px solid var(--ink-mid); border-top: 0; padding: 0 0 4px;
 }
-.dd-list button { border-color: transparent; padding: 5px 8px; }
+.dd-list button, .dd-list button:hover:not(:disabled), .dd-list button.pressed {
+  display: block; width: 100%; border: 0; background: none; color: var(--ink); padding: 6px 10px;
+}
+.dd-list button.pressed { color: var(--look-here); }
+.dd-list button:hover:not(:disabled), .dd-list button:focus-visible { background: var(--cal-empty); outline: none; }
 
-.pair { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-.pair > .muted { width: 72px; font-size: 12px; }
+.pair { display: flex; align-items: center; margin-bottom: 8px; }
 
 /* The bottom of the column, always in the same place: Stats and Settings,
    the info line, Play last. */
@@ -194,20 +185,9 @@ body[data-p="c"] #diagram { top: 210px; }
   #title { font-size: 24px; }
 }
 
-/* ===== the column's levels (switches: Headings, Question/Mode labels) =====
-   Headings ruled: What / Where / How in ink with a hairline to the right,
-   so they read as a level above Question and Mode. */
-#col[data-heads="ruled"] .step > h2.caption { color: var(--ink); display: flex; align-items: center; gap: 10px; }
-#col[data-heads="ruled"] .step > h2.caption::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
-#col[data-heads="ruled"] .step { margin-bottom: 22px; }
-
-/* Question and Mode's labels:
-   beside   as before: a quiet word to the left
-   divided  the same with a thin rule between the word and its choices
-   above    the word on its own line, smaller, over its choices
-   none     no words: the choices speak for themselves */
-#col[data-rows="divided"] .pair > .muted { width: 78px; padding-right: 10px; border-right: 1px solid var(--rule); line-height: 26px; }
-#col[data-rows="above"] .pair { flex-direction: column; align-items: flex-start; gap: 4px; margin-bottom: 12px; }
-#col[data-rows="above"] .pair > .muted { width: auto; font-size: 11px; }
-#col[data-rows="none"] .pair > .muted { display: none; }
-#col[data-rows="none"] .pair { margin-bottom: 8px; }
+/* Keyboard hints in the headings: only while moving by keyboard, in the
+   section the keyboard is in. */
+.kbd-hint { display: none; margin-left: auto; text-transform: none; letter-spacing: 0; font-size: 11px; color: var(--ink-mid); }
+.step > h2.caption { display: flex; align-items: center; }
+body[data-kb] .step:focus-within .kbd-hint { display: inline; }
+.step:has(.dd.open) .kbd-hint { display: none !important; }
