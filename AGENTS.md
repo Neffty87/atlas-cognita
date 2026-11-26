@@ -421,7 +421,9 @@ tools/build_city_candidates.py`
   typing box and rule tags big at the bottom); Diagram in the same frame.
   Round 9 (Tyler picked Thumbnail): one standard description (task +
   ordered rule tags, checked against the game's rules), thin caret,
-  less zoom, all-sides vignette, Bibata-like pointer. **Waiting on Tyler.**
+  less zoom, all-sides vignette, Bibata-like pointer. Round 10: no side
+  fade, example hovered with the pointer beside it, flags 2 x 2, Hard's
+  last answer faded, five cursor looks on a switch. **Waiting on Tyler.**
 - **2026-11-26: mode rules audit** (`docs/decisions.md`, "Mode rules
   audit"). Type Easy (Countries, Cities) now plays like click Easy: 3 tries,
   answers stay coloured and are locked; still one letter forgiven. Capitals

@@ -2649,3 +2649,31 @@ The menu sketch's tags read game.js, so they follow (Countries Type Easy:
 3 tries · Borders · One typo OK · Answers stay; Capitals Normal: Exact
 spelling; Cities Type Easy: 3 tries · ... · Answers stay). 234 browser
 tests pass.
+
+### Menu: thumbnail, round 10 (Tyler, 2026-11-26)
+
+- **No fade at the sides**: the map runs into the paper at the top and
+  bottom only, behind the words.
+- **The pointer beside the example, the example hovered** as in the game:
+  the country one step lighter (the game's hover colour; none on Hard's
+  plain land, as in play), the pointer's tip inside it but off towards its
+  lower right instead of on its middle. Cities: the dot grows in its hover
+  colour, the pointer just beside it. Capitals Easy: the country hovered and
+  its capital's dot grown. Flags: the flag edged in ink.
+- **Flags Click: four flags in a 2 x 2 square.**
+- **Hard: the latest answer mostly faded** (28% strength), for "Last answer
+  fades" (the same in the diagram).
+- **Capitals Hard: "Name the capital, then place it"** at the top; nothing
+  under the typing box.
+- **"No colours"**: it meant typing rounds with no borders colouring nothing
+  until the end. Another session has since changed the game so every round
+  colours its answers (one ladder: Easy keeps them, Hard fades the latest,
+  the rest show the latest), and removed the tag from the sketch.
+- **Cursors** (switch "Cursor"), each our own path: Rounded (after Bibata
+  Modern, Tyler's Emacs cursor), Sharp (after Bibata Original, also
+  installed), Classic (an arrow with a tail, after Adwaita / Breeze),
+  Outline (paper inside an ink line, the notebook's line art), Pixel (a 1-bit
+  arrow on a pixel grid, like the pixel numbers).
+Checked by screenshot (Countries Normal and Hard, Capitals Easy and Hard,
+Cities, Flags; dark) before the browser pane was hidden; the five cursors
+are not yet checked by eye.

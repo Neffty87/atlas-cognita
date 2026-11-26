@@ -71,7 +71,8 @@ const CITY_SAMPLE = {
 const params = new URLSearchParams(location.search);
 const pick = (k, list, d) => (list.includes(params.get(k)) ? params.get(k) : d);
 const state = {
-  p: pick('p', ['a', 'b', 'c', 't'], 't'),   // b (annotated) is off the switch (Tyler: not the box)
+  p: pick('p', ['a', 'b', 'c', 't'], 't'),
+  cur: pick('cur', ['modern', 'sharp', 'classic', 'outline', 'pixel'], 'modern'),   // the thumbnail's pointer   // b (annotated) is off the switch (Tyler: not the box)
   what: pick('what', WHAT.map((w) => w.id), 'location'),
   where: params.get('where') || 'europe',
   qtype: pick('q', ['locate', 'name'], 'locate'),
@@ -261,16 +262,16 @@ function describe(c, set, scope) {
   const place = c.layer === 'city' ? set.cityById.get(sample) : set.byId.get(sample);
   let prompt;
   if (c.layer === 'flag') prompt = typed ? `Name this flag's ${n.one}` : `Click the flag of <b>${place.name}</b>`;
-  else if (c.layer === 'capital') prompt = typed ? 'Name this capital' : `<b>${capitalOf(set, sample)?.name}</b>: click its ${n.one}`;
+  else if (c.layer === 'capital') prompt = typed ? (rules.place ? 'Name the capital, then place it' : 'Name this capital') : `<b>${capitalOf(set, sample)?.name}</b>: click its ${n.one}`;
   else if (c.layer === 'city') prompt = typed ? 'Name this city and its country' : `Click on <b>${place.name}</b>`;
   else prompt = typed ? `Name this ${n.one}` : `Click on <b>${place.name}</b>`;
 
   // The rules as tags, always in this order and these words, read from the
   // game's own rules (game.js modeRules; main.js for what stays coloured):
   //   tries · borders · what's marked · spelling · how near counts · colours
-  // Colours: typing with no borders and no pin colours nothing until the end
-  // (main.js plainTyping); Countries Hard shows the latest answer then fades
-  // it; Easy keeps every answer; the rest show only the latest.
+  // Colours (one ladder, 2026-11-26): Easy keeps every answer; Hard on plain
+  // land shows the latest then fades it (main.js fadeLatest); the rest show
+  // only the latest.
   const tags = [`${rules.maxAttempts} tries`];
   if (c.layer !== 'flag') tags.push(rules.borders ? 'Borders' : 'No borders');
   if (c.layer === 'capital') tags.push(rules.points ? 'Capitals shown' : 'No capitals');
@@ -281,10 +282,9 @@ function describe(c, set, scope) {
   if (rules.place || (rules.placeKm && !typed)) tags.push(`Within ${rules.placeKm} km`);
   if (c.layer === 'flag') { if (!typed) tags.push('Answers fade'); }
   else if (rules.lockAnswered) tags.push('Answers stay');
-  else if (typed && !rules.borders && !rules.pin) tags.push('No colours');
-  else if (c.layer === 'location' && !rules.borders) tags.push('Last answer fades');
+  else if (c.mode === 'hard' && !rules.borders) tags.push('Last answer fades');
   else tags.push('Last answer only');
-  const noColours = typed && !rules.borders && !rules.pin && c.layer !== 'flag';
+  const noColours = false;  // every round colours its answers now (kept for the preview code)
   const input = c.layer === 'flag' && !typed ? 'grid' : typed ? (rules.place ? 'type-place' : 'type') : 'click';
   return { rules, typed, sample, place, prompt, tags, input, n, noColours };
 }
@@ -376,9 +376,12 @@ function drawOnMap(c, D, view, scope) {
     panelsSet = set.id;
   }
   map.clearMarks();
+  map.clearStyles();
   map.setPin(null);
   panels.setPin(null);
   const n = set.noun;
+  const fades = c.mode === 'hard' && !rules.borders;   // the latest answer shows, then fades
+  const fade = (id) => { if (fades) map.setStyle(id, 'opacity', 0.28); };
   let points = null;
   const callouts = [];   // [lonLat, text, id of the place it labels (the label goes beside it)]
 
@@ -388,7 +391,7 @@ function drawOnMap(c, D, view, scope) {
     const near = nearest(cities, city, 3);
     points = cities.map((x) => ({ id: x.id, lonLat: x.at }));
     const done = rules.tintFor === Infinity ? [[near[0], 'tint-1'], [near[1], 'tint-1'], [near[2], 'tint-2']] : [[near[0], 'tint-1']];
-    if ((!rules.hidePoints || typed) && !D.noColours) for (const [p, cls] of done) if (p) map.mark(p.id, cls);
+    if ((!rules.hidePoints || typed) && !D.noColours) for (const [p, cls] of done) if (p) { map.mark(p.id, cls); fade(p.id); }
     if (typed) {
       map.mark(sample, 'asked');
       if (rules.hidePoints) points = [{ id: sample, lonLat: city.at }];
@@ -414,8 +417,7 @@ function drawOnMap(c, D, view, scope) {
     const place = set.byId.get(sample);
     const near = nearest(placesInScope(set, scope.id), place, 3);
     const done = rules.tintFor === Infinity ? [[near[0], 'tint-1'], [near[1], 'tint-1'], [near[2], 'tint-2']] : [[near[0], 'tint-1']];
-    const showDone = !(typed && !rules.borders && !rules.pin);
-    if (showDone) for (const [p, cls] of done) if (p) { map.mark(p.id, cls); if (rules.lockAnswered) map.mark(p.id, 'off'); }
+    for (const [p, cls] of done) if (p) { map.mark(p.id, cls); fade(p.id); if (rules.lockAnswered) map.mark(p.id, 'off'); }
     if (typed && rules.pin) {
       const spot = pinSpots(set, sample)[0];
       map.setPin(spot);
@@ -482,7 +484,7 @@ function thumbText(c, D, set, scope) {
   $('#th-q').innerHTML = D.prompt;
   const box = (t) => `<div class="th-box"><span class="th-caret"></span><span>${t}</span></div>`;
   $('#th-in').innerHTML = D.input === 'type' ? box(c.layer === 'city' ? 'City, Country' : 'Name, then Enter')
-    : D.input === 'type-place' ? box('Name, then Enter') + '<div class="th-then">then click where it is</div>' : '';
+    : D.input === 'type-place' ? box('Name, then Enter') : '';
   $('#th-tags').replaceChildren(...D.tags.filter((t) => !PLAIN_TAGS.has(t))
     .map((t) => Object.assign(document.createElement('span'), { className: 'th-tag', textContent: t })));
   // Flags (t only): a few flags, big, instead of the whole grid.
@@ -499,17 +501,51 @@ function thumbText(c, D, set, scope) {
   };
   if (D.typed) { fl.append(img(D.sample, 'one')); return; }
   const others = shuffleFixed(placesInScope(set, scope.id, 'flag').map((p) => p.id).filter((id) => id !== D.sample && flagOf(set, id)));
-  const pick = img(D.sample, 'target');
+  const pick = img(D.sample, 'target hover');
   pick.insertAdjacentHTML('beforeend', `<svg class="th-ptr" viewBox="-6 -6 40 50" aria-hidden="true">${pointerSvg(0, 0)}</svg>`);
-  fl.append(img(others[0]), pick, img(others[1], 'done'), img(others[2]));
+  fl.append(img(others[0]), pick, img(others[1], 'done'), img(others[2]));   // a 2 x 2 square (CSS)
 }
 
-// The pointer, tip at 0,0: modelled on the arrow of Bibata Modern Classic,
-// the cursor theme in Tyler's Emacs (GPL-3.0; drawn here as our own path,
-// nothing copied): a tailless arrow, rounded corners, black with a white edge.
+// The pointer, tip at 0,0. Five looks (switch "Cursor"), each drawn here as
+// our own path, nothing copied from a theme:
+//   modern   after Bibata Modern Classic, the cursor in Tyler's Emacs
+//            (GPL-3.0): tailless, rounded corners, black with a white edge
+//   sharp    the same with sharp corners (after Bibata Original)
+//   classic  the familiar arrow with a tail (after Adwaita / Breeze), thinner edge
+//   outline  tailless, paper inside, an ink line round it: the notebook's line art
+//   pixel    a 1-bit arrow on a pixel grid, like the progress number's pixel face
 const POINTER = 'M0,0L27,25.5L15,28L0,38Z';
-const pointerSvg = (x, y, s = 1) => `<g class="th-pointer" transform="translate(${x},${y}) scale(${s})">`
-  + `<path class="edge" d="${POINTER}"/><path class="body" d="${POINTER}"/></g>`;
+const CLASSIC = 'M0,0L0,31L7.2,24.4L12,35L16.6,33L11.8,22.6L22,22.6Z';
+const PIXEL_ROWS = [   // e = edge, b = body
+  'e', 'ee', 'ebe', 'ebbe', 'ebbbe', 'ebbbbe', 'ebbbbbe', 'ebbbbbbe', 'ebbbbbbbe', 'ebbbbbbbbe',
+  'ebbbbbeeeee', 'ebbebbe', 'ebe ebbe', 'ee  ebbe', 'e    ebbe', '     ebbe', '      ee',
+];
+const PIXEL_SVG = (() => {
+  const c = 2.6;
+  let out = '';
+  PIXEL_ROWS.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (ch !== ' ') out += `<rect class="${ch === 'e' ? 'px-edge' : 'px-body'}" x="${x * c}" y="${y * c}" width="${c + 0.05}" height="${c + 0.05}"/>`;
+  }));
+  return out;
+})();
+const pointerSvg = (x, y, s = 1) => {
+  const open = `<g class="th-pointer cur-${state.cur}" transform="translate(${x},${y}) scale(${s})">`;
+  if (state.cur === 'pixel') return open + PIXEL_SVG + '</g>';
+  const d = state.cur === 'classic' ? CLASSIC : POINTER;
+  return open + `<path class="edge" d="${d}"/><path class="body" d="${d}"/></g>`;
+};
+
+// Where the pointer goes on a place: not on its middle, but off towards its
+// lower right, still inside it (so the place is hovered, as in the game).
+function tipOn(map, id, from) {
+  const dir = [0.8, 0.6];
+  let edge = 0;
+  for (let d = 4; d < 700; d += 3) {
+    if (map.distanceTo(id, [from[0] + dir[0] * d, from[1] + dir[1] * d]) > 0) { edge = d; break; }
+  }
+  const k = edge * 0.6;
+  return [from[0] + dir[0] * k, from[1] + dir[1] * k];
+}
 
 // The big marks on the map, at their places on screen.
 function thumbMarks(c, D, set, scope, map) {
@@ -530,19 +566,32 @@ function thumbMarks(c, D, set, scope, map) {
     el('circle', { class: 'th-ring', cx: xy[0], cy: xy[1], r });
     el('path', { class: 'th-cross', d: `M${xy[0] - 12},${xy[1]}h24M${xy[0]},${xy[1] - 12}v24` });
   };
+  // Click rounds: what the pointer is on looks hovered, as in the game (the
+  // country lighter, or the city's dot grown in its hover colour; Capitals
+  // Easy: the country and its capital), and the pointer sits off to the side.
   const { rules, typed, sample } = D;
   if (c.layer === 'city') {
     const city = set.cityById.get(sample);
     if (!typed && rules.hidePoints) cross(city.at, rules.placeKm);
-    else if (!typed) pointer(at(city.at));
+    else if (!typed) {
+      map.mark(sample, 'hovered');
+      const xy = at(city.at);
+      if (xy) pointer([xy[0] + 9, xy[1] + 8]);
+    }
   } else if (c.layer === 'capital') {
-    if (!typed) pointer(at(set.byId.get(sample).anchor));
-    else if (rules.place) cross(capitalOf(set, sample).at, rules.placeKm);
+    if (!typed) {
+      map.mark(sample, 'th-hover');
+      map.mark(sample, 'hovered');   // its capital's dot (same id)
+      const xy = at(set.byId.get(sample).anchor);
+      if (xy) pointer(tipOn(map, sample, xy));
+    } else if (rules.place) cross(capitalOf(set, sample).at, rules.placeKm);
   } else if (typed && rules.pin) {
     const xy = at(pinSpots(set, sample)[0]);
     if (xy) el('circle', { class: 'th-pin', cx: xy[0], cy: xy[1], r: 13 });
   } else if (!typed) {
-    pointer(at(set.byId.get(sample).anchor));
+    map.mark(sample, 'th-hover');
+    const xy = at(set.byId.get(sample).anchor);
+    if (xy) pointer(tipOn(map, sample, xy));
   }
 }
 
@@ -668,13 +717,14 @@ function drawDiagram(c, D) {
     const list = rules.tintFor === Infinity ? [[done[0], 'tint-1'], [done[1], 'tint-1'], [done[2], 'tint-2']] : [[done[0], 'tint-1']];
     for (const [i, cls] of list) tint.set(i, cls);
   }
-  const fades = c.layer === 'location' && !rules.borders;
+  const fades = c.mode === 'hard' && !rules.borders;
   for (const i of land) {
     const cls = ['place', 'askable'];
     if (tint.has(i)) cls.push(tint.get(i));
     if (i === asked && typed && !rules.pin && c.layer !== 'city') cls.push('asked');
     const p = el('path', { d: vor.renderCell(i), class: cls.join(' ') });
-    if (fades && tint.has(i)) p.setAttribute('style', 'opacity: 0.5');
+    if (fades && tint.has(i)) p.setAttribute('style', 'opacity: 0.28');
+    if (i === land[land.length - 3] && !typed && c.layer !== 'city') p.classList.add('th-hover');
     svg.append(p);
   }
   const [ax, ay] = pts[asked];
@@ -698,7 +748,7 @@ function drawDiagram(c, D) {
     const t = land[land.length - 3];
     const [px, py] = c.layer === 'city' ? [pts[land[4]][0] + 6, pts[land[4]][1] - 4] : pts[t];
     if (rules.bufferPx && c.layer === 'location') svg.append(el('path', { class: 'dia-ring', d: vor.renderCell(t) }));
-    svg.insertAdjacentHTML('beforeend', pointerSvg(px, py, 0.62));
+    svg.insertAdjacentHTML('beforeend', pointerSvg(px + 10, py + 8, 0.62));
   }
   if (rules.place || (c.layer === 'city' && rules.hidePoints && !typed)) {
     const [x, y] = [ax + 40, ay + 10];
@@ -725,7 +775,7 @@ function drawFlagDiagram(svg, el, typed) {
 
 function update() {
   const url = new URL(location.href);
-  for (const [k, v] of Object.entries({ p: state.p, what: state.what, where: state.where, q: state.qtype, mode: state.mode })) url.searchParams.set(k, v);
+  for (const [k, v] of Object.entries({ p: state.p, cur: state.cur, what: state.what, where: state.where, q: state.qtype, mode: state.mode })) url.searchParams.set(k, v);
   history.replaceState(null, '', url);
   const had = document.activeElement?.closest('#col') ? document.activeElement.closest('.seg, #where, .dd')?.id : null;
   buildColumn();
@@ -792,10 +842,12 @@ $('#play-btn').onclick = () => {
 
 function syncDev() {
   for (const b of document.querySelectorAll('[data-dev="p"] button')) b.classList.toggle('pressed', b.dataset.value === state.p);
+  for (const b of document.querySelectorAll('[data-dev="cur"] button')) b.classList.toggle('pressed', b.dataset.value === state.cur);
   const dark = root.dataset.theme === 'dark' || (root.dataset.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   for (const b of document.querySelectorAll('[data-dev="theme"] button')) b.classList.toggle('pressed', b.dataset.value === (dark ? 'dark' : 'light'));
 }
 for (const b of document.querySelectorAll('[data-dev="p"] button')) b.onclick = () => { state.p = b.dataset.value; update(); };
+for (const b of document.querySelectorAll('[data-dev="cur"] button')) b.onclick = () => { state.cur = b.dataset.value; update(); };
 for (const b of document.querySelectorAll('[data-dev="theme"] button')) {
   b.onclick = () => { settings = applySettings({ ...settings, theme: b.dataset.value }); syncSettings(); syncDev(); };
 }

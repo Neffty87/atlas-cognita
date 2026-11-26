@@ -15,7 +15,7 @@
        b  annotated: close up on the real map, the question and its input
           together, the rules as tags, labels pointing at what's special
        c  diagram: a made-up map in the game's colours, the same card
-     ?p=a|t|c&what=location|capital|flag|city&where=<scope>|us&q=locate|name&mode=easy|normal|hard&theme=light|dark
+     ?p=a|t|c&cur=modern|sharp|classic|outline|pixel&what=location|capital|flag|city&where=<scope>|us&q=locate|name&mode=easy|normal|hard&theme=light|dark
      Round 1 is frozen at menu-round1.html. Not wired to the game; nothing saved. -->
 <body data-screen="menu">
   <div id="shell">
@@ -118,6 +118,8 @@
   <!-- The sketch's own switches: a speck in the corner until hovered. -->
   <div id="dev" aria-label="Sketch switches">
     <div id="dev-strip">
+      <span class="muted">Cursor</span>
+      <span class="seg" data-dev="cur"><button data-value="modern">Rounded</button><button data-value="sharp">Sharp</button><button data-value="classic">Classic</button><button data-value="outline">Outline</button><button data-value="pixel">Pixel</button></span>
       <span class="muted">Preview</span>
       <span class="seg" data-dev="p"><button data-value="a">[1] Game, tuned</button><button data-value="t">[2] Thumbnail</button><button data-value="c">[3] Diagram</button></span>
       <span class="seg" data-dev="theme"><button data-value="light">Light</button><button data-value="dark">Dark</button></span>
