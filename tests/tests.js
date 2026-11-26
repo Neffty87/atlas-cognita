@@ -689,6 +689,11 @@ group('settings', () => {
     ok(saveSettings(mine, st));
     eq(loadSettings(st), mine);
   });
+  test('Warm is a theme of its own, kept like the others', () => {
+    const st = fakeStorage();
+    ok(saveSettings({ ...DEFAULT_SETTINGS, theme: 'warm' }, st));
+    eq(loadSettings(st).theme, 'warm');
+  });
   test('damaged, unknown or blocked storage falls back to the defaults', () => {
     eq(loadSettings(fakeStorage({ [SETTINGS_KEY]: '{not json' })), DEFAULT_SETTINGS);
     eq(cleanSettings({ theme: 'purple', outlines: 'no', graticule: false }), { ...DEFAULT_SETTINGS, graticule: false });
@@ -761,6 +766,11 @@ group('settings on the game page', () => {
     $f('[data-theme-pick="dark"]').click();
     eq(doc().documentElement.getAttribute('data-theme'), 'dark');
     eq(css('body', 'background-color'), 'rgb(51, 51, 51)');
+    $f('[data-theme-pick="warm"]').click();
+    eq(doc().documentElement.getAttribute('data-theme'), 'warm');
+    eq(css('body', 'background-color'), 'rgb(249, 239, 219)');   // the Old atlas paper
+    eq(css('#map .place.askable', 'fill'), 'rgb(242, 221, 185)');   // ochre land
+    eq($f('[data-theme-pick="warm"]').getAttribute('aria-pressed'), 'true');
     $f('[data-theme-pick="light"]').click();
     eq(css('body', 'background-color'), 'rgb(246, 246, 246)');
     eq($f('[data-theme-pick="light"]').getAttribute('aria-pressed'), 'true');

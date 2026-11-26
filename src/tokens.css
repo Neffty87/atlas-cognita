@@ -4,9 +4,12 @@
    The base look (Tyler, style round 8, 2026-11-17): Notebook light and
    Notebook dark. Neutral greys; thin drawn country borders; latitude and
    longitude lines; Radix green / red / blue for answers.
+   Warm (Tyler, 2026-11-26, sketch/warm.html "D Old atlas"): Notebook light
+   on a soft yellow paper, ochre land and sepia ink; the same Radix answers.
 
    Picked with attributes on <html> (set by src/settings.js from the menu):
-     data-theme="system|light|dark"  system follows Windows (prefers-color-scheme)
+     data-theme="system|light|dark|warm"  system follows Windows (prefers-color-scheme);
+                                     warm is a light theme, whatever Windows says
      data-outlines="off"             gaps between countries instead of borders
      data-graticule="off"            no latitude/longitude lines
      data-lat-labels="off", data-lon-labels="off"  (handled in app.css)
@@ -56,6 +59,21 @@
   --excel-red: #f8696b;
   --excel-yellow: #ffeb84;
   --excel-green: #63be7b;
+
+  /* Warm ("Old atlas", Tyler 2026-11-26): made in OKLCH, paper hue 86,
+     land hue 80 with more chroma, ink a brown-black (hue 60). */
+  --atlas-paper: #f9efdb;
+  --atlas-land: #f2ddb9;
+  --atlas-land-hover: #e7cfa9;
+  --atlas-other: #f1e7d0;
+  --atlas-border: #a89678;
+  --atlas-graticule: #e2d6be;
+  --atlas-rule: #d1c6af;
+  --atlas-ink: #3a2a1d;
+  --atlas-ink-mid: #7e6751;
+  --atlas-dot-ring: #6f553f;
+  --atlas-white: #fffbf4;     /* a warm white: dots, marks on colour */
+  --atlas-black: #1c1108;     /* a warm near-black: dot edges */
 }
 
 /* Muted colours (a setting, data-colours="muted"; Tyler, 2026-11-25): every
@@ -101,7 +119,7 @@
 /* ===== roles: Notebook dark ===== */
 /* Written twice: once for "follow Windows", once for a manual pick. */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme="light"], [data-theme="warm"]) {
     --paper: var(--grey-33);
     --ink: var(--grey-f2);
     --ink-mid: var(--grey-bd);
@@ -143,7 +161,32 @@
   color-scheme: dark;
 }
 
-/* ===== roles shared by both themes ===== */
+/* ===== roles: Warm (a light theme; the choices in sketch/warm.html) ===== */
+/* Two selectors' weight, so these win over the shared roles below (plain
+   :root); placed before the settings, which build on them. */
+:root[data-theme="warm"] {
+  --paper: var(--atlas-paper);
+  --ink: var(--atlas-ink);
+  --ink-mid: var(--atlas-ink-mid);
+  --rule: var(--atlas-rule);
+  --map-sea: var(--atlas-paper);
+  --map-land: var(--atlas-land);
+  --map-land-hover: var(--atlas-land-hover);
+  --map-other: var(--atlas-other);
+  --map-border: var(--atlas-border);
+  --map-dot: var(--atlas-paper);
+  --map-dot-ring: var(--atlas-dot-ring);
+  --map-graticule: var(--atlas-graticule);
+  --map-point: color-mix(in oklab, var(--map-land) 50%, var(--atlas-white));
+  --map-point-hover: var(--atlas-white);
+  --map-point-ring: color-mix(in oklab, var(--map-land) 62%, var(--atlas-black));
+  --answer-reveal-line: var(--atlas-ink);
+  --on-answer: var(--atlas-white);
+  --on-look-here: var(--atlas-white);
+  color-scheme: light;
+}
+
+/* ===== roles shared by all themes ===== */
 :root {
   /* Green = first try only. Second try, third try and missed (or a guess)
      are reds: red9 is the most wrong; the lesser reds are only a little

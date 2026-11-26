@@ -12,7 +12,7 @@
     // (main.js applies all the settings through src/settings.js.)
     try {
       const t = JSON.parse(localStorage.getItem('atlas-cognita.settings') ?? localStorage.getItem('geo-trainer.settings')).theme;
-      if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      if (t === 'light' || t === 'dark' || t === 'warm') document.documentElement.dataset.theme = t;
     } catch { /* follow Windows */ }
   </script>
   <script src="vendor/d3.min.js"></script>
@@ -52,7 +52,7 @@
               <div class="setting" role="group" aria-labelledby="theme-label">
                 <div id="theme-label" class="muted">Theme</div>
                 <div class="seg" id="menu-theme">
-                  <button data-theme-pick="system" aria-pressed="false" title="Follow Windows">Auto</button><button data-theme-pick="light" aria-pressed="false">Light</button><button data-theme-pick="dark" aria-pressed="false">Dark</button>
+                  <button data-theme-pick="system" aria-pressed="false" title="Follow Windows">Auto</button><button data-theme-pick="light" aria-pressed="false">Light</button><button data-theme-pick="dark" aria-pressed="false">Dark</button><button data-theme-pick="warm" aria-pressed="false" title="Light, on a soft yellow paper">Warm</button>
                 </div>
               </div>
               <div class="setting" role="group" aria-labelledby="map-label">

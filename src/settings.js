@@ -9,7 +9,7 @@ import './storage.js';  // moves the old storage keys first
 
 export const SETTINGS_KEY = 'atlas-cognita.settings';
 
-export const THEMES = ['system', 'light', 'dark'];   // system = follow Windows
+export const THEMES = ['system', 'light', 'dark', 'warm'];   // system = follow Windows; warm = light on yellow paper (2026-11-26)
 
 // Each toggle: its setting name and the <html> attribute it sets: to "off"
 // when the toggle is off, or, with `when`, to that value when it is on.

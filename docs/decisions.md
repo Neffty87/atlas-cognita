@@ -6,7 +6,8 @@ Placeholders, chosen only so the game runs. Each is easy to change.
 
 - **Warm colours (2026-11-26):** `sketch/warm.html`, light only: which
   paper: **D Old atlas**, answer hues: **Radix** (Tyler, 2026-11-26).
-  Still open: Tyler's test and go-ahead to build it, then dark mode. Nothing goes into the game until Tyler has
+  Built as a fourth theme, **Warm** (see "Warm theme built"). Open: Tyler
+  plays it and reacts; a warm dark, if he wants one. Nothing goes into the game until Tyler has
   approved and tested it. See "Warm colours, sketched".
 
 - **Home page (2026-11-26):** round 3 of Plate (`sketch/home.html`, see
@@ -2967,3 +2968,21 @@ and the text column moved left (labels 130 px wide with a 24 px gap, was
 180 + 32). Sections now: Quizzes, The map, Data, Built with, Your data,
 Credit.
 
+## Warm theme built (Tyler, 2026-11-26)
+
+Tyler: "add this as a new theme option, not replace the current one. Call
+it warm." Settings > Theme is now Auto | Light | Dark | **Warm**.
+
+- `data-theme="warm"` (settings.js `THEMES`, remembered like the others).
+  It is a light theme whatever Windows says: the dark block's "follow
+  Windows" rule skips it.
+- tokens.css: the Old atlas colours as palette names (`--atlas-*`), and a
+  roles block for Warm that sets the same roles as Notebook light. The dots'
+  white and near-black, the reveal outline and the marks on colour (`--on-answer`,
+  `--on-look-here`) use the warm white and near-black, as in the sketch.
+  Answers stay Radix; Muted colours, outlines off, lat/long off and Hard's
+  plain map work on it unchanged.
+- The stats page and the home sketch follow it (the home sketch's Settings
+  gained the button too). The stats page's Recall scale (Excel colours) is
+  unchanged.
+- Light and Dark are untouched.

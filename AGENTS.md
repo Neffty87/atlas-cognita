@@ -496,7 +496,11 @@ tools/build_city_candidates.py`
 - **2026-11-26: warm colours, sketched** (`docs/decisions.md`, "Warm
   colours, sketched"). `sketch/warm.html`: a still Europe round on four warm
   light papers (Cream, Manila, Butter, Old atlas) and three answer-hue sets,
-  by swapping tokens.css's raw palette names only. Tyler's picks: **Old atlas** paper, **Radix** answer hues; not built until he says so. **Tyler: don't implement
+  by swapping tokens.css's raw palette names only. Tyler's picks: **Old atlas** paper, **Radix** answer hues.
+  **Built as a fourth theme, Warm** (Settings: Auto | Light | Dark | Warm;
+  `data-theme="warm"`, `--atlas-*` palette + a roles block in tokens.css;
+  always light). Light and Dark unchanged. 258 browser tests and 9 server
+  tests pass; checked by screenshot (menu, round, stats). **Tyler: don't implement
   until he has approved and tested the colours.** No game code changed.
 
 ## Working agreement
@@ -550,7 +554,7 @@ src/flags.js            flags rounds' board, in place of the map: the grid (Clic
                         with a wrong country's beside it (Type); marks like the map's. No rules.
 src/panels.js           island panels: small maps over the main map; copy its highlights (map.onChange);
                         clicks come back as place ids (main.js answers them)
-src/settings.js         theme, map toggles, muted colours: load/save (localStorage, wrapped) and apply as <html> attributes
+src/settings.js         theme (system/light/dark/warm), map toggles, muted colours: load/save (localStorage, wrapped) and apply as <html> attributes
 src/storage.js          storage keys are atlas-cognita.*; moves old geo-trainer.* keys on first load;
                         readKey / writeKey for one remembered value (blocked storage: not remembered)
                         (imported first by every module that reads a key)
@@ -580,7 +584,8 @@ src/sets.js             loadSet(name) (+ pins.json and layers/<id>.json if there
                         chosenSet / rememberSet; set.noun (country/state), set.regionNames
 src/store.js            the only code that talks to storage (POST/GET /api/log); at-least-once delivery
 src/tokens.css          named values: palette, then roles for Notebook light (:root) and dark
-                        (prefers-color-scheme unless data-theme="light", and data-theme="dark"),
+                        (prefers-color-scheme unless data-theme="light"/"warm", and data-theme="dark"),
+                        and Warm (data-theme="warm": Old atlas paper, always light),
                         then the settings (data-outlines / data-graticule = off). Only raw colours here.
 src/app.css             the game's styles, using token names only (a test checks)
 style/                  FROZEN style workshop (don't maintain): /style/ dials, sketches.html (round 8),

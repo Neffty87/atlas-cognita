@@ -12,7 +12,7 @@
     // Before the first paint, so the page doesn't flash the wrong theme.
     try {
       const t = JSON.parse(localStorage.getItem('atlas-cognita.settings') ?? localStorage.getItem('geo-trainer.settings')).theme;
-      if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      if (t === 'light' || t === 'dark' || t === 'warm') document.documentElement.dataset.theme = t;
     } catch { /* follow Windows */ }
   </script>
   <script src="vendor/d3.min.js"></script>

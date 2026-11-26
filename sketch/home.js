@@ -127,7 +127,7 @@ function settingsPanel() {
   box.setAttribute('aria-label', 'Settings');
   box.innerHTML = `
     <div class="setting"><div class="muted">Theme</div>
-      <div class="seg">${[['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']]
+      <div class="seg">${[['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['warm', 'Warm']]
         .map(([v, l]) => `<button data-theme-pick="${v}">${l}</button>`).join('')}</div></div>
     ${TOGGLE_GROUPS.map(([h, ts]) => `<div class="setting"><div class="muted">${h}</div>
       ${ts.map(([id, l]) => `<button class="check" data-toggle="${id}">${l}</button>`).join('')}</div>`).join('')}`;
