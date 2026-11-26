@@ -147,10 +147,11 @@ export const MODE_LABEL = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 // (Tyler's ladder, 2026-11-22); flags have no modes and run as 'normal'.
 const CAPITAL_QTYPE = { easy: 'locate', normal: 'name', hard: 'name' };
 export function roundChoice({ layer, qtype, mode }) {
-  if (layer === 'capital') return { layer, qtype: CAPITAL_QTYPE[mode], mode };
-  if (layer === 'flag') return { layer, qtype, mode: 'normal' };
-  return { layer, qtype, mode };
+  const matters = choiceMatters(layer);
+  return { layer, qtype: matters.qtype ? qtype : CAPITAL_QTYPE[mode], mode: matters.mode ? mode : 'normal' };
 }
+// Which of the menu's How rows a quiz uses (the menu hides the others).
+export const choiceMatters = (layer) => ({ qtype: layer !== 'capital', mode: layer !== 'flag' });
 export const MODE_IN_V1 = { normal: 'easy', hard: 'normal' };  // a missing mode in v1 is "normal" too
 
 // What answers a target: its own id, or (a capital) its country's.

@@ -84,3 +84,29 @@ new in "code review 2: ..."), and the 9 server tests pass 40 runs in a row.
 - **store.js, history.js, names.js, game.js's round logic**: read through
   with an eye for edge cases (undo across steps, beacons, repeats, typed
   "I don't know"); nothing wrong found.
+
+## Follow-up: one object per quiz (2026-11-26, done)
+
+Tyler said yes, before the home page and the stats change. Nothing on
+screen changed; 257 browser tests pass (3 new, "quizzes: ...").
+
+- `src/quizzes.js` (no DOM): per quiz its label, `has(set)`, `onMap`,
+  `dots`, `several`, targets and target lookup, `mapId` (the map place that
+  shows a target), `points`, its typed-name `reader`, `name`, `entry` (how a
+  list names it), `image`, and the words of the bar's mode tag. Also the
+  shared helpers `cityLabel`, `capitalsList`, `severalCapitals`. `LAYERS`
+  lives here now (no longer in questions.js).
+- `src/quiz-text.js`: every sentence a round says, per quiz (right / wrong
+  click, right / wrong typed, the line that shows the answer), the menu's
+  task line, thumbnail question, rule tags and box hint, and the lines all
+  quizzes share (`TEXT`). Wording moved word for word (tests pin samples).
+- main.js asks `quiz()` and `words()` instead of testing the layer: no
+  `roundLayer() === ...` left. The capital-only state (which of several
+  capitals was named: `round.chosen`, `capitalsLeft`, `capitalShown`) stays
+  in main.js, behind `quiz().several`.
+- game.js `choiceMatters(layer)`: which How rows a quiz uses (the menu hides
+  the rest), next to `roundChoice`.
+- For the stats page: `quizOf(layer)` gives targets, `mapId` (colour the
+  country for capitals and flags, the dot for cities), `points`, `entry`.
+- Left: the menu thumbnail's drawing (`drawMap`, `thumbMarks`) still
+  branches per quiz; it's an illustration of each quiz, not shared logic.

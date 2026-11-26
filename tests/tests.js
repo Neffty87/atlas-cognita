@@ -18,6 +18,8 @@ import { edgeTicks } from '../src/ticks.js';
 import { moveOldKeys, readKey, writeKey } from '../src/storage.js';
 import { esc, setRoundLook } from '../src/ui.js';
 import { createFlagBoard } from '../src/flags.js';
+import { QUIZZES, LAYERS, quizOf } from '../src/quizzes.js';
+import { QUIZ_TEXT, TEXT, textOf } from '../src/quiz-text.js';
 import { readLog, localParts, dayNumber } from '../src/history.js';
 import { applyFilter, summary as statsSummary, byDay, byWeek, byPlace, troubleOrder, mixUps, byMode,
          correctMs, denseRank, stretch, rolling, rollingWindow, byRegion } from '../src/stats.js';
@@ -2929,6 +2931,46 @@ group('code review 2: the flag board', () => {
     board.grid(placesInScope(world, 'europe', 'flag').map((p) => p.id));
     ok(reads <= 4, `read the width ${reads} times`);
     el.remove();
+  });
+});
+
+group('quizzes: one object per quiz (src/quizzes.js, src/quiz-text.js)', () => {
+  let world, us;
+  test('every quiz has its facts and its text', async () => {
+    world = await loadSet('world');
+    us = await loadSet('us');
+    eq(LAYERS, ['location', 'capital', 'flag', 'city']);
+    for (const id of LAYERS) {
+      const q = QUIZZES[id], t = QUIZ_TEXT[id];
+      for (const k of ['label', 'has', 'targets', 'target', 'mapId', 'points', 'reader', 'name', 'entry', 'image']) ok(typeof q[k] === 'function', `${id}.${k}`);
+      for (const k of ['task', 'thumb', 'tags', 'rightClick', 'wrongClick', 'rightTyped', 'wrongTyped', 'shown']) ok(typeof t[k] === 'function', `${id} text.${k}`);
+    }
+    eq(quizOf('nope').id, 'location');
+    eq(LAYERS.map((id) => quizOf(id).label(world.noun)), ['Countries', 'Capitals', 'Flags', 'Cities']);
+    eq(quizOf('location').label(us.noun), 'States');
+    eq(LAYERS.map((id) => quizOf(id).has(us)), [true, true, true, false]);
+  });
+  test('targets, map ids and dots', () => {
+    eq(quizOf('capital').targets(world, 'world').length, placesInScope(world, 'world', 'capital').length);
+    const zaf = world.capitalById.get('ZAF~cape-town'), osaka = world.cityById.get('city:osaka');
+    eq([quizOf('capital').mapId(zaf), quizOf('city').mapId(osaka), quizOf('flag').mapId(world.byId.get('FRA'))], ['ZAF', 'city:osaka', 'FRA']);
+    eq(quizOf('city').points(world, [osaka]), [{ id: 'city:osaka', lonLat: osaka.at }]);
+    eq(quizOf('location').points(world, []), null);
+    ok(quizOf('flag').image(world, world.byId.get('FRA')).endsWith('FRA.svg'));
+  });
+  test('the wording moved word for word', () => {
+    const zaf = world.capitalById.get('ZAF~cape-town'), osaka = world.cityById.get('city:osaka'), fra = world.byId.get('FRA');
+    eq(textOf('capital').wrongClick({ set: world, id: 'FRA', clicked: fra }), "That's France, capital Paris.");
+    eq(textOf('capital').rightClick({ set: world, target: zaf, typed: false, km: null }),
+       "Right: Cape Town is South Africa's legislative capital; all three: Pretoria (executive), Cape Town (legislative) and Bloemfontein (judicial).");
+    eq(textOf('city').rightClick({ set: world, target: osaka, km: 41.6 }), 'Osaka, Japan. 42 km off.');
+    eq(textOf('city').shown({ set: world, target: osaka, said: 'Too far.' }), ['Too far. Osaka, Japan, is in blue: click it to go on.', 'reveal']);
+    eq(textOf('location').shown({ set: world, target: fra, said: '' }), ['France is in Western Europe.', 'reveal']);
+    eq(textOf('flag').wrongClick({ clicked: fra }), "That's the flag of France.");
+    eq([TEXT.tooFar(120.4, true), TEXT.tooFar(120.4, false), TEXT.goOn('', 'Peru')], ['Too far: 120 km away.', 'Too far.', 'Type Peru to go on.']);
+    eq(textOf('location').task(world.noun, 'name', 'hard'), "A pin is shown on plain land. Type the country it's in.");
+    eq(textOf('city').tags(modeRules('locate', 'hard', 'city'), false), ['2 tries', 'No borders', 'No dots', 'Within 75 km', 'Last answer fades']);
+    eq(textOf('flag').tags(modeRules('name', 'normal', 'flag'), true), ['2 tries', 'Exact spelling']);
   });
 });
 

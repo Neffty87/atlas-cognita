@@ -93,13 +93,8 @@ export const CITY_QUESTIONS = {
   },
 };
 
-export const LAYERS = ['location', 'capital', 'flag', 'city'];
 export const QTYPE_LABEL = { locate: 'Click', name: 'Type' };
-// A layer's name on the menu and the bar: the countries' is the set's own
-// word for its places ("Countries", "States").
-const LAYER_LABEL = { capital: 'Capitals', flag: 'Flags', city: 'Cities' };
-export const layerLabel = (layer, noun) => LAYER_LABEL[layer]
-  ?? noun.many.charAt(0).toUpperCase() + noun.many.slice(1);
+// The quizzes themselves (their names, targets, dots): src/quizzes.js.
 const BY_LAYER = { capital: CAPITAL_QUESTIONS, flag: FLAG_QUESTIONS, city: CITY_QUESTIONS };
 
 export function questionFor(layer, qtype) {

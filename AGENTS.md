@@ -462,6 +462,13 @@ tools/build_city_candidates.py`
   (storage.js). Left, recommended before a fifth quiz: main.js branches on
   the quiz everywhere; one object per quiz would hold its wording. 253
   browser tests and 9 server tests pass.
+- **2026-11-26: one object per quiz** (Tyler's yes to the review's
+  recommendation; `docs/review-notes.md`, "Follow-up"). `src/quizzes.js`:
+  the facts per quiz (targets, `mapId`, `points`, reader, names, label, tag
+  words; no DOM: the stats page and a scheduler can use it).
+  `src/quiz-text.js`: every sentence per quiz, and the menu's task, thumbnail
+  question and rule tags. main.js asks `quiz()` / `words()`; no layer tests
+  left there. 257 browser tests pass.
 - **2026-11-26: Pause tracking** (`docs/decisions.md`, "Pause tracking").
   A Settings toggle (`trackingPaused`, remembered): while on, no line is
   saved (main.js `unsaved`), the menu note says tracking is paused and the
@@ -545,6 +552,9 @@ src/names.js            typing mode: what was typed -> a place (normalising, ALI
                         createCityNames(set) for cities (city + country in one box)
 src/game.js             rounds: queue, attempts, "I don't know" (skip), undo, pause, mix-ups, score,
                         misses, log-event fields. SETTINGS and MODES live here.
+src/quizzes.js          one object per quiz (layer): label, has(set), onMap, dots, several, targets,
+                        target, mapId, points, reader, name, entry, image, tag. No DOM, no rules.
+src/quiz-text.js        every sentence a round says, per quiz (and the menu's task, thumbnail, tags)
 src/questions.js        question types: "locate" (click) and "name" (type; typed: true), per layer
                         (QUESTIONS for countries, CAPITAL_QUESTIONS; questionFor(layer, qtype))
 src/sets.js             loadSet(name) (+ pins.json and layers/<id>.json if there), placesInScope(set, scope,

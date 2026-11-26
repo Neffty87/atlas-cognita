@@ -31,32 +31,21 @@
 import { readKey, writeKey } from './storage.js';
 import { placesInScope, scopeOf, capitalOf, pinSpots, flagOf, SETS } from './sets.js';
 import { createMap, mainPart } from './map.js';
-import { modeRules, roundChoice, MODE_NAMES, MODE_LABEL } from './game.js';
-import { LAYERS, QTYPE_LABEL, layerLabel } from './questions.js';
+import { modeRules, roundChoice, choiceMatters, MODE_NAMES, MODE_LABEL } from './game.js';
+import { QTYPE_LABEL } from './questions.js';
+import { LAYERS, quizOf } from './quizzes.js';
+import { textOf } from './quiz-text.js';
 import { mainShapes } from './layout.js';
 import { esc, setRoundLook } from './ui.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 
 // What: every quiz, named by the set's noun (Countries, States).
-const WHAT = LAYERS.map((id) => ({ id, name: (n) => layerLabel(id, n) }));
+const WHAT = LAYERS.map((id) => ({ id, name: (n) => quizOf(id).label(n) }));
 
 // What a round gives you and what you do (the (i) shows it, with every rule
-// tag under it). Placeholder wording. n: the set's noun.
-const TASK = (n) => ({
-  'location:locate': `A ${n.one} is named. Click it on the map.`,
-  'location:name': `A ${n.one} is shown in blue. Type its name.`,
-  'location:name:hard': `A pin is shown on plain land. Type the ${n.one} it's in.`,
-  'capital:locate': `A capital is named. Click its ${n.one}.`,
-  'capital:name': `A ${n.one} is shown. Type its capital.`,
-  'capital:name:hard': `A ${n.one} is shown. Type its capital, then click where it is.`,
-  'flag:locate': `A ${n.one} is named. Click its flag.`,
-  'flag:name': `A flag is shown. Type its ${n.one}.`,
-  'city:locate': 'A city is named. Click its dot.',
-  'city:locate:hard': 'A city is named. Click where it is.',
-  'city:name': 'A city is shown. Type it and its country.',
-});
-const taskOf = (n, c) => TASK(n)[`${c.layer}:${c.qtype}:${c.mode}`] ?? TASK(n)[`${c.layer}:${c.qtype}`];
+// tag under it): each quiz's task (quiz-text.js). n: the set's noun.
+const taskOf = (n, c) => textOf(c.layer).task(n, c.qtype, c.mode);
 // The tags worth a place on the thumbnail: what differs from the plainest round.
 const PLAIN_TAGS = new Set(['Borders', 'Capitals shown', 'Cities shown', 'Last answer only']);
 
@@ -131,7 +120,7 @@ export function createMenu({ set: pageSet, loadSet, choice, pausedLayers = new S
     writeKey('where', `${w.set}:${w.scope}`);
   }
   const whereSet = () => sets[state.where.set] ?? pageSet;
-  const hasLayer = (set, layer) => layer === 'location' || Boolean(set?.layers?.[layer]);
+  const hasLayer = (set, layer) => quizOf(layer).has(set);
   // The round the menu would start: its layer, question type and mode.
   const chosen = () => roundChoice(choice.get());
   const visible = () => document.body.dataset.screen === 'menu';
@@ -148,7 +137,7 @@ export function createMenu({ set: pageSet, loadSet, choice, pausedLayers = new S
   }
   const countOf = (set, scope) => {
     const { layer } = choice.get();
-    return placesInScope(set, scope, hasLayer(set, layer) ? layer : 'location').length;
+    return quizOf(hasLayer(set, layer) ? layer : 'location').targets(set, scope).length;
   };
 
   function buildColumn() {
@@ -237,8 +226,9 @@ export function createMenu({ set: pageSet, loadSet, choice, pausedLayers = new S
     $('#menu-where').replaceChildren(...nodes);
 
     // How
-    $('#menu-q').hidden = layer === 'capital';   // capitals: the modes are the rungs
-    $('#menu-m').hidden = layer === 'flag';      // flags: no modes
+    // Capitals: the modes are the rungs; flags: no modes (game.js, roundChoice).
+    $('#menu-q').hidden = !choiceMatters(layer).qtype;
+    $('#menu-m').hidden = !choiceMatters(layer).mode;
     $('#menu-qtype').replaceChildren(...Object.keys(QTYPE_LABEL).map((q) => {
       const b = button(QTYPE_LABEL[q], qtype === q, () => { choice.set({ qtype: q }); update(); });
       b.dataset.qtype = q;
@@ -272,9 +262,11 @@ export function createMenu({ set: pageSet, loadSet, choice, pausedLayers = new S
 
   // ----- the round, described: the question, the input, the rules as tags -----
 
+  // A city for Cities (its targets are dots of their own), else a country.
   function sampleOf(set, scope, layer) {
-    const list = placesInScope(set, scope.id, layer === 'city' ? 'city' : 'location');
-    const want = layer === 'city' ? CITY_SAMPLE[scope.id] : SAMPLE[scope.id];
+    const dots = quizOf(layer).dots;
+    const list = placesInScope(set, scope.id, dots ? 'city' : 'location');
+    const want = dots ? CITY_SAMPLE[scope.id] : SAMPLE[scope.id];
     if (want && list.some((p) => p.id === want)) return want;
     const [w, s] = scope.view[0], [e, n] = scope.view[1];
     const mid = [e < w ? (w + e + 360) / 2 : (w + e) / 2, (s + n) / 2];
@@ -286,29 +278,12 @@ export function createMenu({ set: pageSet, loadSet, choice, pausedLayers = new S
     const n = set.noun;
     const typed = c.qtype === 'name';
     const sample = sampleOf(set, scope, c.layer);
-    const place = c.layer === 'city' ? set.cityById.get(sample) : set.byId.get(sample);
-    let prompt;
-    if (c.layer === 'flag') prompt = typed ? `Name this flag's ${n.one}` : `Click the flag of <b>${esc(place.name)}</b>`;
-    else if (c.layer === 'capital') prompt = typed ? (rules.place ? 'Name the capital, then place it' : 'Name this capital') : `<b>${esc(capitalOf(set, sample)?.name)}</b>: click its ${n.one}`;
-    else if (c.layer === 'city') prompt = typed ? 'Name this city and its country' : `Click on <b>${esc(place.name)}</b>`;
-    else prompt = typed ? `Name this ${n.one}` : `Click on <b>${esc(place.name)}</b>`;
-    // The rules as tags, always in this order and these words, read from the
-    // game's own rules: tries · borders · what's marked · spelling · how near
-    // counts · colours (Easy keeps every answer; Hard on plain land shows the
-    // latest, then fades it; the rest show only the latest).
-    const tags = [`${rules.maxAttempts} tries`];
-    if (c.layer !== 'flag') tags.push(rules.borders ? 'Borders' : 'No borders');
-    if (c.layer === 'capital') tags.push(rules.points ? 'Capitals shown' : 'No capitals');
-    if (c.layer === 'city') tags.push(rules.hidePoints ? (typed ? 'Only its dot' : 'No dots') : 'Cities shown');
-    if (c.layer === 'location' && typed && rules.pin) tags.push('Pin only');
-    if (typed) tags.push(rules.forgiveTypo ? 'One typo OK' : 'Exact spelling');
-    if (rules.bufferPx && !typed && c.layer === 'location') tags.push('Near misses OK');
-    if (rules.place || (rules.placeKm && !typed)) tags.push(`Within ${rules.placeKm} km`);
-    if (c.layer === 'flag') { if (!typed) tags.push('Answers fade'); }
-    else if (rules.lockAnswered) tags.push('Answers stay');
-    else if (rules.fadeLatest) tags.push('Last answer fades');
-    else tags.push('Last answer only');
-    const input = c.layer === 'flag' && !typed ? 'grid' : typed ? (rules.place ? 'type-place' : 'type') : 'click';
+    const q = quizOf(c.layer), words = textOf(c.layer);
+    const place = q.dots ? set.cityById.get(sample) : set.byId.get(sample);
+    const name = q.name(set, place);
+    const prompt = words.thumb({ n, typed, rules, name }, (x) => `<b>${esc(x)}</b>`);
+    const tags = words.tags(rules, typed);
+    const input = !q.onMap && !typed ? 'grid' : typed ? (rules.place ? 'type-place' : 'type') : 'click';
     return { rules, typed, sample, place, prompt, tags, input, n };
   }
 
@@ -326,7 +301,7 @@ export function createMenu({ set: pageSet, loadSet, choice, pausedLayers = new S
     if (!hasLayer(set, c.layer)) return;
     const D = describe(c, set, scope);
     const { rules, typed } = D;
-    const flags = c.layer === 'flag';
+    const flags = !quizOf(c.layer).onMap;
 
     // The page's attributes, as main.js sets them during a round, so the
     // preview maps draw as in play (main.js clears them when a round starts).
@@ -349,7 +324,7 @@ export function createMenu({ set: pageSet, loadSet, choice, pausedLayers = new S
   function thumbText(c, D, set, scope) {
     $('#th-q').innerHTML = D.prompt;
     const box = (t) => `<div class="th-box"><span class="th-caret"></span><span>${t}</span></div>`;
-    $('#th-in').innerHTML = D.input === 'type' ? box(c.layer === 'city' ? 'City, Country' : 'Name, then Enter')
+    $('#th-in').innerHTML = D.input === 'type' ? box(textOf(c.layer).boxHint)
       : D.input === 'type-place' ? box('Name, then Enter') : '';
     $('#th-tags').replaceChildren(...D.tags.filter((t) => !PLAIN_TAGS.has(t))
       .map((t) => Object.assign(document.createElement('span'), { className: 'th-tag', textContent: t })));

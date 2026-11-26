@@ -53,13 +53,14 @@ import { createMap, MAP_SETTINGS } from './map.js';
 import { SETTINGS, MODES, MODE_NAMES, MODE_LABEL, MODE_IN_V1, roundChoice, newRound, click, skip, undo, canUndo, pause, resume,
          current, score, elapsed, misses, askKey, outcome, endOutcome, shownResults,
          lockedPlaces, shuffled } from './game.js';
-import { questionFor, LAYERS, QTYPE_LABEL, layerLabel, answerId } from './questions.js';
+import { questionFor, QTYPE_LABEL, answerId } from './questions.js';
+import { QUIZZES, LAYERS, quizOf, severalCapitals } from './quizzes.js';
+import { TEXT, textOf } from './quiz-text.js';
 import { esc, capitalise, setRoundLook } from './ui.js';
 import { createStore } from './store.js';
-import { loadSet, scopeOf, placesInScope, pinSpots, capitalOf, capitalsOf, capitalTargetId, flagOf, chosenSet,
+import { loadSet, scopeOf, placesInScope, pinSpots, capitalOf, capitalsOf, capitalTargetId, chosenSet,
          rememberSet } from './sets.js';
 import { createFlagBoard } from './flags.js';
-import { createNames, createCapitalNames, createCityNames, nameKey } from './names.js';
 import { THEMES, TOGGLES, loadSettings, saveSettings, applySettings } from './settings.js';
 import { drawTicks } from './ticks.js';
 import { viewOf, mainShapes, drawnElsewhere } from './layout.js';
@@ -86,7 +87,8 @@ const unsaved = (layer) => PAUSED_LAYERS.has(layer) || view.trackingPaused;
 const session = 's-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6).padEnd(4, '0');
 let roundCount = 0;
 let seq = 0;  // numbers every log line of this session, so an undo line can point at one
-let set, map, panels, board, menu, round, timerId, feedbackTimer, names, capitalNames, cityNames;
+let set, map, panels, board, menu, round, timerId, feedbackTimer;
+const readers = {};      // each quiz's reader of typed answers (names.js), made when first needed
 let boardFor = null;     // the question a typing flags round's board was drawn for
 let panelsOn = loadPanelsOn();  // island panels shown (I), remembered in this browser
 const seenToday = createSeenToday();
@@ -130,8 +132,12 @@ const usesPin = () => typingRound() && round.settings.pin;
 // Capitals Hard, after the name: the capital is placed by a click.
 const placing = () => Boolean(round && round.step === 'place' && round.phase !== 'done');
 const roundLayer = () => round?.question.layer ?? 'location';
-const flagRound = () => roundLayer() === 'flag';  // the flag board instead of the map
-const cityRound = () => roundLayer() === 'city';
+// The round's quiz (src/quizzes.js: its facts) and what it says (src/quiz-text.js).
+const quiz = () => quizOf(roundLayer());
+const words = () => textOf(roundLayer());
+const onBoard = () => !quiz().onMap;   // flags: the flag board instead of the map
+const dotRound = () => quiz().dots;    // cities: the targets are dots of their own
+const readerOf = (layer) => (readers[layer] ??= quizOf(layer).reader(set));
 // A place, a city or a capital target, by id (clicks, mix-ups and log lines carry any).
 const placeOf = (id) => (id ? set.byId.get(id) ?? set.cityById.get(id) ?? set.capitalById.get(id) : undefined);
 
@@ -141,7 +147,6 @@ const placeOf = (id) => (id ? set.byId.get(id) ?? set.cityById.get(id) ?? set.ca
 // after another (startRound groups them): the player names them in any
 // order, so a target's capital is whichever was named for it (round.chosen,
 // a number), or else the first not named yet.
-const CAP_WORDS = ['', 'one', 'two', 'three', 'four'];
 const pointIdsOf = (cid) => capitalsOf(set, cid).map((cap, i) => capitalTargetId(cid, cap, i));
 function capitalsLeft(t, r = round) {
   const at = r.queue.findIndex((u) => u.id === t.id);
@@ -155,18 +160,8 @@ function capitalShown(t, r = round) {
   const i = r.chosen?.[t.id] ?? capitalsLeft(t, r)[0] ?? t.capitalIndex;
   return capitalsOf(set, answerId(t))[i];
 }
-// "Pretoria (executive), Cape Town (legislative) and Bloemfontein (judicial)"
-function capitalsList(cid, roles = true) {
-  const parts = capitalsOf(set, cid).map((c) => (roles && c.role ? `${c.name} (${c.role})` : c.name));
-  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0] ?? '';
-}
-const severalCapitals = (cid) => capitalsOf(set, cid).length > 1;
 // Typed capitals, after the first of several: "Name its other capital".
-function capitalsPrompt(t) {
-  const n = capitalsOf(set, answerId(t)).length, left = capitalsLeft(t).length;
-  if (left === n) return `Name one of this ${set.noun.one}'s ${CAP_WORDS[n] ?? n} capitals`;
-  return left === 1 ? 'Name its other capital' : `Name one of its other ${CAP_WORDS[left] ?? left} capitals`;
-}
+const capitalsPrompt = (t) => words().several(set.noun, capitalsOf(set, answerId(t)).length, capitalsLeft(t).length);
 // Countries with several capitals asked one after another, each country's in their order.
 function groupByAnswer(list) {
   const groups = new Map();
@@ -176,17 +171,12 @@ function groupByAnswer(list) {
   }
   return [...groups.values()].flatMap((g) => g.sort((a, b) => (a.capitalIndex ?? 0) - (b.capitalIndex ?? 0)));
 }
-const countryOf = (city) => set.byId.get(city.country)?.name ?? city.country;
-// A city with its country ("Osaka, Japan"), or its name alone when the city
-// is its country (Singapore, Hong Kong; Tyler, 2026-11-25: name it once).
-const cityLabel = (city) => (nameKey(city.name) === nameKey(countryOf(city)) ? city.name : `${city.name}, ${countryOf(city)}`);
-
-// What is clicked or typed for a place in this round: its name, or its capital's.
-// Cities: a typed answer is the city and its country ("Osaka, Japan").
+// What is clicked or typed for a place in this round (quizzes.js `name`):
+// its name, its capital's (the one shown), a typed city with its country.
 function answerOf(place, r = round) {
   if (!place) return '';
-  if (place.kind === 'city') return r?.question.typed ? cityLabel(place) : place.name;
-  return r?.question.layer === 'capital' ? capitalShown(place, r)?.name ?? place.name : place.name;
+  const q = quizOf(r?.question.layer);
+  return q.name(set, place, { typed: Boolean(r?.question.typed), capital: q.several ? capitalShown(place, r) : null });
 }
 
 const store = createStore({ onStatus: showSaving });
@@ -320,7 +310,7 @@ function show(screen) {
     hidePoints: screen === 'game' && Boolean(round.settings.place || round.settings.hidePoints),
   });
   $('#answer').hidden = !(screen === 'game' && typingRound());
-  $('#flags').hidden = !(screen !== 'menu' && round && flagRound());
+  $('#flags').hidden = !(screen !== 'menu' && round && onBoard());
   if (screen === 'menu') board?.clear();
   document.body.dataset.screen = screen;
   showPanels();
@@ -332,9 +322,9 @@ function show(screen) {
 // the menu shows its own preview instead.
 function showPanels() {
   const screen = document.body.dataset.screen;
-  const has = Boolean(round && !flagRound() && panels.has(round.scope, roundLayer()));
+  const has = Boolean(round && !onBoard() && panels.has(round.scope, roundLayer()));
   if (screen === 'menu') panels.show(set.scopes[0].id, false, 'location', false);
-  else panels.show(round?.scope, Boolean(round) && !flagRound() && (screen === 'game' || screen === 'end'), roundLayer(), panelsOn);
+  else panels.show(round?.scope, Boolean(round) && !onBoard() && (screen === 'game' || screen === 'end'), roundLayer(), panelsOn);
   if (screen === 'game' && usesPin() && round.phase !== 'done') setPin(round.pins[current(round).id], current(round).id);
   const b = $('#panels-toggle');
   b.hidden = !has;
@@ -426,13 +416,14 @@ function showMenu() {
 
 function startRound(scopeId, targets = null, roundMode = mode, roundQtype = qtype, roundLayerId = layer) {
   const scope = scopeOf(set, scopeId);
-  if (roundLayerId !== 'location' && !set.layers?.[roundLayerId]) roundLayerId = 'location';  // a set without that layer
+  if (!QUIZZES[roundLayerId]?.has(set)) roundLayerId = 'location';  // a set without that quiz
   ({ qtype: roundQtype, mode: roundMode } = roundChoice({ layer: roundLayerId, qtype: roundQtype, mode: roundMode }));
   roundCount += 1;
   const question = questionFor(roundLayerId, roundQtype);
-  let list = targets || placesInScope(set, scopeId, roundLayerId);
+  const q = quizOf(roundLayerId);
+  let list = targets || q.targets(set, scopeId);
   // Typed capitals: a country's several capitals one after another.
-  const grouped = roundLayerId === 'capital' && question.typed;
+  const grouped = q.several && question.typed;
   if (grouped) list = groupByAnswer(shuffled(list));
   round = newRound({
     id: 'r-' + roundCount,
@@ -451,7 +442,7 @@ function startRound(scopeId, targets = null, roundMode = mode, roundQtype = qtyp
   // Flags, Click: the grid holds every flag in the region (a replay too, so
   // the misses aren't found by elimination), shuffled apart from the queue
   // so a flag's place says nothing about when it's asked.
-  round.gridOrder = roundLayerId === 'flag' ? shuffled(placesInScope(set, scopeId, 'flag').map((p) => p.id)) : null;
+  round.gridOrder = q.onMap ? null : shuffled(q.targets(set, scopeId).map((p) => p.id));
   zoomedFor = null;
   boardFor = null;
   map.clearMarks();
@@ -465,21 +456,19 @@ function startRound(scopeId, targets = null, roundMode = mode, roundQtype = qtyp
   // Cities: every city in the region (a replay too, so misses aren't found
   // by elimination); in Click Hard they are there but hidden (app.css) until
   // one is coloured or shown.
-  map.setPointHitRadius(cityRound() ? CITY_HIT_PX : null);
-  setPoints(round.settings.points ? layerPoints(placesInScope(set, scopeId, roundLayerId)) : null);
+  map.setPointHitRadius(q.dots ? CITY_HIT_PX : null);
+  setPoints(round.settings.points ? q.points(set, q.targets(set, scopeId)) : null);
   $('#caption').textContent = $('#end-caption').textContent = `Atlas Cognita · ${scope.name}`;
   show('game');  // first, so the map is fitted to the space left above the bar
   map.setView(viewFor(scope));
   // Typing rounds can zoom in a region too (Tyler, 2026-11-22); zoomToQuestion
   // takes it back to the whole region for each new question.
-  map.setZoomable(!flagRound() && (Boolean(scope.zoom) || SETTINGS.zoomInRegions || round.question.typed));
-  if (flagRound() && !round.question.typed) board.grid(round.gridOrder);
+  map.setZoomable(!onBoard() && (Boolean(scope.zoom) || SETTINGS.zoomInRegions || round.question.typed));
+  if (onBoard() && !round.question.typed) board.grid(round.gridOrder);
   $('#hint').hidden = !map.zoomable;
   if (usesPin()) pickPins();
-  const how = QTYPE_LABEL[round.question.id], level = MODE_LABEL[round.mode];
-  const tag = roundLayer() === 'location' ? [how, level]
-    : [layerLabel(roundLayer(), set.noun), ...(flagRound() ? [how] : cityRound() ? [how, level] : [level])];
-  $('#mode-tag').textContent = tag.join(' · ') + (unsaved(roundLayer()) ? ' · not saved' : '');
+  const tagWords = { label: q.label(set.noun), how: QTYPE_LABEL[round.question.id], level: MODE_LABEL[round.mode] };
+  $('#mode-tag').textContent = q.tag.map((w) => tagWords[w]).join(' · ') + (unsaved(roundLayer()) ? ' · not saved' : '');
   syncMarks();
   zoomToQuestion();
   updateBar();
@@ -540,7 +529,7 @@ function save(line) {
 // of a round). Goes over the whole queue, so it also clears what an undo
 // took back.
 function syncMarks(all = false) {
-  if (flagRound()) return syncBoard(all);
+  if (onBoard()) return syncBoard(all);
   // One ladder in every quiz (Tyler, 2026-11-26): Easy keeps every answer,
   // Normal the latest, Hard the latest until it fades (fadeLatest). The end
   // screen colours them all.
@@ -643,7 +632,7 @@ function syncBoard(all) {
 
 // A click on a flag in the grid (Flags, Click).
 function onFlagPick(id) {
-  if (!round || round.phase === 'done' || round.pausedAt !== null || !flagRound() || typingRound()) return;
+  if (!round || round.phase === 'done' || round.pausedAt !== null || !onBoard() || typingRound()) return;
   answer(id, false);
 }
 
@@ -680,9 +669,6 @@ function setPoints(list) {
   map.setPoints(list);
   panels.setPoints(list);
 }
-const capitalPoints = (places) => places.map((p) => ({ id: p.id, lonLat: (p.capital ?? capitalOf(set, p.id)).at }));
-// The dots for a round's layer: capitals, or the cities themselves.
-const layerPoints = (places) => (cityRound() ? places.map((c) => ({ id: c.id, lonLat: c.at })) : capitalPoints(places));
 
 // How far a placing click may be from a spot, in screen pixels at this zoom:
 // placeKm on the ground or placePx on screen, whichever is more (PLACE).
@@ -701,7 +687,7 @@ function cityAt(lonLat, xy) {
   const near = (c) => px(c) <= placeReachPx(c.at);
   if (near(t)) return { id: t.id, km: km(t) };
   let best = null;
-  for (const c of placesInScope(set, round.scope, 'city')) {
+  for (const c of quiz().targets(set, round.scope)) {
     if (c.id !== t.id && near(c) && (!best || px(c) < px(best))) best = c;
   }
   return { id: best?.id ?? null, km: km(t) };
@@ -741,7 +727,7 @@ const TYPING_ZOOM = { fit: 0.25, context: 0.36, sizeableKm: 100, min: 1.5, max: 
 let sizeable = null;  // ids of the places big enough to find your way by
 function zoomToQuestion() {
   const t = current(round);
-  if (!t || !typingRound() || !map.zoomable || flagRound()) return;
+  if (!t || !typingRound() || !map.zoomable || onBoard()) return;
   const key = round.id + '|' + round.index;
   if (zoomedFor === key) return;
   zoomedFor = key;
@@ -811,14 +797,14 @@ function onMapClick(under, event, xy) {
     return answer(id, near, null, id ? null : map.unproject(xy));
   }
   if (typingRound()) return;
-  if (cityRound()) {
+  if (dotRound()) {
     if (round.settings.placeKm) {  // Hard: the spot, by ground distance
       const at = map.unproject(xy);
       if (!at) return;
       const { id, km } = cityAt(at, xy);
       return answer(id, false, null, at, km);
     }
-    if (under?.startsWith('city:')) answer(under, false);  // Easy, Normal: a dot (the land does nothing)
+    if (under && quiz().target(set, under)) answer(under, false);  // Easy, Normal: a dot (the land does nothing)
     return;
   }
   const { id, near } = map.resolveClick(under, xy, {
@@ -860,28 +846,15 @@ function answer(id, near, via = null, at = null, km = null) {
       panels.ripple(capital, res.target.id);
       map.ripple(capital);
     }
-    if (res.kind === 'correct' && cityRound() && round.settings.placeKm) map.ripple(res.target.at);
+    if (res.kind === 'correct' && dotRound() && round.settings.placeKm) map.ripple(res.target.at);
     syncMarks();
-    // Cities: a right click names the city's country, to learn the link.
-    // Capitals Easy, a country with several: which one this is.
-    const cap = roundLayer() === 'capital' && !round.question.typed && res.target.capital;
-    feedback(res.kind !== 'correct' ? ''
-      : cityRound() ? `${cityLabel(res.target)}.` + (km !== null ? ` ${Math.round(km)} km off.` : '')
-      : cap && severalCapitals(answerId(res.target))
-        ? `Right: ${cap.name} is ${res.target.name}'s ${cap.role} capital; all ${CAP_WORDS[capitalsOf(set, answerId(res.target)).length]}: ${capitalsList(answerId(res.target))}.`
-      : '');
+    feedback(res.kind === 'correct' ? words().rightClick({ set, target: res.target, typed: round.question.typed, km }) : '');
   } else if (res.kind === 'wrong') {
     const clicked = placeOf(id);
-    if (id && flagRound()) board.flash(id, ['wrong', 'named'], SETTINGS.flagNameMs);  // red, with its name for a moment
+    if (id && onBoard()) board.flash(id, ['wrong', 'named'], SETTINGS.flagNameMs);  // red, with its name for a moment
     else if (id) map.flash(id, 'wrong', SETTINGS.wrongFlashMs);
     else if (!(via === 'panel' && panels.ripple(lonLat, null, 700, 'ripple miss'))) map.ripple(lonLat, 'ripple miss');
-    // Cities Hard: how far only with the last miss (before it, it would say where the city is; Tyler).
-    const said = !id ? (km !== null && res.revealed ? `Too far: ${Math.round(km)} km away.` : 'Too far.')
-      : cityRound() ? `That's ${cityLabel(clicked)}.`
-      : flagRound() ? `That's the flag of ${clicked.name}.`
-      : roundLayer() === 'capital'
-        ? (severalCapitals(id) ? `That's ${clicked.name}: capitals ${capitalsList(id, false)}.` : `That's ${clicked.name}, capital ${capitalOf(set, id)?.name}.`)
-      : `That's ${clicked.name}.`;
+    const said = id ? words().wrongClick({ set, id, clicked }) : TEXT.tooFar(km, res.revealed);
     if (res.revealed) { syncMarks(); reveal(res.target, said); }
     else feedback(said, 'wrong');
   }
@@ -895,9 +868,9 @@ function onTyped() {
   const box = $('#answer');
   const text = box.value.trim();
   const target = current(round);
-  const reader = roundLayer() === 'capital' ? capitalNames : cityRound() ? cityNames : names;
+  const reader = readerOf(roundLayer());
   // Capitals: the country answers, and only its capitals not named yet count.
-  const capitals = roundLayer() === 'capital';
+  const capitals = quiz().several;
   const tid = answerId(target);
   if (round.phase === 'revealed') {
     const m = reader.match(text, tid, capitals ? { allowed: [round.chosen[target.id] ?? capitalsLeft(target)[0]] } : {});
@@ -910,7 +883,7 @@ function onTyped() {
       afterMove();
     } else {
       box.select();
-      feedback(`Type ${answerOf(target)} to go on.`, '', true);
+      feedback(TEXT.goOnTyped(answerOf(target)), '', true);
     }
     return;
   }
@@ -918,13 +891,13 @@ function onTyped() {
   if (m.kind === 'empty') return;
   if (m.kind === 'done') {  // one of this country's capitals, named already
     box.select();
-    feedback(`${capitalsOf(set, tid)[m.capital].name} is done: name ${capitalsLeft(target).length === 1 ? 'its other capital' : 'another'}.`);
+    feedback(words().done(capitalsOf(set, tid)[m.capital].name, capitalsLeft(target).length));
     return;
   }
   // Cities: half an answer isn't one; say what's missing.
   if (m.kind === 'no-country' || m.kind === 'no-city') {
     box.select();
-    feedback(m.kind === 'no-country' ? 'Add its country.' : 'Add the city.');
+    feedback(words().missing(m.kind));
     return;
   }
   const id = m.kind === 'right' ? tid : m.kind === 'other' ? m.id : null;
@@ -935,7 +908,7 @@ function onTyped() {
   });
   if (res.kind === 'ignored') {  // Easy: a country already answered this round
     box.select();
-    if (id) feedback(`${answerOf(placeOf(id))} is already answered.`);
+    if (id) feedback(TEXT.already(answerOf(placeOf(id))));
     return;
   }
   logEvent(res.event);
@@ -949,55 +922,26 @@ function onTyped() {
       const lonLat = [round.pins[target.id][0], round.pins[target.id][1]];
       panels.ripple(lonLat, target.id);
       map.ripple(lonLat);
-    } else if (cityRound() && round.mode === 'hard') map.ripple(target.at);
+    } else if (dotRound() && round.mode === 'hard') map.ripple(target.at);
     syncMarks();
-    // Cities: a forgiven typo says what was typed too (Tyler, 2026-11-25).
-    // Cities and Capitals: a forgiven typo says what was typed too (Tyler,
-    // 2026-11-25). A country with several capitals: which one it was.
-    const cap = capitals && severalCapitals(tid) ? capitalsOf(set, tid)[m.capital] : null;
-    const which = cap ? ` (the ${cap.role} capital)` : '';
-    feedback(m.typo ? (cityRound() || capitals ? `Right: you typed ${text}; it's spelled ${answerOf(target)}${which}.` : `Right: it's spelled ${answerOf(target)}.`)
-      : cap ? `Right: ${cap.name}, the ${cap.role} capital.` : '');
+    feedback(words().rightTyped({ set, target, m, text, answer: answerOf(target) }));
     if (res.place) { box.blur(); syncPlacing(); }
   } else {
-    if (id && !flagRound()) map.flash(id, 'wrong', SETTINGS.wrongFlashMs);
+    if (id && !onBoard()) map.flash(id, 'wrong', SETTINGS.wrongFlashMs);
     // Flags: a real country typed shows its flag beside the asked one, named
     // (the asked one is named only once the answer is shown). Text naming no
     // country leaves the last one there.
-    if (flagRound() && m.kind === 'other') board.compare(id, set.byId.get(id).name);
-    // A capitals round: a country's name instead of its capital's is said so.
-    const country = capitals && m.kind === 'unknown' ? names.match(text, null) : null;
-    // In a typing round "That's Iran." points at a place that may be off
-    // screen; the red flash is enough to find it, so the line says what's
-    // still true and the tries left (Tyler, 2026-11-23; all three modes).
-    const left = round.settings.maxAttempts - round.attempt + 1;
-    const another = left === 1 ? 'One more try.' : `${left} more tries.`;
-    const said = cityRound() ? citySaid(m, target, another)
-      : m.kind === 'other'
-      ? (capitals ? `That's the capital of ${set.byId.get(id).name}.`
-        : flagRound() ? `No: ${set.byId.get(id).name}'s flag is beside it.`
-        : typingRound() ? `Not ${set.byId.get(id).name}. ${another}`
-        : `That's ${set.byId.get(id).name}.`)
-      : m.kind === 'ambiguous' ? 'Which one?'
-      : m.kind === 'close' ? 'Close: check the spelling.'
-      : country?.kind === 'other' ? (country.id === target.id ? `That's the ${set.noun.one}: name its capital.` : `That's a ${set.noun.one}, not a capital.`)
-      : capitals ? 'Incorrect.' : `Not a ${set.noun.one} name.`;
+    if (onBoard() && m.kind === 'other') board.compare(id, set.byId.get(id).name);
+    const another = TEXT.triesLeft(round.settings.maxAttempts - round.attempt + 1);
+    const countryNamed = () => readerOf('location').match(text, null);
+    const said = words().wrongTyped({ set, target, m, id, another, countryNamed });
     if (res.revealed) {
       if (capitals) round.chosen[target.id] = capitalsLeft(target)[0];  // the one shown
       syncMarks();
-      reveal(res.target, `You typed ${text}.`);
+      reveal(res.target, TEXT.youTyped(text));
     } else feedback(said, 'wrong');
   }
   afterMove();
-}
-
-// What a wrong typed city answer says (Tyler, 2026-11-25): the wrong
-// country without naming it, which part is misspelled, else "Incorrect."
-function citySaid(m, target, another) {
-  if (m.kind === 'other') return `Not ${placeOf(m.id).name}. ${another}`;
-  if (m.kind === 'wrong-country') return m.ambiguous ? `Which one? ${another}` : `Wrong country. ${another}`;
-  if (m.kind === 'close') return `Close: check the ${m.part === 'country' ? "country's" : "city's"} spelling. ${another}`;
-  return 'Incorrect.';
 }
 
 function onIdk() {
@@ -1005,7 +949,7 @@ function onIdk() {
   const pin = round.pins[current(round)?.id];
   const res = skip(round, performance.now(), { pin: pin ? [pin[0], pin[1]] : null });
   if (res.kind === 'ignored') return;
-  if (roundLayer() === 'capital' && round.question.typed && round.step === 'answer') round.chosen[res.target.id] = capitalsLeft(res.target)[0];
+  if (quiz().several && round.question.typed && round.step === 'answer') round.chosen[res.target.id] = capitalsLeft(res.target)[0];
   logEvent(res.event);
   syncMarks();
   reveal(res.target, '');
@@ -1025,7 +969,7 @@ function onUndo() {
   if (line) {
     save({ ...lineBase('undo'), target: line.target, of_seq: line.seq, of_ts: line.ts });
   }
-  if (flagRound() && round.question.typed) boardFor = null;  // drawn again, without what was typed
+  if (onBoard() && round.question.typed) boardFor = null;  // drawn again, without what was typed
   // Capitals: back to naming one, nothing is named for it yet.
   const back = current(round);
   if (back && round.phase === 'asking' && round.step === 'answer') delete round.chosen[back.id];
@@ -1035,7 +979,7 @@ function onUndo() {
     const what = res.undid === 'skipped' ? '"Skip"'
       : line?.typed !== undefined ? `"${line.typed}"`
       : answerOf(placeOf(line?.clicked)) || 'that';
-    feedback(`Took back ${what}.`);
+    feedback(TEXT.tookBack(what));
   }
   afterMove();
   // A taken-back typed answer comes back into the box, to be fixed.
@@ -1052,33 +996,22 @@ function onUndo() {
 // answer becomes the heading, in blue (updateBar), and the line under it
 // says what was typed and what to do (Tyler, 2026-11-21).
 function reveal(target, said) {
-  if (flagRound()) {
-    if (typingRound()) { board.nameShown(target.name); feedback(`${said} Type ${target.name} to go on.`.trim(), '', true); }
-    else { board.scrollTo(target.id); feedback(`${said} Its flag is outlined: click it to go on.`.trim(), 'reveal', true); }
+  const shown = () => {
+    const [text, kind] = words().shown({ set, target, said, capital: quiz().several ? capitalShown(target) : null });
+    feedback(text, kind, true);
+  };
+  if (onBoard()) {
+    if (typingRound()) { board.nameShown(target.name); feedback(TEXT.goOn(said, target.name), '', true); }
+    else { board.scrollTo(target.id); shown(); }
     return;
   }
-  if (target.kind === 'city') map.ensureVisibleAt(target.at);
+  if (dotRound()) map.ensureVisibleAt(target.at);
   else map.ensureVisible(answerId(target));
   if (placing()) {
     syncPlacing();
-    feedback(`${said} ${answerOf(target)} is here: click it to go on.`.trim(), 'reveal', true);
-  } else if (typingRound()) feedback(`${said} Type ${answerOf(target)} to go on.`.trim(), '', true);
-  else if (roundLayer() === 'capital') {
-    const cap = capitalShown(target);
-    const role = severalCapitals(answerId(target)) ? ` (its ${cap.role} capital)` : '';
-    feedback(`${said} ${cap.name} is in ${target.name}${role}.`.trim(), 'reveal', true);
-  }
-  else if (cityRound()) {
-    const label = cityLabel(target);
-    feedback(`${said} ${label}${label.includes(',') ? ',' : ''} is in blue: click it to go on.`.trim(), 'reveal', true);
-  }
-  else feedback(`${said} ${target.name} is in ${whereIs(target)}.`.trim(), 'reveal', true);
-}
-
-function whereIs(place) {
-  const sub = place.subregion;
-  if (sub) return sub === 'Caribbean' ? 'the Caribbean' : sub;
-  return set.scopes.find((sc) => sc.regions?.length === 1 && sc.regions[0] === place.region)?.name || 'the blue';
+    feedback(TEXT.here(said, answerOf(target)), 'reveal', true);
+  } else if (typingRound()) feedback(TEXT.goOn(said, answerOf(target)), '', true);
+  else shown();
 }
 
 // ----- pause: the clock stops, the map is blurred, nothing can be clicked -----
@@ -1133,12 +1066,11 @@ function feedback(text, kind = '', sticky = false) {
 const CITY_HIT_PX = 30;
 let hoveredPoint = null;
 function hoverPoint(id) {
-  const on = round && !round.question.typed && round.phase !== 'done'
-    && (roundLayer() === 'capital' || (cityRound() && !round.settings.hidePoints));
+  const on = round && !round.question.typed && round.phase !== 'done' && round.settings.points && !round.settings.hidePoints;
   if (!on) id = null;
   if (id === hoveredPoint) return;
   // Capitals: every capital of the hovered country (several, for a few).
-  const ids = (x) => (x && roundLayer() === 'capital' ? [x, ...pointIdsOf(x)] : x ? [x] : []);
+  const ids = (x) => (x && quiz().several ? [x, ...pointIdsOf(x)] : x ? [x] : []);
   for (const x of ids(hoveredPoint)) map.unmark(x, 'hovered');
   hoveredPoint = id;
   for (const x of ids(id)) map.mark(x, 'hovered');
@@ -1165,7 +1097,7 @@ function updateBar() {
     $('#prompt').innerHTML = placing() && round.phase === 'asking' ? `Where is ${bold}? Click it.`
       : round.question.typed
         ? (round.phase === 'revealed' ? `<span class="answer">${esc(name)}</span>`
-          : esc(roundLayer() === 'capital' && severalCapitals(answerId(target)) ? capitalsPrompt(target)
+          : esc(quiz().several && severalCapitals(set, answerId(target)) ? capitalsPrompt(target)
             : round.question.prompt(target, { pin: usesPin(), noun: set.noun.one })))
         : esc(round.question.prompt(target, { answer: name, noun: set.noun.one })).replace(esc(name), bold);
     $('#cursor-target').textContent = name;
@@ -1202,8 +1134,8 @@ function endRound() {
   feedback('');
   updateBar();
   syncPlacing();
-  if (round.settings.place) setPoints(capitalPoints(round.queue));  // every capital asked, coloured
-  if (cityRound()) setPoints(layerPoints(placesInScope(set, round.scope, 'city')));  // every city of the region, coloured
+  if (round.settings.place) setPoints(quiz().points(set, round.queue));  // every capital asked, coloured
+  if (dotRound()) setPoints(quiz().points(set, quiz().targets(set, round.scope)));  // every city of the region, coloured
   syncMarks(true);  // the whole round's colours, behind the end screen
   setPin(null);
   renderEnd();
@@ -1225,10 +1157,10 @@ function renderEnd() {
       ? (round.question.typed ? 'typed for ' : 'clicked for ') + round.wrongFor[p.id].map((id) => answerOf(placeOf(id))).join(', ')
       : o === 'miss' ? 'missed' : `${o} tries`;
     const li = document.createElement('li');
-    const name = esc(p.name);
-    const what = roundLayer() === 'capital' ? `${esc(answerOf(p))} <span class="muted">(${name})</span>`
-      : cityRound() ? (cityLabel(p) === p.name ? name : `${name} <span class="muted">(${esc(countryOf(p))})</span>`)
-      : flagRound() ? `<img class="mini-flag" src="${esc(flagOf(set, p.id).url)}" alt="">${name}` : name;
+    const e = quiz().entry(set, p, { capital: quiz().several ? capitalShown(p) : null });
+    const img = quiz().image(set, p);
+    const what = (img ? `<img class="mini-flag" src="${esc(img)}" alt="">` : '') + esc(e.name)
+      + (e.aside ? ` <span class="muted">(${esc(e.aside)})</span>` : '');
     li.innerHTML = `<span class="tint-swatch tint-${swatch}"></span>${what} <span class="muted">${esc(note)}</span>`;
     list.appendChild(li);
   }
@@ -1302,9 +1234,6 @@ async function boot() {
     return;
   }
   map = createMap($('#map'), { places: set.places, shapes: mainShapes(set), lakes: set.lakes });
-  names = createNames(set.places);
-  capitalNames = createCapitalNames(set);
-  cityNames = createCityNames(set);
   map.onClick(onMapClick);
   panels = createPanels({
     main: map, set, container: $('#panels'), areas: $('#panel-areas'),
@@ -1336,7 +1265,7 @@ async function boot() {
   $('#panels-toggle').onclick = () => setPanelsOn(!panelsOn);
   $('#panels').addEventListener('mouseleave', () => { $('#cursor-box').hidden = true; });
   $('#to-menu').onclick = showMenu;
-  if (layer !== 'location' && !set.layers?.[layer]) layer = 'location';
+  if (!quizOf(layer).has(set)) layer = 'location';
   const seenReady = loadSeenToday();
   menu = createMenu({
     set, loadSet, pausedLayers: PAUSED_LAYERS, trackingPaused: () => view.trackingPaused,
@@ -1368,7 +1297,7 @@ async function boot() {
     if (scopeOf(set, playScope)) startRound(playScope);
   }
 
-  window.geo = { set, map, panels, board, menu, store, names, capitalNames, cityNames, get round() { return round; }, startRound, showMenu };
+  window.geo = { set, map, panels, board, menu, store, get round() { return round; }, startRound, showMenu };
 }
 
 boot();
