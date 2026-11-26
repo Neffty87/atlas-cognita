@@ -81,8 +81,9 @@ const state = {
   qtype: pick('q', ['locate', 'name'], 'locate'),
   mode: pick('mode', ['easy', 'normal', 'hard'], 'normal'),
   info: false,
-  buttons: pick('btn', ['current', 'ink', 'bar'], 'current'),       // the button style
-  nest: pick('nest', ['chevron', 'hover', 'trail', 'open'], 'chevron'),  // how North America shows it opens
+  heads: pick('heads', ['plain', 'ruled'], 'ruled'),                // What / Where / How: as before, or with a rule
+  rows: pick('rows', ['beside', 'divided', 'above', 'none'], 'beside'), // Question and Mode's labels
+  nest: pick('nest', ['name', 'count'], 'name'),                     // North America's chevron: after the name, or before the count
   dd: params.get('dd') !== '0',                                     // What as a dropdown (Tyler: yes)
   ddOpen: false,
   naOpen: null,   // North America's folder: open or shut (null: open when it or the US is picked)
@@ -166,38 +167,37 @@ function buildColumn() {
   }
 
   // Where: a tree. North America is a folder that opens to the United States,
-  // a region like the others, one level down.
-  //   chevron   a chevron in a gutter on the left (round 3)
-  //   hover     the same, shown only while the mouse is over the list (or it's open)
-  //   trail     no gutter; an arrow at the row's right end, after the count
-  //   open      always open: no arrow at all, the United States always shown under it
-  const naOpen = state.nest === 'open' || (state.naOpen ?? (state.where === 'north-america' || state.where === 'us'));
-  $('#where').dataset.nest = state.nest;
+  // a region like the others, one level down. Its chevron sits after the name
+  // (or just before the count: switch). A click on the chevron opens or shuts
+  // it; a click on the row picks it (and opens it); picking it again (a click,
+  // or Enter from the keyboard) opens or shuts it.
+  const naOpen = state.naOpen ?? (state.where === 'north-america' || state.where === 'us');
   const usOk = Boolean(sets.us) && state.what !== 'city';
   const row = (id, name, count, level, { folder = false, disabled = false, title = '' } = {}) => {
     const r = document.createElement('div');
     r.className = `node lvl${level}` + (folder ? ' folder' : '');
     r.setAttribute('role', 'treeitem');
-    let twisty = null;
-    if (folder && state.nest !== 'open') {
-      r.setAttribute('aria-expanded', String(naOpen));
-      const t = document.createElement('button');
-      t.className = 'twisty' + (naOpen ? ' open' : '');
-      t.innerHTML = CHEVRON;
-      t.title = naOpen ? 'Close' : 'Open: the United States';
-      t.setAttribute('aria-label', (naOpen ? 'Close ' : 'Open ') + name);
-      t.onclick = () => { state.naOpen = !naOpen; buildColumn(); $('#where .twisty').focus(); };
-      twisty = t;
-    }
-    if (twisty && state.nest !== 'trail') r.append(twisty);
-    else r.append(Object.assign(document.createElement('span'), { className: 'twisty-gap' }));
-    const b = button('', state.where === id, () => { state.where = id; if (id === 'north-america') state.naOpen = true; update(); });
+    const chev = folder ? `<span class="chev${naOpen ? ' open' : ''}" title="${naOpen ? 'Close' : 'Open: the United States'}">${CHEVRON}</span>` : '';
+    const b = button('', state.where === id, (e) => {
+      if (folder && (e.target.closest('.chev') || state.where === id)) {
+        state.naOpen = !naOpen;
+        buildColumn();
+        $('#where .folder button').focus();
+        return;
+      }
+      state.where = id;
+      if (folder) state.naOpen = true;
+      update();
+    });
     b.classList.add('region');
-    b.innerHTML = `<span>${name}</span><span class="count">${count}</span>`;
+    b.innerHTML = state.nest === 'count'
+      ? `<span>${name}</span><span class="count">${chev}${count}</span>`
+      : `<span class="nm">${name}${chev}</span><span class="count">${count}</span>`;
+    if (folder) b.setAttribute('aria-expanded', String(naOpen));
+    if (folder && !naOpen && state.where === 'us') b.classList.add('holds');   // shut, with the pick inside it
     b.disabled = disabled;
     if (title) b.title = title;
     r.append(b);
-    if (twisty && state.nest === 'trail') r.append(twisty);
     return r;
   };
   const nodes = [];
@@ -600,8 +600,9 @@ function drawFlagDiagram(svg, el, typed) {
 
 function update() {
   const url = new URL(location.href);
-  for (const [k, v] of Object.entries({ p: state.p, btn: state.buttons, nest: state.nest, what: state.what, where: state.where, q: state.qtype, mode: state.mode })) url.searchParams.set(k, v);
-  $('#col').dataset.buttons = state.buttons;
+  for (const [k, v] of Object.entries({ p: state.p, heads: state.heads, rows: state.rows, nest: state.nest, what: state.what, where: state.where, q: state.qtype, mode: state.mode })) url.searchParams.set(k, v);
+  $('#col').dataset.heads = state.heads;
+  $('#col').dataset.rows = state.rows;
   history.replaceState(null, '', url);
   const had = document.activeElement?.closest('#col') ? document.activeElement.closest('.seg, #where, .dd')?.id : null;
   buildColumn();
@@ -666,13 +667,15 @@ $('#play-btn').onclick = () => {
 
 function syncDev() {
   for (const b of document.querySelectorAll('[data-dev="p"] button')) b.classList.toggle('pressed', b.dataset.value === state.p);
-  for (const b of document.querySelectorAll('[data-dev="buttons"] button')) b.classList.toggle('pressed', b.dataset.value === state.buttons);
+  for (const b of document.querySelectorAll('[data-dev="heads"] button')) b.classList.toggle('pressed', b.dataset.value === state.heads);
+  for (const b of document.querySelectorAll('[data-dev="rows"] button')) b.classList.toggle('pressed', b.dataset.value === state.rows);
   for (const b of document.querySelectorAll('[data-dev="nest"] button')) b.classList.toggle('pressed', b.dataset.value === state.nest);
   const dark = root.dataset.theme === 'dark' || (root.dataset.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   for (const b of document.querySelectorAll('[data-dev="theme"] button')) b.classList.toggle('pressed', b.dataset.value === (dark ? 'dark' : 'light'));
 }
 for (const b of document.querySelectorAll('[data-dev="p"] button')) b.onclick = () => { state.p = b.dataset.value; update(); };
-for (const b of document.querySelectorAll('[data-dev="buttons"] button')) b.onclick = () => { state.buttons = b.dataset.value; update(); };
+for (const b of document.querySelectorAll('[data-dev="heads"] button')) b.onclick = () => { state.heads = b.dataset.value; update(); };
+for (const b of document.querySelectorAll('[data-dev="rows"] button')) b.onclick = () => { state.rows = b.dataset.value; update(); };
 for (const b of document.querySelectorAll('[data-dev="nest"] button')) b.onclick = () => { state.nest = b.dataset.value; update(); };
 for (const b of document.querySelectorAll('[data-dev="theme"] button')) {
   b.onclick = () => { settings = applySettings({ ...settings, theme: b.dataset.value }); syncSettings(); syncDev(); };

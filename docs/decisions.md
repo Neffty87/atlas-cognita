@@ -2445,3 +2445,22 @@ can drop below the fold.
 - **Stats and Settings at the very bottom**, Play just above them, the
   info line above Play.
 Checked by screenshot at 1360 × 800, light and dark, every switch.
+
+### Menu round 4 notes, round 5 (Tyler, 2026-11-25)
+
+- **Chevron:** best to the right of North America's name (or left of its
+  count; probably the name). Built both (switch "Chevron: After the name |
+  Before the count"); the gutter is gone. A click on the chevron opens or
+  shuts the folder; a click on the row picks it and opens it; picking it
+  again (click or Enter) opens or shuts it. With the United States picked
+  and the folder shut, North America shows in blue (builder's call, so the
+  pick is never hidden).
+- **Info:** just the (i), in blue, no caption, above Play.
+- **Hierarchy:** What / Where / How and Question / Mode looked like the same
+  level. Switch "Headings: Plain | Ruled" (ruled: the section headings in
+  ink with a hairline to the right; the default now) and "Question/Mode
+  labels: Beside | Divided (a rule between the word and its choices) |
+  Above (the word on its own line) | None (no words)".
+- **Button styles: back to the original** (Ink and Bar dropped, with
+  Raised and Marker before them).
+Checked by screenshot at 1360 × 800, light and dark, every switch.

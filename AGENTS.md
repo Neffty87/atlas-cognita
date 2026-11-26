@@ -407,7 +407,11 @@ tools/build_city_candidates.py`
   fixed at the bottom with the info line above it. **Round 4:** What is a
   dropdown (no captions); switches for the North America mark (chevron,
   on hover, arrow right, always open) and buttons (Current / Ink / Bar);
-  Stats and Settings at the very bottom. **Waiting on Tyler.**
+  Stats and Settings at the very bottom. **Round 5:** the chevron after
+  North America's name (or before its count), a blue (i) alone, the
+  original buttons only, switches for ruled headings and for Question /
+  Mode's labels (beside, divided, above, none). **Waiting on Tyler; the
+  right panel (preview) is next.**
 
 ## Working agreement
 

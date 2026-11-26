@@ -36,7 +36,15 @@ button.region {
   flex: 1; display: flex; justify-content: space-between; gap: 8px;
   border-color: transparent; padding: 5px 8px; font-size: 13px; white-space: nowrap;
 }
-.kids { margin-left: 29px; padding-left: 0; border-left: 1px solid var(--rule); }
+.kids { margin-left: 9px; padding-left: 0; border-left: 1px solid var(--rule); }
+/* North America's chevron: after its name, or just before its count. */
+.chev { display: inline-flex; vertical-align: -1px; margin-left: 7px; color: var(--ink-mid); padding: 0 2px; }
+.count .chev { margin: 0 6px 0 0; }
+.chev svg { transition: transform 120ms; }
+.chev.open svg { transform: rotate(90deg); }
+button.region:hover:not(:disabled) .chev, button.region.pressed .chev { color: inherit; }
+button.region.holds { color: var(--look-here); }
+button.region.holds .chev, button.region.holds .count { color: var(--look-here); }
 .kids .twisty-gap { width: 10px; }
 /* The folder's other looks (switch: North America). */
 #where[data-nest="hover"] .twisty:not(.open) { opacity: 0; transition: opacity 120ms; }
@@ -71,11 +79,9 @@ button:hover:not(:disabled) .count, button.pressed .count { color: inherit; }
 #lower { margin-top: auto; padding-top: 18px; }
 #foot-wrap { position: relative; margin-top: 18px; }
 #foot { display: flex; gap: 16px; align-items: center; font-size: 12px; }
-button.textish {
-  display: flex; align-items: center; gap: 6px; margin: 10px 0 0;
-  border: 0; padding: 0; background: none; color: var(--ink-mid); font-size: 12px;
-}
-button.textish:hover:not(:disabled), button.textish.on { background: none; color: var(--look-here); }
+/* The info button: a blue (i), nothing else. */
+#info { display: block; margin: 10px 0 0; border: 0; padding: 0; line-height: 0; background: none; color: var(--look-here); }
+#info:hover:not(:disabled), #info.on { background: none; color: var(--look-here); opacity: 0.7; }
 #explain {
   margin: 8px 0 0; padding: 8px 10px; font-size: 12px; line-height: 1.45;
   border-left: 2px solid var(--look-here); background: var(--cal-empty);
@@ -188,36 +194,20 @@ body[data-p="c"] #diagram { top: 210px; }
   #title { font-size: 24px; }
 }
 
-/* ===== button styles (switch: Buttons) =====
-   current  the game's: square, hover fills ink, the pick fills blue
-   ink      the pick fills ink (paper text), no blue; hover is a faint tint;
-            list rows and the dropdown's options have no boxes
-   bar      no boxes at all: the pick is full ink with a short blue bar (under
-            a word in a row of choices, at the left of a list row); the rest
-            quieter; hover is a faint tint */
+/* ===== the column's levels (switches: Headings, Question/Mode labels) =====
+   Headings ruled: What / Where / How in ink with a hairline to the right,
+   so they read as a level above Question and Mode. */
+#col[data-heads="ruled"] .step > h2.caption { color: var(--ink); display: flex; align-items: center; gap: 10px; }
+#col[data-heads="ruled"] .step > h2.caption::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+#col[data-heads="ruled"] .step { margin-bottom: 22px; }
 
-#col[data-buttons="ink"] :is(.seg button, button.region, .dd-list button).pressed,
-#col[data-buttons="ink"] :is(.seg button, button.region, .dd-list button).pressed:hover:not(:disabled) {
-  background: var(--ink); color: var(--paper); border-color: var(--ink);
-}
-#col[data-buttons="ink"] :is(.seg button, button.region, .dd-list button, .dd-trigger):hover:not(:disabled):not(.pressed) {
-  background: var(--cal-empty); color: var(--ink);
-}
-#col[data-buttons="ink"] .seg button.pressed + button { border-left-width: 0; }
-
-#col[data-buttons="bar"] .seg { gap: 2px 4px; }
-#col[data-buttons="bar"] :is(.seg button, button.region, .dd-list button) {
-  border: 0; background: none; color: var(--ink-mid);
-}
-#col[data-buttons="bar"] .seg button { padding: 4px 8px 6px; }
-#col[data-buttons="bar"] .seg button + button { border-left-width: 0; }
-#col[data-buttons="bar"] :is(.seg button, button.region, .dd-list button):hover:not(:disabled) {
-  background: var(--cal-empty); color: var(--ink);
-}
-#col[data-buttons="bar"] :is(.seg button, button.region, .dd-list button).pressed,
-#col[data-buttons="bar"] :is(.seg button, button.region, .dd-list button).pressed:hover:not(:disabled) {
-  background: none; color: var(--ink); font-weight: 600;
-}
-#col[data-buttons="bar"] .seg button.pressed { box-shadow: inset 0 -2px 0 var(--look-here); }
-#col[data-buttons="bar"] :is(button.region, .dd-list button).pressed { box-shadow: inset 3px 0 0 var(--look-here); background: var(--cal-empty); }
-#col[data-buttons="bar"] .count { font-weight: normal; }
+/* Question and Mode's labels:
+   beside   as before: a quiet word to the left
+   divided  the same with a thin rule between the word and its choices
+   above    the word on its own line, smaller, over its choices
+   none     no words: the choices speak for themselves */
+#col[data-rows="divided"] .pair > .muted { width: 78px; padding-right: 10px; border-right: 1px solid var(--rule); line-height: 26px; }
+#col[data-rows="above"] .pair { flex-direction: column; align-items: flex-start; gap: 4px; margin-bottom: 12px; }
+#col[data-rows="above"] .pair > .muted { width: auto; font-size: 11px; }
+#col[data-rows="none"] .pair > .muted { display: none; }
+#col[data-rows="none"] .pair { margin-bottom: 8px; }
