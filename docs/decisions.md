@@ -10,9 +10,8 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   plays it and reacts; a warm dark, if he wants one. Nothing goes into the game until Tyler has
   approved and tested it. See "Warm colours, sketched".
 
-- **Home page (2026-11-26):** round 3 of Plate (`sketch/home.html`, see
-  "Home page, round 3" and "round 4"): the region colours (Tyler kept the
-  every-region preview); the map's placing; dots (none for now); the
+- **Home page (2026-11-26):** built into the game (see "Home page built");
+  the region colours (Tyler kept the every-region preview); the map's placing; dots (none for now); the
   Info page's wording (all of it, `sketch/info.html`); the repo URL for the
   GitHub link (Info); whether the game opens on the home page.
 
@@ -2986,3 +2985,26 @@ it warm." Settings > Theme is now Auto | Light | Dark | **Warm**.
   gained the button too). The stats page's Recall scale (Excel colours) is
   unchanged.
 - Light and Dark are untouched.
+
+## Home page built (Tyler, 2026-11-26)
+
+Tyler: "build the home page into the game". From `sketch/home.html` round
+4 (now frozen, with `sketch/info.html`):
+
+- `home.html` + `src/home.js` + `src/home.css`: the page. The server's `/`
+  is now the home page (`tools/serve.py` `home_at_root`), so play.bat and
+  the shortcuts open on it; the menu is still `index.html`. A server
+  started before this change has the old list of files: close the
+  "Atlas Cognita server" window and run play.bat again.
+- `info.html` + `src/info.js`: the Info page; its "Home" button goes back.
+- The sketch's switches are gone: no dots, Play always shows every region
+  (`--region-*` colours, now in tokens.css), no T key. Keys 1-4 stay.
+- The menu has **Home** before Stats and Settings (`#menu-home`; main.js
+  `openHome` waits for clicks to be saved, as Stats does). The stats page's
+  "Menu" and the end screen's "Menu" still go to the menu.
+- Tests: a "home page" group (entries, numbers, the bar, the mouse through
+  the title, keys 3/Esc and the Tab order, the settings saved, Info's
+  numbers, the menu's Home), home.css in the named-values check, and a
+  server test that `/` is the home page.
+
+Placeholders as before: Info's wording and the GitHub link (no remote).

@@ -503,6 +503,14 @@ tools/build_city_candidates.py`
   tests pass; checked by screenshot (menu, round, stats). **Tyler: don't implement
   until he has approved and tested the colours.** No game code changed.
 
+- **2026-11-26: the home page is in the game** (`docs/decisions.md`,
+  "Home page built"). `home.html` (+ `src/home.js`, `src/home.css`) is the
+  server's `/`: the world map with 01 Play (menu), 02 Stats, 03 Settings
+  (in place), 04 Info (`info.html` + `src/info.js`); keys 1-4; hovering
+  previews on the map. The menu has Home. `sketch/home.*` and
+  `sketch/info.*` are frozen. 265 browser tests and 10 server tests pass.
+  **A running server must be restarted** to serve the new pages.
+
 ## Working agreement
 
 Same as `personal-web`: Tyler owns look, feel, wording and naming; Claude owns
@@ -525,14 +533,17 @@ they work with Tab / Shift+Tab instead, with a focus ring when moving by
 keyboard. End screen: buttons in visual order, Tab wraps inside the panel,
 focus on Replay misses, else Play again. Menu (Tyler's scheme, 2026-11-25):
 Tab moves between sections (What, Where, Question, Mode, (i), Play, Stats,
-Settings), a tap of Shift alone steps to the next option in a section, Tab
+Settings; Home comes before Stats since 2026-11-26), a tap of Shift alone steps to the next option in a section, Tab
 picks it and moves on, Enter picks it and stays, Esc goes back; focus
 starts on Play; a help line shows by the (i) while keys are in use.
 
 ## Layout
 
 ```
-index.html              the page: #menu column, #end column, map (+ #ticks, #hud, #menu-preview), bottom #bar
+home.html               the home page, the server's "/": src/home.js draws the map (canvas), the four
+                        entries (keys 1-4), the numbers, the settings panel; src/home.css styles it and info.html
+info.html               the Info page (quizzes, projection figure, sources, credit); src/info.js counts and draws
+index.html              the menu and the rounds: #menu column, #end column, map (+ #ticks, #hud, #menu-preview), bottom #bar
                         (#mode-tag #score #timer, #answer, #keys), saving warning
 play.bat                double-click: starts the server if needed, opens the browser
 tools/make_shortcuts.ps1  makes the Desktop + Start menu "Atlas Cognita" shortcuts to play.bat and
@@ -610,12 +621,11 @@ sketch/city-dots.*      the Cities dots' colours (2026-11-25), four tests: edge 
                         game's CSS, overrides --map-city, --map-city-ring, --map-city-hover per map.
 sketch/menu.*          the menu redesign (2026-11-25/26); built into the game as src/menu.js. Frozen
                         (menu-round1.* too).
-sketch/home.*          the home page (2026-11-26), round 3: Plate, still map, keys 1-4, Play/dots switches. Real log and
-                        the game's settings (saved). home-round1.*: all three looks, frozen.
+sketch/home.*          the home page sketch (2026-11-26), round 4; built into the game as home.html. Frozen
+                        (home-round1.* too: all three looks).
 sketch/warm.*          warm light colour schemes (2026-11-26) on a still round screen: papers A-D,
                         answer hues, Hard / end screen / city dots; swaps --grey-* inline. Waiting on Tyler.
-sketch/info.*          the Info page off the home page: about, projection figure, sources, credit
-                        (the GitHub link is a placeholder: no remote yet)
+sketch/info.*          the Info page sketch; built into the game as info.html. Frozen.
 sketch/capital-dots.*   capitals in the cities' dot look, capitals' behaviour (2026-11-25): Look switch
                         (now / cities' dots / cities' colours at capital sizes), modes, measured sizes.
                         Tyler picked the cities' dots for both at one size between; in the game. Frozen.

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Atlas Cognita</title>
+  <script>
+    // The theme before the first paint, as index.html does (no flash of the wrong ground).
+    try { document.documentElement.dataset.theme = JSON.parse(localStorage.getItem('atlas-cognita.settings') ?? localStorage.getItem('geo-trainer.settings')).theme || 'system'; } catch {}
+  </script>
+  <link rel="stylesheet" href="src/tokens.css">
+  <link rel="stylesheet" href="src/app.css">
+  <link rel="stylesheet" href="src/home.css">
+  <script src="vendor/d3.min.js"></script>
+</head>
+<!-- The home page: the server's "/" (tools/serve.py), so play.bat and the
+     shortcuts open here. Play goes to the menu (index.html), Stats to
+     stats.html, Info to info.html; Settings opens in place. src/home.js
+     draws it all; see the top of that file. -->
+<body>
+  <main id="home"></main>
+  <script type="module" src="src/home.js"></script>
+</body>
+</html>

@@ -1,7 +1,8 @@
 """Local server for Atlas Cognita, the geography trainer.
 
 Serves the game's files (never cached, so an edited file always shows up on
-reload) and keeps the click log:
+reload) and keeps the click log. "/" is the home page (home.html); the
+menu and the rounds are index.html.
 
   POST /api/log   body: a JSON array of events; each is appended to
                   log/clicks.jsonl as one line. Replies {"written": n}.
@@ -35,7 +36,7 @@ import threading
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 MAX_BODY = 1_000_000
 # The top-level files and folders the pages load; everything else is a 404.
-PUBLIC = {"", "index.html", "stats.html", "src", "data", "vendor", "tests", "sketch", "style"}
+PUBLIC = {"", "home.html", "index.html", "stats.html", "info.html", "src", "data", "vendor", "tests", "sketch", "style"}
 _log_lock = threading.Lock()
 
 
@@ -109,9 +110,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         origin = self.headers.get("Origin")
         return origin is None or origin.lower() in {"http://" + h for h in self.own_hosts()}
 
+    def home_at_root(self):
+        """The root is the home page (2026-11-26; it was the menu)."""
+        path, sep, query = self.path.partition("?")
+        if path == "/":
+            self.path = "/home.html" + sep + query
+
     def do_GET(self):
         if not self.host_ok():
             return self.send_error(403, "unknown host")
+        self.home_at_root()
         path = self.path.split("?")[0]
         if path == "/api/ping":
             return self.send_json(200, {"ok": True})
@@ -130,6 +138,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_HEAD(self):
         if not self.host_ok():
             return self.send_error(403, "unknown host")
+        self.home_at_root()
         if not is_public(self.translate_path(self.path)):
             return self.send_error(404)
         return super().do_HEAD()

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Info · Atlas Cognita</title>
+  <script>
+    try { document.documentElement.dataset.theme = JSON.parse((localStorage.getItem('atlas-cognita.settings') ?? localStorage.getItem('geo-trainer.settings'))).theme || 'system'; } catch {}
+  </script>
+  <link rel="stylesheet" href="src/tokens.css">
+  <link rel="stylesheet" href="src/app.css">
+  <link rel="stylesheet" href="src/home.css">
+  <script src="vendor/d3.min.js"></script>
+</head>
+<!-- The Info page, off the home page (home.html): the quizzes, the map
+     projection, where the data comes from, what it's built with, your data,
+     and the credit. The words are placeholders for Tyler; the numbers are
+     counted from the data (src/info.js). -->
+<body class="info-page">
+  <main class="info">
+    <div class="info-top">
+      <a class="info-back" href="home.html" title="Back to the home page">Home</a>
+    </div>
+    <h1>Info</h1>
+    <section>
+      <h2 class="caption">Quizzes</h2>
+      <ul>
+        <li><b>Countries</b>: <span class="num" data-n="countries"></span> countries; click them on the map, or name the one shown.</li>
+        <li><b>Capitals</b>: <span class="num" data-n="capitals"></span> capitals (<span class="num" data-n="several"></span> countries have more than one), from naming the country to placing the capital yourself.</li>
+        <li><b>Flags</b>: every country's flag, and the <span class="num" data-n="usFlags"></span> of the US states and D.C.; pick it from a grid, or name it.</li>
+        <li><b>Cities</b>: the world's <span class="num" data-n="cities"></span> leading cities; click the dot, or name the city and its country.</li>
+        <li><b>US states</b>: the <span class="num" data-n="states"></span> states and D.C., with their capitals and flags.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="caption">The map</h2>
+      <div>
+        <figure>
+          <svg id="projection" viewBox="0 0 640 320" role="img" aria-label="The world on the Equal Earth projection, with circles of equal size on the ground"></svg>
+          <figcaption>Equal Earth, centred on 10°E. Every blue circle covers the same area on the ground, and on the map too.</figcaption>
+        </figure>
+        <p><b>Equal Earth</b> (Bojan Šavrič, Tom Patterson and Bernhard Jenny, 2018) is an equal-area projection:
+          countries keep their true sizes against each other, so Greenland is not as big as Africa.
+          Each region is the same projection turned to its own centre and fitted to the window.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="caption">Data</h2>
+      <dl>
+        <dt>Countries, states</dt><dd><a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a>, 1:50m (public domain)</dd>
+        <dt>Lakes</dt><dd>Natural Earth, 1:50m lakes: the <span class="num" data-n="lakes"></span> biggest</dd>
+        <dt>Capitals</dt><dd>Natural Earth populated places, checked by hand</dd>
+        <dt>Flags</dt><dd><a href="https://flagpedia.net/" target="_blank" rel="noopener">Flagpedia</a> (flagcdn.com), from Wikimedia Commons; US state flags from <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a> (public domain)</dd>
+        <dt>Cities</dt><dd>Kearney's Global Cities Index 2025 and the Mori Memorial Foundation's Global Power City Index 2025: the top 75 of both, with three swaps</dd>
+      </dl>
+    </section>
+
+    <section>
+      <h2 class="caption">Built with</h2>
+      <dl>
+        <dt>Drawing</dt><dd><a href="https://d3js.org/" target="_blank" rel="noopener">D3</a> 7.9 (ISC licence)</dd>
+        <dt>Type</dt><dd>Silkscreen and VT323 (SIL Open Font License), Cascadia Mono</dd>
+        <dt>Colours</dt><dd><a href="https://www.radix-ui.com/colors" target="_blank" rel="noopener">Radix Colors</a> (MIT); Excel's red, yellow and green for Recall</dd>
+        <dt>Running</dt><dd>A small Python server on this computer; no accounts, nothing sent anywhere</dd>
+      </dl>
+    </section>
+
+    <section>
+      <h2 class="caption">Your data</h2>
+      <p>Answers are saved to <code>log/clicks.jsonl</code> in the game's folder, one line per click.
+        <b>Pause tracking</b> in Settings plays rounds without saving them.</p>
+    </section>
+
+    <section>
+      <h2 class="caption">Credit</h2>
+      <p class="info-credit">Made by Tyler &amp; Claude · <a id="repo" href="https://github.com/" target="_blank" rel="noopener">GitHub</a></p>
+    </section>
+  </main>
+  <script type="module" src="src/info.js"></script>
+</body>
+</html>

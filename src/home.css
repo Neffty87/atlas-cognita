@@ -1,0 +1,104 @@
+/* The home page (home.html, src/home.js) and the Info page (info.html,
+   src/info.js): Tyler's design from sketch/home.html (2026-11-26). On top
+   of app.css; named values only (a test checks). */
+
+body { display: block; overflow: hidden; }
+#home { position: fixed; inset: 0; }
+a { color: inherit; }
+a:focus { outline: none; }
+a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ===== the plate ===== */
+
+.plate { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.plate-map { position: relative; min-height: 0; overflow: hidden; }
+.plate canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* Words over the map keep a halo of the ground, so lines never run through them. */
+.plate-tr, .plate-title, .plate-nav > .entry {
+  text-shadow: 0 0 2px var(--paper), 0 0 5px var(--paper), 0 0 9px var(--paper), 0 0 14px var(--paper);
+}
+.plate-tr { position: absolute; top: 20px; right: 28px; text-align: right; pointer-events: none; }
+.plate-num { font: 68px/1 var(--font-big); letter-spacing: 0.02em; }
+.plate-tr .caption { margin-top: 6px; }
+.plate-facts { margin-top: 10px; font-size: 12px; color: var(--ink-mid); line-height: 1.6; }
+
+/* The title and entries, up from the bar (a little lower than round 2's 72 px / 11% from the window's foot). */
+/* Only the entries (and the settings panel) take the mouse: the title and
+   the space round the entries let it through to the map below. */
+.plate-bl { position: absolute; left: 28px; bottom: max(32px, 5vh); pointer-events: none; }
+.plate-nav > .entry, .home-settings { pointer-events: auto; }
+.plate-nav { justify-items: start; }
+.plate-title { font: 76px/0.95 var(--font-big); margin: 0 0 28px; font-weight: normal; letter-spacing: -0.01em; }
+.plate-nav { display: grid; gap: 2px; width: max-content; }
+.entry, .entry:hover:not(:disabled) {
+  display: flex; align-items: baseline; gap: 14px;
+  padding: 4px 12px 4px 0; border: 0; background: none; color: var(--ink); text-decoration: none;
+}
+.entry .no { width: 20px; font: 13px/1 var(--font-big); color: var(--ink-mid); }
+.entry .name { font-size: 26px; line-height: 1.15; }
+.entry .name::after { content: " →"; color: var(--look-here); opacity: 0; transition: opacity 120ms; }
+button.entry .name::after { content: " +"; }
+button.entry.open .name::after { content: " −"; opacity: 1; }
+.entry:hover .name::after, .entry:focus-visible .name::after { opacity: 1; }
+.entry:hover .no, .entry:focus-visible .no, .entry.open .no { color: var(--look-here); }
+.entry:focus-visible { outline-offset: 0; }
+
+/* Settings: in the entries' Tab order, drawn in the bottom-right corner. */
+.home-settings { position: fixed; right: 28px; bottom: calc(42px + max(32px, 5vh)); width: 280px; z-index: 10; padding: 14px 16px; text-shadow: none; }
+.home-settings .setting:last-child { margin-bottom: 0; }
+
+/* The bar, as in the game (42 px), holding only the lat/long under the mouse. */
+.plate-bar {
+  height: 42px; display: flex; align-items: center; padding: 0 16px;
+  border-top: 1px solid var(--rule); background: var(--paper); font-size: 13px; line-height: 1;
+}
+.readout { color: var(--ink-mid); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 760px) {
+  .plate-title { font-size: 48px; }
+  .plate-num { font-size: 44px; }
+  .plate-bl { left: 16px; }
+  .home-settings { right: 16px; left: 16px; width: auto; }
+}
+
+/* ===== Info ===== */
+
+body.info-page { overflow: auto; }
+.info { max-width: 1080px; margin: 0 auto; padding: 40px 28px 64px; }
+.info-top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+/* Back to Home: a plain button, as the stats page's "Menu". */
+.info-back {
+  display: inline-block; padding: 5px 10px; border: 1px solid var(--rule);
+  color: var(--ink); text-decoration: none; font-size: 14px; line-height: 1.4;
+}
+.info-back:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.info h1 { font: 64px/1 var(--font-big); margin: 18px 0 32px; font-weight: normal; }
+.info section {
+  display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 8px 24px;
+  padding: 22px 0; border-top: 1px solid var(--rule);
+}
+.info section > h2 { margin: 3px 0 0; }
+.info section p, .info section li { max-width: 640px; line-height: 1.55; }
+.info section p { margin: 0 0 10px; }
+.info section ul { margin: 0; padding: 0; list-style: none; }
+.info section li { padding: 3px 0; }
+.info section li b { font-weight: 600; }
+.info .num { font-variant-numeric: tabular-nums; }
+.info dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 20px; margin: 0; }
+.info dt { color: var(--ink-mid); }
+.info dd { margin: 0; }
+.info figure { margin: 6px 0 14px; }
+.info figure svg { width: 100%; max-width: 640px; height: auto; display: block; }
+.info figcaption { font-size: 12px; color: var(--ink-mid); margin-top: 6px; }
+.info svg .sphere { fill: var(--map-sea); stroke: var(--ink-mid); stroke-width: 1; }
+.info svg .grat { fill: none; stroke: var(--map-graticule); stroke-width: 0.5; }
+.info svg .land { fill: var(--map-land); stroke: var(--map-border); stroke-width: 0.4; }
+.info svg .lake { fill: var(--map-sea); }
+.info svg .tissot { fill: var(--look-here); fill-opacity: 0.35; stroke: var(--look-here); stroke-width: 0.6; }
+.info-credit { font-size: 13px; }
+.info-credit a { text-underline-offset: 3px; }
+
+@media (max-width: 700px) {
+  .info section { grid-template-columns: 1fr; }
+  .info h1 { font-size: 44px; }
+}

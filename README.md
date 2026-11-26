@@ -13,6 +13,12 @@ run `play.bat`, which starts a small local server (a minimized window called
 If the project folder moves or is renamed, remake the shortcuts:
 `powershell -ExecutionPolicy Bypass -File tools\make_shortcuts.ps1`
 
+It opens on the **home page**: the world map with **Play**, **Stats**,
+**Settings** and **Info** (or press 1 to 4). Hover over one to see it on
+the map: Play colours the regions you can play, Stats colours every
+country by how often you get it right first time. **Info** says where the
+maps and data come from. The menu's **Home** comes back here.
+
 1. On the menu, pick **What** (Countries, Capitals, Flags or Cities),
    **Where** (World or a region; North America opens to the United
    States), and **How** (Click or Type; Easy, Normal or Hard), then

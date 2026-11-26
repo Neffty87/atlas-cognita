@@ -1021,7 +1021,7 @@ group('a round on the game page', () => {
 });
 
 group('look', () => {
-  for (const file of ['app.css', 'stats.css', 'menu.css']) {
+  for (const file of ['app.css', 'stats.css', 'menu.css', 'home.css']) {
     test(`${file} uses named values only: no raw colours`, async () => {
       const text = (await (await fetch('../src/' + file)).text()).replace(/\/\*[\s\S]*?\*\//g, '');
       const raw = text.match(/#[0-9a-f]{3,8}\b(?=[^{}]*;)|\b(rgba?|hsla?|oklch|oklab|lab|lch|color)\(/gi) || [];
@@ -2985,6 +2985,97 @@ group('quizzes: one object per quiz (src/quizzes.js, src/quiz-text.js)', () => {
 });
 
 const results = document.getElementById('results');
+// ----- the home page and Info (home.html, info.html; 2026-11-26) -----
+
+group('home page', () => {
+  const savedSettings = localStorage.getItem(SETTINGS_KEY);
+  let frame;
+  const doc = () => frame.contentDocument;
+  const $f = (sel) => doc().querySelector(sel);
+  const W = () => frame.contentWindow;
+  async function open(page, ready) {
+    frame?.remove();
+    frame = document.createElement('iframe');
+    frame.style.cssText = 'position:absolute;left:-5000px;top:0;width:1360px;height:800px';
+    frame.src = page;
+    document.body.appendChild(frame);
+    for (let i = 0; i < 160 && !ready(); i++) await wait(50);
+    ok(ready(), `${page} did not load`);
+  }
+  const homeReady = () => { try { return Boolean(W()?.home && $f('.plate')); } catch { return false; } };
+  const key = (k) => W().dispatchEvent(new (W().KeyboardEvent)('keydown', { key: k, bubbles: true, cancelable: true }));
+
+  test('four entries in order, each to its page; the numbers at the top right; a bar with no words yet', async () => {
+    await open('../home.html', homeReady);
+    const entries = [...doc().querySelectorAll('.plate-nav > .entry')];
+    eq(entries.map((e) => [e.dataset.key, e.querySelector('.name').textContent, e.getAttribute('href')]),
+      [['1', 'Play', 'index.html'], ['2', 'Stats', 'stats.html'], ['3', 'Settings', null], ['4', 'Info', 'info.html']]);
+    const n = W().home.N;
+    eq($f('.plate-num').textContent, String(n.today).padStart(3, '0'));
+    ok($f('.plate-facts').textContent.includes(`${n.total.toLocaleString()} asked in all`), $f('.plate-facts').textContent);
+    eq([$f('.plate-bar').getBoundingClientRect().height, $f('.readout').textContent], [42, '']);
+  });
+  test('the mouse on the map: the lat/long in the bar, also through the title and round the entries', async () => {
+    const at = (el, dx, dy) => { const r = el.getBoundingClientRect(); return doc().elementFromPoint(r.left + dx(r), r.top + dy(r)); };
+    const title = $f('.plate-title'), play = $f('[data-key="1"]');
+    eq(at(title, () => 30, (r) => r.height / 2).tagName, 'CANVAS');
+    eq(at(play, (r) => r.width + 40, (r) => r.height / 2).tagName, 'CANVAS');
+    ok(at(play, () => 30, (r) => r.height / 2).closest('.entry') === play, 'Play does not take the mouse');
+    const canvas = $f('canvas'), r = canvas.getBoundingClientRect();
+    const [x, y] = W().home.plate.project([20, 5]);   // central Africa
+    canvas.dispatchEvent(new (W().MouseEvent)('mousemove', { clientX: r.left + x, clientY: r.top + y, bubbles: true }));
+    eq($f('.readout').textContent, '5°N 20°E');
+  });
+  test('3 opens Settings with the focus on the theme, Tab goes through it to Info, Esc closes it', async () => {
+    const panel = $f('#home-settings');
+    eq(panel.hidden, true);
+    key('3');
+    eq([panel.hidden, $f('[data-key="3"]').getAttribute('aria-expanded')], [false, 'true']);
+    ok(panel.contains(doc().activeElement) && doc().activeElement.dataset.themePick, 'the focus is not on the theme');
+    // In the page's Tab order: right after Settings, before Info.
+    const order = [...doc().querySelectorAll('a[href], button')].filter((b) => b.offsetParent !== null && b.tabIndex >= 0);
+    eq(order.indexOf($f('[data-key="3"]')) + 1, order.indexOf(panel.querySelector('button')));
+    eq(order.indexOf(panel.querySelector('[data-toggle="trackingPaused"]')) + 1, order.indexOf($f('[data-key="4"]')));
+    key('Escape');
+    eq([panel.hidden, doc().activeElement], [true, $f('[data-key="3"]')]);
+  });
+  test("its settings are the game's: a change is saved and applied", async () => {
+    try {
+      localStorage.removeItem(SETTINGS_KEY);
+      await open('../home.html', homeReady);
+      $f('[data-key="3"]').click();
+      $f('[data-theme-pick="dark"]').click();
+      $f('[data-toggle="graticule"]').click();
+      eq([doc().documentElement.dataset.theme, doc().documentElement.getAttribute('data-graticule')], ['dark', 'off']);
+      const s = JSON.parse(localStorage.getItem(SETTINGS_KEY));
+      eq([s.theme, s.graticule], ['dark', false]);
+      eq($f('[data-toggle="graticule"]').textContent, 'Lat/long lines');
+    } finally {
+      if (savedSettings === null) localStorage.removeItem(SETTINGS_KEY); else localStorage.setItem(SETTINGS_KEY, savedSettings);
+    }
+  });
+  test('4 opens Info: the numbers come from the data, and Home goes back', async () => {
+    await open('../home.html', homeReady);
+    key('4');
+    const infoReady = () => { try { return W().location.pathname.endsWith('/info.html') && $f('[data-n="countries"]')?.textContent; } catch { return false; } };
+    for (let i = 0; i < 100 && !infoReady(); i++) await wait(50);
+    ok(infoReady(), 'Info did not open');
+    const n = Object.fromEntries([...doc().querySelectorAll('[data-n]')].map((e) => [e.dataset.n, e.textContent]));
+    eq([n.countries, n.cities, n.states, n.usFlags], ['197', '75', '50', '51']);
+    ok($f('#projection path.tissot'), 'no projection figure');
+    eq($f('.info-back').getAttribute('href'), 'home.html');
+    frame.remove();
+  });
+  test('the menu has Home, before Stats and Settings, and it opens the home page', async () => {
+    await open('../index.html', () => { try { return Boolean(W()?.geo && $f('#menu-home')); } catch { return false; } });
+    eq([...doc().querySelectorAll('#menu-foot > button')].map((b) => b.textContent), ['Home', 'Stats', 'Settings']);
+    $f('#menu-home').click();
+    for (let i = 0; i < 160 && !homeReady(); i++) await wait(50);
+    ok(homeReady(), 'the home page did not open');
+    frame.remove();
+  });
+});
+
 let passed = 0;
 const failures = [];
 for (const g of groups) {

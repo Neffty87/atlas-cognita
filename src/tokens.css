@@ -268,6 +268,16 @@
   --outcome-later: var(--answer-2);
   --outcome-failed: var(--answer-miss);
 
+  /* Home page (Tyler, 2026-11-26): hovering Play colours every region a
+     round can be played in, each its own colour: a hue mixed into the land,
+     none of them the answers' green and reds or the look-here blue. */
+  --region-europe: color-mix(in oklab, oklch(0.72 0.13 300) 55%, var(--map-land));
+  --region-asia: color-mix(in oklab, oklch(0.72 0.13 55) 55%, var(--map-land));
+  --region-africa: color-mix(in oklab, oklch(0.72 0.13 95) 55%, var(--map-land));
+  --region-north-america: color-mix(in oklab, oklch(0.72 0.13 235) 55%, var(--map-land));
+  --region-south-america: color-mix(in oklab, oklch(0.72 0.13 170) 55%, var(--map-land));
+  --region-oceania: color-mix(in oklab, oklch(0.72 0.13 345) 55%, var(--map-land));
+
   --font-text: "Cascadia Mono", Consolas, monospace;
   --font-big: "Silkscreen", monospace;   /* the big progress number (VT323 until 2026-11-21: its 5 looked odd) */
 }

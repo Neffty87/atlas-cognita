@@ -1196,6 +1196,11 @@ async function whenSaved(note, why) {
   return true;
 }
 
+// The home page (home.html, 2026-11-26), once this page's clicks are saved.
+async function openHome() {
+  if (await whenSaved($('#menu-note'), 'so the home page would miss them')) location.href = 'home.html';
+}
+
 async function openStats(setId = set.id) {
   if (await whenSaved($('#menu-note'), 'so the stats would miss them')) location.href = `stats.html?set=${encodeURIComponent(setId)}`;
 }
@@ -1279,6 +1284,7 @@ async function boot() {
     },
     onPlay: (where) => (where.set === set.id ? seenReady.then(() => startRound(where.scope)) : playElsewhere(where.set, where.scope)),
     onStats: openStats,
+    onHome: openHome,
   });
   $('#answer').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); onTyped(); }

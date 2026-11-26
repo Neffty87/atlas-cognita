@@ -83,7 +83,7 @@ function nearest(list, from, k) {
   return list.filter((p) => p.id !== from.id).sort((a, b) => d(a) - d(b)).slice(0, k);
 }
 
-export function createMenu({ set: pageSet, loadSet, choice, pausedLayers = new Set(), trackingPaused = () => false, onPlay, onStats }) {
+export function createMenu({ set: pageSet, loadSet, choice, pausedLayers = new Set(), trackingPaused = () => false, onPlay, onStats, onHome = () => { location.href = 'home.html'; } }) {
   const $ = (s) => document.querySelector(s);
   const d3 = window.d3;
 
@@ -491,6 +491,7 @@ export function createMenu({ set: pageSet, loadSet, choice, pausedLayers = new S
   };
   $('#menu-play').onclick = () => onPlay({ set: state.where.set, scope: state.where.scope });
   $('#menu-stats').onclick = () => onStats(state.where.set);
+  $('#menu-home').onclick = () => onHome();
   const settings = $('#menu-settings');
   $('#menu-settings-btn').onclick = () => {
     const open = settings.hidden;

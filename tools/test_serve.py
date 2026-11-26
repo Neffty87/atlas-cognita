@@ -100,8 +100,15 @@ class ServeTest(unittest.TestCase):
     # ----- files -----
 
     def test_game_files_are_served(self):
-        for path in ["/", "/index.html", "/stats.html", "/src/main.js", "/tests/", "/vendor/d3.min.js?x=1"]:
+        for path in ["/", "/home.html", "/index.html", "/stats.html", "/info.html", "/src/main.js", "/tests/", "/vendor/d3.min.js?x=1"]:
             self.assertEqual(self.request("GET", path)[0], 200, path)
+
+    def test_the_root_is_the_home_page(self):
+        for path in ["/", "/?x=1"]:
+            status, body = self.request("GET", path)[:2]
+            self.assertEqual(status, 200, path)
+            self.assertIn(b"src/home.js", body, path)
+        self.assertEqual(self.request("HEAD", "/")[0], 200)
 
     def test_private_files_are_not_served_however_spelled(self):
         for path in ["/log/clicks.jsonl", "/LOG/clicks.jsonl", "/%6cog/clicks.jsonl", "/src/../log/clicks.jsonl",
