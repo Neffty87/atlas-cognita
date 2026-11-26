@@ -6,7 +6,7 @@ Placeholders, chosen only so the game runs. Each is easy to change.
 
 - **Menu redesign (2026-11-25):** round 2 at `sketch/menu.html` (What /
   Where / How / Play; the preview three ways). Waiting on Tyler's reactions;
-  see "Menu redesign, sketched" and "Menu round 1 verdict, round 2".
+  see "Menu redesign, sketched" and the rounds after it (now round 3).
 
 - **World cities (2026-11-25):** built (Quiz: Cities, World only). Not
   saved. Placeholders: wording (menu notes, prompts, feedback), the
@@ -2394,3 +2394,31 @@ three ways (corner switch, keys 1 2 3, `?p=a|b|c`):
   crosshair in a ring for placing; schematic grey flags for Flags. Same
   card as b.
 Checked by screenshot at 1360 × 800, light and dark, all three previews.
+
+### Menu round 2 notes, round 3 (Tyler, 2026-11-25)
+
+- **The US under North America: keep the idea, not round 2's "Within"
+  row.** Tyler pictured a file browser: North America opens like a folder
+  and the United States drops down under it, so it reads as a region like
+  the others, one level down. Built: Where is a one-column tree; a chevron
+  opens and shuts North America (picking North America opens it too); the
+  United States row is indented under a thin guide line.
+- **Dropdowns:** Tyler asked where they could help without hiding
+  anything important. Builder's view: not for Where (changed most; the tree
+  shows it all), not for Question or Mode (two or three options: a visible
+  toggle is one click), possibly for What (four options, changed less often,
+  and a dropdown has room for a line about each). Built as a switch ("What
+  as: Buttons | Dropdown").
+- **Another button style:** switch "Buttons: Current | Marker | Raised".
+  Marker: no boxes; the pick is full ink with a small blue square before
+  it, the rest quieter, hover underlines. Raised: tiles with a hard edge
+  below and right (the brief's "tiles you could pick up"); hover lifts, the
+  pick is pressed in (no edge, moved down and right) in blue ink.
+- **Layout:** Play always at the bottom of the column; above it the "How
+  this round works" line (the info button, opening the sentence above
+  Play), and above that Stats and Settings (Settings opens upward). Title
+  bigger (Silkscreen 32 px); column 380 px (was 340).
+- **The right panel:** Tyler has thoughts; to come after these.
+Checked by screenshot at 1360 × 800 and 760 × 700, light and dark, every
+switch. At 700 px tall with the sentence open the column scrolls, so Play
+can drop below the fold.

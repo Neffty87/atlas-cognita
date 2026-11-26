@@ -401,7 +401,10 @@ tools/build_city_candidates.py`
   ("Within"), Click | Type + modes only, the sentence behind an info icon,
   and the preview three ways (`?p=a|b|c`: game tuned, annotated close-up,
   diagram). Round 1 frozen at `sketch/menu-round1.html`. Tyler may add a
-  separate home screen later. **Waiting on Tyler's reactions.**
+  separate home screen later. **Round 3:** Where is a tree (North America
+  opens like a folder to the United States), switches for What as a
+  dropdown and for the button style (Current / Marker / Raised), Play
+  fixed at the bottom with the info line above it. **Waiting on Tyler.**
 
 ## Working agreement
 

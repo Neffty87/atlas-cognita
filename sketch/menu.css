@@ -2,7 +2,7 @@
    How, Play), the round's preview on the right three ways. On top of the
    game's app.css; token names only. */
 
-#shell { flex: 1; min-width: 0; display: grid; grid-template-columns: 340px minmax(0, 1fr); height: 100vh; }
+#shell { flex: 1; min-width: 0; display: grid; grid-template-columns: 380px minmax(0, 1fr); height: 100vh; }
 
 /* ----- the column ----- */
 
@@ -13,47 +13,77 @@
   border-right: 1px solid var(--rule);
   overflow: auto;
 }
-#title { font: 22px/1 var(--font-big); margin: 2px 0 22px; font-weight: normal; letter-spacing: 0.02em; }
+#title { font: 32px/1 var(--font-big); margin: 4px 0 26px; font-weight: normal; letter-spacing: 0.01em; }
 .step { margin-bottom: 20px; }
 .step h2.caption { margin: 0 0 7px; display: flex; align-items: center; gap: 6px; }
 
 #what { flex-wrap: nowrap; }
 #what button { flex: 1; text-align: center; padding: 5px 4px; }
 
-#where { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; }
-#where button, #within-seg button {
-  display: flex; justify-content: space-between; gap: 8px;
-  padding: 5px 7px; font-size: 13px; white-space: nowrap;
+/* Where: a tree, like a file browser. North America is a folder; the
+   United States sits one level down, a region like the rest. */
+#where { display: grid; gap: 1px; }
+.node { display: flex; align-items: center; }
+.twisty, .twisty-gap { flex: none; width: 20px; height: 26px; }
+.twisty {
+  display: flex; align-items: center; justify-content: center;
+  border: 0; padding: 0; background: none; color: var(--ink-mid);
 }
-#where button { border-color: transparent; }
+.twisty svg { transition: transform 120ms; }
+.twisty.open svg { transform: rotate(90deg); }
+.twisty:hover:not(:disabled) { background: none; color: var(--ink); }
+button.region {
+  flex: 1; display: flex; justify-content: space-between; gap: 8px;
+  border-color: transparent; padding: 5px 8px; font-size: 13px; white-space: nowrap;
+}
+.kids { margin-left: 29px; padding-left: 0; border-left: 1px solid var(--rule); }
+.kids .twisty-gap { width: 10px; }
 .count { color: var(--ink-mid); }
 button:hover:not(:disabled) .count, button.pressed .count { color: inherit; }
-/* North America's "Within": the whole region, or the United States. */
-#within { display: flex; align-items: center; gap: 10px; margin: 8px 0 0 7px; }
-#within > .muted { font-size: 12px; }
-#within-seg { flex-wrap: nowrap; }
+
+/* What as a dropdown: the picked one with its line; the list opens under it. */
+.dd { position: relative; }
+.dd-trigger {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 6px 10px;
+}
+.dd-name { display: block; font-weight: 600; }
+.dd-desc { display: block; font-size: 11px; color: var(--ink-mid); margin-top: 1px; }
+.dd-trigger:hover:not(:disabled) .dd-desc, .dd-list button.pressed .dd-desc, .dd-list button:hover:not(:disabled) .dd-desc { color: inherit; }
+.dd-chev svg { transform: rotate(90deg); display: block; }
+.dd-trigger[aria-expanded="true"] .dd-chev svg { transform: rotate(-90deg); }
+.dd-list {
+  position: absolute; left: 0; right: 0; top: calc(100% + 2px); z-index: 6;
+  background: var(--paper); border: 1px solid var(--ink); padding: 4px;
+  display: grid; gap: 2px;
+}
+.dd-list button { border-color: transparent; padding: 5px 8px; }
 
 .pair { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .pair > .muted { width: 72px; font-size: 12px; }
 
-button.icon { border: 0; padding: 0; line-height: 0; color: var(--ink-mid); background: none; }
-button.icon:hover:not(:disabled), button.icon.on { background: none; color: var(--look-here); }
+/* The bottom of the column, always in the same place: Stats and Settings,
+   the info line, Play last. */
+#lower { position: relative; margin-top: auto; padding-top: 18px; }
+#foot { display: flex; gap: 16px; align-items: center; font-size: 12px; }
+button.textish {
+  display: flex; align-items: center; gap: 6px; margin: 10px 0 0;
+  border: 0; padding: 0; background: none; color: var(--ink-mid); font-size: 12px;
+}
+button.textish:hover:not(:disabled), button.textish.on { background: none; color: var(--look-here); }
 #explain {
-  margin: 6px 0 0; padding: 8px 10px; font-size: 12px; line-height: 1.45;
+  margin: 8px 0 0; padding: 8px 10px; font-size: 12px; line-height: 1.45;
   border-left: 2px solid var(--look-here); background: var(--cal-empty);
 }
+#unsaved { display: block; margin-top: 8px; font-size: 11px; line-height: 1.35; }
+#play-btn { width: 100%; margin-top: 12px; text-align: center; padding: 10px; font-size: 15px; font-weight: 600; }
 
-#go { margin-top: 4px; }
-#play-btn { width: 100%; text-align: center; padding: 9px 10px; font-size: 15px; font-weight: 600; }
-#go-line, #unsaved { display: block; margin-top: 6px; font-size: 11px; line-height: 1.35; }
-
-#foot { margin-top: auto; padding-top: 18px; display: flex; gap: 16px; align-items: center; font-size: 12px; }
 #foot a { color: var(--ink-mid); text-decoration: none; }
 #foot a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 #foot a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 #foot button { border: 0; padding: 0; color: var(--ink-mid); font-size: 12px; background: none; }
 #foot button:hover:not(:disabled), #foot button.pressed { background: none; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-#settings { position: absolute; left: 12px; right: 12px; bottom: 40px; z-index: 5; padding: 14px 16px; }
+#settings { position: absolute; left: -8px; right: -8px; bottom: calc(100% - 10px); z-index: 7; padding: 14px 16px; }
 #settings .small { font-size: 11px; margin: 8px 0 0; }
 
 /* ----- the preview ----- */
@@ -134,7 +164,7 @@ body[data-p="c"] #diagram { top: 210px; }
   background: var(--rule);
 }
 #dev-strip {
-  display: none; align-items: center; gap: 10px;
+  display: none; align-items: center; gap: 6px 10px; flex-wrap: wrap; justify-content: flex-end; max-width: 560px;
   background: var(--paper); border: 1px solid var(--rule); padding: 6px 8px; margin-top: 3px;
   font-size: 12px;
 }
@@ -143,12 +173,66 @@ body[data-p="c"] #diagram { top: 210px; }
 #dev-strip .seg button { padding: 3px 7px; font-size: 12px; }
 
 #toast {
-  position: fixed; left: calc(340px + (100vw - 340px) / 2); bottom: 60px; transform: translateX(-50%);
+  position: fixed; left: calc(380px + (100vw - 380px) / 2); bottom: 60px; transform: translateX(-50%);
   background: var(--ink); color: var(--paper); padding: 7px 12px; font-size: 12px; z-index: 15;
 }
 
-@media (max-width: 760px) {
-  #shell { grid-template-columns: 290px minmax(0, 1fr); }
+@media (max-width: 860px) {
+  #shell { grid-template-columns: 300px minmax(0, 1fr); }
   #col { padding: 14px 14px 12px; }
-  #where button, #within-seg button { font-size: 12px; padding: 5px 4px; }
+  #title { font-size: 24px; }
 }
+
+/* ===== button styles (switch: Buttons) =====
+   current  the game's: square, hover fills ink, picked fills blue
+   marker   no boxes: picked is full ink with a small blue square before it,
+            the rest quieter; hover underlines
+   raised   tiles with a hard edge below and right; hover lifts, a pick is
+            pressed in (the edge goes, it drops) with blue ink */
+
+#col[data-buttons="marker"] .seg { gap: 2px 14px; }
+#col[data-buttons="marker"] .seg button,
+#col[data-buttons="marker"] button.region,
+#col[data-buttons="marker"] .dd-list button {
+  border: 0; background: none; color: var(--ink-mid); padding: 4px 0 4px 14px; position: relative;
+}
+#col[data-buttons="marker"] .seg button + button { border-left-width: 0; }
+#col[data-buttons="marker"] button.region { padding-left: 16px; padding-right: 8px; }
+#col[data-buttons="marker"] :is(.seg button, button.region, .dd-list button)::before {
+  content: ""; position: absolute; left: 0; top: 50%; width: 7px; height: 7px; margin-top: -3.5px;
+  border: 1px solid var(--rule);
+}
+#col[data-buttons="marker"] :is(.seg button, button.region, .dd-list button).pressed { color: var(--ink); font-weight: 600; }
+#col[data-buttons="marker"] :is(.seg button, button.region, .dd-list button).pressed::before { background: var(--look-here); border-color: var(--look-here); }
+#col[data-buttons="marker"] :is(.seg button, button.region, .dd-list button):hover:not(:disabled) {
+  background: none; color: var(--ink); text-decoration: underline; text-underline-offset: 3px;
+}
+#col[data-buttons="marker"] .count { font-weight: normal; }
+#col[data-buttons="marker"] .dd-list button { padding-left: 16px; }
+#col[data-buttons="marker"] .dd-list button.pressed { color: var(--ink); }
+
+#col[data-buttons="raised"] .seg { gap: 6px; }
+#col[data-buttons="raised"] :is(.seg button, button.region, .dd-trigger, #play-btn) {
+  border: 1px solid var(--ink-mid); background: var(--paper); color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink-mid);
+  transition: transform 60ms, box-shadow 60ms;
+}
+#col[data-buttons="raised"] .seg button + button { border-left-width: 1px; }
+#col[data-buttons="raised"] #where { gap: 6px; }
+#col[data-buttons="raised"] button.region { margin-right: 2px; }
+#col[data-buttons="raised"] :is(.seg button, button.region, .dd-trigger, #play-btn):hover:not(:disabled) {
+  background: var(--paper); color: var(--ink); border-color: var(--ink); box-shadow: 3px 3px 0 var(--ink);
+  transform: translate(-1px, -1px);
+}
+#col[data-buttons="raised"] :is(.seg button, button.region).pressed,
+#col[data-buttons="raised"] :is(.seg button, button.region).pressed:hover:not(:disabled) {
+  transform: translate(2px, 2px); box-shadow: none;
+  background: var(--paper); color: var(--look-here); border-color: var(--look-here); font-weight: 600;
+}
+#col[data-buttons="raised"] :is(.seg button, button.region).pressed .count { color: var(--look-here); }
+#col[data-buttons="raised"] :is(.seg button, button.region, .dd-trigger, #play-btn):active:not(:disabled) {
+  transform: translate(2px, 2px); box-shadow: none;
+}
+#col[data-buttons="raised"] #play-btn { background: var(--ink); color: var(--paper); border-color: var(--ink); box-shadow: 3px 3px 0 var(--ink-mid); }
+#col[data-buttons="raised"] #play-btn:hover:not(:disabled) { background: var(--ink); color: var(--paper); box-shadow: 4px 4px 0 var(--ink-mid); }
+#col[data-buttons="raised"] :is(.seg button, button.region):disabled { box-shadow: none; }

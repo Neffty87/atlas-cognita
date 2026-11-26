@@ -30,10 +30,10 @@ const NS = 'http://www.w3.org/2000/svg';
 
 const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1);
 const WHAT = [
-  { id: 'location', name: (n) => cap(n.many) },
-  { id: 'capital', name: () => 'Capitals' },
-  { id: 'flag', name: () => 'Flags' },
-  { id: 'city', name: () => 'Cities', worldOnly: true },
+  { id: 'location', name: (n) => cap(n.many), desc: (n) => `Find or name each ${n.one}` },
+  { id: 'capital', name: () => 'Capitals', desc: (n) => `Each ${n.one}'s capital` },
+  { id: 'flag', name: () => 'Flags', desc: (n) => `Each ${n.one}'s flag, no map` },
+  { id: 'city', name: () => 'Cities', desc: () => "The world's major cities", worldOnly: true },
 ];
 const UNSAVED = new Set(['capital', 'flag', 'city']);
 const MODE_WORD = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
@@ -81,6 +81,10 @@ const state = {
   qtype: pick('q', ['locate', 'name'], 'locate'),
   mode: pick('mode', ['easy', 'normal', 'hard'], 'normal'),
   info: false,
+  buttons: pick('btn', ['current', 'marker', 'raised'], 'current'),   // the button style
+  dd: params.get('dd') === '1',                                      // What as a dropdown
+  ddOpen: false,
+  naOpen: null,   // North America's folder: open or shut (null: open when it or the US is picked)
 };
 let settings = loadSettings();
 if (params.get('theme')) settings.theme = params.get('theme');
@@ -122,31 +126,84 @@ function button(text, on, onclick) {
 }
 const countOf = (set, scope) => placesInScope(set, scope, state.what === 'location' || !set.layers?.[state.what] ? 'location' : state.what).length;
 
+const CHEVRON = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"><path d="M6 3.5 10.5 8 6 12.5"/></svg>';
+
 function buildColumn() {
   const set = setOf(state.where);
-  $('#what').replaceChildren(...WHAT.map((w) => {
-    const b = button(w.name(set.noun), state.what === w.id, () => { state.what = w.id; update(); });
-    b.disabled = w.worldOnly && state.where === 'us';
-    if (b.disabled) b.title = 'Not for the United States';
-    return b;
-  }));
-  // Where: World's scopes; North America opens "Within": the whole region or the United States.
-  const inNA = state.where === 'north-america' || state.where === 'us';
-  $('#where').replaceChildren(...sets.world.scopes.map((s) => {
-    const on = s.id === 'north-america' ? inNA : state.where === s.id;
-    const b = button('', on, () => { state.where = s.id; update(); });
-    b.innerHTML = `<span>${s.name}</span><span class="count">${countOf(sets.world, s.id)}</span>`;
-    return b;
-  }));
-  $('#within').hidden = !inNA;
+  // What: a row of buttons, or a dropdown with a line about each.
+  const whatOk = (w) => !(w.worldOnly && state.where === 'us');
+  $('#what').hidden = state.dd;
+  $('#what-dd').hidden = !state.dd;
+  if (!state.dd) {
+    $('#what').replaceChildren(...WHAT.map((w) => {
+      const b = button(w.name(set.noun), state.what === w.id, () => { state.what = w.id; update(); });
+      b.disabled = !whatOk(w);
+      if (b.disabled) b.title = 'Not for the United States';
+      return b;
+    }));
+  } else {
+    const cur = WHAT.find((w) => w.id === state.what);
+    const trigger = document.createElement('button');
+    trigger.className = 'dd-trigger';
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    trigger.setAttribute('aria-expanded', String(state.ddOpen));
+    trigger.innerHTML = `<span><span class="dd-name">${cur.name(set.noun)}</span><span class="dd-desc">${cur.desc(set.noun)}</span></span><span class="dd-chev">${CHEVRON}</span>`;
+    trigger.onclick = () => { state.ddOpen = !state.ddOpen; buildColumn(); $('#what-dd .dd-trigger').focus(); };
+    const list = document.createElement('div');
+    list.className = 'dd-list';
+    list.setAttribute('role', 'listbox');
+    list.hidden = !state.ddOpen;
+    list.append(...WHAT.map((w) => {
+      const b = button('', state.what === w.id, () => { state.what = w.id; state.ddOpen = false; update(); $('#what-dd .dd-trigger').focus(); });
+      b.setAttribute('role', 'option');
+      b.innerHTML = `<span class="dd-name">${w.name(set.noun)}</span><span class="dd-desc">${whatOk(w) ? w.desc(set.noun) : 'Not for the United States'}</span>`;
+      b.disabled = !whatOk(w);
+      return b;
+    }));
+    $('#what-dd').replaceChildren(trigger, list);
+  }
+
+  // Where: a tree. North America is a folder that opens to the United States,
+  // a region like the others, one level down.
+  const naOpen = state.naOpen ?? (state.where === 'north-america' || state.where === 'us');
   const usOk = Boolean(sets.us) && state.what !== 'city';
-  const all = button('', state.where === 'north-america', () => { state.where = 'north-america'; update(); });
-  all.innerHTML = `<span>All</span><span class="count">${countOf(sets.world, 'north-america')}</span>`;
-  const us = button('', state.where === 'us', () => { state.where = 'us'; update(); });
-  us.innerHTML = `<span>United States</span><span class="count">${sets.us && usOk ? countOf(sets.us, 'all') : ''}</span>`;
-  us.disabled = !usOk;
-  if (!usOk && sets.us) us.title = 'No cities for the United States';
-  $('#within-seg').replaceChildren(all, us);
+  const row = (id, name, count, level, { folder = false, disabled = false, title = '' } = {}) => {
+    const r = document.createElement('div');
+    r.className = `node lvl${level}` + (folder ? ' folder' : '');
+    r.setAttribute('role', 'treeitem');
+    if (folder) {
+      r.setAttribute('aria-expanded', String(naOpen));
+      const t = document.createElement('button');
+      t.className = 'twisty' + (naOpen ? ' open' : '');
+      t.innerHTML = CHEVRON;
+      t.title = naOpen ? 'Close' : 'Open: the United States';
+      t.setAttribute('aria-label', (naOpen ? 'Close ' : 'Open ') + name);
+      t.onclick = () => { state.naOpen = !naOpen; buildColumn(); $('#where .twisty').focus(); };
+      r.append(t);
+    } else r.append(Object.assign(document.createElement('span'), { className: 'twisty-gap' }));
+    const b = button('', state.where === id, () => { state.where = id; if (id === 'north-america') state.naOpen = true; update(); });
+    b.classList.add('region');
+    b.innerHTML = `<span>${name}</span><span class="count">${count}</span>`;
+    b.disabled = disabled;
+    if (title) b.title = title;
+    r.append(b);
+    return r;
+  };
+  const nodes = [];
+  for (const sc of sets.world.scopes) {
+    const folder = sc.id === 'north-america';
+    nodes.push(row(sc.id, sc.name, countOf(sets.world, sc.id), 0, { folder }));
+    if (folder && naOpen) {
+      const kids = document.createElement('div');
+      kids.className = 'kids';
+      kids.setAttribute('role', 'group');
+      kids.append(row('us', 'United States', sets.us && usOk ? countOf(sets.us, 'all') : '', 1,
+        { disabled: !usOk, title: sets.us && !usOk ? 'No cities for the United States' : '' }));
+      nodes.push(kids);
+    }
+  }
+  $('#where').replaceChildren(...nodes);
+
   // How
   $('#q-pair').hidden = state.what === 'capital';   // capitals: the modes are the rungs
   $('#m-pair').hidden = state.what === 'flag';      // flags: no modes
@@ -532,9 +589,10 @@ function drawFlagDiagram(svg, el, typed) {
 
 function update() {
   const url = new URL(location.href);
-  for (const [k, v] of Object.entries({ p: state.p, what: state.what, where: state.where, q: state.qtype, mode: state.mode })) url.searchParams.set(k, v);
+  for (const [k, v] of Object.entries({ p: state.p, btn: state.buttons, dd: state.dd ? '1' : '0', what: state.what, where: state.where, q: state.qtype, mode: state.mode })) url.searchParams.set(k, v);
+  $('#col').dataset.buttons = state.buttons;
   history.replaceState(null, '', url);
-  const had = document.activeElement?.closest('#col') ? document.activeElement.closest('.seg, #where')?.id : null;
+  const had = document.activeElement?.closest('#col') ? document.activeElement.closest('.seg, #where, .dd')?.id : null;
   buildColumn();
   drawPreview();
   syncDev();
@@ -574,6 +632,13 @@ $('#to-settings').onclick = () => {
 };
 document.addEventListener('click', (e) => {
   if (!$('#settings').hidden && !e.target.closest('#settings, #to-settings')) $('#to-settings').click();
+  // (A click that redrew the column hits a button no longer on the page: not "outside".)
+  if (state.ddOpen && e.target.isConnected && !e.target.closest('#what-dd')) { state.ddOpen = false; buildColumn(); }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (state.ddOpen) { state.ddOpen = false; buildColumn(); $('#what-dd .dd-trigger')?.focus(); }
+  else if (!$('#settings').hidden) { $('#to-settings').click(); $('#to-settings').focus(); }
 });
 
 // ----- play (the sketch only says what it would start) -----
@@ -590,10 +655,14 @@ $('#play-btn').onclick = () => {
 
 function syncDev() {
   for (const b of document.querySelectorAll('[data-dev="p"] button')) b.classList.toggle('pressed', b.dataset.value === state.p);
+  for (const b of document.querySelectorAll('[data-dev="buttons"] button')) b.classList.toggle('pressed', b.dataset.value === state.buttons);
+  for (const b of document.querySelectorAll('[data-dev="dd"] button')) b.classList.toggle('pressed', b.dataset.value === (state.dd ? '1' : '0'));
   const dark = root.dataset.theme === 'dark' || (root.dataset.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   for (const b of document.querySelectorAll('[data-dev="theme"] button')) b.classList.toggle('pressed', b.dataset.value === (dark ? 'dark' : 'light'));
 }
 for (const b of document.querySelectorAll('[data-dev="p"] button')) b.onclick = () => { state.p = b.dataset.value; update(); };
+for (const b of document.querySelectorAll('[data-dev="buttons"] button')) b.onclick = () => { state.buttons = b.dataset.value; update(); };
+for (const b of document.querySelectorAll('[data-dev="dd"] button')) b.onclick = () => { state.dd = b.dataset.value === '1'; state.ddOpen = false; update(); };
 for (const b of document.querySelectorAll('[data-dev="theme"] button')) {
   b.onclick = () => { settings = applySettings({ ...settings, theme: b.dataset.value }); syncSettings(); syncDev(); };
 }
