@@ -2550,3 +2550,57 @@ the switch; `?p=b` still shows it).
 - **Diagram:** the made-up map in the same frame and with the same big
   pointer, pin and ring, so the two differ only in what's underneath.
 Checked by screenshot (every quiz, Easy to Hard, the US; light and dark).
+
+### Menu: thumbnail tuning, round 9 (Tyler, 2026-11-26)
+
+Tyler likes the Thumbnail best. Changes:
+- **Typing caret:** a thin line before the placeholder, as in a real box
+  (was a block).
+- **Descriptions checked against the game's rules** (game.js `modeRules`,
+  main.js for colours). Wrong before: Cities typed with no borders (Normal,
+  Hard) colour nothing during the round (main.js `plainTyping`), but the
+  preview showed the latest answer in green and no tag said so. Fixed.
+- **One standard description:** the task in two short sentences ("A
+  country is named. Click it on the map."), then the rules as tags, always
+  in this order and wording: tries · borders · what's marked · spelling ·
+  how near counts · colours. The thumbnail shows only the tags that differ
+  from the plainest round (Borders, Capitals/Cities shown and Last answer
+  only are left out); the (i) shows the task and every tag. Every
+  combination now (World):
+
+  | Round | Tags |
+  |---|---|
+  | Countries Click Easy | 3 tries · Borders · Answers stay |
+  | Countries Click Normal | 2 tries · Borders · Last answer only |
+  | Countries Click Hard | 2 tries · No borders · Near misses OK · Last answer fades |
+  | Countries Type Easy | 2 tries · Borders · One typo OK · Last answer only |
+  | Countries Type Normal | 2 tries · No borders · Exact spelling · No colours |
+  | Countries Type Hard | 2 tries · No borders · Pin only · Exact spelling · Last answer fades |
+  | Capitals Easy | 3 tries · Borders · Capitals shown · Answers stay |
+  | Capitals Normal | 2 tries · Borders · Capitals shown · One typo OK · Last answer only |
+  | Capitals Hard | 2 tries · Borders · No capitals · Exact spelling · Within 75 km · Last answer only |
+  | Flags Click | 3 tries · Answers fade |
+  | Flags Type | 2 tries · Exact spelling |
+  | Cities Click Easy | 3 tries · Borders · Cities shown · Answers stay |
+  | Cities Click Normal | 2 tries · No borders · Cities shown · Last answer only |
+  | Cities Click Hard | 2 tries · No borders · No dots · Within 75 km · Last answer only |
+  | Cities Type Easy | 2 tries · Borders · Cities shown · One typo OK · Last answer only |
+  | Cities Type Normal | 2 tries · No borders · Cities shown · Exact spelling · No colours |
+  | Cities Type Hard | 2 tries · No borders · Only its dot · Exact spelling · No colours |
+
+- **Zoom** a little less deep (3x the country's box, was 2.2x; at least
+  20° x 11°, the US 34° x 19°); **cities** framed wider (40° x 22°) so their
+  dots don't look tiny on a big country; dots 2.6x / 3.6x (were 2.3 / 3.3).
+- **Dot edges:** the asked dot's white edge looked thick because it grew
+  with the dot (same proportion as in the game, but 5 px across on screen).
+  Now the edges stay as thin on screen as in the game (about 1.2 px and 2.7
+  px) while the dots grow.
+- **Vignette on every side** (Tyler likes it: it says this isn't the game),
+  stronger at the top and bottom behind the words; the top's flat band is
+  gone.
+- **Pointer modelled on Bibata Modern Classic**, the cursor theme in Tyler's
+  Emacs (WSL Ubuntu, `bibata-cursor-theme`, GPL-3.0): a tailless rounded
+  arrow, black with a white edge and a soft shadow. Our own path drawn after
+  its shape; no file copied.
+Checked by screenshot (Countries, Capitals, Cities, typing and clicking;
+light and dark).

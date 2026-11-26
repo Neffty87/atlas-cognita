@@ -39,26 +39,22 @@ const UNSAVED = new Set(['capital', 'flag', 'city']);
 const MODE_WORD = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 const QTYPE_WORD = { locate: 'Click', name: 'Type' };
 
-// The long explanation, behind the info button. n: the set's noun.
-const EXPLAIN = (n) => ({
-  'location:locate:easy': `A ${n.one} is named: click it. Borders are drawn. 3 tries; answered ${n.many} stay coloured and can't be clicked again.`,
-  'location:locate:normal': `A ${n.one} is named: click it. Borders are drawn. 2 tries; only your latest answer stays coloured.`,
-  'location:locate:hard': `A ${n.one} is named: click it on plain land, no borders. A click just outside it still counts. Your latest answer shows, then fades.`,
-  'location:name:easy': `A ${n.one} is shown in blue: type its name. Borders are drawn; one letter off still counts.`,
-  'location:name:normal': `A ${n.one} is shown in blue on plain land: type its name, spelled right. Nothing is coloured until the end.`,
-  'location:name:hard': `A pin on plain land: type the ${n.one} it's in, spelled right.`,
-  'capital:locate:easy': `A capital is named: click its ${n.one}. Every capital is marked. 3 tries.`,
-  'capital:name:normal': `A ${n.one} is shown with every capital marked: type its capital. One letter off still counts.`,
-  'capital:name:hard': `A ${n.one} is shown, no capitals: type its capital, spelled right, then click where it is (within 75 km).`,
-  'flag:locate:normal': `A ${n.one} is named: click its flag among the region's flags. 3 tries; answered flags fade.`,
-  'flag:name:normal': `A flag is shown: type its ${n.one}, spelled right. 2 tries.`,
-  'city:locate:easy': 'A city is named: click its dot. Borders are drawn. 3 tries; answered cities stay coloured.',
-  'city:locate:normal': 'A city is named: click its dot. No borders. 2 tries.',
-  'city:locate:hard': 'A city is named: click where it is. No dots, no borders; within 75 km counts.',
-  'city:name:easy': 'A city is shown in blue: type it and its country. Borders are drawn; one letter off still counts.',
-  'city:name:normal': 'A city is shown in blue, no borders, the other cities marked: type it and its country.',
-  'city:name:hard': 'Only the city is shown, on plain land: type it and its country.',
+// What a round gives you and what you do, in one standard shape (the info
+// button shows it with every rule tag under it). n: the set's noun.
+const TASK = (n) => ({
+  'location:locate': `A ${n.one} is named. Click it on the map.`,
+  'location:name': `A ${n.one} is shown in blue. Type its name.`,
+  'location:name:hard': `A pin is shown on plain land. Type the ${n.one} it's in.`,
+  'capital:locate': `A capital is named. Click its ${n.one}.`,
+  'capital:name': `A ${n.one} is shown. Type its capital.`,
+  'capital:name:hard': `A ${n.one} is shown. Type its capital, then click where it is.`,
+  'flag:locate': `A ${n.one} is named. Click its flag.`,
+  'flag:name': `A flag is shown. Type its ${n.one}.`,
+  'city:locate': 'A city is named. Click its dot.',
+  'city:locate:hard': 'A city is named. Click where it is.',
+  'city:name': 'A city is shown. Type it and its country.',
 });
+const taskOf = (n, c) => TASK(n)[`${c.layer}:${c.qtype}:${c.mode}`] ?? TASK(n)[`${c.layer}:${c.qtype}`];
 
 // The question asked in each region's preview (its earlier answers are its nearest neighbours).
 const SAMPLE = {
@@ -269,24 +265,28 @@ function describe(c, set, scope) {
   else if (c.layer === 'city') prompt = typed ? 'Name this city and its country' : `Click on <b>${place.name}</b>`;
   else prompt = typed ? `Name this ${n.one}` : `Click on <b>${place.name}</b>`;
 
+  // The rules as tags, always in this order and these words, read from the
+  // game's own rules (game.js modeRules; main.js for what stays coloured):
+  //   tries · borders · what's marked · spelling · how near counts · colours
+  // Colours: typing with no borders and no pin colours nothing until the end
+  // (main.js plainTyping); Countries Hard shows the latest answer then fades
+  // it; Easy keeps every answer; the rest show only the latest.
   const tags = [`${rules.maxAttempts} tries`];
   if (c.layer !== 'flag') tags.push(rules.borders ? 'Borders' : 'No borders');
-  if (c.layer === 'flag') tags.push(typed ? 'Spelled right' : 'Answered flags fade');
-  else if (typed) tags.push(rules.forgiveTypo ? 'One letter off is fine' : 'Spelled right');
-  if (c.layer === 'location' && typed && rules.pin) tags.push('A pin, no outline');
-  if (c.layer === 'capital') tags.push(rules.points ? 'Capitals marked' : 'No capitals shown');
-  if (c.layer === 'city') tags.push(rules.hidePoints ? (typed ? 'Only its dot' : 'No dots') : 'Cities marked');
-  if (rules.place) tags.push('Then place it');
-  if (rules.placeKm && !typed) tags.push(`Within ${rules.placeKm} km`);
-  if (rules.bufferPx && !typed) tags.push('Near misses count');
-  if (c.layer !== 'flag') {
-    if (rules.lockAnswered) tags.push('Answers stay coloured');
-    else if (c.layer === 'location' && typed && !rules.borders && !rules.pin) tags.push('No colours till the end');
-    else if (c.layer === 'location' && !rules.borders) tags.push('Latest answer fades');
-    else tags.push('Only the latest coloured');
-  }
+  if (c.layer === 'capital') tags.push(rules.points ? 'Capitals shown' : 'No capitals');
+  if (c.layer === 'city') tags.push(rules.hidePoints ? (typed ? 'Only its dot' : 'No dots') : 'Cities shown');
+  if (c.layer === 'location' && typed && rules.pin) tags.push('Pin only');
+  if (typed) tags.push(rules.forgiveTypo ? 'One typo OK' : 'Exact spelling');
+  if (rules.bufferPx && !typed && c.layer === 'location') tags.push('Near misses OK');
+  if (rules.place || (rules.placeKm && !typed)) tags.push(`Within ${rules.placeKm} km`);
+  if (c.layer === 'flag') { if (!typed) tags.push('Answers fade'); }
+  else if (rules.lockAnswered) tags.push('Answers stay');
+  else if (typed && !rules.borders && !rules.pin) tags.push('No colours');
+  else if (c.layer === 'location' && !rules.borders) tags.push('Last answer fades');
+  else tags.push('Last answer only');
+  const noColours = typed && !rules.borders && !rules.pin && c.layer !== 'flag';
   const input = c.layer === 'flag' && !typed ? 'grid' : typed ? (rules.place ? 'type-place' : 'type') : 'click';
-  return { rules, typed, sample, place, prompt, tags, input, n };
+  return { rules, typed, sample, place, prompt, tags, input, n, noColours };
 }
 
 // The places nearest a place (by anchor), for the earlier answers shown.
@@ -344,7 +344,7 @@ function drawPreview() {
   }
 
   // The column's words.
-  $('#explain').textContent = EXPLAIN(D.n)[`${c.layer}:${c.qtype}:${c.mode}`] ?? '';
+  $('#explain').innerHTML = `${taskOf(D.n, c)}<br><span class="muted">${D.tags.join(' · ')}</span>`;
   $('#unsaved').hidden = !UNSAVED.has(c.layer);
   $('#unsaved').textContent = `${WHAT.find((w) => w.id === c.layer).name(D.n)} rounds aren't saved yet.`;
   $('#go-line').textContent = `${state.where === 'us' ? 'United States' : scope.name} · ${WHAT.find((w) => w.id === state.what).name(D.n)} · ${howWords(c)}`;
@@ -388,7 +388,7 @@ function drawOnMap(c, D, view, scope) {
     const near = nearest(cities, city, 3);
     points = cities.map((x) => ({ id: x.id, lonLat: x.at }));
     const done = rules.tintFor === Infinity ? [[near[0], 'tint-1'], [near[1], 'tint-1'], [near[2], 'tint-2']] : [[near[0], 'tint-1']];
-    if (!rules.hidePoints || typed) for (const [p, cls] of done) if (p) map.mark(p.id, cls);
+    if ((!rules.hidePoints || typed) && !D.noColours) for (const [p, cls] of done) if (p) map.mark(p.id, cls);
     if (typed) {
       map.mark(sample, 'asked');
       if (rules.hidePoints) points = [{ id: sample, lonLat: city.at }];
@@ -476,14 +476,14 @@ function drawOnMap(c, D, view, scope) {
 // big rule tags at the bottom; the edges fade to paper behind the words.
 
 // The tags worth a place on a thumbnail: what differs from the plainest round.
-const PLAIN_TAGS = new Set(['Borders', 'Only the latest coloured']);
+const PLAIN_TAGS = new Set(['Borders', 'Capitals shown', 'Cities shown', 'Last answer only']);
 
 function thumbText(c, D, set, scope) {
   $('#th-q').innerHTML = D.prompt;
-  const box = (t) => `<div class="th-box"><span>${t}</span><span class="caret"></span></div>`;
+  const box = (t) => `<div class="th-box"><span class="th-caret"></span><span>${t}</span></div>`;
   $('#th-in').innerHTML = D.input === 'type' ? box(c.layer === 'city' ? 'City, Country' : 'Name, then Enter')
     : D.input === 'type-place' ? box('Name, then Enter') + '<div class="th-then">then click where it is</div>' : '';
-  $('#th-tags').replaceChildren(...D.tags.filter((t) => !PLAIN_TAGS.has(t)).slice(0, 4)
+  $('#th-tags').replaceChildren(...D.tags.filter((t) => !PLAIN_TAGS.has(t))
     .map((t) => Object.assign(document.createElement('span'), { className: 'th-tag', textContent: t })));
   // Flags (t only): a few flags, big, instead of the whole grid.
   const fl = $('#th-flags');
@@ -500,12 +500,16 @@ function thumbText(c, D, set, scope) {
   if (D.typed) { fl.append(img(D.sample, 'one')); return; }
   const others = shuffleFixed(placesInScope(set, scope.id, 'flag').map((p) => p.id).filter((id) => id !== D.sample && flagOf(set, id)));
   const pick = img(D.sample, 'target');
-  pick.insertAdjacentHTML('beforeend', `<svg class="th-ptr" viewBox="-2 -2 32 48" aria-hidden="true"><path d="${POINTER}"/></svg>`);
+  pick.insertAdjacentHTML('beforeend', `<svg class="th-ptr" viewBox="-6 -6 40 50" aria-hidden="true">${pointerSvg(0, 0)}</svg>`);
   fl.append(img(others[0]), pick, img(others[1], 'done'), img(others[2]));
 }
 
-// The pointer, tip at 0,0.
-const POINTER = 'M0,0v40l10.5-9.8 7 15.8 7-3.3-7-15.5h14.5z';
+// The pointer, tip at 0,0: modelled on the arrow of Bibata Modern Classic,
+// the cursor theme in Tyler's Emacs (GPL-3.0; drawn here as our own path,
+// nothing copied): a tailless arrow, rounded corners, black with a white edge.
+const POINTER = 'M0,0L27,25.5L15,28L0,38Z';
+const pointerSvg = (x, y, s = 1) => `<g class="th-pointer" transform="translate(${x},${y}) scale(${s})">`
+  + `<path class="edge" d="${POINTER}"/><path class="body" d="${POINTER}"/></g>`;
 
 // The big marks on the map, at their places on screen.
 function thumbMarks(c, D, set, scope, map) {
@@ -517,7 +521,7 @@ function thumbMarks(c, D, set, scope, map) {
     return e;
   };
   const at = (lonLat) => map.project(lonLat);
-  const pointer = (xy) => xy && el('path', { class: 'th-pointer', d: POINTER, transform: `translate(${xy[0]},${xy[1]})` });
+  const pointer = (xy) => xy && svg.insertAdjacentHTML('beforeend', pointerSvg(xy[0], xy[1]));
   const cross = (lonLat, km) => {
     const xy = at(lonLat);
     if (!xy) return;
@@ -546,13 +550,13 @@ function thumbMarks(c, D, set, scope, map) {
 function thumbView(set, c, D) {
   let lon, lat, w, h;
   if (c.layer === 'city') {
-    [lon, lat] = D.place.at; w = 24; h = 13;
+    [lon, lat] = D.place.at; w = 40; h = 22;
   } else {
     const f = set.shapes.features.find((x) => x.id === D.sample);
     const [[x0, y0], [x1, y1]] = d3.geoBounds(mainPart(f, d3));
     lon = (x0 + x1) / 2; lat = (y0 + y1) / 2;
-    w = Math.max(2.2 * (x1 - x0), set.id === 'us' ? 27 : 14);
-    h = Math.max(2.2 * (y1 - y0), set.id === 'us' ? 15 : 8);
+    w = Math.max(3 * (x1 - x0), set.id === 'us' ? 34 : 20);
+    h = Math.max(3 * (y1 - y0), set.id === 'us' ? 19 : 11);
   }
   return { id: 'thumb', center: lon, view: [[lon - w / 2, lat - h / 2], [lon + w / 2, lat + h / 2]] };
 }
@@ -694,7 +698,7 @@ function drawDiagram(c, D) {
     const t = land[land.length - 3];
     const [px, py] = c.layer === 'city' ? [pts[land[4]][0] + 6, pts[land[4]][1] - 4] : pts[t];
     if (rules.bufferPx && c.layer === 'location') svg.append(el('path', { class: 'dia-ring', d: vor.renderCell(t) }));
-    svg.append(el('path', { class: 'th-pointer', d: POINTER, transform: `translate(${px},${py}) scale(0.62)` }));
+    svg.insertAdjacentHTML('beforeend', pointerSvg(px, py, 0.62));
   }
   if (rules.place || (c.layer === 'city' && rules.hidePoints && !typed)) {
     const [x, y] = [ax + 40, ay + 10];
@@ -714,7 +718,7 @@ function drawFlagDiagram(svg, el, typed) {
   };
   if (typed) { flag(160, 50, 200, 134, shades[0]); return; }
   shades.forEach((s, k) => flag(38 + (k % 4) * 116, 46 + Math.floor(k / 4) * 106, 96, 64, s, k === 1 || k === 6 ? 'done' : ''));
-  svg.append(el('path', { class: 'th-pointer', d: POINTER, transform: 'translate(300,96) scale(0.62)' }));
+  svg.insertAdjacentHTML('beforeend', pointerSvg(300, 96, 0.62));
 }
 
 // ----- updating -----

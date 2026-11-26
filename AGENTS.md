@@ -419,7 +419,9 @@ tools/build_city_candidates.py`
   only, corner notch fixed (2026-11-26). **Right panel, round 8:** a
   Thumbnail preview (question big, special signs enlarged on a close crop,
   typing box and rule tags big at the bottom); Diagram in the same frame.
-  **Waiting on Tyler.**
+  Round 9 (Tyler picked Thumbnail): one standard description (task +
+  ordered rule tags, checked against the game's rules), thin caret,
+  less zoom, all-sides vignette, Bibata-like pointer. **Waiting on Tyler.**
 
 ## Working agreement
 
