@@ -490,6 +490,9 @@ tools/build_city_candidates.py`
   1's zoom turned so the least big land is cut (28°E at 1360 × 800), keys
   1-4 pick the entries, no streak, no dots by default, and hovering Play
   colours every region at once (`?play=regions`; `?play=last` is round 2's).
+  **Round 4:** map zoomed out a little, lowered (gap above the Arctic),
+  8° further west; no region names on Play's preview; Info's back link is a
+  "Home" button; "Lat/long lines" in Settings (the game's menu too).
 - **2026-11-26: warm colours, sketched** (`docs/decisions.md`, "Warm
   colours, sketched"). `sketch/warm.html`: a still Europe round on four warm
   light papers (Cream, Manila, Butter, Old atlas) and three answer-hue sets,

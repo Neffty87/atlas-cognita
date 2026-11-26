@@ -10,8 +10,8 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   approved and tested it. See "Warm colours, sketched".
 
 - **Home page (2026-11-26):** round 3 of Plate (`sketch/home.html`, see
-  "Home page, round 3"): Play's preview (every region or the last one) and
-  the region colours; the map's placing; dots (none for now); the
+  "Home page, round 3" and "round 4"): the region colours (Tyler kept the
+  every-region preview); the map's placing; dots (none for now); the
   Info page's wording (all of it, `sketch/info.html`); the repo URL for the
   GitHub link (Info); whether the game opens on the home page.
 
@@ -2941,4 +2941,24 @@ Built (`sketch/home.html`):
 
 Placeholders: the region colours, the label spots (`LABEL_AT`), the
 centring rule.
+
+### Home page, round 4 (Tyler, 2026-11-26)
+
+Tyler kept the every-region Play preview. Notes: the map a little zoomed
+out and lower, so it doesn't reach the top of the window, and centred a
+little further west; the back arrow on Info felt out of place; no region
+names on Play's preview; a shorter "Latitude/longitude lines".
+
+- The bar is the game's height (42 px, border included; measured in a
+  round), as it was in round 3.
+- Map: 0.97 × the zoom that fills the map's height (was 1.04), the top of
+  the world 26 px below the window's top, the south running off the
+  bottom; turned 8° west of the least-land-cut turn (20°E at 1360 × 800, was
+  28°E), so Alaska is whole. `MAP_ZOOM`, `MAP_TOP_GAP`, `MAP_WEST_NUDGE` in
+  sketch/home.js.
+- Play's preview: the regions' colours only, no names.
+- Info: "Home", a plain button like the stats page's "Menu", in place of
+  "← Home".
+- "Lat/long lines" in Settings, here and in the game's menu (index.html),
+  so it fits on one line.
 

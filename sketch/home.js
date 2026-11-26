@@ -15,6 +15,9 @@ const d3 = window.d3;
 const DOTS = ['none', 'capitals', 'cities', 'both'];
 const PLAY_LOOKS = ['regions', 'last'];   // hovering Play: every region at once, or the one last picked
 const WORLD_CENTRE = 10;   // the World scope's centre longitude (places.json)
+const MAP_ZOOM = 0.97;     // × the zoom that fills the map's height (round 1 drifted at 1.04)
+const MAP_TOP_GAP = 26;    // px between the window's top and the top of the world
+const MAP_WEST_NUDGE = 8;  // degrees west of the turn that cuts the least land
 const KM = 6371;
 
 // ----- data -----
@@ -38,12 +41,8 @@ const lastScope = (() => {
 })();
 const inLast = new Set(lastScope ? placesInScope(set, lastScope.id).map((p) => p.id) : []);
 
-// The regions a round can be played in (one scope each), each with a spot
-// for its name (by hand: the middle of a scope's frame is often sea).
-const LABEL_AT = { europe: [22, 53], asia: [95, 45], africa: [20, 6], 'north-america': [-100, 45], 'south-america': [-60, -14], oceania: [134, -25] };
-const REGIONS = set.scopes.filter((s) => s.regions?.length === 1)
-  .map((s) => ({ id: s.regions[0], name: s.name, label: LABEL_AT[s.regions[0]] ?? s.view[0] }));
-// A colour each, none of them the answers' green and reds or the blue.
+// Hovering Play: every region a round can be played in, each in its own
+// colour (none of them the answers' green and reds or the blue), no names.
 const REGION_HUE = { europe: 300, asia: 55, africa: 95, 'north-america': 235, 'south-america': 170, oceania: 345 };
 
 // Dots: every capital (a country with several has several), and the 75
@@ -116,7 +115,7 @@ function readColours() {
 let view = applySettings(loadSettings());
 readColours();
 const TOGGLE_GROUPS = [
-  ['Map', [['outlines', 'Country outlines'], ['graticule', 'Latitude/longitude lines'], ['latLabels', 'Latitude labels'], ['lonLabels', 'Longitude labels']]],
+  ['Map', [['outlines', 'Country outlines'], ['graticule', 'Lat/long lines'], ['latLabels', 'Latitude labels'], ['lonLabels', 'Longitude labels']]],
   ['Colours', [['muted', 'Muted colours']]],
   ['Tracking', [['trackingPaused', 'Pause tracking']]],
 ];
@@ -254,14 +253,19 @@ function mountPlate(root) {
 
   function fit() {
     ({ ctx, w, h } = fitCanvas(canvas));
-    // The zoom it had while it drifted (round 1): the world fills the
-    // window's height (poles cut a little), so the sides run off it...
+    // A little less than the zoom it had while it drifted (round 1, 1.04
+    // times the height), with a gap above the Arctic: the top of the world
+    // stays in the window and the south runs off the bottom. The sides run
+    // off the window too...
     projection.rotate([0, 0]).fitSize([w, h], sphere);
     const [[x0, y0], [x1, y1]] = d3.geoPath(projection).bounds(sphere);
-    projection.scale(projection.scale() * Math.max(w / (x1 - x0), h / (y1 - y0)) * 1.04).translate([w / 2, h / 2]);
-    // ...and it is turned so the big land sits in the middle: the open
-    // Pacific is cut off evenly on both sides (small islands may go).
-    centre = bestCentre();
+    projection.scale(projection.scale() * Math.max(w / (x1 - x0), h / (y1 - y0)) * MAP_ZOOM).translate([w / 2, h / 2]);
+    const top = d3.geoPath(projection).bounds(sphere)[0][1];
+    projection.translate([w / 2, h / 2 + MAP_TOP_GAP - top]);
+    // ...and it is turned so the least big land is cut off (open Pacific
+    // goes; small islands may), then nudged west so the map sits a little
+    // to the right (Tyler, round 4).
+    centre = bestCentre() - MAP_WEST_NUDGE;
     projection.rotate([-centre, 0]);
     path = d3.geoPath(projection, ctx);
     const mr = canvas.getBoundingClientRect();
@@ -313,23 +317,7 @@ function mountPlate(root) {
     ctx.strokeStyle = C.border; ctx.lineWidth = 0.5; ctx.stroke();
     ctx.beginPath(); for (const f of lakes) path(f); ctx.fillStyle = C.sea; ctx.fill();
     drawDots();
-    if (play > 0 && playLook === 'regions') regionNames(play);
     ticks();
-  }
-
-  // All regions at once: each in its own colour, its name on it.
-  function regionNames(a) {
-    ctx.globalAlpha = a;
-    ctx.font = '600 12px "Cascadia Mono", Consolas, monospace';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = C.paper; ctx.fillStyle = C.ink;
-    for (const reg of REGIONS) {
-      const p = projection(reg.label);
-      if (!p) continue;
-      const t = reg.name.toUpperCase().split('').join(String.fromCharCode(8202));   // hair spaces: letter-spaced like the captions
-      ctx.strokeText(t, p[0], p[1]); ctx.fillText(t, p[0], p[1]);
-    }
-    ctx.textAlign = 'left'; ctx.globalAlpha = 1;
   }
 
   // The game's dot: a circle lighter than the land with a darker edge,
