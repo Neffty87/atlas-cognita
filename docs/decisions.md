@@ -4,6 +4,10 @@
 
 Placeholders, chosen only so the game runs. Each is easy to change.
 
+- **Menu redesign (2026-11-25):** sketched at `sketch/menu.html` (What /
+  Where / Level / Play with a preview of the round; Level as one scale or as
+  two choices). Waiting on Tyler's reactions; see "Menu redesign, sketched".
+
 - **World cities (2026-11-25):** built (Quiz: Cities, World only). Not
   saved. Placeholders: wording (menu notes, prompts, feedback), the
   dots' sizes (colours decided), the other spellings and short forms
@@ -2308,3 +2312,45 @@ lake has no id, so a click on one is a click on the water (Hard's buffer
 still reaches the shore). The game map and the stats map draw them; the
 island panels don't (no listed lake is in a panel). 233 browser tests
 pass; checked by screenshot (North America light, Africa Hard dark).
+
+## Menu redesign, sketched (Tyler, 2026-11-25; waiting on Tyler)
+
+The menu was a placeholder from Stage 1; Tyler asked for a clean redesign
+in the game's look. The builder wrote its own notes first
+(`docs/menu/builder-notes.md`), then compared them with Tyler's.
+
+**Tyler's aims:** clear and approachable first (a strong flow, clear
+visuals, useful information without overload). It should feel like one or
+two decisions with clear options, not ~100 combinations. Each combination
+should be clear before playing: ideally a visual from the real game that
+changes with the settings and shows what is about to happen. A region
+click must not start a round before the rest is set. Room for perhaps one
+more quiz (physical geography: seas, gulfs, rivers, mountains, deserts),
+without bloat ("do one thing and do it well").
+
+**Sketch:** `sketch/menu.html`. A column on the left: **What** (Countries /
+Capitals / Flags / Cities), **Where** (World, the six regions, and
+**United States**, which brings its own map, so there's no separate Map
+row; Countries reads "States" there; Cities is greyed out), **Level**, a
+sentence saying what the round does, **Play** (with the choice in one line
+under it), and Stats / Settings as quiet words at the bottom (Settings
+opens a small panel; in the sketch it changes only the preview). On the
+right, the **preview**: the round's first moment on the real map with the
+game's own rules and styles (borders or plain land, dots, a pin, island
+panels, the flag grid, the question, the progress, the bar), with a few
+earlier answers coloured as that mode would colour them.
+
+Level two ways (switch: a small square in the top-right corner, opens on
+hover; keys 1 and 2; `?v=1|2`):
+1. **One scale per quiz**, easiest first (Capitals already works this way).
+   Countries: Click · borders · 3 tries / Click · borders / Name · borders /
+   Name · no borders / Click · no borders / Name · at a pin. Cities likewise
+   (six rungs, Click its spot last). Capitals: its three rungs. Flags: Click,
+   Name. The order is the builder's (typing above clicking with the same
+   help; taking the borders away is the bigger step), for Tyler to judge.
+2. **Two choices**, as the game has them now: Question (Click | Type) and
+   Mode (Easy | Normal | Hard), each hidden where a quiz has no such choice.
+
+Not wired to the game (Play says what it would start); nothing is saved.
+All words are placeholders. Checked by screenshot at 1360 × 800 and
+760 × 700, light and dark, both versions, every quiz, the US.

@@ -391,6 +391,13 @@ tools/build_city_candidates.py`
   painted over the land in the sea's colour (`createMap({ lakes })`), in
   every mode; a click on one is water. Game and stats maps, not panels.
   233 browser tests pass.
+- **2026-11-25: menu redesign, sketched** (`docs/decisions.md`, "Menu
+  redesign, sketched"; the builder's notes before comparing with Tyler's
+  are `docs/menu/builder-notes.md`). `sketch/menu.html`: What / Where
+  (United States is a Where) / Level / Play in a column, a live preview of
+  the round on the right; Level as one scale per quiz or as Click | Type +
+  Easy | Normal | Hard (corner switch, keys 1/2, `?v=`). No game code
+  changed. **Waiting on Tyler's reactions.**
 
 ## Working agreement
 
@@ -483,6 +490,8 @@ sketch/city-dots.*      the Cities dots' colours (2026-11-25), four tests: edge 
                         dark map edge x inside; light map which way; light map edge x inside. Tyler's
                         picks are in the game; frozen. Uses the
                         game's CSS, overrides --map-city, --map-city-ring, --map-city-hover per map.
+sketch/menu.*          the menu redesign (2026-11-25): What / Where / Level / Play + a preview of the round;
+                        two versions of Level (one scale; Click|Type + modes). Waiting on Tyler.
 sketch/capital-dots.*   capitals in the cities' dot look, capitals' behaviour (2026-11-25): Look switch
                         (now / cities' dots / cities' colours at capital sizes), modes, measured sizes.
                         Tyler picked the cities' dots for both at one size between; in the game. Frozen.
