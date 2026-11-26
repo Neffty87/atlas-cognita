@@ -404,7 +404,10 @@ tools/build_city_candidates.py`
   separate home screen later. **Round 3:** Where is a tree (North America
   opens like a folder to the United States), switches for What as a
   dropdown and for the button style (Current / Marker / Raised), Play
-  fixed at the bottom with the info line above it. **Waiting on Tyler.**
+  fixed at the bottom with the info line above it. **Round 4:** What is a
+  dropdown (no captions); switches for the North America mark (chevron,
+  on hover, arrow right, always open) and buttons (Current / Ink / Bar);
+  Stats and Settings at the very bottom. **Waiting on Tyler.**
 
 ## Working agreement
 

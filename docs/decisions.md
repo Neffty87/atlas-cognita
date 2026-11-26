@@ -2422,3 +2422,26 @@ Checked by screenshot at 1360 × 800, light and dark, all three previews.
 Checked by screenshot at 1360 × 800 and 760 × 700, light and dark, every
 switch. At 700 px tall with the sentence open the column scrolls, so Play
 can drop below the fold.
+
+### Menu round 3 notes, round 4 (Tyler, 2026-11-25)
+
+- **What is a dropdown** (it also leaves room for a natural-features quiz
+  later), **without the captions** under the options: they're
+  self-explanatory and the lines were noise. The buttons version is gone
+  from the switches (`?dd=0` still shows it).
+- **The US nested under North America: liked.** The chevron looks out of
+  place when no other row has one, but no mark at all is less clear. Round
+  4 switch "North America": Chevron (left gutter, as round 3) / On hover
+  (the gutter chevron only while the mouse is over the list, or when open;
+  like a code editor's file tree) / Arrow right (no gutter; the arrow after
+  the count) / Always open (no arrow; the United States always shown
+  indented under it).
+- **Raised: too visually stimulating. Marker: neat but reads like a form's
+  multi-select.** Two new styles: **Ink** (the pick fills ink, no blue;
+  hover a faint tint; list rows unboxed) and **Bar** (no boxes; the pick is
+  full ink with a short blue bar, under the word in a row of choices, at the
+  left of a list row; hover a faint tint). Builder's note: in Ink the pick
+  looks like the Play button (both ink-filled).
+- **Stats and Settings at the very bottom**, Play just above them, the
+  info line above Play.
+Checked by screenshot at 1360 × 800, light and dark, every switch.

@@ -38,6 +38,12 @@ button.region {
 }
 .kids { margin-left: 29px; padding-left: 0; border-left: 1px solid var(--rule); }
 .kids .twisty-gap { width: 10px; }
+/* The folder's other looks (switch: North America). */
+#where[data-nest="hover"] .twisty:not(.open) { opacity: 0; transition: opacity 120ms; }
+#where[data-nest="hover"]:hover .twisty, #where[data-nest="hover"]:focus-within .twisty { opacity: 1; }
+#where:is([data-nest="trail"], [data-nest="open"]) .lvl0 > .twisty-gap { display: none; }
+#where:is([data-nest="trail"], [data-nest="open"]) .kids { margin-left: 9px; }
+#where[data-nest="trail"] .folder > .twisty { width: 26px; margin-left: 2px; }
 .count { color: var(--ink-mid); }
 button:hover:not(:disabled) .count, button.pressed .count { color: inherit; }
 
@@ -47,9 +53,7 @@ button:hover:not(:disabled) .count, button.pressed .count { color: inherit; }
   width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: 6px 10px;
 }
-.dd-name { display: block; font-weight: 600; }
-.dd-desc { display: block; font-size: 11px; color: var(--ink-mid); margin-top: 1px; }
-.dd-trigger:hover:not(:disabled) .dd-desc, .dd-list button.pressed .dd-desc, .dd-list button:hover:not(:disabled) .dd-desc { color: inherit; }
+.dd-name { display: block; }
 .dd-chev svg { transform: rotate(90deg); display: block; }
 .dd-trigger[aria-expanded="true"] .dd-chev svg { transform: rotate(-90deg); }
 .dd-list {
@@ -64,7 +68,8 @@ button:hover:not(:disabled) .count, button.pressed .count { color: inherit; }
 
 /* The bottom of the column, always in the same place: Stats and Settings,
    the info line, Play last. */
-#lower { position: relative; margin-top: auto; padding-top: 18px; }
+#lower { margin-top: auto; padding-top: 18px; }
+#foot-wrap { position: relative; margin-top: 18px; }
 #foot { display: flex; gap: 16px; align-items: center; font-size: 12px; }
 button.textish {
   display: flex; align-items: center; gap: 6px; margin: 10px 0 0;
@@ -83,7 +88,7 @@ button.textish:hover:not(:disabled), button.textish.on { background: none; color
 #foot a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 #foot button { border: 0; padding: 0; color: var(--ink-mid); font-size: 12px; background: none; }
 #foot button:hover:not(:disabled), #foot button.pressed { background: none; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-#settings { position: absolute; left: -8px; right: -8px; bottom: calc(100% - 10px); z-index: 7; padding: 14px 16px; }
+#settings { position: absolute; left: -8px; right: -8px; bottom: calc(100% + 8px); z-index: 7; padding: 14px 16px; }
 #settings .small { font-size: 11px; margin: 8px 0 0; }
 
 /* ----- the preview ----- */
@@ -184,55 +189,35 @@ body[data-p="c"] #diagram { top: 210px; }
 }
 
 /* ===== button styles (switch: Buttons) =====
-   current  the game's: square, hover fills ink, picked fills blue
-   marker   no boxes: picked is full ink with a small blue square before it,
-            the rest quieter; hover underlines
-   raised   tiles with a hard edge below and right; hover lifts, a pick is
-            pressed in (the edge goes, it drops) with blue ink */
+   current  the game's: square, hover fills ink, the pick fills blue
+   ink      the pick fills ink (paper text), no blue; hover is a faint tint;
+            list rows and the dropdown's options have no boxes
+   bar      no boxes at all: the pick is full ink with a short blue bar (under
+            a word in a row of choices, at the left of a list row); the rest
+            quieter; hover is a faint tint */
 
-#col[data-buttons="marker"] .seg { gap: 2px 14px; }
-#col[data-buttons="marker"] .seg button,
-#col[data-buttons="marker"] button.region,
-#col[data-buttons="marker"] .dd-list button {
-  border: 0; background: none; color: var(--ink-mid); padding: 4px 0 4px 14px; position: relative;
+#col[data-buttons="ink"] :is(.seg button, button.region, .dd-list button).pressed,
+#col[data-buttons="ink"] :is(.seg button, button.region, .dd-list button).pressed:hover:not(:disabled) {
+  background: var(--ink); color: var(--paper); border-color: var(--ink);
 }
-#col[data-buttons="marker"] .seg button + button { border-left-width: 0; }
-#col[data-buttons="marker"] button.region { padding-left: 16px; padding-right: 8px; }
-#col[data-buttons="marker"] :is(.seg button, button.region, .dd-list button)::before {
-  content: ""; position: absolute; left: 0; top: 50%; width: 7px; height: 7px; margin-top: -3.5px;
-  border: 1px solid var(--rule);
+#col[data-buttons="ink"] :is(.seg button, button.region, .dd-list button, .dd-trigger):hover:not(:disabled):not(.pressed) {
+  background: var(--cal-empty); color: var(--ink);
 }
-#col[data-buttons="marker"] :is(.seg button, button.region, .dd-list button).pressed { color: var(--ink); font-weight: 600; }
-#col[data-buttons="marker"] :is(.seg button, button.region, .dd-list button).pressed::before { background: var(--look-here); border-color: var(--look-here); }
-#col[data-buttons="marker"] :is(.seg button, button.region, .dd-list button):hover:not(:disabled) {
-  background: none; color: var(--ink); text-decoration: underline; text-underline-offset: 3px;
-}
-#col[data-buttons="marker"] .count { font-weight: normal; }
-#col[data-buttons="marker"] .dd-list button { padding-left: 16px; }
-#col[data-buttons="marker"] .dd-list button.pressed { color: var(--ink); }
+#col[data-buttons="ink"] .seg button.pressed + button { border-left-width: 0; }
 
-#col[data-buttons="raised"] .seg { gap: 6px; }
-#col[data-buttons="raised"] :is(.seg button, button.region, .dd-trigger, #play-btn) {
-  border: 1px solid var(--ink-mid); background: var(--paper); color: var(--ink);
-  box-shadow: 2px 2px 0 var(--ink-mid);
-  transition: transform 60ms, box-shadow 60ms;
+#col[data-buttons="bar"] .seg { gap: 2px 4px; }
+#col[data-buttons="bar"] :is(.seg button, button.region, .dd-list button) {
+  border: 0; background: none; color: var(--ink-mid);
 }
-#col[data-buttons="raised"] .seg button + button { border-left-width: 1px; }
-#col[data-buttons="raised"] #where { gap: 6px; }
-#col[data-buttons="raised"] button.region { margin-right: 2px; }
-#col[data-buttons="raised"] :is(.seg button, button.region, .dd-trigger, #play-btn):hover:not(:disabled) {
-  background: var(--paper); color: var(--ink); border-color: var(--ink); box-shadow: 3px 3px 0 var(--ink);
-  transform: translate(-1px, -1px);
+#col[data-buttons="bar"] .seg button { padding: 4px 8px 6px; }
+#col[data-buttons="bar"] .seg button + button { border-left-width: 0; }
+#col[data-buttons="bar"] :is(.seg button, button.region, .dd-list button):hover:not(:disabled) {
+  background: var(--cal-empty); color: var(--ink);
 }
-#col[data-buttons="raised"] :is(.seg button, button.region).pressed,
-#col[data-buttons="raised"] :is(.seg button, button.region).pressed:hover:not(:disabled) {
-  transform: translate(2px, 2px); box-shadow: none;
-  background: var(--paper); color: var(--look-here); border-color: var(--look-here); font-weight: 600;
+#col[data-buttons="bar"] :is(.seg button, button.region, .dd-list button).pressed,
+#col[data-buttons="bar"] :is(.seg button, button.region, .dd-list button).pressed:hover:not(:disabled) {
+  background: none; color: var(--ink); font-weight: 600;
 }
-#col[data-buttons="raised"] :is(.seg button, button.region).pressed .count { color: var(--look-here); }
-#col[data-buttons="raised"] :is(.seg button, button.region, .dd-trigger, #play-btn):active:not(:disabled) {
-  transform: translate(2px, 2px); box-shadow: none;
-}
-#col[data-buttons="raised"] #play-btn { background: var(--ink); color: var(--paper); border-color: var(--ink); box-shadow: 3px 3px 0 var(--ink-mid); }
-#col[data-buttons="raised"] #play-btn:hover:not(:disabled) { background: var(--ink); color: var(--paper); box-shadow: 4px 4px 0 var(--ink-mid); }
-#col[data-buttons="raised"] :is(.seg button, button.region):disabled { box-shadow: none; }
+#col[data-buttons="bar"] .seg button.pressed { box-shadow: inset 0 -2px 0 var(--look-here); }
+#col[data-buttons="bar"] :is(button.region, .dd-list button).pressed { box-shadow: inset 3px 0 0 var(--look-here); background: var(--cal-empty); }
+#col[data-buttons="bar"] .count { font-weight: normal; }
