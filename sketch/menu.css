@@ -235,22 +235,12 @@ body[data-p="c"] #thumb::before { display: none; }
   padding: 7px 10px 6px; border: 2px solid var(--ink); background: var(--paper); color: var(--ink);
 }
 #th-marks { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-/* The pointer: a white edge drawn under a black arrow, a soft shadow.
-   Rounded: rounded joins (Bibata Modern). Sharp: mitred. Classic: a tail
-   and a thinner edge. Outline: paper inside an ink line. Pixel: squares. */
-.th-pointer .edge { fill: var(--white); stroke: var(--white); stroke-width: 7px; stroke-linejoin: round; }
-.th-pointer .body { fill: var(--grey-14); stroke: var(--grey-14); stroke-width: 2.5px; stroke-linejoin: round; }
+/* The pointer (after Bibata Modern): a white edge drawn under a black arrow,
+   both with round joins (the thick strokes are what round the corners), and
+   a soft shadow. */
+.th-pointer .edge { fill: var(--white); stroke: var(--white); stroke-width: 9px; stroke-linejoin: round; }
+.th-pointer .body { fill: var(--grey-14); stroke: var(--grey-14); stroke-width: 4.5px; stroke-linejoin: round; }
 .th-pointer { filter: drop-shadow(0 1px 2px color-mix(in oklab, var(--grey-14) 45%, transparent)); }
-.th-pointer.cur-sharp .edge { stroke-linejoin: miter; stroke-width: 6px; }
-.th-pointer.cur-sharp .body { stroke-linejoin: miter; stroke-width: 0; }
-.th-pointer.cur-classic .edge { stroke-linejoin: round; stroke-width: 4px; }
-.th-pointer.cur-classic .body { stroke-width: 0.8px; }
-.th-pointer.cur-outline { filter: none; }
-.th-pointer.cur-outline .edge { fill: none; stroke: var(--paper); stroke-width: 6px; }
-.th-pointer.cur-outline .body { fill: var(--paper); stroke: var(--ink); stroke-width: 2px; }
-.th-pointer .px-edge { fill: var(--white); }
-.th-pointer .px-body { fill: var(--grey-14); }
-.th-pointer.cur-pixel { filter: none; shape-rendering: crispEdges; }
 
 /* Hovered, as in the game (its hover styles only apply on the round screen). */
 body:is([data-p="t"], [data-p="c"]) .place.th-hover:not(.tint-1, .tint-2, .tint-3, .tint-miss) { fill: var(--map-land-hover); }

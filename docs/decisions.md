@@ -2712,3 +2712,14 @@ coloured, locked, faded, which dots show):
 
 Was 3 (Seterra's). Now every Flags round has 2 tries; answered flags still
 fade and can't be clicked again (`FLAG_GRID` in game.js).
+
+### Menu sketch: Flags 2 tries, one cursor (Tyler, 2026-11-26)
+
+- **Flags Click is 2 tries** (Tyler changed the game, commit 1ac7b07). The
+  sketch's tags read game.js, so they say "2 tries · Answers fade"; the
+  tables above say 3 and are out of date on that line.
+- **Cursor: the rounded one** (after Bibata Modern), a little smaller (0.8x)
+  and a little rounder (thicker round-joined strokes). The other four looks
+  and their switch are gone. The tip stays where it was (Tyler: keep it):
+  the arrow shrinks about its tip, and the thicker edge reaches past it by
+  about the same 3.5 px on screen as before.

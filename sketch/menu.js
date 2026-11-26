@@ -72,7 +72,6 @@ const params = new URLSearchParams(location.search);
 const pick = (k, list, d) => (list.includes(params.get(k)) ? params.get(k) : d);
 const state = {
   p: pick('p', ['a', 'b', 'c', 't'], 't'),
-  cur: pick('cur', ['modern', 'sharp', 'classic', 'outline', 'pixel'], 'modern'),   // the thumbnail's pointer   // b (annotated) is off the switch (Tyler: not the box)
   what: pick('what', WHAT.map((w) => w.id), 'location'),
   where: params.get('where') || 'europe',
   qtype: pick('q', ['locate', 'name'], 'locate'),
@@ -506,34 +505,15 @@ function thumbText(c, D, set, scope) {
   fl.append(img(others[0]), pick, img(others[1], 'done'), img(others[2]));   // a 2 x 2 square (CSS)
 }
 
-// The pointer, tip at 0,0. Five looks (switch "Cursor"), each drawn here as
-// our own path, nothing copied from a theme:
-//   modern   after Bibata Modern Classic, the cursor in Tyler's Emacs
-//            (GPL-3.0): tailless, rounded corners, black with a white edge
-//   sharp    the same with sharp corners (after Bibata Original)
-//   classic  the familiar arrow with a tail (after Adwaita / Breeze), thinner edge
-//   outline  tailless, paper inside, an ink line round it: the notebook's line art
-//   pixel    a 1-bit arrow on a pixel grid, like the progress number's pixel face
+// The pointer, tip at 0,0: after the arrow of Bibata Modern Classic, the
+// cursor theme in Tyler's Emacs (GPL-3.0; our own path, nothing copied): a
+// tailless arrow with round corners, black with a white edge. Tyler picked it
+// over four others (2026-11-26) and asked for it a little smaller and rounder:
+// drawn at POINTER_SCALE, with thicker round-joined strokes (menu.css).
 const POINTER = 'M0,0L27,25.5L15,28L0,38Z';
-const CLASSIC = 'M0,0L0,31L7.2,24.4L12,35L16.6,33L11.8,22.6L22,22.6Z';
-const PIXEL_ROWS = [   // e = edge, b = body
-  'e', 'ee', 'ebe', 'ebbe', 'ebbbe', 'ebbbbe', 'ebbbbbe', 'ebbbbbbe', 'ebbbbbbbe', 'ebbbbbbbbe',
-  'ebbbbbeeeee', 'ebbebbe', 'ebe ebbe', 'ee  ebbe', 'e    ebbe', '     ebbe', '      ee',
-];
-const PIXEL_SVG = (() => {
-  const c = 2.6;
-  let out = '';
-  PIXEL_ROWS.forEach((row, y) => [...row].forEach((ch, x) => {
-    if (ch !== ' ') out += `<rect class="${ch === 'e' ? 'px-edge' : 'px-body'}" x="${x * c}" y="${y * c}" width="${c + 0.05}" height="${c + 0.05}"/>`;
-  }));
-  return out;
-})();
-const pointerSvg = (x, y, s = 1) => {
-  const open = `<g class="th-pointer cur-${state.cur}" transform="translate(${x},${y}) scale(${s})">`;
-  if (state.cur === 'pixel') return open + PIXEL_SVG + '</g>';
-  const d = state.cur === 'classic' ? CLASSIC : POINTER;
-  return open + `<path class="edge" d="${d}"/><path class="body" d="${d}"/></g>`;
-};
+const POINTER_SCALE = 0.8;
+const pointerSvg = (x, y, s = 1) => `<g class="th-pointer" transform="translate(${x},${y}) scale(${s * POINTER_SCALE})">`
+  + `<path class="edge" d="${POINTER}"/><path class="body" d="${POINTER}"/></g>`;
 
 // Where the pointer goes on a place: not on its middle, but off towards its
 // lower right, still inside it (so the place is hovered, as in the game).
@@ -775,7 +755,7 @@ function drawFlagDiagram(svg, el, typed) {
 
 function update() {
   const url = new URL(location.href);
-  for (const [k, v] of Object.entries({ p: state.p, cur: state.cur, what: state.what, where: state.where, q: state.qtype, mode: state.mode })) url.searchParams.set(k, v);
+  for (const [k, v] of Object.entries({ p: state.p, what: state.what, where: state.where, q: state.qtype, mode: state.mode })) url.searchParams.set(k, v);
   history.replaceState(null, '', url);
   const had = document.activeElement?.closest('#col') ? document.activeElement.closest('.seg, #where, .dd')?.id : null;
   buildColumn();
@@ -842,12 +822,10 @@ $('#play-btn').onclick = () => {
 
 function syncDev() {
   for (const b of document.querySelectorAll('[data-dev="p"] button')) b.classList.toggle('pressed', b.dataset.value === state.p);
-  for (const b of document.querySelectorAll('[data-dev="cur"] button')) b.classList.toggle('pressed', b.dataset.value === state.cur);
   const dark = root.dataset.theme === 'dark' || (root.dataset.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   for (const b of document.querySelectorAll('[data-dev="theme"] button')) b.classList.toggle('pressed', b.dataset.value === (dark ? 'dark' : 'light'));
 }
 for (const b of document.querySelectorAll('[data-dev="p"] button')) b.onclick = () => { state.p = b.dataset.value; update(); };
-for (const b of document.querySelectorAll('[data-dev="cur"] button')) b.onclick = () => { state.cur = b.dataset.value; update(); };
 for (const b of document.querySelectorAll('[data-dev="theme"] button')) {
   b.onclick = () => { settings = applySettings({ ...settings, theme: b.dataset.value }); syncSettings(); syncDev(); };
 }
