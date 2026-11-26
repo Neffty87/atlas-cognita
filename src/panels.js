@@ -123,7 +123,9 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
     if (mode === 'hidden') {
       const spot = points.find((q) => q.id === prefer)?.lonLat;
       const kpp = spot && placeKm ? p.map.kmPerPx(spot) : null;
-      const reach = Math.max(PANEL_SETTINGS.bufferPx, bufferPx, kpp ? placeKm / kpp : 0);
+      // The main map's reach (placeKm or bufferPx), not the islands' 14 px:
+      // that is for hitting a small island, not for how near a spot counts.
+      const reach = Math.max(bufferPx, kpp ? placeKm / kpp : 0);
       return { ...pointAt(p, xy, reach, prefer), xy };
     }
     return p.map.resolveClick(under, xy, {

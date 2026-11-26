@@ -820,6 +820,7 @@ group('a round on the game page', () => {
     clickAt(p);
     eq(geo().round.results[first], 1);
     eq(geo().round.history[0].event.near, true);
+    eq(geo().map.zoomable, true);   // every mode and region can zoom (Tyler, 2026-11-26)
   });
   test('undo and pause from their buttons', async () => {
     const [, second, third] = order();
@@ -1490,7 +1491,7 @@ group('typing: a round on the game page', () => {
       ok($f(`#map path.place[data-id="${t.id}"]`).classList.contains('tint-1'), `${t.id} is not coloured`);
     }
   });
-  test('Normal: plain land, only the asked country outlined, nothing stays coloured, no ring', async () => {
+  test('Normal: plain land, only the asked country outlined, the latest answer coloured (no fade), no ring', async () => {
     await start('europe', ['DEU', 'FRA'], 'normal');
     eq(doc().documentElement.dataset.map, 'plain');
     const t = target();
@@ -1501,8 +1502,10 @@ group('typing: a round on the game page', () => {
     const rings = () => doc().querySelectorAll('#map circle.ripple').length;
     const before = rings();
     type(t.name);
-    eq(doc().querySelectorAll('#map .place[class*="tint-"]').length, 0);
+    eq([...doc().querySelectorAll('#map .place[class*="tint-"]')].map((e) => e.dataset.id), [t.id]);
     eq(rings(), before);
+    await wait(3200);
+    ok(!$f(`#map .place[data-id="${t.id}"]`).classList.contains('faded'), 'Normal faded the answer');
   });
   test('a wrong country says "Not X" and the tries left, in every typing mode', async () => {
     const other = (t) => (t.id === 'DEU' ? 'France' : 'Germany');
@@ -2161,6 +2164,30 @@ group('US states: a round on the game page', () => {
       eq([geo().round.phase, $f('#score').textContent, $f('#mode-tag').textContent], ['done', '100%', 'Capitals · Easy · not saved']);
     } finally { frame.remove(); localStorage.removeItem('atlas-cognita.layer'); }
   });
+  test('placing in an inset counts as near as on the main map (not the islands\' 14 px)', async () => {
+    await openGame();
+    try {
+      geo().startRound('all', [us.byId.get('US-AK')], 'hard', 'name', 'capital');
+      await wait(80);
+      const box = $f('#answer');
+      box.value = 'Juneau';
+      box.dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await wait(30);
+      const spot = us.layers.capital.places['US-AK'].at;
+      const p = geo().panels.panels.find((q) => q.ids.has('US-AK') && q.map.baseXY(spot)[0] > 0);
+      const reach = Math.max(6, 75 / p.map.kmPerPx(spot));
+      const off = reach + 3;
+      ok(off < 14, `the main map's reach here is ${reach} px: this test can't tell it from 14`);
+      const [x0, y0] = p.map.baseXY(spot);
+      const r = p.el.querySelector('.panel-map').getBoundingClientRect();
+      const [cx, cy] = [r.left + x0, r.top + y0 + off];
+      const hit = doc().elementFromPoint(cx, cy);
+      ok(p.el.contains(hit), 'the spot is not in the inset');
+      hit.dispatchEvent(new frame.contentWindow.MouseEvent('click', { bubbles: true, clientX: cx, clientY: cy }));
+      await wait(30);
+      eq(geo().round.results[geo().round.queue[0].id], 0);
+    } finally { frame.remove(); }
+  });
   test('capitals Hard: type Juneau, then place it in the Alaska inset', async () => {
     await openGame();
     try {
@@ -2601,6 +2628,16 @@ group('cities: a round on the game page', () => {
     clickAt(at(u.id));
     eq(geo().round.index, 2);
   });
+  test('Click Hard: the latest answer fades out, as Countries Hard does', async () => {
+    await start('europe', EU, 'hard', 'locate');
+    const t = target();
+    clickAt(at(t.id));
+    const el = $f(`#map .point[data-id="${t.id}"]`);
+    ok(el.classList.contains('tint-1') && !el.classList.contains('faded'), el.getAttribute('class'));
+    await wait(3200);
+    ok(el.classList.contains('faded'), 'not faded after a few seconds');
+    eq(frame.contentWindow.getComputedStyle(el.querySelector('.mark')).opacity, '0');
+  });
   test('Type Easy: the asked city is blue; half an answer is not counted; city and country is', async () => {
     await start('asia', ['city:osaka', 'city:tokyo'], 'easy', 'name');
     const t = target();
@@ -2627,6 +2664,22 @@ group('cities: a round on the game page', () => {
     await wait(50);
     eq(doc().body.dataset.screen, 'end');
     ok($f('#misses').textContent.includes('Osaka (Japan)'), $f('#misses').textContent);
+  });
+  test('Type Normal colours the latest answer; Type Hard rings it and then fades it', async () => {
+    await start('asia', ['city:osaka', 'city:tokyo'], 'normal', 'name');
+    const t = target();
+    type(`${t.name}, Japan`);
+    ok($f(`#map .point[data-id="${t.id}"]`).classList.contains('tint-1'), 'Normal: the answer is not coloured');
+    await start('asia', ['city:osaka', 'city:tokyo'], 'hard', 'name');
+    const rings = () => doc().querySelectorAll('#map circle.ripple').length;
+    const before = rings();
+    const u = target();
+    type(`${u.name}, Japan`);
+    const el = $f(`#map .point[data-id="${u.id}"]`);
+    ok(rings() > before, 'Hard: no ring');
+    ok(el.classList.contains('tint-1'), 'Hard: the answer is not coloured');
+    await wait(3200);
+    ok(el.classList.contains('faded'), 'Hard: not faded after a few seconds');
   });
   test('Type Hard: only the asked dot on plain land, looking as it does in Normal; the end screen shows them all', async () => {
     await start('oceania', ['city:sydney'], 'normal', 'name');

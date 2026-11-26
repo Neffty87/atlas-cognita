@@ -427,6 +427,11 @@ tools/build_city_candidates.py`
   answers stay coloured and are locked; still one letter forgiven. Capitals
   Normal is spelled right, so only Type Easy forgives a letter. Proposals
   for the other irregularities wait on Tyler. 234 browser tests pass.
+  Then built: one colour ladder (Easy all, Normal latest, Hard latest then
+  fades; typing Normal no longer colours nothing), the fade in every Hard
+  without borders (Cities too), a ring in Cities Type Hard, panel placing at
+  the main map's reach, zoom in every mode and region
+  (`SETTINGS.zoomInRegions` true). 237 browser tests pass.
 
 ## Working agreement
 
@@ -619,8 +624,8 @@ with a script.
   hides the dots, keeping their click areas) and `bufferPx: 8`. A revealed
   country waiting to be clicked is never locked. The last miss or "I don't
   know" reveals the answer; clicking it moves on (not logged). Score =
-  first-try accuracy. World rounds zoom/drag; region rounds don't
-  (`SETTINGS.zoomInRegions`).
+  first-try accuracy. Every round zooms/drags
+  (`SETTINGS.zoomInRegions`, on since 2026-11-26).
 - **Click buffer (Hard).** `map.resolveClick(under, xy, {bufferPx, prefer})`:
   the asked place wins any overlap (a click on it or within bufferPx of its
   outline counts as it, even on a neighbour's land); else the place under

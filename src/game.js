@@ -18,7 +18,7 @@ export const SETTINGS = {
   shuffle: true,         // shuffle the queue (off: data order)
   wrongFlashMs: 900,     // how long a wrong click stays highlighted
   flagNameMs: 1600,      // flags, Click: how long a wrong flag stays red with its name
-  zoomInRegions: false,  // region rounds allow zooming too (world rounds always do)
+  zoomInRegions: true,   // region rounds allow zooming too (world rounds always do; Tyler, 2026-11-26: every mode)
 };
 
 // The rules that differ between modes.

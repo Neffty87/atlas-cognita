@@ -4,13 +4,8 @@
 
 Placeholders, chosen only so the game runs. Each is easy to change.
 
-- **Mode rules audit (2026-11-26):** proposals for items 1-6 (see "Mode
-  rules audit"): Countries and Cities Type Normal colour the latest answer
-  (now nothing); the Hard fade for every Hard on plain land, Cities
-  included; a green ring wherever a Hard answer is a point; placing in an
-  island panel at the main map's reach (now a 14 px floor); zoom in region
-  rounds whenever a click is judged on plain land. Item 9: Hard's 8 px edge
-  buffer vs placing's 75 km / 6 px.
+- **Mode rules audit (2026-11-26):** item 9 only: Hard's 8 px edge buffer
+  vs placing's 75 km / 6 px (see "Mode rules audit").
 
 - **Menu redesign (2026-11-25):** round 2 at `sketch/menu.html` (What /
   Where / How / Play; the preview three ways). Waiting on Tyler's reactions;
@@ -64,7 +59,7 @@ Placeholders, chosen only so the game runs. Each is easy to change.
 - **Dot crowding in World rounds:** at full-world zoom about 100 countries are
   dots (Europe, Caribbean, West Africa). Zooming in turns them back into
   shapes. Could raise or lower the threshold (`MAP_SETTINGS.dotBelowPx`).
-- **Region rounds don't zoom** (as planned). `SETTINGS.zoomInRegions` turns it on.
+- **Region rounds zoom** in every mode (Tyler, 2026-11-26: no real downside; was off as planned). `SETTINGS.zoomInRegions`.
 - **Name of the project folder** ("geo-trainer").
 - **Which keys:** Z / Backspace (undo), S (Skip), Esc (pause / resume),
   I (island panels), M (menu) in a round, shown on each button; Alt + the
@@ -2631,7 +2626,24 @@ that looked like errors (list given to Tyler in conversation). Tyler's calls:
   (Capitals Hard) counts within 75 km or 6 px, whichever is more
   (`PLACE`). One is about a shape's edge and the other about a point, so
   they may stay apart; listed under "Waiting on Tyler".
-- **Proposed, waiting on Tyler (items 1-6):** see "Waiting on Tyler".
+- **Built (items 1-6, Tyler: "build it"):**
+  - **One colour ladder in every quiz:** Easy keeps every answer, Normal
+    the latest, Hard on plain land the latest until it fades (3 s). Typing
+    Normal (Countries, Cities) used to colour nothing during the round, a
+    rule left over from round 2's pin mode; the asked country is already
+    shown filled, so colouring it afterwards shows nothing new.
+  - **The fade for every Hard without borders:** Cities Click Hard and
+    Type Hard too (the dot fades out, `.point.faded`), so the last city is
+    no landmark for the next. Capitals Hard keeps its borders and colours.
+  - **A green ring in Hard wherever the answer is a point:** Cities Type
+    Hard gains one (the pin, Cities Click Hard and placing had one).
+  - **Placing in a panel or inset** counts as near as on the main map
+    (75 km or 6 px); the islands' 14 px floor is only for hitting islands.
+  - **Zoom in every mode and region** (Tyler changed item 6: "no real
+    downside"). Typing rounds still go back to the whole region for each
+    question; click rounds keep the player's zoom.
+  237 browser tests pass. The menu sketch's tags follow ("No colours" is
+  gone).
 
 The menu sketch's tags read game.js, so they follow (Countries Type Easy:
 3 tries · Borders · One typo OK · Answers stay; Capitals Normal: Exact

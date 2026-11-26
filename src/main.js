@@ -214,7 +214,6 @@ function updateModeButtons() {
 // A typing round is on screen (its keys need Alt; the map can't be clicked).
 const typingRound = () => Boolean(round?.question.typed);
 const usesPin = () => typingRound() && round.settings.pin;
-const plainTyping = () => typingRound() && !round.settings.borders;  // typing Normal and Hard
 // Capitals Hard, after the name: the capital is placed by a click.
 const placing = () => Boolean(round && round.step === 'place' && round.phase !== 'done');
 const roundLayer = () => round?.question.layer ?? 'location';
@@ -642,9 +641,10 @@ function save(line) {
 // took back.
 function syncMarks(all = false) {
   if (flagRound()) return syncBoard(all);
-  // Typing Normal colours nothing during the round (a coloured country would
-  // show its shape). The end screen colours them all.
-  const shown = new Set(all ? round.finished : plainTyping() && !usesPin() ? [] : shownResults(round));
+  // One ladder in every quiz (Tyler, 2026-11-26): Easy keeps every answer,
+  // Normal the latest, Hard the latest until it fades (fadeLatest). The end
+  // screen colours them all.
+  const shown = new Set(all ? round.finished : shownResults(round));
   const faded = fadeLatest(shown, all);
   const locked = new Set(lockedPlaces(round));
   if (usesPin()) {
@@ -684,15 +684,17 @@ function syncMarks(all = false) {
   }
 }
 
-// Countries Hard, click and type (Tyler, 2026-11-25): the latest answer
-// shows in its colour, then fades back into the plain land after FADE_MS
-// (app.css .faded), so the map is plain again for the next question. A new
+// Hard on plain land, click and type (Tyler, 2026-11-25 for Countries;
+// 2026-11-26 Cities too; Capitals Hard keeps its borders and its colours):
+// the latest answer shows in its colour, then fades back into the plain
+// land after FADE_MS (app.css .faded; a city's dot fades out), so the map is
+// plain again for the next question. A new
 // answer, an undo or a "go on" after a miss starts it again; nothing fades
 // while the answer waits to be clicked or typed. Returns the place faded now.
 const FADE_MS = 3000;
 let fade = { key: null, done: false, timer: null };
 function fadeLatest(shown, all) {
-  const on = !all && round.mode === 'hard' && roundLayer() === 'location' && round.phase === 'asking';
+  const on = !all && round.mode === 'hard' && !round.settings.borders && round.phase === 'asking';
   const id = on ? [...shown].at(-1) : undefined;
   const key = id === undefined ? null : `${round.id}|${round.finished.length}|${id}`;
   if (key !== fade.key) {
@@ -1043,12 +1045,13 @@ function onTyped() {
   if (res.kind === 'correct') {
     // Hard: a green ring from the pin says "right" (Tyler, 2026-11-21), on
     // the map and in a panel that shows the pin. Normal has none (Tyler,
-    // 2026-11-22: not needed).
+    // 2026-11-22: not needed). One rule (2026-11-26): a ring in Hard
+    // wherever the answer is a point, so Cities Type Hard rings at its dot.
     if (usesPin()) {
       const lonLat = [round.pins[target.id][0], round.pins[target.id][1]];
       panels.ripple(lonLat, target.id);
       map.ripple(lonLat);
-    }
+    } else if (cityRound() && round.mode === 'hard') map.ripple(target.at);
     syncMarks();
     // Cities: a forgiven typo says what was typed too (Tyler, 2026-11-25).
     // Cities and Capitals: a forgiven typo says what was typed too (Tyler,
