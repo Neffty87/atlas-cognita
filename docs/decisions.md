@@ -2677,3 +2677,33 @@ tests pass.
 Checked by screenshot (Countries Normal and Hard, Capitals Easy and Hard,
 Cities, Flags; dark) before the browser pane was hidden; the five cursors
 are not yet checked by eye.
+
+### Menu sketch follows the mode audit (2026-11-26)
+
+The sketch's tags read game.js, so the audit's rules came through by
+themselves; its preview drawing had three rules of its own, now in line:
+every round colours its answers (the diagram had kept Type Normal blank);
+Cities Easy locks its answered dots; Cities Hard (Click and Type) draws
+every dot, hidden until answered, so the last answer shows faded, as in
+play. Checked by script, every quiz x mode (tags, which places are
+coloured, locked, faded, which dots show):
+
+  | Round | Tags |
+  |---|---|
+  | Countries Click Easy | 3 tries · Borders · Answers stay |
+  | Countries Click Normal | 2 tries · Borders · Last answer only |
+  | Countries Click Hard | 2 tries · No borders · Near misses OK · Last answer fades |
+  | Countries Type Easy | 3 tries · Borders · One typo OK · Answers stay |
+  | Countries Type Normal | 2 tries · No borders · Exact spelling · Last answer only |
+  | Countries Type Hard | 2 tries · No borders · Pin only · Exact spelling · Last answer fades |
+  | Capitals Easy | 3 tries · Borders · Capitals shown · Answers stay |
+  | Capitals Normal | 2 tries · Borders · Capitals shown · Exact spelling · Last answer only |
+  | Capitals Hard | 2 tries · Borders · No capitals · Exact spelling · Within 75 km · Last answer only |
+  | Flags Click | 3 tries · Answers fade |
+  | Flags Type | 2 tries · Exact spelling |
+  | Cities Click Easy | 3 tries · Borders · Cities shown · Answers stay |
+  | Cities Click Normal | 2 tries · No borders · Cities shown · Last answer only |
+  | Cities Click Hard | 2 tries · No borders · No dots · Within 75 km · Last answer fades |
+  | Cities Type Easy | 3 tries · Borders · Cities shown · One typo OK · Answers stay |
+  | Cities Type Normal | 2 tries · No borders · Cities shown · Exact spelling · Last answer only |
+  | Cities Type Hard | 2 tries · No borders · Only its dot · Exact spelling · Last answer fades |

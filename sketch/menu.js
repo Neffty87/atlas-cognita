@@ -284,9 +284,8 @@ function describe(c, set, scope) {
   else if (rules.lockAnswered) tags.push('Answers stay');
   else if (c.mode === 'hard' && !rules.borders) tags.push('Last answer fades');
   else tags.push('Last answer only');
-  const noColours = false;  // every round colours its answers now (kept for the preview code)
   const input = c.layer === 'flag' && !typed ? 'grid' : typed ? (rules.place ? 'type-place' : 'type') : 'click';
-  return { rules, typed, sample, place, prompt, tags, input, n, noColours };
+  return { rules, typed, sample, place, prompt, tags, input, n };
 }
 
 // The places nearest a place (by anchor), for the earlier answers shown.
@@ -391,10 +390,11 @@ function drawOnMap(c, D, view, scope) {
     const near = nearest(cities, city, 3);
     points = cities.map((x) => ({ id: x.id, lonLat: x.at }));
     const done = rules.tintFor === Infinity ? [[near[0], 'tint-1'], [near[1], 'tint-1'], [near[2], 'tint-2']] : [[near[0], 'tint-1']];
-    if ((!rules.hidePoints || typed) && !D.noColours) for (const [p, cls] of done) if (p) { map.mark(p.id, cls); fade(p.id); }
+    // Every city round colours its answers (one ladder, 2026-11-26); in Click
+    // Hard the dots are hidden but an answered one shows, then fades.
+    for (const [p, cls] of done) if (p) { map.mark(p.id, cls); fade(p.id); if (rules.lockAnswered) map.mark(p.id, 'off'); }
     if (typed) {
       map.mark(sample, 'asked');
-      if (rules.hidePoints) points = [{ id: sample, lonLat: city.at }];
       callouts.push([city.at, 'Name this city and its country']);
     } else if (rules.hidePoints) callouts.push([city.at, `${city.name} is here: a click within ${rules.placeKm} km counts`]);
     else if (near[0]) callouts.push([near[0].at, rules.lockAnswered ? 'Answered: stays coloured' : 'Your latest answer']);
@@ -712,7 +712,7 @@ function drawDiagram(c, D) {
   svg.append(el('rect', { x: 0, y: 0, width: W, height: H, class: 'sphere' }));
   svg.append(el('path', { class: 'graticule', d: [60, 120, 180, 240].map((y) => `M0,${y}H${W}`).join('') + [80, 180, 280, 380, 480].map((x) => `M${x},0V${H}`).join('') }));
   const tint = new Map();
-  const showDone = !(c.layer === 'location' && typed && !rules.borders && !rules.pin) && c.layer !== 'city';
+  const showDone = c.layer !== 'city';   // every round colours its answers (cities: their dots, below)
   if (showDone) {
     const list = rules.tintFor === Infinity ? [[done[0], 'tint-1'], [done[1], 'tint-1'], [done[2], 'tint-2']] : [[done[0], 'tint-1']];
     for (const [i, cls] of list) tint.set(i, cls);
