@@ -34,7 +34,11 @@ a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .plate-facts { margin-top: 10px; font-size: 12px; color: var(--ink-mid); line-height: 1.6; }
 
 /* The title and entries, up from the bar (a little lower than round 2's 72 px / 11% from the window's foot). */
-.plate-bl { position: absolute; left: 28px; bottom: max(32px, 5vh); }
+/* Only the entries (and the settings panel) take the mouse: the title and
+   the space round the entries let it through to the map below. */
+.plate-bl { position: absolute; left: 28px; bottom: max(32px, 5vh); pointer-events: none; }
+.plate-nav > .entry, .home-settings { pointer-events: auto; }
+.plate-nav { justify-items: start; }
 .plate-title { font: 76px/0.95 var(--font-big); margin: 0 0 28px; font-weight: normal; letter-spacing: -0.01em; }
 .plate-nav { display: grid; gap: 2px; width: max-content; }
 .entry, .entry:hover:not(:disabled) {
