@@ -5,8 +5,8 @@
 Placeholders, chosen only so the game runs. Each is easy to change.
 
 - **Warm colours (2026-11-26):** `sketch/warm.html`, light only: which
-  paper: **D Old atlas** (Tyler's favourite, 2026-11-26); still open: answer
-  hues (Radix, Warm, Earthy), then dark mode. Nothing goes into the game until Tyler has
+  paper: **D Old atlas**, answer hues: **Radix** (Tyler, 2026-11-26).
+  Still open: Tyler's test and go-ahead to build it, then dark mode. Nothing goes into the game until Tyler has
   approved and tested it. See "Warm colours, sketched".
 
 - **Home page (2026-11-26):** round 3 of Plate (`sketch/home.html`, see
@@ -2903,8 +2903,8 @@ game's lightness, ink a warm brown-black instead of grey):
 Not sketched yet: dark mode, the stats page's Excel scale, muted colours.
 Checked by screenshot at 1360 x 820.
 
-Tyler's verdict (2026-11-26): **Old atlas** is his favourite paper. Answer
-hues not picked yet. Still a sketch: not in the game until he has tested
+Tyler's verdict (2026-11-26): **Old atlas** is his favourite paper;
+answer hues stay **Radix** (as now). Still a sketch: not in the game until he has tested
 and approved the colours.
 
 ### Home page, round 3 (Tyler, 2026-11-26)
