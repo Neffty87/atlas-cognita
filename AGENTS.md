@@ -489,7 +489,7 @@ tools/build_city_candidates.py`
 - **2026-11-26: warm colours, sketched** (`docs/decisions.md`, "Warm
   colours, sketched"). `sketch/warm.html`: a still Europe round on four warm
   light papers (Cream, Manila, Butter, Old atlas) and three answer-hue sets,
-  by swapping tokens.css's raw palette names only. **Tyler: don't implement
+  by swapping tokens.css's raw palette names only. Tyler's pick: **Old atlas**; answer hues open. **Tyler: don't implement
   until he has approved and tested the colours.** No game code changed.
 
 ## Working agreement

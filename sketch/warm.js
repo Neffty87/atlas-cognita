@@ -97,7 +97,7 @@ const CHOICES = {
 const params = new URLSearchParams(location.search);
 const state = {};
 for (const [k, list] of Object.entries(CHOICES)) {
-  state[k] = list.some(([v]) => v === params.get(k)) ? params.get(k) : list[k === 'paper' ? 2 : 0][0];
+  state[k] = list.some(([v]) => v === params.get(k)) ? params.get(k) : list[k === 'paper' ? 4 : 0][0];
 }
 
 // ----- the map -----
