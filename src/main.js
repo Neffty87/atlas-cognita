@@ -2,16 +2,19 @@
 // Ties the map (drawing), the game (rules) and the store (saving) together.
 //
 // The map set comes from the address: index.html?set=us, else the one last
-// picked on the menu's Map row (sets.js, chosenSet), else World. Picking
-// another reloads the page with it (waiting for the clicks to be saved).
+// played (sets.js, chosenSet), else World. The menu (src/menu.js) can pick a
+// region of the other set; Play then reloads the page with that set and
+// ?play=<scope>, which starts the round (waiting for the clicks to be saved).
 //
 // In a round, every action other than clicking the map has a key. A
 // button's key is in its data-key attribute (several keys separated by
 // spaces); the first one is shown on the button. Pressing a key clicks the
 // visible, enabled button that has it. Keys are placeholders (Tyler's call).
-// The menu and end screen have no keys: Tab / Shift+Tab move between their
-// buttons (wrapping around inside the panel), and Enter or Space presses one.
-// Each screen puts focus on its most likely button when it opens.
+// The menu and end screen have no keys. The end screen: Tab / Shift+Tab move
+// between its buttons (wrapping around inside the panel), Enter or Space
+// presses one. The menu has its own scheme (src/menu.js: Tab between
+// sections, a tap of Shift for the next option). Each screen puts focus on
+// its most likely button when it opens.
 //
 // Typing rounds (question type "name", 2026-11-21) type into the box in the
 // bar, so the keys are Alt + the same letter (shown as [Alt+D]); Esc is
@@ -20,7 +23,7 @@
 // the focus back in the box.
 //
 // Capitals (layer "capital"; Tyler's ladder, 2026-11-22): the modes are
-// rungs, so the menu's Question row is hidden and the mode picks the
+// rungs, so the menu's Question row (Click | Type) is hidden and the mode picks the
 // question type (CAPITAL_QTYPE). Easy: a capital is named, click its
 // country, with every capital marked as a dot (map.setPoints, not
 // clickable). Normal: the country is shown with every capital marked,
@@ -52,7 +55,7 @@ import { SETTINGS, MODES, MODE_NAMES, MODE_IN_V1, modeRules, newRound, click, sk
          lockedPlaces, shuffled } from './game.js';
 import { questionFor, LAYERS, answerId } from './questions.js';
 import { createStore } from './store.js';
-import { loadSet, scopeOf, placesInScope, pinSpots, capitalOf, capitalsOf, capitalTargetId, flagOf, SETS, chosenSet,
+import { loadSet, scopeOf, placesInScope, pinSpots, capitalOf, capitalsOf, capitalTargetId, flagOf, chosenSet,
          rememberSet } from './sets.js';
 import { createFlagBoard } from './flags.js';
 import { createNames, createCapitalNames, createCityNames, nameKey } from './names.js';
@@ -61,6 +64,7 @@ import { drawTicks } from './ticks.js';
 import { viewOf, mainShapes, drawnElsewhere } from './layout.js';
 import { createPanels } from './panels.js';
 import { readLog, localParts } from './history.js';
+import { createMenu } from './menu.js';
 
 const $ = (sel) => document.querySelector(sel);
 const SET_NAME = chosenSet();
@@ -79,7 +83,7 @@ const PAUSED_LAYERS = new Set(['capital', 'flag', 'city']);
 const session = 's-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6).padEnd(4, '0');
 let roundCount = 0;
 let seq = 0;  // numbers every log line of this session, so an undo line can point at one
-let set, map, panels, board, round, timerId, feedbackTimer, names, capitalNames, cityNames;
+let set, map, panels, board, menu, round, timerId, feedbackTimer, names, capitalNames, cityNames;
 let boardFor = null;     // the question a typing flags round's board was drawn for
 let panelsOn = loadPanelsOn();  // island panels shown (I), remembered in this browser
 let seenToday = new Set();
@@ -88,7 +92,6 @@ let mode = loadMode();
 let qtype = loadQtype();
 let layer = loadLayer();
 let zoomedFor = null;    // the question World's typing zoom was last set for
-let lastScopeId = null;  // the menu focuses this region's button when it opens
 let view = applySettings(loadSettings());  // theme and map elements (menu, "Settings")
 
 // The chosen mode is remembered in this browser (a convenience only).
@@ -96,48 +99,6 @@ let view = applySettings(loadSettings());  // theme and map elements (menu, "Set
 // rename; src/storage.js moved it), read once with the old meanings.
 const MODE_LABEL = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 const LAYER_LABEL = { location: 'Countries', capital: 'Capitals', flag: 'Flags', city: 'Cities' };
-// n: what the set's places are called (set.noun: country/countries, state/states).
-const MODE_NOTE = (n) => ({
-  capital: {
-    easy: `A capital is named: click its ${n.one}. Every capital is marked. ${modeRules('locate', 'easy', 'capital').maxAttempts} tries.`,
-    normal: `A ${n.one} is shown with every capital marked: type its capital. ${modeRules('name', 'normal', 'capital').maxAttempts} tries; the spelling must be right.`,
-    hard: `A ${n.one} is shown: type its capital, then click where it is. A click too far away makes it a miss.`,
-  },
-  locate: {
-    easy: `${MODES.easy.maxAttempts} tries; answered ${n.many} stay coloured and can't be clicked again.`,
-    normal: `${MODES.normal.maxAttempts} tries; answered ${n.many} stay clickable and stay coloured only until the next answer.`,
-    hard: `Like Normal, with no borders: know where it is, not its shape. A click just outside a ${n.one} still counts.`,
-  },
-  // Cities (wording is a placeholder).
-  'city-locate': {
-    easy: `A city is named: click its dot. Borders shown; ${modeRules('locate', 'easy', 'city').maxAttempts} tries; answered cities stay coloured and can't be clicked again.`,
-    normal: `A city is named: click its dot. No borders; ${modeRules('locate', 'normal', 'city').maxAttempts} tries.`,
-    hard: `A city is named: click where it is, with no dots and no borders. Within ${modeRules('locate', 'hard', 'city').placeKm} km or ${modeRules('locate', 'hard', 'city').placePx} px counts.`,
-  },
-  'city-name': {
-    easy: `A city is shown: type it and its country ("Osaka, Japan"). Borders shown; ${modeRules('name', 'easy', 'city').maxAttempts} tries; one letter off still counts; answered cities stay coloured.`,
-    normal: 'A city is shown: type it and its country. No borders; the other cities are still marked.',
-    hard: 'Only the city is marked, on plain land: type it and its country.',
-  },
-  name: {
-    easy: `${modeRules('name', 'easy').maxAttempts} tries; one letter off still counts; answered ${n.many} stay coloured and can't be named again.`,
-    normal: `No borders: only the ${n.one} to name is outlined, and the spelling must be right.`,
-    hard: `No borders and no outline: a pin shows where, and you name the ${n.one}.`,
-  },
-});
-// Flags: one note per question type (no modes). Wording is a placeholder.
-// n: what the set's places are called (set.noun).
-const FLAG_NOTE = (n) => ({
-  locate: `A ${n.one} is named: click its flag among every flag in the region. ${modeRules('locate', 'normal', 'flag').maxAttempts} tries; answered flags fade.`,
-  name: `A flag is shown: type its ${n.one}. ${modeRules('name', 'normal', 'flag').maxAttempts} tries; the spelling must be right.`,
-});
-// The Question row's titles, per quiz.
-const QTYPE_TITLE = (n) => ({
-  location: { locate: 'A place is named: click it on the map', name: 'A place is shown on the map: type its name' },
-  flag: { locate: `A ${n.one} is named: click its flag`, name: `A flag is shown: type its ${n.one}` },
-  city: { locate: 'A city is named: click it on the map', name: 'A city is shown on the map: type it and its country' },
-});
-const titleKey = (l) => (l === 'flag' || l === 'city' ? l : 'location');
 function loadPanelsOn() {
   try { return localStorage.getItem('atlas-cognita.panels') !== 'off'; } catch { return true; }
 }
@@ -166,51 +127,19 @@ function loadLayer() {
     return LAYERS.includes(l) ? l : 'location';
   } catch { return 'location'; }
 }
+// The menu's choice, remembered in this browser (src/menu.js changes it).
 function setLayer(l) {
   layer = l;
   try { localStorage.setItem('atlas-cognita.layer', l); } catch { /* not remembered */ }
-  updateModeButtons();
 }
 function setQtype(q) {
   qtype = q;
   try { localStorage.setItem('atlas-cognita.question', q); } catch { /* not remembered */ }
-  updateModeButtons();
 }
 function setMode(m) {
   mode = m;
   try { localStorage.setItem('atlas-cognita.difficulty', m); } catch { /* not remembered */ }
-  updateModeButtons();
 }
-function updateModeButtons() {
-  for (const b of document.querySelectorAll('[data-mode-pick]')) {
-    const on = b.dataset.modePick === mode;
-    b.classList.toggle('pressed', on);
-    b.setAttribute('aria-pressed', String(on));
-  }
-  for (const b of document.querySelectorAll('[data-qtype-pick]')) {
-    const on = b.dataset.qtypePick === qtype;
-    b.classList.toggle('pressed', on);
-    b.setAttribute('aria-pressed', String(on));
-  }
-  for (const b of document.querySelectorAll('[data-layer-pick]')) {
-    const on = b.dataset.layerPick === layer;
-    b.classList.toggle('pressed', on);
-    b.setAttribute('aria-pressed', String(on));
-  }
-  if (layer !== 'flag') $('#mode-note').textContent = MODE_NOTE(set.noun)[layer === 'location' ? qtype : layer === 'city' ? 'city-' + qtype : layer][mode];
-  $('#qtype-note').textContent = layer === 'flag' ? FLAG_NOTE(set.noun)[qtype] : '';
-  $('#qtype-note').hidden = layer !== 'flag';
-  $('#layer-note').textContent = `${LAYER_LABEL[layer]} rounds aren't saved yet.`;
-  $('#layer-note').hidden = !PAUSED_LAYERS.has(layer);
-  for (const b of document.querySelectorAll('[data-qtype-pick]')) b.title = QTYPE_TITLE(set.noun)[titleKey(layer)][b.dataset.qtypePick];
-  // A region's count is of what its rounds ask (US capitals: no D.C.).
-  for (const b of document.querySelectorAll('#scopes [data-scope]')) {
-    b.querySelector('.count').textContent = placesInScope(set, b.dataset.scope, set.layers?.[layer] ? layer : 'location').length;
-  }
-  $('#qtype-row').hidden = layer === 'capital';  // the capitals' modes are the rungs
-  $('#mode-row').hidden = layer === 'flag';      // flags have no modes
-}
-
 // A typing round is on screen (its keys need Alt; the map can't be clicked).
 const typingRound = () => Boolean(round?.question.typed);
 const usesPin = () => typingRound() && round.settings.pin;
@@ -337,6 +266,7 @@ function wrapBarTab(e) {
 }
 
 function onKey(e) {
+  if (document.body.dataset.screen === 'menu') return;   // the menu's keys are src/menu.js's
   const typing = document.body.dataset.screen === 'game' && typingRound();
   if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey) return typing ? wrapBarTab(e) : wrapTab(e);
   if (e.ctrlKey || e.metaKey || e.repeat) return;
@@ -373,6 +303,7 @@ function onKey(e) {
 // mode's plain map is for the round only: the end screen has borders back.
 function show(screen) {
   for (const id of ['menu', 'end']) $('#' + id).hidden = id !== screen;
+  $('#menu-preview').hidden = screen !== 'menu';
   $('#bar').hidden = screen === 'menu';
   $('#keys').hidden = screen !== 'game';
   $('#hud').hidden = screen !== 'game';
@@ -399,11 +330,12 @@ function show(screen) {
 
 // Island panels, in the regions that have them, during a round and on its
 // end screen (so the colours show there too). I hides or shows them.
-// Insets (Alaska, Hawaii) are always shown, the menu's map included.
+// Insets (Alaska, Hawaii) are always shown in a round and on its end screen;
+// the menu shows its own preview instead.
 function showPanels() {
   const screen = document.body.dataset.screen;
   const has = Boolean(round && !flagRound() && panels.has(round.scope, roundLayer()));
-  if (screen === 'menu') panels.show(set.scopes[0].id, true, 'location', false);
+  if (screen === 'menu') panels.show(set.scopes[0].id, false, 'location', false);
   else panels.show(round?.scope, Boolean(round) && !flagRound() && (screen === 'game' || screen === 'end'), roundLayer(), panelsOn);
   if (screen === 'game' && usesPin() && round.phase !== 'done') setPin(round.pins[current(round).id], current(round).id);
   const b = $('#panels-toggle');
@@ -474,35 +406,9 @@ function placeBoard() {
 
 const capital1 = (w) => w.charAt(0).toUpperCase() + w.slice(1);
 
-function buildMenu() {
-  $('#set-name').textContent = set.name;
+// The settings name the set's places ("State outlines").
+function labelSettings() {
   $('[data-toggle="outlines"]').textContent = `${capital1(set.noun.one)} outlines`;
-  const places = $('[data-layer-pick="location"]');
-  places.textContent = capital1(set.noun.many);
-  places.title = `The ${set.noun.many} themselves`;
-  $('[data-layer-pick="capital"]').title = `Each ${set.noun.one}'s capital`;
-  $('[data-layer-pick="flag"]').title = `Each ${set.noun.one}'s flag (no map)`;
-  $('[data-layer-pick="city"]').title = "The world's major cities";
-  $('#set-picks').replaceChildren(...SETS.map((s) => {
-    const b = document.createElement('button');
-    b.dataset.setPick = s.id;
-    b.textContent = s.name;
-    const on = s.id === set.id;
-    b.classList.toggle('pressed', on);
-    b.setAttribute('aria-pressed', String(on));
-    b.onclick = () => { if (!on) switchSet(s.id); };
-    return b;
-  }));
-  const list = $('#scopes');
-  list.innerHTML = '';
-  set.scopes.forEach((scope) => {
-    const n = placesInScope(set, scope.id).length;
-    const b = document.createElement('button');
-    b.dataset.scope = scope.id;
-    b.innerHTML = `<span>${scope.name}</span><span class="count">${n}</span>`;
-    b.onclick = () => startRound(scope.id);
-    list.appendChild(b);
-  });
 }
 
 function showMenu() {
@@ -516,7 +422,7 @@ function showMenu() {
   show('menu');
   map.setView(viewFor(set.scopes[0]));
   map.setZoomable(false);
-  ($(`#scopes [data-scope="${lastScopeId}"]`) || $('#scopes button')).focus();
+  menu.show();   // its preview and focus on Play
 }
 
 // ----- a round -----
@@ -528,7 +434,6 @@ function startRound(scopeId, targets = null, roundMode = mode, roundQtype = qtyp
   if (roundLayerId === 'flag') roundMode = 'normal';  // flags have no modes
   if (today() !== dayKey) { dayKey = today(); seenToday = new Set(); }
   roundCount += 1;
-  lastScopeId = scopeId;
   const question = questionFor(roundLayerId, roundQtype);
   let list = targets || placesInScope(set, scopeId, roundLayerId);
   // Typed capitals: a country's several capitals one after another.
@@ -1365,16 +1270,16 @@ async function whenSaved(note, why) {
   return true;
 }
 
-async function openStats() {
-  if (await whenSaved($('#stats-note'), 'so the stats would miss them')) location.href = `stats.html?set=${set.id}`;
+async function openStats(setId = set.id) {
+  if (await whenSaved($('#menu-note'), 'so the stats would miss them')) location.href = `stats.html?set=${encodeURIComponent(setId)}`;
 }
 
-// Another map set (the menu's Map row): the page reloads with it, and it's
-// remembered for next time.
-async function switchSet(id) {
-  if (!(await whenSaved($('#set-note'), 'and would be lost'))) return;
-  rememberSet(id);
-  location.href = `${location.pathname}?set=${encodeURIComponent(id)}`;
+// Play on another map set (a region the menu's Where offers from it): the
+// page reloads with that set, remembered for next time, and starts the round.
+async function playElsewhere(setId, scopeId) {
+  if (!(await whenSaved($('#menu-note'), 'and would be lost'))) return;
+  rememberSet(setId);
+  location.href = `${location.pathname}?set=${encodeURIComponent(setId)}&play=${encodeURIComponent(scopeId)}`;
 }
 
 // ----- boot -----
@@ -1406,7 +1311,7 @@ async function boot() {
   setupSettings();
   // Key hints on the page's own buttons (the menu adds its own below).
   for (const b of document.querySelectorAll('button[data-key]')) setLabel(b, b.textContent.trim());
-  buildMenu();
+  labelSettings();
 
   $('#map').addEventListener('mousemove', moveCursorBox);
   $('#map').addEventListener('mouseleave', () => { $('#cursor-box').hidden = true; });
@@ -1422,30 +1327,35 @@ async function boot() {
   $('#panels-toggle').onclick = () => setPanelsOn(!panelsOn);
   $('#panels').addEventListener('mouseleave', () => { $('#cursor-box').hidden = true; });
   $('#to-menu').onclick = showMenu;
-  $('#to-stats').onclick = openStats;
-  for (const b of document.querySelectorAll('[data-mode-pick]')) {
-    if (MODE_NAMES.includes(b.dataset.modePick)) b.onclick = () => setMode(b.dataset.modePick);
-  }
-  for (const b of document.querySelectorAll('[data-qtype-pick]')) {
-    if (QTYPES.includes(b.dataset.qtypePick)) b.onclick = () => setQtype(b.dataset.qtypePick);
-  }
-  $('#layer-row').hidden = !set.layers?.capital && !set.layers?.flag && !set.layers?.city;
-  $('[data-layer-pick="flag"]').hidden = !set.layers?.flag;
-  $('[data-layer-pick="city"]').hidden = !set.layers?.city;
-  $('[data-layer-pick="capital"]').hidden = !set.layers?.capital;
   if (layer !== 'location' && !set.layers?.[layer]) layer = 'location';
-  for (const b of document.querySelectorAll('[data-layer-pick]')) {
-    if (LAYERS.includes(b.dataset.layerPick)) b.onclick = () => setLayer(b.dataset.layerPick);
-  }
+  menu = createMenu({
+    set, loadSet, pausedLayers: PAUSED_LAYERS,
+    choice: {
+      get: () => ({ layer, qtype, mode }),
+      set: (c) => {
+        if (c.layer && LAYERS.includes(c.layer)) setLayer(c.layer);
+        if (c.qtype && QTYPES.includes(c.qtype)) setQtype(c.qtype);
+        if (c.mode && MODE_NAMES.includes(c.mode)) setMode(c.mode);
+      },
+    },
+    onPlay: (where) => (where.set === set.id ? startRound(where.scope) : playElsewhere(where.set, where.scope)),
+    onStats: openStats,
+  });
   $('#answer').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); onTyped(); }
   });
-  updateModeButtons();
   document.addEventListener('keydown', onKey);
   window.addEventListener('pagehide', () => store.flushOnExit());
   window.addEventListener('beforeunload', (e) => { if (store.pending) e.preventDefault(); });
 
   showMenu();
+  // ?play=<scope>: Play on the menu picked a region of this set from another
+  // page (playElsewhere). Start it, and take it out of the address.
+  const playScope = new URLSearchParams(location.search).get('play');
+  if (playScope) {
+    history.replaceState(null, '', `${location.pathname}?set=${encodeURIComponent(set.id)}`);
+    if (scopeOf(set, playScope)) startRound(playScope);
+  }
 
   // Which places were already asked today, so first_today is right. Read
   // through history.js, like every reader of the log (undone answers left out).
@@ -1457,7 +1367,7 @@ async function boot() {
     showSaving({ saving: false, pending: store.pending });
   }
 
-  window.geo = { set, map, panels, board, store, names, capitalNames, cityNames, get round() { return round; }, startRound, showMenu };
+  window.geo = { set, map, panels, board, menu, store, names, capitalNames, cityNames, get round() { return round; }, startRound, showMenu };
 }
 
 boot();

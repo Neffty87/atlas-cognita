@@ -775,6 +775,69 @@ group('settings on the game page', () => {
   });
 });
 
+// The menu (src/menu.js) on the game page, in a frame.
+group('the menu', () => {
+  let frame;
+  const doc = () => frame.contentDocument;
+  const $f = (sel) => doc().querySelector(sel);
+  const W = () => frame.contentWindow;
+  async function openGame() {
+    frame?.remove();
+    frame = document.createElement('iframe');
+    frame.style.cssText = 'position:absolute;left:-5000px;top:0;width:1200px;height:760px';
+    frame.src = '../index.html?set=world';
+    document.body.appendChild(frame);
+    for (let i = 0; i < 100 && !W()?.geo; i++) await wait(50);
+    ok(W().geo, 'the game did not start');
+    W().localStorage.removeItem('atlas-cognita.where');
+  }
+  const key = (type, o) => doc().dispatchEvent(new (W().KeyboardEvent)(type, { bubbles: true, cancelable: true, ...o }));
+  const tapShift = () => { key('keydown', { key: 'Shift' }); key('keyup', { key: 'Shift' }); };
+
+  test('opens on Play, with What, Where and How, and a preview beside it', async () => {
+    await openGame();
+    eq([doc().body.dataset.screen, $f('#menu').hidden, $f('#menu-preview').hidden, doc().activeElement.id],
+       ['menu', false, false, 'menu-play']);
+    ok($f('#menu-what .dd-trigger'), 'no What dropdown');
+    eq([...doc().querySelectorAll('#menu-where > .node button')].map((b) => b.dataset.where).slice(0, 3),
+       ['world:world', 'world:africa', 'world:asia']);
+    ok($f('#th-q').textContent.length > 0, 'the preview has no question');
+    eq(W().getComputedStyle($f('#map')).visibility, 'hidden');   // the round's map waits behind
+  });
+  test('North America opens to the United States; picking it is only a choice', async () => {
+    $f('[data-where="world:north-america"]').click();
+    ok($f('[data-where="us:all"]'), 'the United States is not under North America');
+    for (let i = 0; i < 60 && $f('[data-where="us:all"]').disabled; i++) await wait(50);   // US loads behind
+    $f('[data-where="us:all"]').click();
+    eq([W().geo.menu.where, W().geo.set.id, W().location.search], [{ set: 'us', scope: 'all' }, 'world', '?set=world']);
+    eq($f('#menu-what .dd-name').textContent, 'States');
+    $f('[data-where="world:europe"]').click();
+  });
+  test('keyboard: Tab between sections, a tap of Shift steps, Tab picks it', async () => {
+    $f('[data-where="world:europe"]').focus();
+    tapShift();
+    eq(doc().activeElement.dataset.where, 'world:north-america');
+    eq(W().geo.menu.where.scope, 'europe');   // not picked yet
+    key('keydown', { key: 'Tab' });
+    eq(W().geo.menu.where.scope, 'north-america');
+    ok($f('#menu-qtype').contains(doc().activeElement), 'Tab did not move on to the next section');
+    key('keydown', { key: 'Tab', shiftKey: true });
+    eq(doc().activeElement.dataset.where, 'world:north-america');
+    $f('[data-where="world:europe"]').click();
+  });
+  test('Play starts the round in the picked region with the picked rules', async () => {
+    $f('[data-what="location"]').click();
+    $f('#menu-qtype [data-qtype="locate"]').click();
+    $f('#menu-mode [data-mode="normal"]').click();
+    $f('#menu-play').click();
+    await wait(60);
+    const r = W().geo.round;
+    eq([doc().body.dataset.screen, r.scope, r.mode, r.question.id, $f('#menu').hidden], ['game', 'europe', 'normal', 'locate', true]);
+    eq(W().getComputedStyle($f('#map')).visibility, 'visible');
+    frame.remove();
+  });
+});
+
 // A round on the real game page, in a frame. Clicks go through real hit
 // testing: find what is at a point, and click that.
 group('a round on the game page', () => {
@@ -916,7 +979,7 @@ group('a round on the game page', () => {
 });
 
 group('look', () => {
-  for (const file of ['app.css', 'stats.css']) {
+  for (const file of ['app.css', 'stats.css', 'menu.css']) {
     test(`${file} uses named values only: no raw colours`, async () => {
       const text = (await (await fetch('../src/' + file)).text()).replace(/\/\*[\s\S]*?\*\//g, '');
       const raw = text.match(/#[0-9a-f]{3,8}\b(?=[^{}]*;)|\b(rgba?|hsla?|oklch|oklab|lab|lch|color)\(/gi) || [];
@@ -1420,10 +1483,11 @@ group('typing: a round on the game page', () => {
 
   test('the menu has Click | Type, remembered', async () => {
     await openGame();
-    $f('[data-qtype-pick="name"]').click();
+    $f('#menu-qtype [data-qtype="name"]').click();
     eq(frame.contentWindow.localStorage.getItem('atlas-cognita.question'), 'name');
-    ok($f('[data-qtype-pick="name"]').classList.contains('pressed'), 'Type is not shown as picked');
-    $f('[data-qtype-pick="locate"]').click();
+    ok($f('#menu-qtype [data-qtype="name"]').classList.contains('pressed'), 'Type is not shown as picked');
+    eq($f('#th-q').textContent, 'Name this country');   // the preview follows
+    $f('#menu-qtype [data-qtype="locate"]').click();
   });
   test('Normal: the country is blue, the box has the focus, keys say Alt, no mouse box', async () => {
     await start('europe', ['DEU', 'FRA', 'ESP'], 'normal');
@@ -1746,11 +1810,11 @@ group('capitals: a round on the game page', () => {
 
   test('the menu has Countries | Capitals, remembered, with a "not saved" note; Capitals hides Click | Type', async () => {
     await openGame();
-    $f('[data-layer-pick="capital"]').click();
+    $f('[data-what="capital"]').click();
     eq(frame.contentWindow.localStorage.getItem('atlas-cognita.layer'), 'capital');
-    eq([$f('#layer-note').hidden, $f('#qtype-row').hidden], [false, true]);
-    $f('[data-layer-pick="location"]').click();
-    eq([$f('#layer-note').hidden, $f('#qtype-row').hidden], [true, false]);
+    eq([$f('#menu-unsaved').hidden, $f('#menu-q').hidden, $f('#menu-what .dd-name').textContent], [false, true, 'Capitals']);
+    $f('[data-what="location"]').click();
+    eq([$f('#menu-unsaved').hidden, $f('#menu-q').hidden], [true, false]);
   });
   test('Easy: every capital is marked, the capital is named, and you click its country (on the dot too)', async () => {
     await start('europe', ['FRA', 'DEU', 'ESP'], 'easy', 'name');   // the mode decides: Easy clicks
@@ -2104,14 +2168,16 @@ group('US states: a round on the game page', () => {
     return false;
   }
 
-  test('the menu offers both sets, US states picked; Alaska and Hawaii show in insets', async () => {
+  test('the menu picks the United States, under North America; worded for states; no insets on the menu', async () => {
     await openGame();
     try {
-      eq([...doc().querySelectorAll('#set-picks button')].map((b) => [b.textContent, b.getAttribute('aria-pressed')]),
-         [['World', 'false'], ['US states', 'true']]);
-      eq([$f('#layer-row').hidden, $f('[data-layer-pick="location"]').textContent, $f('[data-toggle="outlines"]').textContent],
-         [false, 'States', 'State outlines']);
-      eq(doc().querySelectorAll('.island-panel').length, 2);  // on the menu too
+      for (let i = 0; i < 60 && !$f('[data-where="world:north-america"]'); i++) await wait(50);   // World loads behind
+      eq([$f('[data-where="us:all"]').getAttribute('aria-pressed'), $f('[data-where="us:all"]').closest('.kids') !== null],
+         ['true', true]);
+      ok($f('[data-where="world:north-america"]').getAttribute('aria-expanded') === 'true', 'North America is not open');
+      eq([$f('#menu-what .dd-name').textContent, $f('[data-toggle="outlines"]').textContent], ['States', 'State outlines']);
+      ok($f('[data-what="city"]')?.disabled, 'Cities should be off for the United States');
+      eq(doc().querySelectorAll('.island-panel').length, 0);   // the menu shows its preview instead
     } finally { frame.remove(); }
   });
   test('Alaska and Hawaii are answered in their insets, which [I] does not hide', async () => {
@@ -2149,10 +2215,10 @@ group('US states: a round on the game page', () => {
   test('capitals: the menu counts 50; Easy asks "Austin: click its state", answered in the insets too', async () => {
     await openGame();
     try {
-      $f('[data-layer-pick="capital"]').click();
-      eq($f('#scopes .count').textContent, '50');
-      $f('[data-layer-pick="location"]').click();
-      eq($f('#scopes .count').textContent, '51');
+      $f('[data-what="capital"]').click();
+      eq($f('[data-where="us:all"] .count').textContent, '50');
+      $f('[data-what="location"]').click();
+      eq($f('[data-where="us:all"] .count').textContent, '51');
       geo().startRound('all', ['US-TX', 'US-AK', 'US-HI'].map((id) => us.byId.get(id)), 'easy', 'locate', 'capital');
       await wait(80);
       for (let k = 0; k < 3; k++) {
@@ -2291,13 +2357,14 @@ group('flags: a round on the game page', () => {
 
   test('the menu has Flags: Click | Type stays, the modes go, and a "not saved" note', async () => {
     await openGame();
-    $f('[data-layer-pick="flag"]').click();
+    $f('[data-what="flag"]').click();
     eq(frame.contentWindow.localStorage.getItem('atlas-cognita.layer'), 'flag');
-    eq([$f('#qtype-row').hidden, $f('#mode-row').hidden, $f('#qtype-note').hidden, $f('#layer-note').textContent],
-       [false, true, false, "Flags rounds aren't saved yet."]);
-    eq($f('#scopes [data-scope="world"] .count').textContent, '197');
-    $f('[data-layer-pick="location"]').click();
-    eq([$f('#mode-row').hidden, $f('#qtype-note').hidden], [false, true]);
+    eq([$f('#menu-q').hidden, $f('#menu-m').hidden, $f('#menu-unsaved').textContent],
+       [false, true, "Flags rounds aren't saved yet."]);
+    eq($f('[data-where="world:world"] .count').textContent, '197');
+    eq(doc().querySelectorAll('#th-flags .th-flag').length, 4);   // the preview: four flags in a square
+    $f('[data-what="location"]').click();
+    eq([$f('#menu-m').hidden, $f('#th-flags').hidden], [false, true]);
   });
   test('Click: no map; a grid of every flag in the region, shuffled apart from the questions', async () => {
     await start('europe', null, 'locate');
@@ -2417,11 +2484,11 @@ group('flags: US states on the game page', () => {
   test('the US menu offers Flags, worded for states', async () => {
     await openGame();
     try {
-      const b = $f('[data-layer-pick="flag"]');
-      eq([b.hidden, b.title], [false, "Each state's flag (no map)"]);
+      const b = $f('[data-what="flag"]');
+      eq([Boolean(b), b?.disabled], [true, false]);
       b.click();
-      ok($f('#qtype-note').textContent.startsWith('A state is named') || $f('#qtype-note').textContent.startsWith('A flag is shown: type its state'),
-         `note: ${$f('#qtype-note').textContent}`);
+      const words = $f('#menu-explain').textContent;
+      ok(words.startsWith('A state is named. Click its flag.') || words.startsWith('A flag is shown. Type its state.'), `words: ${words}`);
     } finally { frame.remove(); localStorage.removeItem('atlas-cognita.layer'); }
   });
   test('Click: a grid of all 51 flags; clicking the right one moves on', async () => {
@@ -2552,11 +2619,11 @@ group('cities: a round on the game page', () => {
     const store = geo().store;
     const real = store.save.bind(store);
     store.save = (line) => { saved.push(line); return real(line); };
-    ok(!$f('[data-layer-pick="city"]').hidden, 'no Cities button');
-    $f('[data-layer-pick="city"]').click();
-    eq([$f('#layer-note').hidden, $f('#qtype-row').hidden, $f('#mode-row').hidden], [false, false, false]);
-    eq($f('#scopes [data-scope="europe"] .count').textContent, '24');
-    $f('[data-layer-pick="location"]').click();
+    ok($f('[data-what="city"]') && !$f('[data-what="city"]').disabled, 'no Cities option');
+    $f('[data-what="city"]').click();
+    eq([$f('#menu-unsaved').hidden, $f('#menu-q').hidden, $f('#menu-m').hidden], [false, false, false]);
+    eq($f('[data-where="world:europe"] .count').textContent, '24');
+    $f('[data-what="location"]').click();
   });
   test('Click Easy: borders, every city in the region a dot; click its dot; the country is named', async () => {
     await start('europe', EU, 'easy', 'locate');

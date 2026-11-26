@@ -7,9 +7,9 @@ Placeholders, chosen only so the game runs. Each is easy to change.
 - **Mode rules audit (2026-11-26):** item 9 only: Hard's 8 px edge buffer
   vs placing's 75 km / 6 px (see "Mode rules audit").
 
-- **Menu redesign (2026-11-25):** round 2 at `sketch/menu.html` (What /
-  Where / How / Play; the preview three ways). Waiting on Tyler's reactions;
-  see "Menu redesign, sketched" and the rounds after it (now round 3).
+- **Menu (2026-11-26):** built into the game (see "Menu built into the
+  game"). Its words are placeholders: the task sentences, the rule tags,
+  "Name, then Enter", the keyboard help line.
 
 - **World cities (2026-11-25):** built (Quiz: Cities, World only). Not
   saved. Placeholders: wording (menu notes, prompts, feedback), the
@@ -30,9 +30,8 @@ Placeholders, chosen only so the game runs. Each is easy to change.
 
 - **Look:** the round is in the chosen round 8 look (see "Restyle"
   below). Still the builder's, not designed by Tyler yet:
-  - **Menu layout:** a panel over the map, regions and mode on the left,
-    Settings on the right (stacked when narrow). Plain text rows, square
-    corners, hover = ink, pressed = blue.
+  - **Menu layout:** designed with Tyler (2026-11-25/26) and built; see
+    "Menu built into the game". Not a placeholder any more.
   - **Settings wording and form:** "Settings", "Theme", "Auto / Light /
     Dark" (Tyler, 2026-11-18: "Auto", not "Follow Windows") (three buttons, the picked one blue), "Map", and the
     toggles "Country outlines", "Latitude/longitude lines", "Latitude
@@ -2723,3 +2722,37 @@ fade and can't be clicked again (`FLAG_GRID` in game.js).
   and their switch are gone. The tip stays where it was (Tyler: keep it):
   the arrow shrinks about its tip, and the thicker edge reaches past it by
   about the same 3.5 px on screen as before.
+
+## Menu built into the game (Tyler, 2026-11-26)
+
+Tyler: "build the menu into the real game." The sketch's design as it
+stood (`sketch/menu.html`, now frozen), in `src/menu.js` and
+`src/menu.css`; the old panel and its code (Map / Quiz / Question / Mode
+rows, the mode sentences) are gone.
+- **Layout:** the menu is a column on the left of the map (like the end
+  screen); the round's map, its degrees, panels and question are hidden
+  while it's up, and the thumbnail preview draws on its own maps
+  (`#menu-preview`, one per map set, made when first needed). Island panels
+  and the US insets aren't shown on the menu.
+- **Where across sets:** World's regions, with each set that sits inside
+  one (`SETS` `under`, sets.js) one level down: the United States under
+  North America. The other set loads behind the menu, so picking the
+  United States on the World page (or a World region on the US page) is
+  only a choice and the preview follows; **Play** then reloads the page with
+  that set and `?play=<scope>`, which starts the round (after the clicks are
+  saved; `playElsewhere`, main.js). Stats opens on the picked set.
+- **Remembered:** the quiz, question type and mode as before; Where too
+  (`atlas-cognita.where`, "set:scope"). The page's set is the one last
+  played.
+- **Keyboard:** Tyler's scheme, now in the working agreement (AGENTS.md).
+- **Builder's calls:** Play has the focus when the menu opens (was the last
+  region); Esc on the menu closes the dropdown or Settings, else goes back to
+  a section's pick; a quiz the picked place doesn't have (Cities for the
+  United States) is greyed out, and picking such a place falls back to its
+  places.
+- **Fixed while building:** the preview's redraw after a resize could run
+  just after a round started and undo the round's map settings (Hard's plain
+  land, typing mode); it now draws only while the menu is up.
+242 browser tests pass (the menu tests rewritten for the new column, four
+new: layout, the tree and the other set, the keyboard, Play). Checked by
+script; the browser pane was hidden, so not yet by eye in the game.

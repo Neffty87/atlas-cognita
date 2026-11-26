@@ -6,6 +6,7 @@
   <title>Atlas Cognita</title>
   <link rel="stylesheet" href="src/tokens.css">
   <link rel="stylesheet" href="src/app.css">
+  <link rel="stylesheet" href="src/menu.css">
   <script>
     // Before the first paint, so the page doesn't flash the wrong theme.
     // (main.js applies all the settings through src/settings.js.)
@@ -19,6 +20,59 @@
 <body data-screen="loading">
   <div id="play">
     <div id="row">
+      <!-- The menu (src/menu.js): What, Where, How, then the (i), Play, Stats and Settings. -->
+      <aside id="menu" hidden>
+        <h1 id="menu-title">Atlas Cognita</h1>
+        <section class="step" aria-labelledby="menu-what-h">
+          <h2 id="menu-what-h" class="caption">What</h2>
+          <div class="dd" id="menu-what"></div>
+        </section>
+        <section class="step" aria-labelledby="menu-where-h">
+          <h2 id="menu-where-h" class="caption">Where</h2>
+          <div id="menu-where" role="tree" aria-labelledby="menu-where-h"></div>
+        </section>
+        <section class="step" aria-labelledby="menu-how-h">
+          <h2 id="menu-how-h" class="caption">How</h2>
+          <div class="pair" id="menu-q"><div class="seg" id="menu-qtype" role="radiogroup" aria-label="Question"></div></div>
+          <div class="pair" id="menu-m"><div class="seg" id="menu-mode" role="radiogroup" aria-label="Mode"></div></div>
+        </section>
+        <div id="menu-lower">
+          <div id="menu-info-row">
+            <button id="menu-info" class="icon" aria-expanded="false" aria-controls="menu-explain" title="How this round works" aria-label="How this round works">
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6.2"/><path d="M8 7.2v4.3M8 4.6v.9"/></svg>
+            </button>
+            <span id="menu-kbd" aria-hidden="true"><kbd>Tab</kbd> next · <kbd>Shift</kbd> change · <kbd>Enter</kbd> pick</span>
+          </div>
+          <p id="menu-explain" hidden></p>
+          <p id="menu-unsaved" class="muted" hidden></p>
+          <p id="menu-note" hidden></p>
+          <button id="menu-play" class="primary">Play</button>
+          <div id="menu-foot">
+            <div id="menu-settings" class="panel" hidden>
+              <div class="setting" role="group" aria-labelledby="theme-label">
+                <div id="theme-label" class="muted">Theme</div>
+                <div class="seg" id="menu-theme">
+                  <button data-theme-pick="system" aria-pressed="false" title="Follow Windows">Auto</button><button data-theme-pick="light" aria-pressed="false">Light</button><button data-theme-pick="dark" aria-pressed="false">Dark</button>
+                </div>
+              </div>
+              <div class="setting" role="group" aria-labelledby="map-label">
+                <div id="map-label" class="muted">Map</div>
+                <button class="check" data-toggle="outlines" aria-pressed="true">Country outlines</button>
+                <button class="check" data-toggle="graticule" aria-pressed="true">Latitude/longitude lines</button>
+                <button class="check" data-toggle="latLabels" aria-pressed="true">Latitude labels</button>
+                <button class="check" data-toggle="lonLabels" aria-pressed="true">Longitude labels</button>
+              </div>
+              <div class="setting" role="group" aria-labelledby="colours-label">
+                <div id="colours-label" class="muted">Colours</div>
+                <button class="check" data-toggle="muted" aria-pressed="false">Muted colours</button>
+              </div>
+            </div>
+            <button id="menu-stats" class="linkish" title="How it's going: the map, days played, mix-ups, rounds">Stats</button>
+            <button id="menu-settings-btn" class="linkish" aria-expanded="false" aria-controls="menu-settings">Settings</button>
+          </div>
+        </div>
+      </aside>
+
       <aside id="end" class="panel" hidden>
         <div id="end-caption" class="caption"></div>
         <h2>Round done</h2>
@@ -51,70 +105,14 @@
           </div>
         </div>
 
-        <div id="menu" class="panel" hidden>
-          <section class="menu-play">
-            <h1>Atlas Cognita</h1>
-            <div id="set-row" role="group" aria-labelledby="set-label">
-              <div id="set-label" class="muted">Map</div>
-              <div class="seg" id="set-picks"></div>
-              <p id="set-note" class="muted" hidden></p>
-            </div>
-            <p class="muted"><span id="set-name"></span> · pick a region</p>
-            <div id="scopes"></div>
-            <div id="layer-row" role="group" aria-labelledby="layer-label">
-              <div id="layer-label" class="muted">Quiz</div>
-              <div class="seg">
-                <button data-layer-pick="location" aria-pressed="false" title="The countries themselves">Countries</button>
-                <button data-layer-pick="capital" aria-pressed="false" title="Each country's capital">Capitals</button>
-                <button data-layer-pick="flag" aria-pressed="false" title="Each country's flag (no map)">Flags</button>
-                <button data-layer-pick="city" aria-pressed="false" title="The world's major cities">Cities</button>
-              </div>
-              <p id="layer-note" class="muted" hidden>Capitals rounds aren't saved yet.</p>
-            </div>
-            <div id="qtype-row" role="group" aria-labelledby="qtype-label">
-              <div id="qtype-label" class="muted">Question</div>
-              <div class="seg">
-                <button data-qtype-pick="locate" aria-pressed="false" title="A place is named: click it on the map">Click</button>
-                <button data-qtype-pick="name" aria-pressed="false" title="A place is shown on the map: type its name">Type</button>
-              </div>
-              <p id="qtype-note" class="muted" hidden></p>
-            </div>
-            <div id="mode-row" role="group" aria-labelledby="mode-label">
-              <div id="mode-label" class="muted">Mode</div>
-              <div class="seg">
-                <button data-mode-pick="easy" aria-pressed="false">Easy</button>
-                <button data-mode-pick="normal" aria-pressed="false">Normal</button>
-                <button data-mode-pick="hard" aria-pressed="false">Hard</button>
-              </div>
-              <p id="mode-note" class="muted"></p>
-            </div>
-            <div id="stats-row">
-              <button id="to-stats" title="How it's going: the map, days played, mix-ups, rounds">Stats</button>
-              <p id="stats-note" class="muted" hidden></p>
-            </div>
-          </section>
-          <section id="settings" class="menu-settings">
-            <h2 class="caption">Settings</h2>
-            <div class="setting" role="group" aria-labelledby="theme-label">
-              <div id="theme-label" class="muted">Theme</div>
-              <div class="seg">
-                <button data-theme-pick="system" aria-pressed="false" title="Follow Windows">Auto</button>
-                <button data-theme-pick="light" aria-pressed="false">Light</button>
-                <button data-theme-pick="dark" aria-pressed="false">Dark</button>
-              </div>
-            </div>
-            <div class="setting" role="group" aria-labelledby="map-label">
-              <div id="map-label" class="muted">Map</div>
-              <button class="check" data-toggle="outlines" aria-pressed="true">Country outlines</button>
-              <button class="check" data-toggle="graticule" aria-pressed="true">Latitude/longitude lines</button>
-              <button class="check" data-toggle="latLabels" aria-pressed="true">Latitude labels</button>
-              <button class="check" data-toggle="lonLabels" aria-pressed="true">Longitude labels</button>
-            </div>
-            <div class="setting" role="group" aria-labelledby="colours-label">
-              <div id="colours-label" class="muted">Colours</div>
-              <button class="check" data-toggle="muted" aria-pressed="false">Muted colours</button>
-            </div>
-          </section>
+        <!-- The menu's preview of the round (src/menu.js): its own maps, the thumbnail over them. -->
+        <div id="menu-preview" hidden>
+          <div id="thumb">
+            <div id="th-q"></div>
+            <div id="th-flags" hidden></div>
+            <svg id="th-marks" aria-hidden="true"></svg>
+            <div id="th-bottom"><div id="th-in"></div><div id="th-tags"></div></div>
+          </div>
         </div>
 
         <div id="paused" role="img" aria-label="Paused" hidden></div>

@@ -436,6 +436,19 @@ tools/build_city_candidates.py`
   the main map's reach, zoom in every mode and region
   (`SETTINGS.zoomInRegions` true). 237 browser tests pass.
   Flags Click is 2 tries (was 3).
+- **2026-11-26: the new menu is in the game** (Tyler: "build the menu into
+  the real game"; design from `sketch/menu.html`, now frozen;
+  `docs/decisions.md`, "Menu built into the game"). `src/menu.js` +
+  `src/menu.css`: a column (`<aside id="menu">`, left of the map) with What
+  (dropdown), Where (tree; the US set sits under North America, `SETS`
+  `under` in sets.js), How (Click | Type, Easy | Normal | Hard), the (i),
+  Play, Stats, Settings; the thumbnail preview on its own maps in
+  `#menu-preview` (the round's `#map` hidden while the menu is up). Play on
+  the other set reloads with `?set=<id>&play=<scope>` (main.js
+  `playElsewhere`; boot starts the round). Where is remembered
+  (`atlas-cognita.where`). Keyboard: Tab between sections, a lone Shift
+  tap steps, Tab picks (main.js `onKey` leaves the menu to menu.js).
+  242 browser tests pass.
 
 ## Working agreement
 
@@ -455,20 +468,27 @@ visible button that has it. Current keys: Z or Backspace (undo), S
 (Skip; "I don't know" until 2026-11-25), Esc (pause / resume), I (island
 panels, where a region has them), X (Exit, shown only while paused, in
 Undo and Skip's place; M until 2026-11-25). **The menu and end screen have no keys** (Tyler doesn't want them);
-they must work well with Tab / Shift+Tab instead: buttons in visual order,
-Tab wraps inside the open panel, each screen focuses its likely button
-(menu: the region last played; end: Replay misses, else Play again), and a
-focus ring shows when moving by keyboard.
+they work with Tab / Shift+Tab instead, with a focus ring when moving by
+keyboard. End screen: buttons in visual order, Tab wraps inside the panel,
+focus on Replay misses, else Play again. Menu (Tyler's scheme, 2026-11-25):
+Tab moves between sections (What, Where, Question, Mode, (i), Play, Stats,
+Settings), a tap of Shift alone steps to the next option in a section, Tab
+picks it and moves on, Enter picks it and stays, Esc goes back; focus
+starts on Play; a help line shows by the (i) while keys are in use.
 
 ## Layout
 
 ```
-index.html              the page: map (+ #ticks, #hud), bottom #bar (#mode-tag #score #timer, #answer, #keys),
-                        menu panel, #end column, saving warning
+index.html              the page: #menu column, #end column, map (+ #ticks, #hud, #menu-preview), bottom #bar
+                        (#mode-tag #score #timer, #answer, #keys), saving warning
 play.bat                double-click: starts the server if needed, opens the browser
 tools/make_shortcuts.ps1  makes the Desktop + Start menu "Atlas Cognita" shortcuts to play.bat and
                         removes the old "Geography trainer" ones (rerun if the folder moves)
-src/main.js             boot, screens, wiring (map ↔ game ↔ store), menu settings; ?set=<name> picks the map set
+src/main.js             boot, screens, wiring (map ↔ game ↔ store, menu); ?set=<name> picks the map set,
+                        ?play=<scope> starts a round on load (Play on the other set)
+src/menu.js             the menu: What / Where (tree) / How, (i), Play, Stats, Settings popover, its keyboard,
+                        and the thumbnail preview of the round on its own maps (one per set)
+src/menu.css            the menu's styles (named values only; a test checks)
 src/map.js              draws a set with D3 (Equal Earth), dots + click areas, highlights. No questions.
                         onZoom(fn) fires after every redraw; project/unproject; center;
                         distanceTo / resolveClick for Hard mode's click buffer
@@ -528,8 +548,8 @@ sketch/city-dots.*      the Cities dots' colours (2026-11-25), four tests: edge 
                         dark map edge x inside; light map which way; light map edge x inside. Tyler's
                         picks are in the game; frozen. Uses the
                         game's CSS, overrides --map-city, --map-city-ring, --map-city-hover per map.
-sketch/menu.*          the menu redesign (2026-11-25): What / Where / How / Play + a preview of the round
-                        three ways (game tuned, annotated, diagram). menu-round1.* frozen. Waiting on Tyler.
+sketch/menu.*          the menu redesign (2026-11-25/26); built into the game as src/menu.js. Frozen
+                        (menu-round1.* too).
 sketch/capital-dots.*   capitals in the cities' dot look, capitals' behaviour (2026-11-25): Look switch
                         (now / cities' dots / cities' colours at capital sizes), modes, measured sizes.
                         Tyler picked the cities' dots for both at one size between; in the game. Frozen.

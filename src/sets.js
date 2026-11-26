@@ -17,9 +17,12 @@ const SETS_ROOT = new URL('../data/sets/', import.meta.url);
 // images are layers/flags/<id>.svg, flagUrl), city (tools/build_cities.py: the world's
 // cities, World only)
 export const LAYER_FILES = ['capital', 'flag', 'city'];
+// `under`: where the menu's Where tree puts a set: a region one level down
+// inside another set's scope (`as` is its own scope; `label` its name there).
 export const SETS = [
   { id: 'world', name: 'World' },      // tools/build_data.py
-  { id: 'us', name: 'US states' },     // tools/build_us.py
+  { id: 'us', name: 'US states', label: 'United States',   // tools/build_us.py
+    under: { set: 'world', scope: 'north-america', as: 'all' } },
 ];
 const SET_KEY = 'atlas-cognita.set';
 

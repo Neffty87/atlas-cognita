@@ -13,7 +13,12 @@ run `play.bat`, which starts a small local server (a minimized window called
 If the project folder moves or is renamed, remake the shortcuts:
 `powershell -ExecutionPolicy Bypass -File tools\make_shortcuts.ps1`
 
-1. Pick a region, or World, and a mode:
+1. On the menu, pick **What** (Countries, Capitals, Flags or Cities),
+   **Where** (World or a region; North America opens to the United
+   States), and **How** (Click or Type; Easy, Normal or Hard), then
+   **Play**. The picture beside it shows what the round will look like;
+   the blue (i) says it in words. Without a mouse: Tab moves between
+   those, a tap of Shift steps to the next option, Tab picks it.
    - **Easy:** three tries; answered countries stay coloured and can't be
      clicked again.
    - **Normal:** two tries; only the latest answer stays coloured.
