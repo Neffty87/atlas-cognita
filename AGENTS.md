@@ -415,8 +415,8 @@ tools/build_city_candidates.py`
   dropdown. **Round 7:** a line between the dropdown's pick and its
   options, a Boxed dropdown on a switch, and Tyler's keyboard scheme: Tab
   between sections, a lone Shift tap steps to the next option, Tab picks
-  it and moves on (help line by the (i) while using keys). **Next: the
-  right panel (preview).**
+  it and moves on (help line by the (i) while using keys). Dropdown: Plain
+  only, corner notch fixed (2026-11-26). **Next: the right panel (preview).**
 
 ## Working agreement
 

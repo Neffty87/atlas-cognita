@@ -82,7 +82,6 @@ const state = {
   mode: pick('mode', ['easy', 'normal', 'hard'], 'normal'),
   info: false,
   dd: true,                                                          // What as a dropdown (Tyler: yes)
-  ddLook: pick('dd', ['plain', 'boxed'], 'plain'),                   // the dropdown's look
   ddOpen: false,
   naOpen: null,   // North America's folder: open or shut (null: open when it or the US is picked)
 };
@@ -146,7 +145,6 @@ function buildColumn() {
     // steps through the options; Enter or Tab picks; Esc shuts it.
     const cur = WHAT.find((w) => w.id === state.what);
     $('#what-dd').classList.toggle('open', state.ddOpen);
-    $('#what-dd').dataset.look = state.ddLook;
     const trigger = document.createElement('button');
     trigger.className = 'dd-trigger';
     trigger.setAttribute('aria-haspopup', 'listbox');
@@ -623,7 +621,7 @@ function drawFlagDiagram(svg, el, typed) {
 
 function update() {
   const url = new URL(location.href);
-  for (const [k, v] of Object.entries({ p: state.p, dd: state.ddLook, what: state.what, where: state.where, q: state.qtype, mode: state.mode })) url.searchParams.set(k, v);
+  for (const [k, v] of Object.entries({ p: state.p, what: state.what, where: state.where, q: state.qtype, mode: state.mode })) url.searchParams.set(k, v);
   history.replaceState(null, '', url);
   const had = document.activeElement?.closest('#col') ? document.activeElement.closest('.seg, #where, .dd')?.id : null;
   buildColumn();
@@ -690,12 +688,10 @@ $('#play-btn').onclick = () => {
 
 function syncDev() {
   for (const b of document.querySelectorAll('[data-dev="p"] button')) b.classList.toggle('pressed', b.dataset.value === state.p);
-  for (const b of document.querySelectorAll('[data-dev="ddlook"] button')) b.classList.toggle('pressed', b.dataset.value === state.ddLook);
   const dark = root.dataset.theme === 'dark' || (root.dataset.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   for (const b of document.querySelectorAll('[data-dev="theme"] button')) b.classList.toggle('pressed', b.dataset.value === (dark ? 'dark' : 'light'));
 }
 for (const b of document.querySelectorAll('[data-dev="p"] button')) b.onclick = () => { state.p = b.dataset.value; update(); };
-for (const b of document.querySelectorAll('[data-dev="ddlook"] button')) b.onclick = () => { state.ddLook = b.dataset.value; update(); };
 for (const b of document.querySelectorAll('[data-dev="theme"] button')) {
   b.onclick = () => { settings = applySettings({ ...settings, theme: b.dataset.value }); syncSettings(); syncDev(); };
 }

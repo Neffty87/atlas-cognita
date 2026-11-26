@@ -2515,3 +2515,13 @@ and dark.
   round 6 are gone.
 Checked with real key presses (each step above) and by screenshot, light
 and dark.
+
+### Menu round 7 notes (Tyler, 2026-11-26)
+
+- **Dropdown: Plain** (Boxed dropped, with its switch).
+- **The notch where the divider met the outline:** the divider was the
+  list's top edge in a lighter colour than its sides, and a browser cuts
+  the corner between two border colours on a slant. Now the line over the
+  options is the current pick's own bottom edge, in the outline's colour,
+  and the list hangs below with no top edge: one colour, no notch. Checked
+  at 10x.
