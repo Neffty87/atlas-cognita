@@ -2962,3 +2962,8 @@ names on Play's preview; a shorter "Latitude/longitude lines".
 - "Lat/long lines" in Settings, here and in the game's menu (index.html),
   so it fits on one line.
 
+Same day, Info: no summary under the title, no "How it plays" section,
+and the text column moved left (labels 130 px wide with a 24 px gap, was
+180 + 32). Sections now: Quizzes, The map, Data, Built with, Your data,
+Credit.
+

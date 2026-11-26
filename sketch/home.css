@@ -79,10 +79,9 @@ body.info-page { overflow: auto; }
   color: var(--ink); text-decoration: none; font-size: 14px; line-height: 1.4;
 }
 .info-back:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-.info h1 { font: 64px/1 var(--font-big); margin: 18px 0 8px; font-weight: normal; }
-.info-lead { max-width: 640px; font-size: 15px; line-height: 1.55; margin: 0 0 40px; }
+.info h1 { font: 64px/1 var(--font-big); margin: 18px 0 32px; font-weight: normal; }
 .info section {
-  display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 8px 32px;
+  display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 8px 24px;
   padding: 22px 0; border-top: 1px solid var(--rule);
 }
 .info section > h2 { margin: 3px 0 0; }
