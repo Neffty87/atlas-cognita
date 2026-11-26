@@ -4,6 +4,9 @@
 
 Placeholders, chosen only so the game runs. Each is easy to change.
 
+- **Pause tracking (2026-11-26):** wording, and whether it stays on
+  after a reload (it does for now); see "Pause tracking".
+
 - **Mode rules audit (2026-11-26):** item 9 only: Hard's 8 px edge buffer
   vs placing's 75 km / 6 px (see "Mode rules audit").
 
@@ -2756,3 +2759,26 @@ rows, the mode sentences) are gone.
 242 browser tests pass (the menu tests rewritten for the new column, four
 new: layout, the tree and the other set, the keyboard, Play). Checked by
 script; the browser pane was hidden, so not yet by eye in the game.
+
+## Pause tracking (Tyler, 2026-11-26)
+
+Tyler: "add a setting to allow you to pause tracking". A toggle in the
+menu's Settings, under its own heading **Tracking**: "Pause tracking"
+(`trackingPaused` in settings.js, off by default; sets
+`data-tracking="paused"` on `<html>`, which nothing styles yet).
+
+- While it's on, no round writes to the log (main.js `unsaved(layer)`:
+  a paused layer, or tracking paused; `save` checks it for every line,
+  undo lines too). Rounds play as usual.
+- It shows: the menu's note says "Tracking is paused: rounds aren't saved."
+  (in place of the per-quiz "not saved yet" note), and the round's mode tag
+  ends "· not saved", as for the paused quizzes.
+- Remembered in the browser like the other settings, so it stays on after
+  a reload until turned off. The menu note is the reminder.
+- Settings are only on the menu, so a round is saved or not as a whole.
+- "Today" (`first_today`) still counts this session's asks in a paused
+  round, as it does for the paused quizzes.
+
+Placeholders (Tyler's call): the wording ("Tracking", "Pause tracking",
+the menu note), and whether it should be remembered or reset each time the
+game opens.

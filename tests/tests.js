@@ -679,7 +679,7 @@ function fakeStorage(start = {}) {
 
 group('settings', () => {
   test('defaults: follow Windows, everything shown', () => {
-    eq(loadSettings(fakeStorage()), { theme: 'system', outlines: true, graticule: true, latLabels: true, lonLabels: true, muted: false });
+    eq(loadSettings(fakeStorage()), { theme: 'system', outlines: true, graticule: true, latLabels: true, lonLabels: true, muted: false, trackingPaused: false });
   });
   test('settings are saved and read back', () => {
     const st = fakeStorage();
@@ -704,6 +704,8 @@ group('settings', () => {
     eq(TOGGLES.filter((t) => el.hasAttribute(t.attr)), []);
     applySettings({ ...DEFAULT_SETTINGS, muted: true }, el);
     eq(el.getAttribute('data-colours'), 'muted');   // a toggle that's off by default sets its value when on
+    applySettings({ ...DEFAULT_SETTINGS, trackingPaused: true }, el);
+    eq(el.getAttribute('data-tracking'), 'paused');
   });
 });
 
@@ -747,7 +749,7 @@ group('settings on the game page', () => {
     eq([css('#ticks .lat', 'display'), css('#ticks .lon', 'display')], ['none', 'inline']);
     $f('[data-toggle="lonLabels"]').click();
     eq(css('#ticks .lon', 'display'), 'none');
-    eq(pressed(), ['false', 'false', 'false', 'false', 'false']);
+    eq(pressed(), ['false', 'false', 'false', 'false', 'false', 'false']);
     const green = () => frame.contentWindow.getComputedStyle(doc().documentElement).getPropertyValue('--answer-1');
     const vivid = green();
     $f('[data-toggle="muted"]').click();
@@ -761,13 +763,39 @@ group('settings on the game page', () => {
     eq(css('body', 'background-color'), 'rgb(246, 246, 246)');
     eq($f('[data-theme-pick="light"]').getAttribute('aria-pressed'), 'true');
   });
+  test('Pause tracking: the menu and the round say "not saved", and nothing is written until it is off', async () => {
+    const saved = [];
+    const store = frame.contentWindow.geo.store;
+    const real = store.save.bind(store);
+    store.save = (line) => { saved.push(line); return real(line); };
+    eq($f('#menu-unsaved').hidden, true);
+    $f('[data-toggle="trackingPaused"]').click();
+    eq([doc().documentElement.getAttribute('data-tracking'), $f('#menu-unsaved').hidden], ['paused', false]);
+    ok($f('#menu-unsaved').textContent.includes('paused'), $f('#menu-unsaved').textContent);
+    eq(JSON.parse(localStorage.getItem(SETTINGS_KEY)).trackingPaused, true);
+    const geo = frame.contentWindow.geo;
+    geo.startRound('europe', null, 'easy', 'locate', 'location');
+    await wait(60);
+    ok($f('#mode-tag').textContent.endsWith(' · not saved'), $f('#mode-tag').textContent);
+    $f('#idk').click();
+    eq(saved.length, 0);
+    geo.showMenu();
+    $f('[data-toggle="trackingPaused"]').click();
+    eq([doc().documentElement.hasAttribute('data-tracking'), $f('#menu-unsaved').hidden], [false, true]);
+    geo.startRound('europe', null, 'easy', 'locate', 'location');
+    await wait(60);
+    ok(!$f('#mode-tag').textContent.includes('not saved'), $f('#mode-tag').textContent);
+    $f('#idk').click();
+    eq(saved.map((l) => [l.type, l.clicked]), [['answer', null]]);
+    geo.showMenu();
+  });
   test('the settings are remembered after a reload', async () => {
     try {
       await openGame();
       const root = doc().documentElement;
       eq(root.getAttribute('data-theme'), 'light');
-      eq(TOGGLES.map((t) => root.getAttribute(t.attr)), ['off', 'off', 'off', 'off', 'muted']);
-      eq(pressed(), ['false', 'false', 'false', 'false', 'true']);
+      eq(TOGGLES.map((t) => root.getAttribute(t.attr)), ['off', 'off', 'off', 'off', 'muted', null]);
+      eq(pressed(), ['false', 'false', 'false', 'false', 'true', 'false']);
       ok($f('[data-theme-pick="light"]').classList.contains('pressed'), 'the Light button is not shown as picked');
       $f('[data-toggle="outlines"]').click();
       eq(JSON.parse(localStorage.getItem(SETTINGS_KEY)).outlines, true);

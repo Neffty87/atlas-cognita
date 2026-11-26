@@ -75,6 +75,9 @@ const TINTS = ['tint-1', 'tint-2', 'tint-3', 'tint-miss'];
 // "pause data collection on capitals until I tell you"). The round works
 // as usual; only store.save is skipped. Empty this to start saving.
 const PAUSED_LAYERS = new Set(['capital', 'flag', 'city']);
+// A round's answers are saved unless its layer is paused or the player has
+// paused tracking (Settings, "Pause tracking"; Tyler, 2026-11-26).
+const unsaved = (layer) => PAUSED_LAYERS.has(layer) || view.trackingPaused;
 
 // A session names every line it writes, and session + seq is a line's
 // identity (readers drop repeats by it), so two sessions must never share
@@ -363,6 +366,7 @@ function changeSettings(change) {
   view = applySettings({ ...view, ...change });
   saveSettings(view);
   updateSettingsButtons();
+  if ('trackingPaused' in change) menu?.refresh();   // its "not saved" note
 }
 
 function setupSettings() {
@@ -475,7 +479,7 @@ function startRound(scopeId, targets = null, roundMode = mode, roundQtype = qtyp
   const how = QTYPE_LABEL[round.question.id], level = MODE_LABEL[round.mode];
   const tag = roundLayer() === 'location' ? [how, level]
     : [layerLabel(roundLayer(), set.noun), ...(flagRound() ? [how] : cityRound() ? [how, level] : [level])];
-  $('#mode-tag').textContent = tag.join(' · ') + (PAUSED_LAYERS.has(roundLayer()) ? ' · not saved' : '');
+  $('#mode-tag').textContent = tag.join(' · ') + (unsaved(roundLayer()) ? ' · not saved' : '');
   syncMarks();
   zoomToQuestion();
   updateBar();
@@ -523,9 +527,10 @@ function logEvent(ev) {
   return line;
 }
 
-// Every log line goes through here: a paused layer's lines are dropped.
+// Every log line goes through here: a paused layer's lines, and every line
+// while tracking is paused, are dropped.
 function save(line) {
-  if (!PAUSED_LAYERS.has(line.layer)) store.save(line);
+  if (!unsaved(line.layer)) store.save(line);
 }
 
 // Colour answered places by how they came out. In easy mode they're all
@@ -1334,7 +1339,7 @@ async function boot() {
   if (layer !== 'location' && !set.layers?.[layer]) layer = 'location';
   const seenReady = loadSeenToday();
   menu = createMenu({
-    set, loadSet, pausedLayers: PAUSED_LAYERS,
+    set, loadSet, pausedLayers: PAUSED_LAYERS, trackingPaused: () => view.trackingPaused,
     choice: {
       get: () => ({ layer, qtype, mode }),
       set: (c) => {

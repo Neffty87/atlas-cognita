@@ -1,4 +1,5 @@
-// The player's view settings: theme and which map elements show.
+// The player's settings: theme, which map elements show, and whether
+// answers are saved (Pause tracking).
 // Remembered in this browser only (a convenience, like the mode); every
 // read and write is wrapped, so a blocked or empty storage just means the
 // defaults. Applied as attributes on <html>, which tokens.css and app.css
@@ -18,11 +19,14 @@ export const TOGGLES = [
   { id: 'latLabels', attr: 'data-lat-labels' },
   { id: 'lonLabels', attr: 'data-lon-labels' },
   { id: 'muted', attr: 'data-colours', when: 'muted' },   // Tyler, 2026-11-25: colours about 40% less saturated
+  // Tyler, 2026-11-26: while on, no round's answers are written to the log
+  // (main.js save); rounds play as usual and say "not saved".
+  { id: 'trackingPaused', attr: 'data-tracking', when: 'paused' },
 ];
 
 export const DEFAULT_SETTINGS = {
   theme: 'system',
-  outlines: true, graticule: true, latLabels: true, lonLabels: true, muted: false,
+  outlines: true, graticule: true, latLabels: true, lonLabels: true, muted: false, trackingPaused: false,
 };
 
 // Anything missing or not understood falls back to its default.

@@ -462,6 +462,10 @@ tools/build_city_candidates.py`
   (storage.js). Left, recommended before a fifth quiz: main.js branches on
   the quiz everywhere; one object per quiz would hold its wording. 253
   browser tests and 9 server tests pass.
+- **2026-11-26: Pause tracking** (`docs/decisions.md`, "Pause tracking").
+  A Settings toggle (`trackingPaused`, remembered): while on, no line is
+  saved (main.js `unsaved`), the menu note says tracking is paused and the
+  mode tag says "not saved". 254 browser tests pass.
 
 ## Working agreement
 
