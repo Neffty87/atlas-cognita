@@ -4,9 +4,10 @@
 
 Placeholders, chosen only so the game runs. Each is easy to change.
 
-- **Home page (2026-11-26):** three sketches waiting on Tyler's pick
-  (`sketch/home.html`, see "Home page, sketched"); the repo URL for the
-  GitHub link; all wording.
+- **Home page (2026-11-26):** round 2 of Plate (`sketch/home.html`, see
+  "Home page, round 2"): which dots (none, capitals, cities, both); the
+  Info page's wording (all of it, `sketch/info.html`); the repo URL for the
+  GitHub link (Info); whether the game opens on the home page.
 
 - **Pause tracking (2026-11-26):** wording, and whether it stays on
   after a reload (it does for now); see "Pause tracking".
@@ -2827,3 +2828,42 @@ geography notebook", "Plate I · The world · Equal Earth", the hints), and
 the GitHub link: there is no remote, so it points at github.com
 (`REPO_URL` in sketch/home.js). Not decided: whether the game opens on
 the home page, and how the menu gets back to it.
+
+### Home page, round 2 (Tyler, 2026-11-26)
+
+Tyler picked **A, Plate**, with notes: the map still; a fourth entry,
+**Info** (about the game: a summary, the map projection, data sources and
+so on), and the credit moved there; no caption on each entry; the entries
+moved up, away from the bottom; a version with capitals and/or cities on
+the map; no line above the title; Tab must work on the options; in place
+of the first-try rate, days played and every ask in all.
+
+Built. Round 1 (all three looks) is frozen at `sketch/home-round1.html`.
+`sketch/home.html` is the Plate only:
+
+- The map is still: Equal Earth centred on 10°E (the World scope's
+  centre), the whole world in the window. It doesn't fill every window,
+  so the degrees sit on the map's own edge (latitudes at each parallel's
+  left end, longitudes under its flat bottom), never behind the title or
+  the entries.
+- The title and four entries (01 Play, 02 Stats, 03 Settings, 04 Info)
+  sit at least 72 px (or 11% of the height) from the bottom; no hints, no
+  caption above the title. Hover or Tab onto an entry still previews it
+  (Stats: Recall colours; Play: the region last picked).
+- Top right: today's count big, then the streak, days played and asks in
+  all (every quiz).
+- Keyboard: Tab goes Play, Stats, Settings, (the settings, when open),
+  Info. Enter or Space on Settings opens it with the focus on the theme;
+  Esc closes it and goes back to Settings.
+- Dots, on the corner switch (keys 1-4, `?dots=`): none, capitals (every
+  capital, the six countries with several have several), cities (the 75),
+  or both (a city that's also a capital once). The game's dot look; the
+  one under the mouse grows and is named at the bottom right.
+- The lat/long readout and country moved to the bottom right (there's no
+  bar now the credit has gone to Info).
+
+`sketch/info.html` (+ info.js): back to Home, then sections Quizzes, How
+it plays, The map (Equal Earth with circles of equal size on the ground,
+drawn from the real shapes), Data, Built with, Your data, Credit. The
+numbers are counted from the data. Every sentence is the builder's
+placeholder.

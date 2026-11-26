@@ -480,6 +480,12 @@ tools/build_city_candidates.py`
   Recall colours). Real data and the game's own settings; switches in the
   corner speck or keys 1 2 3, T. No game code changed. **Waiting on Tyler's
   pick**, and the repo URL (no remote yet).
+  **Round 2** (Tyler picked Plate; `docs/decisions.md`, "Home page, round
+  2"): still map, four entries (Play, Stats, Settings, Info) higher up, no
+  hints or caption, days played + asks in all, Tab through the entries and
+  the settings, dots switch (none / capitals / cities / both, keys 1-4).
+  `sketch/info.html` + info.js: the Info page, with the credit. Round 1 is
+  frozen at `sketch/home-round1.*`.
 
 ## Working agreement
 
@@ -587,8 +593,10 @@ sketch/city-dots.*      the Cities dots' colours (2026-11-25), four tests: edge 
                         game's CSS, overrides --map-city, --map-city-ring, --map-city-hover per map.
 sketch/menu.*          the menu redesign (2026-11-25/26); built into the game as src/menu.js. Frozen
                         (menu-round1.* too).
-sketch/home.*          three home pages (2026-11-26): Plate, Contents, Specimens; waiting on Tyler's pick.
-                        Real log and the game's settings (saved). REPO_URL is a placeholder.
+sketch/home.*          the home page (2026-11-26), round 2: Plate, still map, dots switch. Real log and
+                        the game's settings (saved). home-round1.*: all three looks, frozen.
+sketch/info.*          the Info page off the home page: about, projection figure, sources, credit
+                        (the GitHub link is a placeholder: no remote yet)
 sketch/capital-dots.*   capitals in the cities' dot look, capitals' behaviour (2026-11-25): Look switch
                         (now / cities' dots / cities' colours at capital sizes), modes, measured sizes.
                         Tyler picked the cities' dots for both at one size between; in the game. Frozen.
