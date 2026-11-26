@@ -13,6 +13,7 @@ import { pct, num } from '../src/ui.js';
 const $ = (s, root = document) => root.querySelector(s);
 const d3 = window.d3;
 const DOTS = ['none', 'capitals', 'cities', 'both'];
+const PLAY_LOOKS = ['regions', 'last'];   // hovering Play: every region at once, or the one last picked
 const WORLD_CENTRE = 10;   // the World scope's centre longitude (places.json)
 const KM = 6371;
 
@@ -28,7 +29,7 @@ const today = localParts(Date.now()).day;
 const sum = summary(log.asks, log.rounds, today);
 const placeStats = byPlace(applyFilter(log, set, {}).asks, places);   // Countries, click: as the stats page
 const rateOf = (id) => placeStats.get(id)?.rate ?? null;
-const N = { today: sum.today.asks, streak: sum.streak.current, days: sum.daysPlayed, total: log.asks.length };
+const N = { today: sum.today.asks, days: sum.daysPlayed, total: log.asks.length };
 
 // The region last picked on the menu (atlas-cognita.where), if it's a World one.
 const lastScope = (() => {
@@ -36,6 +37,14 @@ const lastScope = (() => {
   return s === 'world' && sc && sc !== 'world' && scopeOf(set, sc) ? scopeOf(set, sc) : null;
 })();
 const inLast = new Set(lastScope ? placesInScope(set, lastScope.id).map((p) => p.id) : []);
+
+// The regions a round can be played in (one scope each), each with a spot
+// for its name (by hand: the middle of a scope's frame is often sea).
+const LABEL_AT = { europe: [22, 53], asia: [95, 45], africa: [20, 6], 'north-america': [-100, 45], 'south-america': [-60, -14], oceania: [134, -25] };
+const REGIONS = set.scopes.filter((s) => s.regions?.length === 1)
+  .map((s) => ({ id: s.regions[0], name: s.name, label: LABEL_AT[s.regions[0]] ?? s.view[0] }));
+// A colour each, none of them the answers' green and reds or the blue.
+const REGION_HUE = { europe: 300, asia: 55, africa: 95, 'north-america': 235, 'south-america': 170, oceania: 345 };
 
 // Dots: every capital (a country with several has several), and the 75
 // cities. With both, a city that is also a capital is drawn once.
@@ -60,6 +69,16 @@ function thin(f, k) {
 const drawn = set.shapes.features.map((f) => thin(f, 2));
 const lakes = (set.lakes?.features ?? []).map((f) => thin(f, 2));
 const graticule = d3.geoGraticule10();
+// The land that decides where the map is centred: pieces of at least about
+// 40,000 km² (Cuba, Hokkaido and Tasmania count; Hawaii and Fiji don't).
+const bigLand = [];
+for (const f of drawn) {
+  const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+  for (const p of polys) {
+    if (d3.geoArea({ type: 'Polygon', coordinates: p }) < 1e-3) continue;
+    p[0].forEach((pt, i) => { if (i % 4 === 0) bigLand.push(pt); });
+  }
+}
 const sphere = { type: 'Sphere' };
 
 // ----- colours, read from the tokens (canvas can't use var()) -----
@@ -85,6 +104,9 @@ function readColours() {
     sea: v('--map-sea'), land: v('--map-land'), hover: v('--map-land-hover'), other: v('--map-other'),
     border: v('--map-border'), grat: v('--map-graticule'), tick: v('--map-tick'), look: v('--look-here'),
     point: v('--map-point'), pointHover: v('--map-point-hover'), pointRing: v('--map-point-ring'),
+    ink: v('--ink'), paper: v('--paper'),
+    regions: Object.fromEntries(Object.entries(REGION_HUE).map(([id, hue]) =>
+      [id, resolve(`color-mix(in oklab, oklch(0.72 0.13 ${hue}) 55%, var(--map-land))`)])),
     recall: Array.from({ length: 101 }, (_, i) => resolve(recallCss(i / 100))),
   };
 }
@@ -173,22 +195,24 @@ function easer(keys) {
 function mountPlate(root) {
   root.innerHTML = `
     <div class="plate">
-      <canvas aria-hidden="true"></canvas>
-      <div class="plate-tr" aria-label="So far">
-        <div class="plate-num">${big3(N.today)}</div>
-        <div class="caption">asked today</div>
-        <div class="plate-facts">${N.streak}-day streak<br>${num(N.days)} day${N.days === 1 ? '' : 's'} played<br>${num(N.total)} asked in all</div>
+      <div class="plate-map">
+        <canvas aria-hidden="true"></canvas>
+        <div class="plate-tr" aria-label="So far">
+          <div class="plate-num">${big3(N.today)}</div>
+          <div class="caption">asked today</div>
+          <div class="plate-facts">${num(N.days)} day${N.days === 1 ? '' : 's'} played<br>${num(N.total)} asked in all</div>
+        </div>
+        <div class="plate-bl">
+          <h1 class="plate-title">Atlas Cognita</h1>
+          <nav class="plate-nav" aria-label="Atlas Cognita">
+            <a class="entry" href="../index.html" data-peek="play" data-key="1"><span class="no">01</span><span class="name">Play</span></a>
+            <a class="entry" href="../stats.html" data-peek="stats" data-key="2"><span class="no">02</span><span class="name">Stats</span></a>
+            <button class="entry" data-peek="settings" data-key="3" aria-expanded="false" aria-controls="home-settings"><span class="no">03</span><span class="name">Settings</span></button>
+            <a class="entry" href="info.html" data-peek="info" data-key="4"><span class="no">04</span><span class="name">Info</span></a>
+          </nav>
+        </div>
       </div>
-      <div class="plate-bl">
-        <h1 class="plate-title">Atlas Cognita</h1>
-        <nav class="plate-nav" aria-label="Atlas Cognita">
-          <a class="entry" href="../index.html" data-peek="play"><span class="no">01</span><span class="name">Play</span></a>
-          <a class="entry" href="../stats.html" data-peek="stats"><span class="no">02</span><span class="name">Stats</span></a>
-          <button class="entry" data-peek="settings" aria-expanded="false" aria-controls="home-settings"><span class="no">03</span><span class="name">Settings</span></button>
-          <a class="entry" href="info.html" data-peek="info"><span class="no">04</span><span class="name">Info</span></a>
-        </nav>
-      </div>
-      <div class="readout"></div>
+      <div class="plate-bar"><span class="readout"></span></div>
     </div>`;
   const box = $('.plate', root);
   const canvas = $('canvas', box);
@@ -205,7 +229,7 @@ function mountPlate(root) {
     setBtn.classList.toggle('open', open);
     if (open && focus) panel.querySelector('button.pressed, button')?.focus();
   };
-  setBtn.addEventListener('click', (e) => openSettings(panel.hidden, { focus: e.detail === 0 }));   // detail 0: Enter or Space
+  setBtn.addEventListener('click', (e) => openSettings(panel.hidden, { focus: e.detail === 0 }));   // detail 0: Enter, Space or its number
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !panel.hidden) { openSettings(false); setBtn.focus(); }
   });
@@ -223,18 +247,48 @@ function mountPlate(root) {
     e.addEventListener('focus', on); e.addEventListener('blur', off);
   }
 
-  const projection = d3.geoEqualEarth().rotate([-WORLD_CENTRE, 0]);
-  let ctx, w, h, path, hovered = null, hoveredDot = null, dirty = true, shown = [];
+  const projection = d3.geoEqualEarth();
+  let ctx, w, h, path, hovered = null, hoveredDot = null, dirty = true, shown = [], centre = WORLD_CENTRE;
   let keepClear = [];   // the title's and the entries' boxes: no degrees behind them
   const clear = (x, y) => !keepClear.some((r) => x > r.left - 40 && x < r.right + 20 && y > r.top - 8 && y < r.bottom + 8);
 
   function fit() {
     ({ ctx, w, h } = fitCanvas(canvas));
-    // The whole world in the window, a little in from the edges for the degrees.
-    projection.fitExtent([[22, 14], [w - 22, h - 22]], sphere);
+    // The zoom it had while it drifted (round 1): the world fills the
+    // window's height (poles cut a little), so the sides run off it...
+    projection.rotate([0, 0]).fitSize([w, h], sphere);
+    const [[x0, y0], [x1, y1]] = d3.geoPath(projection).bounds(sphere);
+    projection.scale(projection.scale() * Math.max(w / (x1 - x0), h / (y1 - y0)) * 1.04).translate([w / 2, h / 2]);
+    // ...and it is turned so the big land sits in the middle: the open
+    // Pacific is cut off evenly on both sides (small islands may go).
+    centre = bestCentre();
+    projection.rotate([-centre, 0]);
     path = d3.geoPath(projection, ctx);
-    keepClear = [$('.plate-title', box), $('.plate-nav', box)].map((e) => e.getBoundingClientRect());
+    const mr = canvas.getBoundingClientRect();
+    keepClear = [$('.plate-title', box), $('.plate-nav', box)].map((e) => {
+      const r = e.getBoundingClientRect();
+      return { left: r.left - mr.left, right: r.right - mr.left, top: r.top - mr.top, bottom: r.bottom - mr.top };
+    });
     dirty = true;
+  }
+  // The turn that leaves the least big land off the window's sides (then,
+  // of those, the one with the land most evenly placed): what's cut off is
+  // open Pacific, not Alaska or Japan.
+  function bestCentre() {
+    let best = WORLD_CENTRE, bestScore = Infinity;
+    for (let c = -40; c <= 40; c += 1) {
+      projection.rotate([-c, 0]);
+      let off = 0, lo = Infinity, hi = -Infinity;
+      for (const pt of bigLand) {
+        const x = projection(pt)[0];
+        if (x < 0 || x > w) off += 1;
+        else { if (x < lo) lo = x; if (x > hi) hi = x; }
+      }
+      const score = off * 1000 + Math.abs(lo - (w - hi));
+      if (score < bestScore) { bestScore = score; best = c; }
+    }
+    window.home && (window.home.centre = best);
+    return best;
   }
 
   function draw() {
@@ -249,14 +303,33 @@ function mountPlate(root) {
       ctx.fill();
       const r = askable ? rateOf(f.id) : null;
       if (stats > 0 && r !== null) { ctx.globalAlpha = stats; ctx.fillStyle = C.recall[Math.round(r * 100)]; ctx.fill(); }
-      if (play > 0 && inLast.has(f.id)) { ctx.globalAlpha = play * 0.55; ctx.fillStyle = C.look; ctx.fill(); }
+      if (play > 0) {
+        if (playLook === 'regions' && askable) { ctx.globalAlpha = play; ctx.fillStyle = C.regions[placeById.get(f.id).region]; ctx.fill(); }
+        if (playLook === 'last' && inLast.has(f.id)) { ctx.globalAlpha = play * 0.55; ctx.fillStyle = C.look; ctx.fill(); }
+      }
       ctx.globalAlpha = 1;
     }
     ctx.beginPath(); for (const f of drawn) path(f);
     ctx.strokeStyle = C.border; ctx.lineWidth = 0.5; ctx.stroke();
     ctx.beginPath(); for (const f of lakes) path(f); ctx.fillStyle = C.sea; ctx.fill();
     drawDots();
+    if (play > 0 && playLook === 'regions') regionNames(play);
     ticks();
+  }
+
+  // All regions at once: each in its own colour, its name on it.
+  function regionNames(a) {
+    ctx.globalAlpha = a;
+    ctx.font = '600 12px "Cascadia Mono", Consolas, monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = C.paper; ctx.fillStyle = C.ink;
+    for (const reg of REGIONS) {
+      const p = projection(reg.label);
+      if (!p) continue;
+      const t = reg.name.toUpperCase().split('').join(String.fromCharCode(8202));   // hair spaces: letter-spaced like the captions
+      ctx.strokeText(t, p[0], p[1]); ctx.fillText(t, p[0], p[1]);
+    }
+    ctx.textAlign = 'left'; ctx.globalAlpha = 1;
   }
 
   // The game's dot: a circle lighter than the land with a darker edge,
@@ -271,33 +344,25 @@ function mountPlate(root) {
     }
   }
 
-  // Degrees round the map's own edge (it doesn't fill every window):
-  // latitudes at the left end of each parallel, longitudes under the
-  // map's flat bottom, where each meridian meets the pole line.
+  // Degrees along the left and bottom edges of the map, as in the game.
   function ticks() {
     ctx.font = '10px "Cascadia Mono", Consolas, monospace';
     ctx.fillStyle = C.tick;
     if (view.latLabels) {
       ctx.textBaseline = 'middle';
-      ctx.textAlign = 'right';
       for (let lat = -75; lat <= 75; lat += 15) {
-        const [x, y] = projection([WORLD_CENTRE - 179.999, lat]);   // the parallel's left end
-        const at = Math.max(28, x - 5);
-        if (y > 10 && clear(at, y)) ctx.fillText(deg(lat, 'N', 'S'), at, y);
+        const y = projection([centre, lat])[1];   // parallels are straight: any longitude
+        if (y > 12 && y < h - 20 && clear(6, y)) ctx.fillText(deg(lat, 'N', 'S'), 6, y);
       }
     }
     if (view.lonLabels) {
-      const bottom = projection([WORLD_CENTRE, -90])[1];
-      ctx.textBaseline = 'top';
-      ctx.textAlign = 'center';
-      for (let l = -150; l <= 180; l += 30) {
-        const lon = ((l - WORLD_CENTRE + 540) % 360) - 180 + WORLD_CENTRE;   // keep each one on the map
-        const [x] = projection([lon === WORLD_CENTRE + 180 ? lon - 0.001 : lon, -90]);
-        const y = Math.min(h - 14, bottom + 6);
-        if (clear(x, y + 5)) ctx.fillText(deg(l > 180 ? l - 360 : l, 'E', 'W'), x, y);
+      const latB = projection.invert([w / 2, h - 8])[1];
+      ctx.textBaseline = 'alphabetic';
+      for (let l = -180; l < 180; l += 30) {
+        const p = projection([l, latB]);
+        if (p && p[0] > 34 && p[0] < w - 40 && clear(p[0] + 3, h - 10)) ctx.fillText(deg(l, 'E', 'W'), p[0] + 3, h - 6);
       }
     }
-    ctx.textAlign = 'left';
   }
 
   function frame() {
@@ -307,8 +372,8 @@ function mountPlate(root) {
     dirty = false;
   }
 
-  // Under the mouse: the dot (if one is within reach), else the country,
-  // and the latitude and longitude.
+  // Under the mouse: the latitude and longitude, in the bar (and the
+  // country, or the dot, lights up on the map).
   const readout = $('.readout', box);
   canvas.addEventListener('mousemove', (e) => {
     const r = canvas.getBoundingClientRect();
@@ -323,11 +388,7 @@ function mountPlate(root) {
     const f = !near && onEarth ? drawn.find((x) => placeById.has(x.id) && d3.geoContains(x, ll)) : null;
     if (near !== hoveredDot || (f?.id ?? null) !== hovered) dirty = true;
     hoveredDot = near; hovered = f?.id ?? null;
-    if (!onEarth) { readout.textContent = ''; return; }
-    const p = f && placeById.get(f.id), s = p && placeStats.get(p.id);
-    const what = near ? ` · ${near.name}, ${near.of}${near.kind === 'capital' ? ' (capital)' : ''}`
-      : p ? ` · ${p.name}` + (s?.asked ? ` · ${pct(s.rate)} first try` : '') : '';
-    readout.textContent = `${deg(ll[1], 'N', 'S')} ${deg(ll[0], 'E', 'W')}${what}`;
+    readout.textContent = onEarth ? `${deg(ll[1], 'N', 'S')} ${deg(ll[0], 'E', 'W')}` : '';
   });
   canvas.addEventListener('mouseleave', () => { hovered = hoveredDot = null; readout.textContent = ''; dirty = true; });
 
@@ -341,28 +402,35 @@ function mountPlate(root) {
 
 const q = new URLSearchParams(location.search);
 let dots = DOTS.includes(q.get('dots')) ? q.get('dots') : 'none';
+let playLook = PLAY_LOOKS.includes(q.get('play')) ? q.get('play') : 'regions';
 const plate = mountPlate($('#home'));
 
-function setDots(v) {
-  dots = v;
-  for (const b of document.querySelectorAll('#dev [data-dev="dots"] button')) b.classList.toggle('pressed', b.dataset.value === v);
+function setParam(name, v) {
   const p = new URLSearchParams(location.search);
-  p.set('dots', v);
+  p.set(name, v);
   history.replaceState(null, '', `${location.pathname}?${p}`);
-  plate.redraw();
 }
+function pressDev(name, v) {
+  for (const b of document.querySelectorAll(`#dev [data-dev="${name}"] button`)) b.classList.toggle('pressed', b.dataset.value === v);
+}
+function setDots(v) { dots = v; pressDev('dots', v); setParam('dots', v); plate.redraw(); }
+function setPlayLook(v) { playLook = v; pressDev('play', v); setParam('play', v); plate.redraw(); }
 for (const b of document.querySelectorAll('#dev [data-dev="dots"] button')) b.onclick = () => setDots(b.dataset.value);
+for (const b of document.querySelectorAll('#dev [data-dev="play"] button')) b.onclick = () => setPlayLook(b.dataset.value);
 for (const b of document.querySelectorAll('#dev [data-dev="theme"] button')) b.onclick = () => change({ theme: b.dataset.value });
+
+// 1-4 pick the entry with that number, as a click would; T flips the theme (sketch only).
 addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.altKey || e.metaKey) return;
-  const i = ['1', '2', '3', '4'].indexOf(e.key);
-  if (i >= 0) setDots(DOTS[i]);
+  if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+  const entry = document.querySelector(`.entry[data-key="${e.key}"]`);
+  if (entry) { e.preventDefault(); entry.focus(); entry.click(); }
   if (e.key === 't' || e.key === 'T') change({ theme: view.theme === 'dark' ? 'light' : 'dark' });
 });
 let resizeT = 0;
 addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => plate.resize(), 120); });
 function loop() { plate.frame(); requestAnimationFrame(loop); }
 setDots(dots);
+setPlayLook(playLook);
 syncSettings();
 requestAnimationFrame(loop);
-window.home = { setDots, N, log, get dots() { return dots; } };
+window.home = { setDots, setPlayLook, N, log, get dots() { return dots; } };

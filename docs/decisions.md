@@ -9,8 +9,9 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   hues (Radix, Warm, Earthy), then dark mode. Nothing goes into the game until Tyler has
   approved and tested it. See "Warm colours, sketched".
 
-- **Home page (2026-11-26):** round 2 of Plate (`sketch/home.html`, see
-  "Home page, round 2"): which dots (none, capitals, cities, both); the
+- **Home page (2026-11-26):** round 3 of Plate (`sketch/home.html`, see
+  "Home page, round 3"): Play's preview (every region or the last one) and
+  the region colours; the map's placing; dots (none for now); the
   Info page's wording (all of it, `sketch/info.html`); the repo URL for the
   GitHub link (Info); whether the game opens on the home page.
 
@@ -2905,3 +2906,39 @@ Checked by screenshot at 1360 x 820.
 Tyler's verdict (2026-11-26): **Old atlas** is his favourite paper. Answer
 hues not picked yet. Still a sketch: not in the game until he has tested
 and approved the colours.
+
+### Home page, round 3 (Tyler, 2026-11-26)
+
+Tyler's notes on round 2: the bar back at the bottom, empty but for the
+lat/long readout; the entries down a very little; the map zoomed in as
+far as it was while it drifted, placed so the open Pacific on both sides
+goes (small island countries may go too); a version where hovering Play
+shows every region that can be played, each its own, all at once; keys
+1-4 pick the entry with that number; no streak at the top right; for now
+no capitals or cities.
+
+Built (`sketch/home.html`):
+
+- The bar (42 px, as in the game) holds only the lat/long under the mouse.
+  The country under the mouse still lights up on the map.
+- Zoom: round 1's (the world's height fills the map, poles cut a little).
+  Placing it is the builder's rule: of the turns from 40°W to 40°E, the one
+  that leaves the least big land (pieces over about 40,000 km²) off the
+  sides, then the most even. At 1360 × 800 that is 28°E: the window loses
+  open Pacific and the west of Alaska; Japan and New Zealand stay.
+- Entries: about 6 px lower at 800 px tall (42 px bar + max(32 px, 5vh)).
+- Keys 1-4 pick Play, Stats, Settings, Info as a click would (3 opens
+  Settings with the focus on the theme). The menu and end screen still
+  have no keys; this page is the exception Tyler asked for.
+- Top right: today's count, days played, asked in all.
+- Hovering (or focusing) Play: **every region** in its own colour with its
+  name (`?play=regions`, the default), or the region last picked
+  (`?play=last`, round 2's), on the corner switch. The colours avoid the
+  answers' green and reds and the blue. Russia is Europe in the game's data,
+  so it shows in Europe's colour; the United States has no colour of its
+  own (it is North America's).
+- Dots: none by default; the switch stays in the corner.
+
+Placeholders: the region colours, the label spots (`LABEL_AT`), the
+centring rule.
+

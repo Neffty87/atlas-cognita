@@ -21,7 +21,8 @@ a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* ===== the plate ===== */
 
-.plate { position: absolute; inset: 0; }
+.plate { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.plate-map { position: relative; min-height: 0; overflow: hidden; }
 .plate canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 /* Words over the map keep a halo of the ground, so lines never run through them. */
 .plate-tr, .plate-title, .plate-nav > .entry {
@@ -32,8 +33,8 @@ a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .plate-tr .caption { margin-top: 6px; }
 .plate-facts { margin-top: 10px; font-size: 12px; color: var(--ink-mid); line-height: 1.6; }
 
-/* The title and entries, well up from the bottom edge. */
-.plate-bl { position: absolute; left: 28px; bottom: max(72px, 11vh); }
+/* The title and entries, up from the bar (a little lower than round 2's 72 px / 11% from the window's foot). */
+.plate-bl { position: absolute; left: 28px; bottom: max(32px, 5vh); }
 .plate-title { font: 76px/0.95 var(--font-big); margin: 0 0 28px; font-weight: normal; letter-spacing: -0.01em; }
 .plate-nav { display: grid; gap: 2px; width: max-content; }
 .entry, .entry:hover:not(:disabled) {
@@ -50,13 +51,15 @@ button.entry.open .name::after { content: " −"; opacity: 1; }
 .entry:focus-visible { outline-offset: 0; }
 
 /* Settings: in the entries' Tab order, drawn in the bottom-right corner. */
-.home-settings { position: fixed; right: 28px; bottom: max(72px, 11vh); width: 280px; z-index: 10; padding: 14px 16px; text-shadow: none; }
+.home-settings { position: fixed; right: 28px; bottom: calc(42px + max(32px, 5vh)); width: 280px; z-index: 10; padding: 14px 16px; text-shadow: none; }
 .home-settings .setting:last-child { margin-bottom: 0; }
 
-.readout {
-  position: absolute; right: 28px; bottom: 26px; font-size: 12px; color: var(--ink-mid);
-  text-shadow: 0 0 3px var(--paper), 0 0 8px var(--paper); pointer-events: none; white-space: nowrap;
+/* The bar, as in the game (42 px), holding only the lat/long under the mouse. */
+.plate-bar {
+  height: 42px; display: flex; align-items: center; padding: 0 16px;
+  border-top: 1px solid var(--rule); background: var(--paper); font-size: 13px; line-height: 1;
 }
+.readout { color: var(--ink-mid); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 760px) {
   .plate-title { font-size: 48px; }

@@ -13,24 +13,28 @@
   <link rel="stylesheet" href="home.css">
   <script src="../vendor/d3.min.js"></script>
 </head>
-<!-- Home page sketch, round 2 (2026-11-26; Tyler picked A, Plate; round 1
-     with all three looks is frozen at home-round1.html). The world map,
-     still, under the title; four entries (Play, Stats, Settings, Info);
-     hovering one previews it on the map (Stats: Recall colours; Play: the
-     region last picked). Today's count, the streak, days played and every
-     ask in all at the top right. Info is its own page (info.html), with
-     the credit.
-     ?dots=none|capitals|cities|both: capitals and/or cities on the map.
-     Switches: the speck in the top-right corner (hover), keys 1-4 for the
-     dots, T for the theme. Real data; the settings are the game's own. -->
+<!-- Home page sketch, rounds 2 and 3 (2026-11-26; Tyler picked A, Plate;
+     round 1 with all three looks is frozen at home-round1.html). The world
+     map, still, at the zoom it drifted at, turned so the open Pacific is cut
+     evenly on both sides; the title and four entries (Play, Stats, Settings,
+     Info; keys 1-4 pick them); today's count, days played and every ask in
+     all at the top right; the bar below holds only the lat/long under the
+     mouse. Hovering or focusing an entry previews it on the map (Stats:
+     Recall colours; Play: ?play=regions every region in its own colour, or
+     ?play=last the region last picked). Info is its own page (info.html).
+     ?dots=none|capitals|cities|both (none for now). Switches: the speck in
+     the top-right corner (hover); T flips the theme. Real data; the
+     settings are the game's own. -->
 <body>
   <main id="home"></main>
 
   <!-- The sketch's own switches: a speck in the corner until hovered. -->
   <div id="dev" aria-label="Sketch switches">
     <div id="dev-strip">
+      <span class="muted">Play shows</span>
+      <span class="seg" data-dev="play"><button data-value="regions" tabindex="-1">Every region</button><button data-value="last" tabindex="-1">Last region</button></span>
       <span class="muted">Dots</span>
-      <span class="seg" data-dev="dots"><button data-value="none" tabindex="-1">[1] None</button><button data-value="capitals" tabindex="-1">[2] Capitals</button><button data-value="cities" tabindex="-1">[3] Cities</button><button data-value="both" tabindex="-1">[4] Both</button></span>
+      <span class="seg" data-dev="dots"><button data-value="none" tabindex="-1">None</button><button data-value="capitals" tabindex="-1">Capitals</button><button data-value="cities" tabindex="-1">Cities</button><button data-value="both" tabindex="-1">Both</button></span>
       <span class="seg" data-dev="theme"><button data-value="system" tabindex="-1">Auto</button><button data-value="light" tabindex="-1">Light</button><button data-value="dark" tabindex="-1">Dark</button></span>
     </div>
   </div>

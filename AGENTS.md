@@ -486,6 +486,10 @@ tools/build_city_candidates.py`
   the settings, dots switch (none / capitals / cities / both, keys 1-4).
   `sketch/info.html` + info.js: the Info page, with the credit. Round 1 is
   frozen at `sketch/home-round1.*`.
+  **Round 3** ("Home page, round 3"): the bar back (lat/long only), round
+  1's zoom turned so the least big land is cut (28°E at 1360 × 800), keys
+  1-4 pick the entries, no streak, no dots by default, and hovering Play
+  colours every region at once (`?play=regions`; `?play=last` is round 2's).
 - **2026-11-26: warm colours, sketched** (`docs/decisions.md`, "Warm
   colours, sketched"). `sketch/warm.html`: a still Europe round on four warm
   light papers (Cream, Manila, Butter, Old atlas) and three answer-hue sets,
@@ -598,7 +602,7 @@ sketch/city-dots.*      the Cities dots' colours (2026-11-25), four tests: edge 
                         game's CSS, overrides --map-city, --map-city-ring, --map-city-hover per map.
 sketch/menu.*          the menu redesign (2026-11-25/26); built into the game as src/menu.js. Frozen
                         (menu-round1.* too).
-sketch/home.*          the home page (2026-11-26), round 2: Plate, still map, dots switch. Real log and
+sketch/home.*          the home page (2026-11-26), round 3: Plate, still map, keys 1-4, Play/dots switches. Real log and
                         the game's settings (saved). home-round1.*: all three looks, frozen.
 sketch/warm.*          warm light colour schemes (2026-11-26) on a still round screen: papers A-D,
                         answer hues, Hard / end screen / city dots; swaps --grey-* inline. Waiting on Tyler.
