@@ -28,25 +28,18 @@
 // there; this module reads and changes it through `choice`. Where is
 // remembered here (atlas-cognita.where, "set:scope").
 
-import './storage.js';
+import { readKey, writeKey } from './storage.js';
 import { placesInScope, scopeOf, capitalOf, pinSpots, flagOf, SETS } from './sets.js';
 import { createMap, mainPart } from './map.js';
-import { modeRules } from './game.js';
+import { modeRules, roundChoice, MODE_NAMES, MODE_LABEL } from './game.js';
+import { LAYERS, QTYPE_LABEL, layerLabel } from './questions.js';
 import { mainShapes } from './layout.js';
+import { esc, setRoundLook } from './ui.js';
 
 const NS = 'http://www.w3.org/2000/svg';
-const WHERE_KEY = 'atlas-cognita.where';
-const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1);
 
-const WHAT = [
-  { id: 'location', name: (n) => cap(n.many) },
-  { id: 'capital', name: () => 'Capitals' },
-  { id: 'flag', name: () => 'Flags' },
-  { id: 'city', name: () => 'Cities' },
-];
-const MODE_WORD = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
-const QTYPE_WORD = { locate: 'Click', name: 'Type' };
-const CAPITAL_QTYPE = { easy: 'locate', normal: 'name', hard: 'name' };
+// What: every quiz, named by the set's noun (Countries, States).
+const WHAT = LAYERS.map((id) => ({ id, name: (n) => layerLabel(id, n) }));
 
 // What a round gives you and what you do (the (i) shows it, with every rule
 // tag under it). Placeholder wording. n: the set's noun.
@@ -103,7 +96,6 @@ function nearest(list, from, k) {
 
 export function createMenu({ set: pageSet, loadSet, choice, pausedLayers = new Set(), onPlay, onStats }) {
   const $ = (s) => document.querySelector(s);
-  const root = document.documentElement;
   const d3 = window.d3;
 
   // ----- the map sets: the page's own, and the others loaded behind it -----
@@ -130,25 +122,18 @@ export function createMenu({ set: pageSet, loadSet, choice, pausedLayers = new S
   // ----- what is picked -----
   const state = { where: loadWhere(), ddOpen: false, naOpen: null, info: false };
   function loadWhere() {
-    try {
-      const [s, sc] = (localStorage.getItem(WHERE_KEY) || '').split(':');
-      if (s === pageSet.id && scopeOf(pageSet, sc)) return { set: s, scope: sc };
-    } catch { /* not remembered */ }
+    const [s, sc] = (readKey('where') || '').split(':');
+    if (s === pageSet.id && scopeOf(pageSet, sc)) return { set: s, scope: sc };
     return { set: pageSet.id, scope: pageSet.scopes[0].id };
   }
   function setWhere(w) {
     state.where = w;
-    try { localStorage.setItem(WHERE_KEY, `${w.set}:${w.scope}`); } catch { /* not remembered */ }
+    writeKey('where', `${w.set}:${w.scope}`);
   }
   const whereSet = () => sets[state.where.set] ?? pageSet;
   const hasLayer = (set, layer) => layer === 'location' || Boolean(set?.layers?.[layer]);
   // The round the menu would start: its layer, question type and mode.
-  function chosen() {
-    const { layer, qtype, mode } = choice.get();
-    if (layer === 'capital') return { layer, qtype: CAPITAL_QTYPE[mode], mode };
-    if (layer === 'flag') return { layer, qtype, mode: 'normal' };
-    return { layer, qtype, mode };
-  }
+  const chosen = () => roundChoice(choice.get());
   const visible = () => document.body.dataset.screen === 'menu';
 
   // ----- the column -----
@@ -179,7 +164,7 @@ export function createMenu({ set: pageSet, loadSet, choice, pausedLayers = new S
     trigger.setAttribute('aria-controls', 'menu-what-list');
     trigger.setAttribute('aria-expanded', String(state.ddOpen));
     trigger.setAttribute('aria-labelledby', 'menu-what-h');
-    trigger.innerHTML = `<span class="dd-name">${cur.name(set.noun)}</span><span class="dd-chev">${CHEVRON}</span>`;
+    trigger.innerHTML = `<span class="dd-name">${esc(cur.name(set.noun))}</span><span class="dd-chev">${CHEVRON}</span>`;
     trigger.onclick = () => setDD(!state.ddOpen);
     const list = document.createElement('div');
     list.className = 'dd-list';
@@ -194,7 +179,7 @@ export function createMenu({ set: pageSet, loadSet, choice, pausedLayers = new S
         b.setAttribute('role', 'option');
         b.setAttribute('aria-selected', String(layer === w.id));
         b.tabIndex = -1;
-        b.innerHTML = `<span class="dd-name">${w.name(set.noun)}</span>`;
+        b.innerHTML = `<span class="dd-name">${esc(w.name(set.noun))}</span>`;
         b.disabled = !hasLayer(set, w.id);
         if (b.disabled) b.title = `Not for ${set.id === 'us' ? 'the United States' : set.name}`;
         return b;
@@ -212,7 +197,7 @@ export function createMenu({ set: pageSet, loadSet, choice, pausedLayers = new S
       r.className = `node lvl${level}` + (folder ? ' folder' : '');
       r.setAttribute('role', 'treeitem');
       const on = w.set === setId && w.scope === scopeId;
-      const chev = folder ? `<span class="chev${open ? ' open' : ''}" title="${open ? 'Close' : `Open: ${folder}`}">${CHEVRON}</span>` : '';
+      const chev = folder ? `<span class="chev${open ? ' open' : ''}" title="${open ? 'Close' : `Open: ${esc(folder)}`}">${CHEVRON}</span>` : '';
       const ok = Boolean(s) && hasLayer(s, layer);
       const b = button('', on, (e) => {
         if (folder && (e.target.closest('.chev') || on)) {
@@ -227,7 +212,7 @@ export function createMenu({ set: pageSet, loadSet, choice, pausedLayers = new S
       });
       b.classList.add('region');
       b.dataset.where = `${setId}:${scopeId}`;
-      b.innerHTML = `<span class="nm">${name}${chev}</span><span class="count">${ok ? countOf(s, scopeId) : ''}</span>`;
+      b.innerHTML = `<span class="nm">${esc(name)}${chev}</span><span class="count">${ok ? countOf(s, scopeId) : ''}</span>`;
       if (folder) b.setAttribute('aria-expanded', String(open));
       if (folder && !open && nested.some((n) => n.under.scope === scopeId && w.set === n.id)) b.classList.add('holds');
       b.disabled = !ok;
@@ -254,13 +239,13 @@ export function createMenu({ set: pageSet, loadSet, choice, pausedLayers = new S
     // How
     $('#menu-q').hidden = layer === 'capital';   // capitals: the modes are the rungs
     $('#menu-m').hidden = layer === 'flag';      // flags: no modes
-    $('#menu-qtype').replaceChildren(...['locate', 'name'].map((q) => {
-      const b = button(QTYPE_WORD[q], qtype === q, () => { choice.set({ qtype: q }); update(); });
+    $('#menu-qtype').replaceChildren(...Object.keys(QTYPE_LABEL).map((q) => {
+      const b = button(QTYPE_LABEL[q], qtype === q, () => { choice.set({ qtype: q }); update(); });
       b.dataset.qtype = q;
       return b;
     }));
-    $('#menu-mode').replaceChildren(...['easy', 'normal', 'hard'].map((m) => {
-      const b = button(MODE_WORD[m], mode === m, () => { choice.set({ mode: m }); update(); });
+    $('#menu-mode').replaceChildren(...MODE_NAMES.map((m) => {
+      const b = button(MODE_LABEL[m], mode === m, () => { choice.set({ mode: m }); update(); });
       b.dataset.mode = m;
       return b;
     }));
@@ -303,10 +288,10 @@ export function createMenu({ set: pageSet, loadSet, choice, pausedLayers = new S
     const sample = sampleOf(set, scope, c.layer);
     const place = c.layer === 'city' ? set.cityById.get(sample) : set.byId.get(sample);
     let prompt;
-    if (c.layer === 'flag') prompt = typed ? `Name this flag's ${n.one}` : `Click the flag of <b>${place.name}</b>`;
-    else if (c.layer === 'capital') prompt = typed ? (rules.place ? 'Name the capital, then place it' : 'Name this capital') : `<b>${capitalOf(set, sample)?.name}</b>: click its ${n.one}`;
-    else if (c.layer === 'city') prompt = typed ? 'Name this city and its country' : `Click on <b>${place.name}</b>`;
-    else prompt = typed ? `Name this ${n.one}` : `Click on <b>${place.name}</b>`;
+    if (c.layer === 'flag') prompt = typed ? `Name this flag's ${n.one}` : `Click the flag of <b>${esc(place.name)}</b>`;
+    else if (c.layer === 'capital') prompt = typed ? (rules.place ? 'Name the capital, then place it' : 'Name this capital') : `<b>${esc(capitalOf(set, sample)?.name)}</b>: click its ${n.one}`;
+    else if (c.layer === 'city') prompt = typed ? 'Name this city and its country' : `Click on <b>${esc(place.name)}</b>`;
+    else prompt = typed ? `Name this ${n.one}` : `Click on <b>${esc(place.name)}</b>`;
     // The rules as tags, always in this order and these words, read from the
     // game's own rules: tries · borders · what's marked · spelling · how near
     // counts · colours (Easy keeps every answer; Hard on plain land shows the
@@ -321,7 +306,7 @@ export function createMenu({ set: pageSet, loadSet, choice, pausedLayers = new S
     if (rules.place || (rules.placeKm && !typed)) tags.push(`Within ${rules.placeKm} km`);
     if (c.layer === 'flag') { if (!typed) tags.push('Answers fade'); }
     else if (rules.lockAnswered) tags.push('Answers stay');
-    else if (c.mode === 'hard' && !rules.borders) tags.push('Last answer fades');
+    else if (rules.fadeLatest) tags.push('Last answer fades');
     else tags.push('Last answer only');
     const input = c.layer === 'flag' && !typed ? 'grid' : typed ? (rules.place ? 'type-place' : 'type') : 'click';
     return { rules, typed, sample, place, prompt, tags, input, n };
@@ -345,10 +330,7 @@ export function createMenu({ set: pageSet, loadSet, choice, pausedLayers = new S
 
     // The page's attributes, as main.js sets them during a round, so the
     // preview maps draw as in play (main.js clears them when a round starts).
-    if (!rules.borders && !flags) root.dataset.map = 'plain'; else delete root.dataset.map;
-    if (c.layer !== 'location') root.dataset.layer = c.layer; else delete root.dataset.layer;
-    if (rules.place || rules.hidePoints) root.dataset.points = 'hidden'; else delete root.dataset.points;
-    if (typed) document.body.dataset.q = 'name'; else delete document.body.dataset.q;
+    setRoundLook({ layer: c.layer, typed, plain: !rules.borders && !flags, hidePoints: Boolean(rules.place || rules.hidePoints) });
 
     const view = viewFor(set);
     for (const v of Object.values(views)) v.holder.hidden = v !== view || flags;
@@ -401,7 +383,7 @@ export function createMenu({ set: pageSet, loadSet, choice, pausedLayers = new S
     map.clearMarks();
     map.clearStyles();
     map.setPin(null);
-    const fades = c.mode === 'hard' && !rules.borders;   // the latest answer shows, then fades
+    const fades = rules.fadeLatest;   // the latest answer shows, then fades
     const done = (list) => (rules.tintFor === Infinity ? [[list[0], 'tint-1'], [list[1], 'tint-1'], [list[2], 'tint-2']] : [[list[0], 'tint-1']]);
     const markDone = (list) => {
       for (const [p, cls] of done(list)) {
@@ -509,19 +491,19 @@ export function createMenu({ set: pageSet, loadSet, choice, pausedLayers = new S
 
   // ----- updating -----
 
-  function update() {
-    const had = document.activeElement?.closest('#menu') ? document.activeElement.closest('.seg, #menu-where, .dd')?.id : null;
-    // A quiz the picked place doesn't have falls back to its places.
+  // The column and the preview again. A quiz the picked place doesn't have
+  // falls back to its places. After a pick (update), the keyboard stays in
+  // the section, on its new pick; a redraw from elsewhere (render: a set
+  // loaded behind, the menu shown) leaves the focus alone.
+  function render({ keepSection = false } = {}) {
+    const had = keepSection && document.activeElement?.closest('#menu')
+      ? document.activeElement.closest('.seg, #menu-where, .dd')?.id : null;
     if (!hasLayer(whereSet(), choice.get().layer)) choice.set({ layer: 'location' });
     buildColumn();
     drawPreview();
     if (had) document.querySelector(`#${had} button.pressed`)?.focus();
   }
-  function render() {
-    if (!hasLayer(whereSet(), choice.get().layer)) choice.set({ layer: 'location' });
-    buildColumn();
-    drawPreview();
-  }
+  const update = () => render({ keepSection: true });
 
   // ----- the bottom: (i), Play, Stats, Settings -----
 

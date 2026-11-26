@@ -147,7 +147,9 @@ export function createFlagBoard(el, set) {
     return { cols, w: Math.max(Math.min(s.maxCellPx, (W - (cols - 1) * g) / cols), Math.min(s.minCellPx, W)), scrolls: true };
   }
 
-  function fit() {
+  // again: whether a scrollbar coming or going may fit it once more (only
+  // once: a scrollbar that a refit takes away again would go round for ever).
+  function fit(again = true) {
     const W = el.clientWidth, H = el.clientHeight;
     if (!W || !H) return;
     const s = BOARD_SETTINGS;
@@ -168,7 +170,7 @@ export function createFlagBoard(el, set) {
         i.style.height = Math.floor(iw / r) + 'px';
       }
       // A scrollbar just appeared (or went): fit again to the width left.
-      if (el.clientWidth !== W) fit();
+      if (again && el.clientWidth !== W) fit(false);
     } else if (view === 'one') {
       const figs = [...el.querySelectorAll('.flag-one figure')];
       const share = figs.length > 1 ? s.bigShare / 1.6 : s.bigShare;
@@ -202,7 +204,7 @@ export function createFlagBoard(el, set) {
     el.replaceChildren();
   }
 
-  new ResizeObserver(fit).observe(el);
+  new ResizeObserver(() => fit()).observe(el);
 
   return {
     grid, one, compare, nameShown, fit, mark, unmark, flash, scrollTo, clear, gridLayout,

@@ -5,17 +5,19 @@
 // To add a check: test('what should be true', () => { eq(actual, expected); })
 // inside a group. A test can be async.
 
-import { SETTINGS, MODES, MODE_NAMES, modeRules, shownResults, lockedPlaces, newRound, click, skip, current, score, misses,
+import { SETTINGS, MODES, MODE_NAMES, modeRules, roundChoice, shownResults, lockedPlaces, newRound, click, skip, current, score, misses,
          elapsed, shuffled, askKey, outcome, endOutcome, undo, canUndo, pause, resume } from '../src/game.js';
 import { QUESTIONS, CAPITAL_QUESTIONS, FLAG_QUESTIONS } from '../src/questions.js';
 import { createStore, parseLog, STORE_SETTINGS } from '../src/store.js';
 import { loadSet, placesInScope, pinSpots, flagOf, capitalsOf, SETS, chosenSet, rememberSet } from '../src/sets.js';
 import { drawnElsewhere, mainShapes } from '../src/layout.js';
-import { createNames, createCapitalNames, createCityNames, nameKey, editDistance } from '../src/names.js';
+import { createNames, createCapitalNames, createCityNames, nameKey, editDistance, ALIASES } from '../src/names.js';
 import { createMap, MAP_SETTINGS, clipConvex, hitCells, distanceToRings } from '../src/map.js';
 import { DEFAULT_SETTINGS, SETTINGS_KEY, TOGGLES, cleanSettings, loadSettings, saveSettings, applySettings } from '../src/settings.js';
 import { edgeTicks } from '../src/ticks.js';
-import { moveOldKeys } from '../src/storage.js';
+import { moveOldKeys, readKey, writeKey } from '../src/storage.js';
+import { esc, setRoundLook } from '../src/ui.js';
+import { createFlagBoard } from '../src/flags.js';
 import { readLog, localParts, dayNumber } from '../src/history.js';
 import { applyFilter, summary as statsSummary, byDay, byWeek, byPlace, troubleOrder, mixUps, byMode,
          correctMs, denseRank, stretch, rolling, rollingWindow, byRegion } from '../src/stats.js';
@@ -2776,6 +2778,129 @@ group('cities: a round on the game page', () => {
   test('nothing from a cities round reaches the log (paused)', async () => {
     eq(saved.filter((l) => l.layer === 'city').length, 0);
     frame.remove();
+  });
+});
+
+// ----- code review 2 (2026-11-26) -----
+
+group('code review 2: shared rules and helpers', () => {
+  test('one place resolves the menu choice: capitals take the rung, flags have no modes', () => {
+    eq(['easy', 'normal', 'hard'].map((mode) => roundChoice({ layer: 'capital', qtype: 'locate', mode }).qtype),
+       ['locate', 'name', 'name']);
+    eq(roundChoice({ layer: 'flag', qtype: 'name', mode: 'hard' }), { layer: 'flag', qtype: 'name', mode: 'normal' });
+    eq(roundChoice({ layer: 'city', qtype: 'name', mode: 'hard' }), { layer: 'city', qtype: 'name', mode: 'hard' });
+  });
+  test('fadeLatest is a rule: Hard on plain land only (Capitals Hard keeps its borders)', () => {
+    eq(['easy', 'normal', 'hard'].map((m) => modeRules('locate', m).fadeLatest), [false, false, true]);
+    eq(modeRules('name', 'hard').fadeLatest, true);
+    eq(modeRules('locate', 'hard', 'city').fadeLatest, true);
+    eq(modeRules('name', 'hard', 'capital').fadeLatest, false);
+    eq(modeRules('locate', 'hard', 'flag').fadeLatest, false);
+  });
+  test('esc makes data text safe inside HTML', () => {
+    eq(esc(`Bosnia & <Herz> "x" 'y'`), 'Bosnia &#38; &#60;Herz&#62; &#34;x&#34; &#39;y&#39;');
+    const d = document.createElement('div');
+    d.innerHTML = `<b>${esc('A & <b>B</b>')}</b>`;
+    eq([d.textContent, d.querySelectorAll('b').length], ['A & <b>B</b>', 1]);
+  });
+  test('setRoundLook sets the four round attributes, and clears them', () => {
+    const root = document.documentElement;
+    const read = () => [root.dataset.map, root.dataset.layer, root.dataset.points, document.body.dataset.q];
+    setRoundLook({ layer: 'city', typed: true, plain: true, hidePoints: true });
+    eq(read(), ['plain', 'city', 'hidden', 'name']);
+    setRoundLook({ layer: 'location' });
+    eq(read(), [undefined, undefined, undefined, undefined]);
+  });
+  test('readKey / writeKey: the prefix, and a blocked storage is just "not remembered"', () => {
+    const m = new Map();
+    const st = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) };
+    eq(writeKey('mode', 'hard', st), true);
+    eq([...m.keys()], ['atlas-cognita.mode']);
+    eq(readKey('mode', st), 'hard');
+    eq(readKey('nothing', st), null);
+    const blocked = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('full'); } };
+    eq([readKey('mode', blocked), writeKey('mode', 'x', blocked)], [null, false]);
+  });
+});
+
+group('code review 2: typed names', () => {
+  test('no typed name (name or alias) means two places or two cities: the first would win unseen', async () => {
+    const clashes = [];
+    for (const id of ['world', 'us']) {
+      const s = await loadSet(id);
+      const owners = new Map();
+      const add = (kind, owner, name) => {
+        const k = kind + ':' + nameKey(name);
+        if (owners.has(k) && owners.get(k) !== owner) clashes.push(`${id} ${k}: ${owners.get(k)} / ${owner}`);
+        owners.set(k, owner);
+      };
+      for (const p of s.places) for (const n of [p.name, ...(ALIASES[p.id] || [])]) add('place', p.id, n);
+      for (const c of s.cities) for (const n of [c.name, ...(c.aliases || [])]) add('city', c.id, n);
+    }
+    eq(clashes, []);
+  });
+});
+
+group('code review 2: map.batch', () => {
+  let world, stage, map;
+  test('setup: the world map', async () => {
+    world = await loadSet('world');
+    stage = document.createElement('div');
+    stage.style.cssText = 'position:absolute;left:-5000px;width:900px;height:500px';
+    document.body.append(stage);
+    map = createMap(stage, { places: world.places, shapes: world.shapes });
+    map.setView(world.scopes[0]);
+  });
+  test('inside a batch each changed place is told once, at the end; outlines are raised once', () => {
+    const told = [];
+    map.onChange((id) => told.push(id));
+    const areas = stage.querySelector('.areas');
+    map.batch(() => {
+      map.mark('FRA', 'tint-1'); map.mark('FRA', 'off'); map.unmark('FRA', 'off');
+      map.mark('BRA', 'tint-2');
+      eq(told, []);
+    });
+    eq(told, ['FRA', 'BRA']);
+    eq([...areas.children].slice(-2).map((e) => e.getAttribute('data-id')), ['FRA', 'BRA']);
+    told.length = 0;
+    map.mark('PER', 'tint-1');  // outside a batch: at once, as before
+    eq([told, areas.lastElementChild.getAttribute('data-id')], [['PER'], 'BRA']);  // tint-2 sits above tint-1
+  });
+  test('a batch inside a batch waits for the outer one; a throw still ends it', () => {
+    const told = [];
+    map.onChange((id) => told.push(id));
+    map.batch(() => { map.batch(() => map.mark('DEU', 'wrong')); eq(told, []); });
+    eq(told, ['DEU']);
+    try { map.batch(() => { map.mark('ITA', 'wrong'); throw new Error('x'); }); } catch { /* expected */ }
+    eq(told, ['DEU', 'ITA']);
+    map.mark('ESP', 'wrong');
+    eq(told, ['DEU', 'ITA', 'ESP']);   // not stuck in a batch
+  });
+  test('colouring every place of the world in a batch is quick', () => {
+    const ids = world.places.filter((p) => p.askable).map((p) => p.id);
+    const t0 = performance.now();
+    map.batch(() => { for (const id of ids) { map.unmark(id, 'tint-2'); map.mark(id, 'tint-1'); map.unmark(id, 'off'); } });
+    const ms = performance.now() - t0;
+    ok(ms < 80, `took ${Math.round(ms)} ms`);
+    map.clearMarks();
+    stage.remove();
+  });
+});
+
+group('code review 2: the flag board', () => {
+  test('a scrollbar that comes and goes fits the grid at most twice, not for ever', async () => {
+    const world = await loadSet('world');
+    const el = document.createElement('div');
+    document.body.append(el);
+    let reads = 0;
+    // Each read of the width says another: as if each fit made a scrollbar come or go.
+    Object.defineProperty(el, 'clientWidth', { get: () => (reads++ % 2 ? 783 : 800) });
+    Object.defineProperty(el, 'clientHeight', { get: () => 600 });
+    const board = createFlagBoard(el, world);
+    reads = 0;
+    board.grid(placesInScope(world, 'europe', 'flag').map((p) => p.id));
+    ok(reads <= 4, `read the width ${reads} times`);
+    el.remove();
   });
 });
 

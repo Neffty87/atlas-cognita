@@ -48,12 +48,13 @@
 // (Hard: the only dot, on plain land); type the city and its country in one box
 // (names.js, createCityNames). Feedback names the country. Not saved yet.
 
-import './storage.js';  // moves the old storage keys first
+import { readKey, writeKey } from './storage.js';  // (importing it moves the old storage keys first)
 import { createMap, MAP_SETTINGS } from './map.js';
-import { SETTINGS, MODES, MODE_NAMES, MODE_IN_V1, modeRules, newRound, click, skip, undo, canUndo, pause, resume,
+import { SETTINGS, MODES, MODE_NAMES, MODE_LABEL, MODE_IN_V1, roundChoice, newRound, click, skip, undo, canUndo, pause, resume,
          current, score, elapsed, misses, askKey, outcome, endOutcome, shownResults,
          lockedPlaces, shuffled } from './game.js';
-import { questionFor, LAYERS, answerId } from './questions.js';
+import { questionFor, LAYERS, QTYPE_LABEL, layerLabel, answerId } from './questions.js';
+import { esc, capitalise, setRoundLook } from './ui.js';
 import { createStore } from './store.js';
 import { loadSet, scopeOf, placesInScope, pinSpots, capitalOf, capitalsOf, capitalTargetId, flagOf, chosenSet,
          rememberSet } from './sets.js';
@@ -69,7 +70,6 @@ import { createMenu } from './menu.js';
 const $ = (sel) => document.querySelector(sel);
 const SET_NAME = chosenSet();
 const QTYPES = ['locate', 'name'];  // click, type (the menu's Question row)
-const CAPITAL_QTYPE = { easy: 'locate', normal: 'name', hard: 'name' };  // capitals: the mode's rung
 const TINTS = ['tint-1', 'tint-2', 'tint-3', 'tint-miss'];
 // Layers whose answers aren't written to the log (Tyler, 2026-11-21:
 // "pause data collection on capitals until I tell you"). The round works
@@ -86,8 +86,7 @@ let seq = 0;  // numbers every log line of this session, so an undo line can poi
 let set, map, panels, board, menu, round, timerId, feedbackTimer, names, capitalNames, cityNames;
 let boardFor = null;     // the question a typing flags round's board was drawn for
 let panelsOn = loadPanelsOn();  // island panels shown (I), remembered in this browser
-let seenToday = new Set();
-let dayKey = today();
+const seenToday = createSeenToday();
 let mode = loadMode();
 let qtype = loadQtype();
 let layer = loadLayer();
@@ -97,49 +96,31 @@ let view = applySettings(loadSettings());  // theme and map elements (menu, "Set
 // The chosen mode is remembered in this browser (a convenience only).
 // atlas-cognita.mode is the old two-mode key (geo-trainer.mode before the
 // rename; src/storage.js moved it), read once with the old meanings.
-const MODE_LABEL = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
-const LAYER_LABEL = { location: 'Countries', capital: 'Capitals', flag: 'Flags', city: 'Cities' };
 function loadPanelsOn() {
-  try { return localStorage.getItem('atlas-cognita.panels') !== 'off'; } catch { return true; }
+  return readKey('panels') !== 'off';
 }
 function setPanelsOn(on) {
   panelsOn = on;
-  try { localStorage.setItem('atlas-cognita.panels', on ? 'on' : 'off'); } catch { /* not remembered */ }
+  writeKey('panels', on ? 'on' : 'off');
   showPanels();
 }
 
 function loadMode() {
-  try {
-    const m = localStorage.getItem('atlas-cognita.difficulty');
-    if (MODES[m]) return m;
-    return MODE_IN_V1[localStorage.getItem('atlas-cognita.mode')] || 'normal';
-  } catch { return 'normal'; }
+  const m = readKey('difficulty');
+  return MODES[m] ? m : MODE_IN_V1[readKey('mode')] || 'normal';
 }
 function loadQtype() {
-  try {
-    const q = localStorage.getItem('atlas-cognita.question');
-    return QTYPES.includes(q) ? q : 'locate';
-  } catch { return 'locate'; }
+  const q = readKey('question');
+  return QTYPES.includes(q) ? q : 'locate';
 }
 function loadLayer() {
-  try {
-    const l = localStorage.getItem('atlas-cognita.layer');
-    return LAYERS.includes(l) ? l : 'location';
-  } catch { return 'location'; }
+  const l = readKey('layer');
+  return LAYERS.includes(l) ? l : 'location';
 }
 // The menu's choice, remembered in this browser (src/menu.js changes it).
-function setLayer(l) {
-  layer = l;
-  try { localStorage.setItem('atlas-cognita.layer', l); } catch { /* not remembered */ }
-}
-function setQtype(q) {
-  qtype = q;
-  try { localStorage.setItem('atlas-cognita.question', q); } catch { /* not remembered */ }
-}
-function setMode(m) {
-  mode = m;
-  try { localStorage.setItem('atlas-cognita.difficulty', m); } catch { /* not remembered */ }
-}
+function setLayer(l) { layer = l; writeKey('layer', l); }
+function setQtype(q) { qtype = q; writeKey('question', q); }
+function setMode(m) { mode = m; writeKey('difficulty', m); }
 // A typing round is on screen (its keys need Alt; the map can't be clicked).
 const typingRound = () => Boolean(round?.question.typed);
 const usesPin = () => typingRound() && round.settings.pin;
@@ -210,6 +191,24 @@ const store = createStore({ onStatus: showSaving });
 // Today's local day, by the same rule history.js uses for the log.
 function today() {
   return localParts(Date.now()).day;
+}
+
+// What has been asked today (askKey), for first_today: the log's asks from
+// today (read at boot) and this session's. It has the Set methods game.js
+// uses, always about the day it is now, so a round that runs past midnight
+// starts the new day afresh.
+function createSeenToday() {
+  let day = null, keys = new Set();
+  const now = () => {
+    const d = today();
+    if (d !== day) { day = d; keys = new Set(); }
+    return keys;
+  };
+  return {
+    has: (key) => now().has(key),
+    add: (key) => { now().add(key); },
+    delete: (key) => now().delete(key),
+  };
 }
 
 function nowIso() {
@@ -309,18 +308,14 @@ function show(screen) {
   $('#hud').hidden = screen !== 'game';
   if (screen !== 'game' || typingRound()) $('#cursor-box').hidden = true;  // it names the answer
   setPaused(Boolean(screen === 'game' && round && round.pausedAt !== null));  // a new round is never paused
-  if (screen === 'game' && round && !round.settings.borders) document.documentElement.dataset.map = 'plain';
-  else delete document.documentElement.dataset.map;
   // Capitals rounds: the countries' own dots give way to the capitals'
   // (app.css). In Hard the one dot, the capital being placed, stays hidden
   // until it's answered; the end screen shows them all.
-  const root = document.documentElement;
-  if (screen !== 'menu' && round && roundLayer() !== 'location') root.dataset.layer = roundLayer();
-  else delete root.dataset.layer;
-  if (screen === 'game' && (round?.settings.place || round?.settings.hidePoints)) root.dataset.points = 'hidden';
-  else delete root.dataset.points;
-  if (screen !== 'menu' && typingRound()) document.body.dataset.q = 'name';
-  else delete document.body.dataset.q;
+  setRoundLook(screen === 'menu' || !round ? {} : {
+    layer: roundLayer(), typed: typingRound(),
+    plain: screen === 'game' && !round.settings.borders,
+    hidePoints: screen === 'game' && Boolean(round.settings.place || round.settings.hidePoints),
+  });
   $('#answer').hidden = !(screen === 'game' && typingRound());
   $('#flags').hidden = !(screen !== 'menu' && round && flagRound());
   if (screen === 'menu') board?.clear();
@@ -404,11 +399,9 @@ function placeBoard() {
   $('#flags').style.top = Math.max(tl.offsetTop + tl.offsetHeight, tr.offsetTop + tr.offsetHeight) + 12 + 'px';
 }
 
-const capital1 = (w) => w.charAt(0).toUpperCase() + w.slice(1);
-
 // The settings name the set's places ("State outlines").
 function labelSettings() {
-  $('[data-toggle="outlines"]').textContent = `${capital1(set.noun.one)} outlines`;
+  $('[data-toggle="outlines"]').textContent = `${capitalise(set.noun.one)} outlines`;
 }
 
 function showMenu() {
@@ -430,9 +423,7 @@ function showMenu() {
 function startRound(scopeId, targets = null, roundMode = mode, roundQtype = qtype, roundLayerId = layer) {
   const scope = scopeOf(set, scopeId);
   if (roundLayerId !== 'location' && !set.layers?.[roundLayerId]) roundLayerId = 'location';  // a set without that layer
-  if (roundLayerId === 'capital') roundQtype = CAPITAL_QTYPE[roundMode];
-  if (roundLayerId === 'flag') roundMode = 'normal';  // flags have no modes
-  if (today() !== dayKey) { dayKey = today(); seenToday = new Set(); }
+  ({ qtype: roundQtype, mode: roundMode } = roundChoice({ layer: roundLayerId, qtype: roundQtype, mode: roundMode }));
   roundCount += 1;
   const question = questionFor(roundLayerId, roundQtype);
   let list = targets || placesInScope(set, scopeId, roundLayerId);
@@ -481,11 +472,10 @@ function startRound(scopeId, targets = null, roundMode = mode, roundQtype = qtyp
   if (flagRound() && !round.question.typed) board.grid(round.gridOrder);
   $('#hint').hidden = !map.zoomable;
   if (usesPin()) pickPins();
-  const how = round.question.typed ? 'Type' : 'Click';
-  $('#mode-tag').textContent = roundLayer() === 'location'
-    ? how + ' · ' + MODE_LABEL[round.mode]
-    : LAYER_LABEL[roundLayer()] + ' · ' + (flagRound() ? how : cityRound() ? how + ' · ' + MODE_LABEL[round.mode] : MODE_LABEL[round.mode])
-      + (PAUSED_LAYERS.has(roundLayer()) ? ' · not saved' : '');
+  const how = QTYPE_LABEL[round.question.id], level = MODE_LABEL[round.mode];
+  const tag = roundLayer() === 'location' ? [how, level]
+    : [layerLabel(roundLayer(), set.noun), ...(flagRound() ? [how] : cityRound() ? [how, level] : [level])];
+  $('#mode-tag').textContent = tag.join(' · ') + (PAUSED_LAYERS.has(roundLayer()) ? ' · not saved' : '');
   syncMarks();
   zoomToQuestion();
   updateBar();
@@ -574,7 +564,7 @@ function syncMarks(all = false) {
   const a = typingRound() && round.phase !== 'done' && round.settings.markAsked ? current(round) : null;
   const asked = new Set(!a ? [] : a.capital ? [answerId(a), ...capitalsLeft(a).map((i) => pointIdsOf(answerId(a))[i])] : [a.id]);
   const ids = new Set([...round.queue.flatMap((t) => [t.id, answerId(t)]), ...reveal, ...asked]);
-  for (const id of ids) {
+  map.batch(() => { for (const id of ids) {
     for (const c of TINTS) map.unmark(id, c);
     const o = tint.get(id);
     if (o !== undefined) map.mark(id, o === 'miss' ? 'tint-miss' : o === 'mixed' ? 'tint-2' : 'tint-' + o);
@@ -586,7 +576,7 @@ function syncMarks(all = false) {
     else map.unmark(id, 'asked');
     if (faded === id) map.mark(id, 'faded');
     else map.unmark(id, 'faded');
-  }
+  } });
 }
 
 // Hard on plain land, click and type (Tyler, 2026-11-25 for Countries;
@@ -599,7 +589,7 @@ function syncMarks(all = false) {
 const FADE_MS = 3000;
 let fade = { key: null, done: false, timer: null };
 function fadeLatest(shown, all) {
-  const on = !all && round.mode === 'hard' && !round.settings.borders && round.phase === 'asking';
+  const on = !all && round.settings.fadeLatest && round.phase === 'asking';
   const id = on ? [...shown].at(-1) : undefined;
   const key = id === undefined ? null : `${round.id}|${round.finished.length}|${id}`;
   if (key !== fade.key) {
@@ -821,8 +811,7 @@ function onMapClick(under, event, xy) {
       const at = map.unproject(xy);
       if (!at) return;
       const { id, km } = cityAt(at, xy);
-      lastKm = km;
-      return answer(id, false, null, at);
+      return answer(id, false, null, at, km);
     }
     if (under?.startsWith('city:')) answer(under, false);  // Easy, Normal: a dot (the land does nothing)
     return;
@@ -850,9 +839,8 @@ function panelClickRule() {
 
 // via: 'panel' when the click was in an island panel (logged as via).
 // at: [lon, lat] of a placing click too far from the capital (capitals, Hard),
-// or of every click in Cities Click Hard (lastKm: how far it was from the city).
-let lastKm = null;
-function answer(id, near, via = null, at = null) {
+// or of every click in Cities Click Hard (km: how far it was from the city).
+function answer(id, near, via = null, at = null, km = null) {
   if (!id && !at) return;
   if (!id && round.phase === 'revealed') return;  // only the shown answer moves on
   const lonLat = at ? [Math.round(at[0] * 1000) / 1000, Math.round(at[1] * 1000) / 1000] : null;
@@ -873,7 +861,7 @@ function answer(id, near, via = null, at = null) {
     // Capitals Easy, a country with several: which one this is.
     const cap = roundLayer() === 'capital' && !round.question.typed && res.target.capital;
     feedback(res.kind !== 'correct' ? ''
-      : cityRound() ? `${cityLabel(res.target)}.` + (round.settings.placeKm ? ` ${Math.round(lastKm)} km off.` : '')
+      : cityRound() ? `${cityLabel(res.target)}.` + (km !== null ? ` ${Math.round(km)} km off.` : '')
       : cap && severalCapitals(answerId(res.target))
         ? `Right: ${cap.name} is ${res.target.name}'s ${cap.role} capital; all ${CAP_WORDS[capitalsOf(set, answerId(res.target)).length]}: ${capitalsList(answerId(res.target))}.`
       : '');
@@ -883,7 +871,7 @@ function answer(id, near, via = null, at = null) {
     else if (id) map.flash(id, 'wrong', SETTINGS.wrongFlashMs);
     else if (!(via === 'panel' && panels.ripple(lonLat, null, 700, 'ripple miss'))) map.ripple(lonLat, 'ripple miss');
     // Cities Hard: how far only with the last miss (before it, it would say where the city is; Tyler).
-    const said = !id ? (cityRound() && res.revealed ? `Too far: ${Math.round(lastKm)} km away.` : 'Too far.')
+    const said = !id ? (km !== null && res.revealed ? `Too far: ${Math.round(km)} km away.` : 'Too far.')
       : cityRound() ? `That's ${cityLabel(clicked)}.`
       : flagRound() ? `That's the flag of ${clicked.name}.`
       : roundLayer() === 'capital'
@@ -1168,13 +1156,13 @@ function moveCursorBox(e) {
 function updateBar() {
   const target = current(round);
   if (target) {
-    const name = answerOf(target);
-    $('#prompt').innerHTML = placing() && round.phase === 'asking' ? `Where is <b>${name}</b>? Click it.`
+    const name = answerOf(target), bold = `<b>${esc(name)}</b>`;
+    $('#prompt').innerHTML = placing() && round.phase === 'asking' ? `Where is ${bold}? Click it.`
       : round.question.typed
-        ? (round.phase === 'revealed' ? `<span class="answer">${name}</span>`
-          : roundLayer() === 'capital' && severalCapitals(answerId(target)) ? capitalsPrompt(target)
-          : round.question.prompt(target, { pin: usesPin(), noun: set.noun.one }))
-        : round.question.prompt(target, { answer: name, noun: set.noun.one }).replace(name, `<b>${name}</b>`);
+        ? (round.phase === 'revealed' ? `<span class="answer">${esc(name)}</span>`
+          : esc(roundLayer() === 'capital' && severalCapitals(answerId(target)) ? capitalsPrompt(target)
+            : round.question.prompt(target, { pin: usesPin(), noun: set.noun.one })))
+        : esc(round.question.prompt(target, { answer: name, noun: set.noun.one })).replace(esc(name), bold);
     $('#cursor-target').textContent = name;
   }
   const s = score(round);
@@ -1232,10 +1220,11 @@ function renderEnd() {
       ? (round.question.typed ? 'typed for ' : 'clicked for ') + round.wrongFor[p.id].map((id) => answerOf(placeOf(id))).join(', ')
       : o === 'miss' ? 'missed' : `${o} tries`;
     const li = document.createElement('li');
-    const what = roundLayer() === 'capital' ? `${answerOf(p)} <span class="muted">(${p.name})</span>`
-      : cityRound() ? (cityLabel(p) === p.name ? p.name : `${p.name} <span class="muted">(${countryOf(p)})</span>`)
-      : flagRound() ? `<img class="mini-flag" src="${flagOf(set, p.id).url}" alt="">${p.name}` : p.name;
-    li.innerHTML = `<span class="tint-swatch tint-${swatch}"></span>${what} <span class="muted">${note}</span>`;
+    const name = esc(p.name);
+    const what = roundLayer() === 'capital' ? `${esc(answerOf(p))} <span class="muted">(${name})</span>`
+      : cityRound() ? (cityLabel(p) === p.name ? name : `${name} <span class="muted">(${esc(countryOf(p))})</span>`)
+      : flagRound() ? `<img class="mini-flag" src="${esc(flagOf(set, p.id).url)}" alt="">${name}` : name;
+    li.innerHTML = `<span class="tint-swatch tint-${swatch}"></span>${what} <span class="muted">${esc(note)}</span>`;
     list.appendChild(li);
   }
   $('#misses-title').hidden = !missed.length;
@@ -1284,11 +1273,26 @@ async function playElsewhere(setId, scopeId) {
 
 // ----- boot -----
 
+// Which places were already asked today, so first_today is right. Read
+// through history.js, like every reader of the log (undone answers left
+// out). A round waits for it (seenReady in boot): it decides its first
+// question's first_today as it starts.
+async function loadSeenToday() {
+  try {
+    const day = today();
+    for (const a of readLog(await store.loadEvents()).asks) {
+      if (a.day === day) seenToday.add(askKey(a.set, a.layer, a.qtype, a.target));
+    }
+  } catch {
+    showSaving({ saving: false, pending: store.pending });
+  }
+}
+
 async function boot() {
   try {
     set = await loadSet(SET_NAME);
   } catch (err) {
-    $('#menu').innerHTML = `<p class="error">${err.message}</p>`;
+    $('#menu').replaceChildren(Object.assign(document.createElement('p'), { className: 'error', textContent: err.message }));
     $('#menu').hidden = false;
     return;
   }
@@ -1328,6 +1332,7 @@ async function boot() {
   $('#panels').addEventListener('mouseleave', () => { $('#cursor-box').hidden = true; });
   $('#to-menu').onclick = showMenu;
   if (layer !== 'location' && !set.layers?.[layer]) layer = 'location';
+  const seenReady = loadSeenToday();
   menu = createMenu({
     set, loadSet, pausedLayers: PAUSED_LAYERS,
     choice: {
@@ -1338,7 +1343,7 @@ async function boot() {
         if (c.mode && MODE_NAMES.includes(c.mode)) setMode(c.mode);
       },
     },
-    onPlay: (where) => (where.set === set.id ? startRound(where.scope) : playElsewhere(where.set, where.scope)),
+    onPlay: (where) => (where.set === set.id ? seenReady.then(() => startRound(where.scope)) : playElsewhere(where.set, where.scope)),
     onStats: openStats,
   });
   $('#answer').addEventListener('keydown', (e) => {
@@ -1351,20 +1356,11 @@ async function boot() {
   showMenu();
   // ?play=<scope>: Play on the menu picked a region of this set from another
   // page (playElsewhere). Start it, and take it out of the address.
+  await seenReady;
   const playScope = new URLSearchParams(location.search).get('play');
   if (playScope) {
     history.replaceState(null, '', `${location.pathname}?set=${encodeURIComponent(set.id)}`);
     if (scopeOf(set, playScope)) startRound(playScope);
-  }
-
-  // Which places were already asked today, so first_today is right. Read
-  // through history.js, like every reader of the log (undone answers left out).
-  try {
-    for (const a of readLog(await store.loadEvents()).asks) {
-      if (a.day === dayKey) seenToday.add(askKey(a.set, a.layer, a.qtype, a.target));
-    }
-  } catch {
-    showSaving({ saving: false, pending: store.pending });
   }
 
   window.geo = { set, map, panels, board, menu, store, names, capitalNames, cityNames, get round() { return round; }, startRound, showMenu };

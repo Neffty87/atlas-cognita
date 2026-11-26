@@ -449,6 +449,19 @@ tools/build_city_candidates.py`
   (`atlas-cognita.where`). Keyboard: Tab between sections, a lone Shift
   tap steps, Tab picks (main.js `onKey` leaves the menu to menu.js).
   242 browser tests pass.
+- **2026-11-26: code review 2** (Tyler: is the code sound before the last
+  features; back end only). Record: `docs/review-notes.md`. Fixed: slow
+  highlights (`map.batch`: one raise and one onChange per place; a World
+  round's colours took ~200 ms per update, now ~5), first_today read before
+  a round can start and following the day (`seenReady`, `createSeenToday`),
+  the server reads a POST's body before any reply (Windows reset the
+  connection: the flaky server test), one refit at most on the flag board.
+  One place for each shared rule: `roundChoice` and `MODE_LABEL` (game.js),
+  `fadeLatest` from `modeRules`, `QTYPE_LABEL` / `layerLabel`
+  (questions.js), `setRoundLook` and `esc` (ui.js), `readKey` / `writeKey`
+  (storage.js). Left, recommended before a fifth quiz: main.js branches on
+  the quiz everywhere; one object per quiz would hold its wording. 253
+  browser tests and 9 server tests pass.
 
 ## Working agreement
 
@@ -490,6 +503,7 @@ src/menu.js             the menu: What / Where (tree) / How, (i), Play, Stats, S
                         and the thumbnail preview of the round on its own maps (one per set)
 src/menu.css            the menu's styles (named values only; a test checks)
 src/map.js              draws a set with D3 (Equal Earth), dots + click areas, highlights. No questions.
+                        batch(fn): many marks at once (one outline raise, one onChange per place)
                         onZoom(fn) fires after every redraw; project/unproject; center;
                         distanceTo / resolveClick for Hard mode's click buffer
 src/ticks.js            degrees along the map's left and bottom edges (thinned when crowded)
@@ -501,7 +515,8 @@ src/flags.js            flags rounds' board, in place of the map: the grid (Clic
 src/panels.js           island panels: small maps over the main map; copy its highlights (map.onChange);
                         clicks come back as place ids (main.js answers them)
 src/settings.js         theme, map toggles, muted colours: load/save (localStorage, wrapped) and apply as <html> attributes
-src/storage.js          storage keys are atlas-cognita.*; moves old geo-trainer.* keys on first load
+src/storage.js          storage keys are atlas-cognita.*; moves old geo-trainer.* keys on first load;
+                        readKey / writeKey for one remembered value (blocked storage: not remembered)
                         (imported first by every module that reads a key)
 src/history.js          THE log reader (Stage 2): raw lines -> asks + rounds, every reading rule
                         ("Log review" in docs/decisions.md). Stats and the Stage 3 tracker use it.
@@ -512,7 +527,8 @@ stats.html              the stats page, off the menu. src/stats-layout.js arrang
                         which fills it; src/stats.css + src/stats-layout.css style it on top of
                         app.css. Map views are the VIEWS list in stats-page.js, which exports
                         `ready` (resolves to window.geoStats) for stats-layout.js to wait on.
-src/ui.js               el() and the number formats, shared by stats-page.js and stats-layout.js
+src/ui.js               el(), esc(), the number formats, and setRoundLook (the page attributes a round
+                        is drawn by: main.js for a round, the menu for its preview)
 src/names.js            typing mode: what was typed -> a place (normalising, ALIASES, AMBIGUOUS, one-letter typos);
                         createCapitalNames(set) for capitals (which capital, several per country),
                         createCityNames(set) for cities (city + country in one box)

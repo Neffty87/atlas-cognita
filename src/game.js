@@ -132,11 +132,25 @@ LAYER_MODES.city = {
   },
 };
 
+// fadeLatest: the latest answer shows, then fades (Hard on plain land;
+// main.js fadeLatest). Derived, unless a layer says otherwise.
 export function modeRules(qtype, mode, layer = 'location') {
-  const rules = { forgiveTypo: false, pin: false, place: false, ...MODES[mode], ...QUESTION_MODES[qtype]?.[mode] };
-  return { markAsked: !rules.pin, ...rules, ...LAYER_MODES[layer]?.[qtype]?.[mode] };
+  const base = { forgiveTypo: false, pin: false, place: false, ...MODES[mode], ...QUESTION_MODES[qtype]?.[mode] };
+  const rules = { markAsked: !base.pin, ...base, ...LAYER_MODES[layer]?.[qtype]?.[mode] };
+  return { fadeLatest: mode === 'hard' && !rules.borders, ...rules };
 }
 export const MODE_NAMES = ['easy', 'normal', 'hard'];
+export const MODE_LABEL = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
+
+// The round a choice on the menu makes (main.js starts it, the menu
+// describes it): capitals' modes are rungs, each with its own question type
+// (Tyler's ladder, 2026-11-22); flags have no modes and run as 'normal'.
+const CAPITAL_QTYPE = { easy: 'locate', normal: 'name', hard: 'name' };
+export function roundChoice({ layer, qtype, mode }) {
+  if (layer === 'capital') return { layer, qtype: CAPITAL_QTYPE[mode], mode };
+  if (layer === 'flag') return { layer, qtype, mode: 'normal' };
+  return { layer, qtype, mode };
+}
 export const MODE_IN_V1 = { normal: 'easy', hard: 'normal' };  // a missing mode in v1 is "normal" too
 
 // What answers a target: its own id, or (a capital) its country's.
@@ -159,7 +173,8 @@ export function shuffled(items, rng = Math.random) {
 }
 
 // targets: place records to ask (each needs at least an id).
-// seenToday: a Set of keys (see askKey) already asked today; updated as places are asked.
+// seenToday: a Set of keys (see askKey) already asked today, or anything with its has,
+// add and delete (main.js: one that follows the day); updated as places are asked.
 // mode: a key of MODES. settings: overrides for SETTINGS and the mode's rules.
 export function newRound({ id, scope, targets, question, now, mode = 'normal', settings = {},
                            rng = Math.random, seenToday = new Set(), set = 'world', replay = false }) {

@@ -134,21 +134,32 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.send_error(404)
         return super().do_HEAD()
 
+    def read_body(self):
+        """The request's body, read before any reply: a socket closed with
+        unread data in it is reset on Windows, so the client would see the
+        connection drop instead of the answer. None when the length is
+        missing, not a number, or over MAX_BODY (then the connection closes)."""
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = -1
+        if length <= 0 or length > MAX_BODY:
+            self.close_connection = True
+            return None
+        return self.rfile.read(length)
+
     def do_POST(self):
+        body = self.read_body()
         if not self.host_ok():
             return self.send_error(403, "unknown host")
         if not self.origin_ok():
             return self.send_json(403, {"error": "not from this server's pages"})
         if self.path.split("?")[0] != "/api/log":
             return self.send_error(404)
-        try:
-            length = int(self.headers.get("Content-Length") or 0)
-        except ValueError:
-            length = -1
-        if length <= 0 or length > MAX_BODY:
+        if body is None:
             return self.send_json(400, {"error": "empty, too large, or no length"})
         try:
-            events = json.loads(self.rfile.read(length).decode("utf-8"))
+            events = json.loads(body.decode("utf-8"))
         except (ValueError, UnicodeDecodeError):
             return self.send_json(400, {"error": "not JSON"})
         if not isinstance(events, list) or not all(isinstance(e, dict) for e in events):

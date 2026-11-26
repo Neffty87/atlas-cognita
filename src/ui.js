@@ -1,5 +1,6 @@
-// Small helpers shared by the stats page's scripts (stats-page.js and
-// stats-layout.js): building elements, and the number formats they share.
+// Small helpers shared by the pages' scripts: building elements, escaping
+// text for HTML, the number formats the stats page uses, and the page
+// attributes a round is drawn by.
 
 // el('p', { class: 'note', onclick: fn }, 'text', child, [more]): attributes
 // that are null, undefined or false are left out; true is an empty one.
@@ -18,3 +19,22 @@ export function el(tag, attrs = {}, ...kids) {
 export const pct = (r) => (r === null || r === undefined ? '–' : Math.round(r * 100) + '%');
 export const secs = (ms) => (ms === null || ms === undefined ? '–' : (ms / 1000).toFixed(1) + ' s');
 export const num = (n) => n.toLocaleString();
+
+// Text for an HTML string: names come from the data, which may hold & or <.
+export const esc = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+export const capitalise = (w) => w.charAt(0).toUpperCase() + w.slice(1);
+
+// The page attributes app.css and tokens.css draw a round by: data-map="plain"
+// (no borders), data-layer (not countries), data-points="hidden" and
+// body[data-q="name"] (typing). main.js sets them for a round and its end
+// screen, the menu for its preview, so the preview draws as in play; no
+// argument clears them.
+export function setRoundLook({ layer = 'location', typed = false, plain = false, hidePoints = false } = {}) {
+  const root = document.documentElement;
+  const put = (el, name, value) => { if (value) el.dataset[name] = value; else delete el.dataset[name]; };
+  put(root, 'map', plain && 'plain');
+  put(root, 'layer', layer !== 'location' && layer);
+  put(root, 'points', hidePoints && 'hidden');
+  put(document.body, 'q', typed && 'name');
+}

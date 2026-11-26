@@ -28,3 +28,13 @@ export function moveOldKeys(store = globalThis.localStorage) {
 }
 
 moveOldKeys();
+
+// One remembered value, by its name after the prefix ("mode" is
+// atlas-cognita.mode). A convenience only: storage that is blocked or full
+// just means nothing is remembered (null).
+export function readKey(name, store = globalThis.localStorage) {
+  try { return store.getItem(KEY_PREFIX + name); } catch { return null; }
+}
+export function writeKey(name, value, store = globalThis.localStorage) {
+  try { store.setItem(KEY_PREFIX + name, value); return true; } catch { return false; }
+}

@@ -10,7 +10,7 @@
 // one a page shows: ?set=<id> in the address, else the one last picked on
 // the menu (remembered in this browser), else the first.
 
-import './storage.js';  // moves the old storage keys first
+import { readKey, writeKey } from './storage.js';  // (importing it moves the old storage keys first)
 
 const SETS_ROOT = new URL('../data/sets/', import.meta.url);
 // layers/<id>.json: capital (tools/build_capitals.py), flag (tools/build_flags.py; its
@@ -24,20 +24,16 @@ export const SETS = [
   { id: 'us', name: 'US states', label: 'United States',   // tools/build_us.py
     under: { set: 'world', scope: 'north-america', as: 'all' } },
 ];
-const SET_KEY = 'atlas-cognita.set';
 
 export function chosenSet(search = location.search) {
   const asked = new URLSearchParams(search).get('set');
   if (asked) return asked;
-  try {
-    const saved = localStorage.getItem(SET_KEY);
-    if (SETS.some((s) => s.id === saved)) return saved;
-  } catch { /* not remembered */ }
-  return SETS[0].id;
+  const saved = readKey('set');
+  return SETS.some((s) => s.id === saved) ? saved : SETS[0].id;
 }
 
 export function rememberSet(id) {
-  try { localStorage.setItem(SET_KEY, id); } catch { /* not remembered */ }
+  writeKey('set', id);
 }
 
 // What a set's places are called, in the game's wording ("Name this state").

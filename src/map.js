@@ -444,6 +444,26 @@ export function createMap(container, { places, shapes, lakes = null, settings = 
 
   // ----- highlights -----
 
+  // Inside batch(fn), the outlined places are raised once and each changed
+  // place is told to onChange once, when fn is done: a round's colours
+  // change every place at once (2026-11-26: 197 places one by one took
+  // about 200 ms, each mark raising every outlined place again).
+  let batching = 0;
+  let raiseDue = false;
+  const changed = new Set();
+  function batch(fn) {
+    batching += 1;
+    try { return fn(); } finally {
+      batching -= 1;
+      if (!batching) {
+        if (raiseDue) { raiseDue = false; raiseMarked(); }
+        const ids = [...changed];
+        changed.clear();
+        for (const id of ids) for (const f of changeListeners) f(id);
+      }
+    }
+  }
+
   function applyMarks(id) {
     const cls = [...(marks.get(id) || [])];
     const el = pathById.get(id);
@@ -451,13 +471,16 @@ export function createMap(container, { places, shapes, lakes = null, settings = 
       const p = placeById.get(id);
       el.setAttribute('class', ['place', p.askable ? 'askable' : 'other', ...cls].join(' '));
       applyStyle(el, id);
-      if (cls.some((c) => outlineClasses.includes(c))) raiseMarked();
+      if (cls.some((c) => outlineClasses.includes(c))) {
+        if (batching) raiseDue = true; else raiseMarked();
+      }
     }
     const g = dotEls.get(id);
     if (g) { g.setAttribute('class', ['dot', ...cls].join(' ')); applyStyle(g, id); }
     const pt = pointEls.get(id);
     if (pt) { pt.setAttribute('class', ['point', ...cls].join(' ')); applyStyle(pt, id); }
-    for (const fn of changeListeners) fn(id);
+    if (batching) changed.add(id);
+    else for (const fn of changeListeners) fn(id);
   }
 
   // Per-place CSS custom properties (a dot's circle inherits them from its
@@ -484,7 +507,7 @@ export function createMap(container, { places, shapes, lakes = null, settings = 
   function clearStyles() {
     const ids = [...styles.keys()];
     styles.clear();
-    ids.forEach(applyMarks);
+    batch(() => ids.forEach(applyMarks));
   }
 
   // A GeoJSON shape (e.g. a great-circle line) as an SVG path at zoom 1, cut
@@ -515,7 +538,7 @@ export function createMap(container, { places, shapes, lakes = null, settings = 
     flashTimers.clear();
     const ids = [...marks.keys()];
     marks.clear();
-    ids.forEach(applyMarks);
+    batch(() => ids.forEach(applyMarks));
   }
 
   // A class for ms milliseconds. Flashing the same place again restarts the
@@ -663,7 +686,7 @@ export function createMap(container, { places, shapes, lakes = null, settings = 
     get points() { return points.map((p) => ({ id: p.id, lonLat: p.lonLat.slice() })); },
     baseXY: (lonLat) => (projection ? projection(lonLat) : null),  // [x, y] at zoom 1
     sizeOf: (id) => base.get(id)?.size,                             // √area in px at zoom 1
-    mark, unmark, setMarks, clearMarks, flash, setStyle, setStyles, clearStyles, pathOf,
+    mark, unmark, setMarks, clearMarks, flash, batch, setStyle, setStyles, clearStyles, pathOf,
     marksOf: (id) => [...(marks.get(id) || [])],
     styleOf: (id) => ({ ...(styles.get(id) || {}) }),
     onChange: (fn) => changeListeners.push(fn),

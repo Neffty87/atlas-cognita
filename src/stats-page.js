@@ -209,10 +209,8 @@ function setMapView() {
   panels.show(scope.id);  // island panels and insets
 }
 
-function renderMap() {
-  const view = VIEWS.find((v) => v.id === state.view) ?? VIEWS[0];
-  $('#mapwrap').dataset.scale = view.scale;
-  $('#view-note').textContent = view.note;
+// The view's colours on every place, in one batch (map.batch).
+function paintMap(view) {
   map.clearMarks();
   map.clearStyles();
   const stats = [...placeStats.values()];
@@ -239,6 +237,13 @@ function renderMap() {
     for (const { id } of [...(placeStats.get(selected)?.clickedInstead ?? []), ...(placeStats.get(selected)?.clickedFor ?? [])].slice(0, 6)) map.mark(id, 'partner');
   }
   if (pair) for (const id of pair.ids ?? [pair.a, pair.b]) map.mark(id, 'selected');
+}
+
+function renderMap() {
+  const view = VIEWS.find((v) => v.id === state.view) ?? VIEWS[0];
+  $('#mapwrap').dataset.scale = view.scale;
+  $('#view-note').textContent = view.note;
+  map.batch(() => paintMap(view));
   const legend = $('#legend');
   // The key: words at the ends only (Tyler). Mix-ups show the Recall bar.
   legend.replaceChildren(el('span', { class: 'key' }, view.ends[0],
