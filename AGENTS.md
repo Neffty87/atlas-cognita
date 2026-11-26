@@ -466,6 +466,13 @@ tools/build_city_candidates.py`
   A Settings toggle (`trackingPaused`, remembered): while on, no line is
   saved (main.js `unsaved`), the menu note says tracking is paused and the
   mode tag says "not saved". 254 browser tests pass.
+- **2026-11-26: home page, sketched** (`docs/decisions.md`, "Home page,
+  sketched"). `sketch/home.html?v=a|b|c`: A Plate (the world drifting
+  under the title, entries preview on the map), B Contents (a line globe
+  beside a table of contents), C Specimens (every country's silhouette in
+  Recall colours). Real data and the game's own settings; switches in the
+  corner speck or keys 1 2 3, T. No game code changed. **Waiting on Tyler's
+  pick**, and the repo URL (no remote yet).
 
 ## Working agreement
 
@@ -570,6 +577,8 @@ sketch/city-dots.*      the Cities dots' colours (2026-11-25), four tests: edge 
                         game's CSS, overrides --map-city, --map-city-ring, --map-city-hover per map.
 sketch/menu.*          the menu redesign (2026-11-25/26); built into the game as src/menu.js. Frozen
                         (menu-round1.* too).
+sketch/home.*          three home pages (2026-11-26): Plate, Contents, Specimens; waiting on Tyler's pick.
+                        Real log and the game's settings (saved). REPO_URL is a placeholder.
 sketch/capital-dots.*   capitals in the cities' dot look, capitals' behaviour (2026-11-25): Look switch
                         (now / cities' dots / cities' colours at capital sizes), modes, measured sizes.
                         Tyler picked the cities' dots for both at one size between; in the game. Frozen.

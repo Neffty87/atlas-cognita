@@ -4,6 +4,10 @@
 
 Placeholders, chosen only so the game runs. Each is easy to change.
 
+- **Home page (2026-11-26):** three sketches waiting on Tyler's pick
+  (`sketch/home.html`, see "Home page, sketched"); the repo URL for the
+  GitHub link; all wording.
+
 - **Pause tracking (2026-11-26):** wording, and whether it stays on
   after a reload (it does for now); see "Pause tracking".
 
@@ -2782,3 +2786,44 @@ menu's Settings, under its own heading **Tracking**: "Pause tracking"
 Placeholders (Tyler's call): the wording ("Tracking", "Pause tracking",
 the menu note), and whether it should be remembered or reset each time the
 game opens.
+
+## Home page, sketched (Tyler, 2026-11-26; waiting on Tyler)
+
+Tyler: a home page, a hub for playing, settings and stats; looking cool
+in the site's look comes first; a very small credit to Tyler and Claude
+and a link to the GitHub repo; three very different options in a test
+window, with switching as unobtrusive as possible.
+
+`sketch/home.html?v=a|b|c` (+ home.js, home.css). The switches are the
+speck in the top-right corner (hover: version and theme) or keys 1 2 3
+and T. All three use real data (the world set and the log the server
+reads) and the game's own settings (saved; a change shows in the game).
+Play goes to the menu (index.html), Stats to stats.html.
+
+- **A · Plate.** The world fills the window, drifting slowly sideways
+  (Equal Earth, about 1.2° a second), with the game's degrees on the
+  edges. Title big at the bottom left, three entries under it (01 Play,
+  02 Stats, 03 Settings); hovering one previews it on the map: Stats
+  fills the countries in Recall colours, Play tints the region last
+  picked on the menu blue. Top right, today's count in the progress
+  number's font, first try lately and the streak. A bar at the bottom:
+  lat/long and country under the mouse, the credit.
+- **B · Contents.** An atlas's front page on ruled paper: a line globe
+  (orthographic, a degree ring round it) turning on the left, drag to
+  turn it; on the right the title and a table of contents (I Play, II
+  Stats, III Settings, dot leaders, page numbers). Settings opens inside
+  the contents. A small ledger (today, streak, days played, since) and a
+  colophon with the credit. Hover previews as in A (Play turns the globe
+  to the region last picked).
+- **C · Specimens.** Every country as its own silhouette in a grid,
+  coloured by its first-try rate (grey: not asked yet), grouped by region;
+  each region's label cell plays that region (`index.html?play=`). The
+  hub cells sit at the start of the grid (title with key and a readout of
+  the country under the mouse, Play, first try, today, Settings) and the
+  credit at the end. The cells are sized so the whole grid fits the window.
+
+Placeholders: every word (the credit "Made by Tyler & Claude", "A
+geography notebook", "Plate I · The world · Equal Earth", the hints), and
+the GitHub link: there is no remote, so it points at github.com
+(`REPO_URL` in sketch/home.js). Not decided: whether the game opens on
+the home page, and how the menu gets back to it.
