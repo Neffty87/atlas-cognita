@@ -397,7 +397,11 @@ tools/build_city_candidates.py`
   (United States is a Where) / Level / Play in a column, a live preview of
   the round on the right; Level as one scale per quiz or as Click | Type +
   Easy | Normal | Hard (corner switch, keys 1/2, `?v=`). No game code
-  changed. **Waiting on Tyler's reactions.**
+  changed. **Round 2** (Tyler's notes): the US under North America
+  ("Within"), Click | Type + modes only, the sentence behind an info icon,
+  and the preview three ways (`?p=a|b|c`: game tuned, annotated close-up,
+  diagram). Round 1 frozen at `sketch/menu-round1.html`. Tyler may add a
+  separate home screen later. **Waiting on Tyler's reactions.**
 
 ## Working agreement
 
@@ -490,8 +494,8 @@ sketch/city-dots.*      the Cities dots' colours (2026-11-25), four tests: edge 
                         dark map edge x inside; light map which way; light map edge x inside. Tyler's
                         picks are in the game; frozen. Uses the
                         game's CSS, overrides --map-city, --map-city-ring, --map-city-hover per map.
-sketch/menu.*          the menu redesign (2026-11-25): What / Where / Level / Play + a preview of the round;
-                        two versions of Level (one scale; Click|Type + modes). Waiting on Tyler.
+sketch/menu.*          the menu redesign (2026-11-25): What / Where / How / Play + a preview of the round
+                        three ways (game tuned, annotated, diagram). menu-round1.* frozen. Waiting on Tyler.
 sketch/capital-dots.*   capitals in the cities' dot look, capitals' behaviour (2026-11-25): Look switch
                         (now / cities' dots / cities' colours at capital sizes), modes, measured sizes.
                         Tyler picked the cities' dots for both at one size between; in the game. Frozen.

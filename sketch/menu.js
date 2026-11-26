@@ -1,35 +1,34 @@
-// Menu sketch (2026-11-25; Tyler: clear and approachable, one or two
-// decisions, no region click that starts a round before it's set up, and a
-// visual from the real game that shows what is about to happen).
-//
-// The column asks What (the quiz), Where (a region, or the United States,
-// which brings its own map), then Level, then Play. The right side is a
-// preview: the round's first moment on the real map, drawn with the game's
-// own rules (game.js modeRules) and styles: borders or plain land, the dots,
-// a pin, the island panels, the question, the bar.
-//
-// Level comes two ways (the switch hides in the bottom-right corner, keys 1
-// and 2):
-//   1  One scale: each quiz's combinations of Click / Type and Easy / Normal
-//      / Hard as one ladder, easiest first (Capitals already works so).
-//   2  Two choices: Question (Click | Type) and Mode (Easy | Normal | Hard),
-//      as the game has them now, rows hidden where a quiz has no such choice.
-// Words are placeholders. Nothing is saved; settings change only the preview.
+// Menu sketch, round 2 (2026-11-25). Tyler's notes on round 1: the US as a
+// part of North America; Click | Type and Easy | Normal | Hard as two
+// choices, not one list; the sentence explaining the round behind an info
+// button; the preview isn't useful enough yet, so it comes three ways:
+//   a  Game, tuned   the round's real first moment, minus what is the same
+//                    in every mode (degrees, progress, timer, keys)
+//   b  Annotated     close up on the real map around the question; the
+//                    question and its input together in one card, the rules
+//                    as tags under it, a label pointing at what is special
+//   c  Diagram       a made-up map in the game's own classes and colours
+//                    (so borders, plain land, dots and pins look as in play),
+//                    with the same card
+// Switch: the speck in the top-right corner, or keys 1 2 3. Words are
+// placeholders. Nothing is saved; settings change only the preview.
 
 import { loadSet, placesInScope, scopeOf, capitalOf, pinSpots, flagOf } from '../src/sets.js';
-import { createMap } from '../src/map.js';
+import { createMap, mainPart } from '../src/map.js';
 import { viewOf, mainShapes } from '../src/layout.js';
 import { createPanels } from '../src/panels.js';
 import { createFlagBoard } from '../src/flags.js';
 import { modeRules } from '../src/game.js';
-import { drawTicks } from '../src/ticks.js';
 import { loadSettings, applySettings, TOGGLES } from '../src/settings.js';
 
 const $ = (s) => document.querySelector(s);
 const root = document.documentElement;
+const d3 = window.d3;
+const NS = 'http://www.w3.org/2000/svg';
 
 // ----- what can be asked -----
 
+const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1);
 const WHAT = [
   { id: 'location', name: (n) => cap(n.many) },
   { id: 'capital', name: () => 'Capitals' },
@@ -37,49 +36,20 @@ const WHAT = [
   { id: 'city', name: () => 'Cities', worldOnly: true },
 ];
 const UNSAVED = new Set(['capital', 'flag', 'city']);
-const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1);
+const MODE_WORD = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
+const QTYPE_WORD = { locate: 'Click', name: 'Type' };
 
-// Version 1: one ladder per quiz, easiest first (the builder's order, to be
-// argued with). Recall (typing) is put above recognition (clicking) with
-// the same help; taking the borders away is the bigger step.
-const LADDERS = {
-  location: [['locate', 'easy'], ['locate', 'normal'], ['name', 'easy'], ['name', 'normal'], ['locate', 'hard'], ['name', 'hard']],
-  capital: [['locate', 'easy'], ['name', 'normal'], ['name', 'hard']],
-  flag: [['locate', 'normal'], ['name', 'normal']],
-  city: [['locate', 'easy'], ['locate', 'normal'], ['name', 'easy'], ['name', 'normal'], ['name', 'hard'], ['locate', 'hard']],
-};
-
-// A short name for each rung (version 1), and what the round does (both).
-// n: the set's noun (country / state).
-const LABEL = (n) => ({
-  'location:locate:easy': 'Click · borders · 3 tries',
-  'location:locate:normal': 'Click · borders',
-  'location:name:easy': 'Name · borders',
-  'location:name:normal': 'Name · no borders',
-  'location:locate:hard': 'Click · no borders',
-  'location:name:hard': 'Name · at a pin',
-  'capital:locate:easy': `Click the capital's ${n.one}`,
-  'capital:name:normal': 'Name the capital · capitals marked',
-  'capital:name:hard': 'Name the capital, then place it',
-  'flag:locate:normal': 'Click the flag',
-  'flag:name:normal': `Name the flag's ${n.one}`,
-  'city:locate:easy': 'Click the dot · borders · 3 tries',
-  'city:locate:normal': 'Click the dot · no borders',
-  'city:name:easy': 'Name · borders',
-  'city:name:normal': 'Name · no borders',
-  'city:name:hard': 'Name · only its dot',
-  'city:locate:hard': 'Click its spot · no dots',
-});
+// The long explanation, behind the info button. n: the set's noun.
 const EXPLAIN = (n) => ({
   'location:locate:easy': `A ${n.one} is named: click it. Borders are drawn. 3 tries; answered ${n.many} stay coloured and can't be clicked again.`,
   'location:locate:normal': `A ${n.one} is named: click it. Borders are drawn. 2 tries; only your latest answer stays coloured.`,
-  'location:locate:hard': `A ${n.one} is named: click it on plain land, no borders. A click just outside it still counts.`,
+  'location:locate:hard': `A ${n.one} is named: click it on plain land, no borders. A click just outside it still counts. Your latest answer shows, then fades.`,
   'location:name:easy': `A ${n.one} is shown in blue: type its name. Borders are drawn; one letter off still counts.`,
-  'location:name:normal': `A ${n.one} is shown in blue on plain land: type its name, spelled right.`,
-  'location:name:hard': `A pin on plain land: type the ${n.one} it's in.`,
+  'location:name:normal': `A ${n.one} is shown in blue on plain land: type its name, spelled right. Nothing is coloured until the end.`,
+  'location:name:hard': `A pin on plain land: type the ${n.one} it's in, spelled right.`,
   'capital:locate:easy': `A capital is named: click its ${n.one}. Every capital is marked. 3 tries.`,
   'capital:name:normal': `A ${n.one} is shown with every capital marked: type its capital. One letter off still counts.`,
-  'capital:name:hard': `A ${n.one} is shown, no capitals: type its capital, spelled right, then click where it is.`,
+  'capital:name:hard': `A ${n.one} is shown, no capitals: type its capital, spelled right, then click where it is (within 75 km).`,
   'flag:locate:normal': `A ${n.one} is named: click its flag among the region's flags. 3 tries; answered flags fade.`,
   'flag:name:normal': `A flag is shown: type its ${n.one}, spelled right. 2 tries.`,
   'city:locate:easy': 'A city is named: click its dot. Borders are drawn. 3 tries; answered cities stay coloured.',
@@ -89,15 +59,11 @@ const EXPLAIN = (n) => ({
   'city:name:normal': 'A city is shown in blue, no borders, the other cities marked: type it and its country.',
   'city:name:hard': 'Only the city is shown, on plain land: type it and its country.',
 });
-const MODE_WORD = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
-const QTYPE_WORD = { locate: 'Click', name: 'Type' };
 
-// ----- samples for the preview: a question and a few earlier answers -----
-
+// The question asked in each region's preview (its earlier answers are its nearest neighbours).
 const SAMPLE = {
-  world: ['BRA', 'AUS', 'CAN', 'IND'], africa: ['KEN', 'NGA', 'EGY', 'ZAF'], asia: ['MNG', 'IND', 'CHN', 'IRN'],
-  europe: ['POL', 'FRA', 'ESP', 'SWE'], 'north-america': ['MEX', 'USA', 'CAN', 'CUB'],
-  'south-america': ['PER', 'BRA', 'ARG', 'CHL'], oceania: ['PNG', 'AUS', 'NZL', 'FJI'], all: ['US-CO', 'US-TX', 'US-CA', 'US-NY'],
+  world: 'BRA', africa: 'KEN', asia: 'MNG', europe: 'POL', 'north-america': 'MEX',
+  'south-america': 'PER', oceania: 'PNG', all: 'US-CO',
 };
 const CITY_SAMPLE = {
   world: 'city:tokyo', africa: 'city:nairobi', asia: 'city:tokyo', europe: 'city:paris',
@@ -107,12 +73,14 @@ const CITY_SAMPLE = {
 // ----- state (from the address; nothing remembered) -----
 
 const params = new URLSearchParams(location.search);
+const pick = (k, list, d) => (list.includes(params.get(k)) ? params.get(k) : d);
 const state = {
-  v: params.get('v') === '2' ? '2' : '1',
-  what: WHAT.some((w) => w.id === params.get('what')) ? params.get('what') : 'location',
+  p: pick('p', ['a', 'b', 'c'], 'b'),
+  what: pick('what', WHAT.map((w) => w.id), 'location'),
   where: params.get('where') || 'europe',
-  rung: { location: 3, capital: 1, flag: 0, city: 1 },    // version 1, per quiz
-  qtype: 'locate', mode: 'normal',                        // version 2
+  qtype: pick('q', ['locate', 'name'], 'locate'),
+  mode: pick('mode', ['easy', 'normal', 'hard'], 'normal'),
+  info: false,
 };
 let settings = loadSettings();
 if (params.get('theme')) settings.theme = params.get('theme');
@@ -125,7 +93,6 @@ const scopeIdOf = (where) => (where === 'us' ? 'all' : where);
 if (state.where !== 'us' && !sets.world.scopes.some((s) => s.id === state.where)) state.where = 'europe';
 if (state.where === 'us' && state.what === 'city') state.what = 'location';
 
-// One map (and its panels) per set, each in its own holder; only one shows.
 const views = {};
 function addView(id, set) {
   const holder = $(id === 'us' ? '#map-us' : '#map-world');
@@ -133,61 +100,17 @@ function addView(id, set) {
   views[id] = { set, map, holder, drawn: null };
 }
 addView('world', sets.world);
-// The panels live in one container: rebuilt for whichever set shows.
 let panels = null, panelsSet = null;
-const board = createFlagBoard($('#flags'), sets.world);
-let usBoard = null;
+const boards = { world: createFlagBoard($('#flags'), sets.world), us: null };
 const usLoaded = loadSet('us').then((set) => {
   sets.us = set;
   addView('us', set);
-  usBoard = createFlagBoard($('#flags'), set);
+  boards.us = createFlagBoard($('#flags'), set);
 });
 if (state.where === 'us') await usLoaded;
 usLoaded.then(() => update());
 
 // ----- the column -----
-
-function buildColumn() {
-  const set = setOf(state.where);
-  // What
-  $('#what').replaceChildren(...WHAT.map((w) => {
-    const b = button(w.name(set.noun), state.what === w.id, () => { state.what = w.id; update(); });
-    b.disabled = w.worldOnly && state.where === 'us';
-    if (b.disabled) b.title = 'World only';
-    return b;
-  }));
-  // Where: World's regions, then the United States (its own map).
-  const places = [...sets.world.scopes.map((s) => ({ id: s.id, name: s.name, set: sets.world, scope: s.id })),
-                  { id: 'us', name: 'United States', set: sets.us, scope: 'all' }];
-  $('#where').replaceChildren(...places.map((p) => {
-    const layer = state.what === 'location' ? 'location' : state.what;
-    const ok = Boolean(p.set) && !(p.id === 'us' && state.what === 'city');
-    const n = !p.set ? '…' : ok ? placesInScope(p.set, p.scope, p.set.layers?.[layer] || layer === 'location' ? layer : 'location').length : '';
-    const b = button('', state.where === p.id, () => { state.where = p.id; update(); });
-    b.innerHTML = `<span>${p.name}</span><span class="count">${n}</span>`;
-    b.disabled = !ok;
-    if (!ok && p.set) b.title = 'No cities for the United States';
-    if (p.id === 'us') b.classList.add('us');
-    return b;
-  }));
-  // Level
-  $('#ladder').hidden = state.v !== '1';
-  $('#two').hidden = state.v !== '2';
-  const L = LABEL(set.noun);
-  if (state.v === '1') {
-    const rungs = LADDERS[state.what];
-    $('#ladder').replaceChildren(...rungs.map(([q, m], i) => {
-      const b = button('', state.rung[state.what] === i, () => { state.rung[state.what] = i; update(); });
-      b.innerHTML = `<span class="n">${i + 1}</span><span>${L[`${state.what}:${q}:${m}`]}</span>`;
-      return b;
-    }));
-  } else {
-    $('#q-pair').hidden = state.what === 'capital';   // capitals: the modes are the rungs
-    $('#m-pair').hidden = state.what === 'flag';      // flags: no modes
-    $('#qtype').replaceChildren(...['locate', 'name'].map((q) => button(QTYPE_WORD[q], state.qtype === q, () => { state.qtype = q; update(); })));
-    $('#mode').replaceChildren(...['easy', 'normal', 'hard'].map((m) => button(MODE_WORD[m], state.mode === m, () => { state.mode = m; update(); })));
-  }
-}
 
 function button(text, on, onclick) {
   const b = document.createElement('button');
@@ -197,24 +120,91 @@ function button(text, on, onclick) {
   b.onclick = onclick;
   return b;
 }
+const countOf = (set, scope) => placesInScope(set, scope, state.what === 'location' || !set.layers?.[state.what] ? 'location' : state.what).length;
+
+function buildColumn() {
+  const set = setOf(state.where);
+  $('#what').replaceChildren(...WHAT.map((w) => {
+    const b = button(w.name(set.noun), state.what === w.id, () => { state.what = w.id; update(); });
+    b.disabled = w.worldOnly && state.where === 'us';
+    if (b.disabled) b.title = 'Not for the United States';
+    return b;
+  }));
+  // Where: World's scopes; North America opens "Within": the whole region or the United States.
+  const inNA = state.where === 'north-america' || state.where === 'us';
+  $('#where').replaceChildren(...sets.world.scopes.map((s) => {
+    const on = s.id === 'north-america' ? inNA : state.where === s.id;
+    const b = button('', on, () => { state.where = s.id; update(); });
+    b.innerHTML = `<span>${s.name}</span><span class="count">${countOf(sets.world, s.id)}</span>`;
+    return b;
+  }));
+  $('#within').hidden = !inNA;
+  const usOk = Boolean(sets.us) && state.what !== 'city';
+  const all = button('', state.where === 'north-america', () => { state.where = 'north-america'; update(); });
+  all.innerHTML = `<span>All</span><span class="count">${countOf(sets.world, 'north-america')}</span>`;
+  const us = button('', state.where === 'us', () => { state.where = 'us'; update(); });
+  us.innerHTML = `<span>United States</span><span class="count">${sets.us && usOk ? countOf(sets.us, 'all') : ''}</span>`;
+  us.disabled = !usOk;
+  if (!usOk && sets.us) us.title = 'No cities for the United States';
+  $('#within-seg').replaceChildren(all, us);
+  // How
+  $('#q-pair').hidden = state.what === 'capital';   // capitals: the modes are the rungs
+  $('#m-pair').hidden = state.what === 'flag';      // flags: no modes
+  $('#qtype').replaceChildren(...['locate', 'name'].map((q) => button(QTYPE_WORD[q], state.qtype === q, () => { state.qtype = q; update(); })));
+  $('#mode').replaceChildren(...['easy', 'normal', 'hard'].map((m) => button(MODE_WORD[m], state.mode === m, () => { state.mode = m; update(); })));
+}
 
 // What the round would be: its layer, question type and mode.
 function chosen() {
-  if (state.v === '1') {
-    const [qtype, mode] = LADDERS[state.what][state.rung[state.what]];
-    return { layer: state.what, qtype, mode };
-  }
   if (state.what === 'capital') return { layer: 'capital', qtype: state.mode === 'easy' ? 'locate' : 'name', mode: state.mode };
   if (state.what === 'flag') return { layer: 'flag', qtype: state.qtype, mode: 'normal' };
   return { layer: state.what, qtype: state.qtype, mode: state.mode };
 }
-
-function levelWords(c) {
-  const set = setOf(state.where);
-  if (state.v === '1') return `Level ${state.rung[state.what] + 1}: ${LABEL(set.noun)[`${c.layer}:${c.qtype}:${c.mode}`]}`;
+function howWords(c) {
   if (c.layer === 'capital') return MODE_WORD[c.mode];
   if (c.layer === 'flag') return QTYPE_WORD[c.qtype];
   return `${QTYPE_WORD[c.qtype]} · ${MODE_WORD[c.mode]}`;
+}
+
+// ----- the round, described: the question, the input, the rules as tags -----
+
+function describe(c, set, scope) {
+  const rules = modeRules(c.qtype, c.mode, c.layer);
+  const n = set.noun;
+  const typed = c.qtype === 'name';
+  const sample = c.layer === 'city' ? CITY_SAMPLE[scope.id] : SAMPLE[scope.id];
+  const place = c.layer === 'city' ? set.cityById.get(sample) : set.byId.get(sample);
+  let prompt;
+  if (c.layer === 'flag') prompt = typed ? `Name this flag's ${n.one}` : `Click the flag of <b>${place.name}</b>`;
+  else if (c.layer === 'capital') prompt = typed ? 'Name this capital' : `<b>${capitalOf(set, sample)?.name}</b>: click its ${n.one}`;
+  else if (c.layer === 'city') prompt = typed ? 'Name this city and its country' : `Click on <b>${place.name}</b>`;
+  else prompt = typed ? `Name this ${n.one}` : `Click on <b>${place.name}</b>`;
+
+  const tags = [`${rules.maxAttempts} tries`];
+  if (c.layer !== 'flag') tags.push(rules.borders ? 'Borders' : 'No borders');
+  if (c.layer === 'flag') tags.push(typed ? 'Spelled right' : 'Answered flags fade');
+  else if (typed) tags.push(rules.forgiveTypo ? 'One letter off is fine' : 'Spelled right');
+  if (c.layer === 'location' && typed && rules.pin) tags.push('A pin, no outline');
+  if (c.layer === 'capital') tags.push(rules.points ? 'Capitals marked' : 'No capitals shown');
+  if (c.layer === 'city') tags.push(rules.hidePoints ? (typed ? 'Only its dot' : 'No dots') : 'Cities marked');
+  if (rules.place) tags.push('Then place it');
+  if (rules.placeKm && !typed) tags.push(`Within ${rules.placeKm} km`);
+  if (rules.bufferPx && !typed) tags.push('Near misses count');
+  if (c.layer !== 'flag') {
+    if (rules.lockAnswered) tags.push('Answers stay coloured');
+    else if (c.layer === 'location' && typed && !rules.borders && !rules.pin) tags.push('No colours till the end');
+    else if (c.layer === 'location' && !rules.borders) tags.push('Latest answer fades');
+    else tags.push('Only the latest coloured');
+  }
+  const input = c.layer === 'flag' && !typed ? 'grid' : typed ? (rules.place ? 'type-place' : 'type') : 'click';
+  return { rules, typed, sample, place, prompt, tags, input, n };
+}
+
+// The places nearest a place (by anchor), for the earlier answers shown.
+function nearest(list, from, k) {
+  const at = from.anchor ?? from.at;
+  const d = (p) => d3.geoDistance(at, p.anchor ?? p.at);
+  return list.filter((p) => p.id !== from.id).sort((a, b) => d(a) - d(b)).slice(0, k);
 }
 
 // ----- the preview -----
@@ -222,113 +212,213 @@ function levelWords(c) {
 function drawPreview() {
   const c = chosen();
   const view = views[state.where === 'us' ? 'us' : 'world'];
-  const { set, map } = view;
+  const { set } = view;
   const scope = scopeOf(set, scopeIdOf(state.where));
-  const rules = modeRules(c.qtype, c.mode, c.layer);
-  const typed = c.qtype === 'name';
+  const D = describe(c, set, scope);
+  const { rules, typed } = D;
   const flags = c.layer === 'flag';
-  const key = `${c.layer}:${c.qtype}:${c.mode}`;
+  document.body.dataset.p = state.p;
 
-  // The page's attributes, as main.js sets them during a round.
+  // The page's attributes, as main.js sets them during a round (the diagram uses them too).
   if (!rules.borders && !flags) root.dataset.map = 'plain'; else delete root.dataset.map;
   if (c.layer !== 'location') root.dataset.layer = c.layer; else delete root.dataset.layer;
   if (rules.place || rules.hidePoints) root.dataset.points = 'hidden'; else delete root.dataset.points;
   if (typed) document.body.dataset.q = 'name'; else delete document.body.dataset.q;
 
-  for (const v of Object.values(views)) v.holder.hidden = v !== view;
-  if (view.drawn !== scope.id) {
-    map.setView(viewOf(set, scope, placesInScope(set, scope.id).map((p) => p.id)));
-    view.drawn = scope.id;
+  const onMap = state.p !== 'c';
+  for (const v of Object.values(views)) v.holder.hidden = !(onMap && v === view);
+  $('#diagram').hidden = state.p !== 'c';
+  $('#hud').hidden = state.p !== 'a';
+  $('#bar').hidden = state.p !== 'a';
+  $('#card').hidden = state.p === 'a';
+  $('#callouts').replaceChildren();
+  $('#callout-lines').replaceChildren();
+
+  // The card (b, c): the question with its input, the rules as tags.
+  $('#card-q').innerHTML = D.prompt;
+  $('#card-in').innerHTML = inputMock(D, c);
+  $('#chips').replaceChildren(...D.tags.map((t) => Object.assign(document.createElement('span'), { className: 'chip', textContent: t })));
+
+  if (state.p === 'c') {
+    $('#flags').hidden = true;
+    if (panels) panels.show(scope.id, false, c.layer, false);
+    drawDiagram(c, D);
+  } else {
+    drawOnMap(c, D, view, scope);
+  }
+
+  // The column's words.
+  $('#explain').textContent = EXPLAIN(D.n)[`${c.layer}:${c.qtype}:${c.mode}`] ?? '';
+  $('#unsaved').hidden = !UNSAVED.has(c.layer);
+  $('#unsaved').textContent = `${WHAT.find((w) => w.id === c.layer).name(D.n)} rounds aren't saved yet.`;
+  $('#go-line').textContent = `${state.where === 'us' ? 'United States' : scope.name} · ${WHAT.find((w) => w.id === state.what).name(D.n)} · ${howWords(c)}`;
+}
+
+function inputMock(D, c) {
+  const box = (text) => `<div class="mock-box">${text}<span class="caret"></span></div>`;
+  const pointer = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path class="ptr" d="M3 1.5v11.2l3-2.8 2 4.6 2-.9-2-4.5h4.2z"/></svg>';
+  if (D.input === 'type') return box(c.layer === 'city' ? 'City, Country' : 'Name, then Enter');
+  if (D.input === 'type-place') return box('Name, then Enter') + `<div class="mock-click">${pointer} then click where it is</div>`;
+  if (D.input === 'grid') return `<div class="mock-click">${pointer} click its flag</div>`;
+  return `<div class="mock-click">${pointer} click on the map</div>`;
+}
+
+// a and b: the real map (b close up around the question, with labels).
+function drawOnMap(c, D, view, scope) {
+  const { set, map } = view;
+  const { rules, typed, sample } = D;
+  const flags = c.layer === 'flag';
+  const close = state.p === 'b';
+  const key = close && !flags ? `crop:${c.layer}:${sample}` : scope.id;
+  if (view.drawn !== key) {
+    map.setView(close && !flags ? cropView(set, c, D) : viewOf(set, scope, placesInScope(set, scope.id).map((p) => p.id)));
+    view.drawn = key;
   }
   if (panelsSet !== set.id) {
     panels = createPanels({ main: map, set, container: $('#panels'), areas: $('#panel-areas'), onClick: () => {} });
     panelsSet = set.id;
   }
-
-  // Marks: the question and a few earlier answers, by the mode's rules.
   map.clearMarks();
   map.setPin(null);
   panels.setPin(null);
-  const [askedId, ...earlier] = SAMPLE[scope.id];
-  const answered = rules.tintFor === Infinity ? [[earlier[0], 'tint-1'], [earlier[1], 'tint-1'], [earlier[2], 'tint-2']]
-    : [[earlier[0], 'tint-1']];
-  let points = null, prompt = '', asked = askedId;
   const n = set.noun;
+  let points = null;
+  const callouts = [];   // [lonLat, text, id of the place it labels (the label goes beside it)]
 
   if (c.layer === 'city') {
     const cities = placesInScope(set, scope.id, 'city');
-    asked = CITY_SAMPLE[scope.id] ?? cities[0]?.id;
-    const others = cities.filter((x) => x.id !== asked);
-    points = rules.points ? cities.map((x) => ({ id: x.id, lonLat: x.at })) : null;
-    const city = set.cityById.get(asked);
-    prompt = typed ? 'Name this city and its country' : `Click on <b>${city?.name ?? ''}</b>`;
-    if (!rules.hidePoints || typed) {
-      for (const [i, [, cls]] of answered.entries()) if (others[i]) map.mark(others[i].id, cls);
-    }
-    if (typed) map.mark(asked, 'asked');
-    if (typed && rules.hidePoints) points = [{ id: asked, lonLat: city.at }];
+    const city = set.cityById.get(sample);
+    const near = nearest(cities, city, 3);
+    points = cities.map((x) => ({ id: x.id, lonLat: x.at }));
+    const done = rules.tintFor === Infinity ? [[near[0], 'tint-1'], [near[1], 'tint-1'], [near[2], 'tint-2']] : [[near[0], 'tint-1']];
+    if (!rules.hidePoints || typed) for (const [p, cls] of done) if (p) map.mark(p.id, cls);
+    if (typed) {
+      map.mark(sample, 'asked');
+      if (rules.hidePoints) points = [{ id: sample, lonLat: city.at }];
+      callouts.push([city.at, 'Name this city and its country']);
+    } else if (rules.hidePoints) callouts.push([city.at, `${city.name} is here: a click within ${rules.placeKm} km counts`]);
+    else if (near[0]) callouts.push([near[0].at, rules.lockAnswered ? 'Answered: stays coloured' : 'Your latest answer']);
   } else if (c.layer === 'capital') {
     const targets = placesInScope(set, scope.id, 'capital');
+    const country = set.byId.get(sample);
+    const near = nearest(placesInScope(set, scope.id), country, 3);
     points = rules.points ? targets.map((t) => ({ id: t.id, lonLat: t.capital.at })) : null;
-    const capital = capitalOf(set, askedId);
+    const capital = capitalOf(set, sample);
     if (!typed) {
-      prompt = `<b>${capital?.name ?? ''}</b>: click its ${n.one}`;
-      for (const [id, cls] of answered) { map.mark(id, cls); if (rules.lockAnswered) map.mark(id, 'off'); }
+      for (const [p, cls] of [[near[0], 'tint-1'], [near[1], 'tint-1'], [near[2], 'tint-2']]) if (p) { map.mark(p.id, cls); map.mark(p.id, 'off'); }
+      const other = capitalOf(set, near[0]?.id);
+      if (other) callouts.push([other.at, 'Every capital is marked']);
     } else {
-      prompt = 'Name this capital';
-      map.mark(askedId, 'asked');
-      map.mark(earlier[0], 'tint-1');
+      map.mark(sample, 'asked');
+      if (near[0]) map.mark(near[0].id, 'tint-1');
+      callouts.push(rules.place ? [country.anchor, `Name the capital of this ${n.one}, then click where it is`, sample] : [capital.at, 'Name this capital']);
     }
   } else if (!flags) {
-    prompt = typed ? `Name this ${n.one}` : `Click on <b>${set.byId.get(askedId)?.name ?? ''}</b>`;
-    // Typing Normal colours nothing during the round (main.js); Hard shows a pin.
-    if (!(typed && !rules.borders && !rules.pin)) {
-      for (const [id, cls] of answered) { map.mark(id, cls); if (rules.lockAnswered) map.mark(id, 'off'); }
-    }
+    const place = set.byId.get(sample);
+    const near = nearest(placesInScope(set, scope.id), place, 3);
+    const done = rules.tintFor === Infinity ? [[near[0], 'tint-1'], [near[1], 'tint-1'], [near[2], 'tint-2']] : [[near[0], 'tint-1']];
+    const showDone = !(typed && !rules.borders && !rules.pin);
+    if (showDone) for (const [p, cls] of done) if (p) { map.mark(p.id, cls); if (rules.lockAnswered) map.mark(p.id, 'off'); }
     if (typed && rules.pin) {
-      const spot = pinSpots(set, askedId)[0];
+      const spot = pinSpots(set, sample)[0];
       map.setPin(spot);
       panels.setPin(spot);
-    } else if (typed) map.mark(askedId, 'asked');
+      callouts.push([spot, `Which ${n.one} is this pin in?`]);
+    } else if (typed) {
+      map.mark(sample, 'asked');
+      callouts.push([place.anchor, `Name this ${n.one}`, sample]);
+    } else if (near[0]) {
+      callouts.push([near[0].anchor, rules.lockAnswered ? "Answered: stays coloured, can't be clicked again"
+        : !rules.borders ? 'Your latest answer: shows, then fades' : 'Your latest answer: coloured until the next', near[0].id]);
+    }
   }
   map.setPoints(points);
   panels.setPoints(points);
-  panels.show(scope.id, !flags, c.layer, true);
+  panels.show(scope.id, !flags && !close, c.layer, true);
 
-  // Flags: the board in place of the map.
+  // Flags: the board in place of the map (b: below the card).
   $('#flags').hidden = !flags;
-  const b = state.where === 'us' ? usBoard : board;
-  b.clear();
+  const board = boards[state.where === 'us' ? 'us' : 'world'];
+  board.clear();
   if (flags) {
     const ids = placesInScope(set, scope.id, 'flag').map((p) => p.id).filter((id) => flagOf(set, id));
-    if (typed) { b.one(askedId); prompt = `Name this flag's ${n.one}`; }
+    if (typed) board.one(sample);
     else {
-      b.grid(shuffleFixed(ids));
-      for (const id of earlier.slice(0, 2)) { b.mark(id, 'tint-1'); b.mark(id, 'off'); }
-      prompt = `Click the flag of <b>${set.byId.get(askedId)?.name ?? ''}</b>`;
+      board.grid(shuffleFixed(ids));
+      for (const id of shuffleFixed(ids).filter((id) => id !== sample).slice(0, 2)) { board.mark(id, 'tint-1'); board.mark(id, 'off'); }
     }
   }
 
-  // The question, the progress, the bar: as a round's first moment.
+  // a: the game's own question line and bar, trimmed to what differs.
   const total = placesInScope(set, scope.id, c.layer === 'location' ? 'location' : c.layer).length;
   $('#caption').textContent = `Preview · ${state.where === 'us' ? 'United States' : scope.name}`;
-  $('#prompt').innerHTML = prompt;
+  $('#prompt').innerHTML = D.prompt;
   $('#progress').innerHTML = `<span class="n">1</span><span class="of">/${total}</span>`;
-  const tag = c.layer === 'location' ? `${QTYPE_WORD[c.qtype]} · ${MODE_WORD[c.mode]}`
-    : c.layer === 'flag' ? `Flags · ${QTYPE_WORD[c.qtype]}` : `${WHAT.find((w) => w.id === c.layer).name(n)} · ${MODE_WORD[c.mode]}`;
-  $('#mode-tag').textContent = tag;
+  $('#mode-tag').textContent = c.layer === 'location' ? howWords(c) : `${WHAT.find((w) => w.id === c.layer).name(n)} · ${howWords(c)}`;
   $('#answer').hidden = !typed;
-  for (const k of document.querySelectorAll('#keys kbd')) k.textContent = (typed ? 'Alt+' : '') + k.textContent.replace('Alt+', '');
-  // Esc stays Esc.
-  document.querySelectorAll('#keys kbd')[2].textContent = 'Esc';
+  $('#answer').placeholder = c.layer === 'city' ? 'City, Country' : 'Name, then Enter';
 
-  // The words in the column.
-  $('#explain').textContent = EXPLAIN(n)[key] ?? '';
-  $('#unsaved').hidden = !UNSAVED.has(c.layer);
-  $('#unsaved').textContent = `${WHAT.find((w) => w.id === c.layer).name(n)} rounds aren't saved yet.`;
-  $('#go-line').textContent = `${state.where === 'us' ? 'United States' : scope.name} · ${WHAT.find((w) => w.id === state.what).name(n)} · ${levelWords(c)}`;
+  const drawnFor = state.p;
+  requestAnimationFrame(() => {
+    if (state.p !== drawnFor) return;   // switched since
+    placeBoard();
+    $('#callouts').replaceChildren();
+    $('#callout-lines').replaceChildren();
+    if (close && !flags) drawCallouts(map, callouts);
+  });
+}
 
-  requestAnimationFrame(redrawTicks);
+// A view close around the question (b): its country (or city, or pin) with
+// room on the top-left for the card.
+function cropView(set, c, D) {
+  let lon, lat, w, h;
+  if (c.layer === 'city') {
+    [lon, lat] = D.place.at; w = 34; h = 20;
+  } else {
+    const f = set.shapes.features.find((x) => x.id === D.sample);
+    const [[x0, y0], [x1, y1]] = d3.geoBounds(mainPart(f, d3));
+    lon = (x0 + x1) / 2; lat = (y0 + y1) / 2;
+    w = Math.max(3.2 * (x1 - x0), set.id === 'us' ? 38 : 26);
+    h = Math.max(3.2 * (y1 - y0), set.id === 'us' ? 21 : 15);
+  }
+  lon -= w * 0.14; lat += h * 0.12;   // the question sits right of and below the middle
+  return { id: 'crop', center: lon, view: [[lon - w / 2, lat - h / 2], [lon + w / 2, lat + h / 2]] };
+}
+
+// Labels with a thin line to what they point at (b).
+function drawCallouts(map, list) {
+  const box = $('#mapwrap').getBoundingClientRect();
+  const card = $('#card').getBoundingClientRect();
+  const lines = $('#callout-lines');
+  for (const [lonLat, text, id] of list) {
+    const xy = map.project(lonLat);
+    if (!xy) continue;
+    const [x, y] = xy;
+    // Clear of the place it labels: from its box's edge, not its middle.
+    const pb = id ? map.boxOf(id) : null;
+    const gapR = pb ? Math.max(70, pb[2] - x + 30) : 70, gapL = pb ? Math.max(70, x - pb[0] + 30) : 70;
+    const gapU = pb ? Math.max(70, y - pb[1] + 16) : 70;
+    const label = document.createElement('div');
+    label.className = 'callout';
+    label.textContent = text;
+    $('#callouts').append(label);
+    const lw = label.offsetWidth, lh = label.offsetHeight;
+    // Right and up from the point, else left; never over the card.
+    let lx = x + gapR, ly = y - gapU - lh;
+    if (lx + lw > box.width - 16) lx = x - gapL - lw;
+    if (lx < 16) lx = Math.min(box.width - lw - 16, x + 40);
+    if (ly < 16) ly = y + 60;
+    if (lx < card.right - box.left + 12 && ly < card.bottom - box.top + 12) ly = Math.max(ly, card.bottom - box.top + 16);
+    label.style.left = lx + 'px';
+    label.style.top = ly + 'px';
+    const ax = lx > x ? lx : lx + lw, ay = ly + lh / 2;
+    const line = document.createElementNS(NS, 'path');
+    line.setAttribute('d', `M${x},${y}L${ax},${ay}`);
+    line.setAttribute('class', 'callout-line');
+    const dot = document.createElementNS(NS, 'circle');
+    Object.entries({ cx: x, cy: y, r: 3.5, class: 'callout-dot' }).forEach(([k, v]) => dot.setAttribute(k, v));
+    lines.append(line, dot);
+  }
 }
 
 // A fixed shuffle, so the grid doesn't jump on every change.
@@ -337,32 +427,126 @@ function shuffleFixed(ids) {
   return [...ids].sort((a, b) => h(a) - h(b));
 }
 
-function redrawTicks() {
-  const view = views[state.where === 'us' ? 'us' : 'world'];
-  const hud = $('#hud-tl');
-  const flags = chosen().layer === 'flag';
-  if (flags) { $('#ticks').replaceChildren(); placeBoard(); return; }
-  drawTicks($('#ticks'), view.map, { top: hud.offsetTop + hud.offsetHeight + 6, leftGaps: [] });
-}
 function placeBoard() {
-  const tl = $('#hud-tl'), tr = $('#hud-tr');
-  $('#flags').style.top = Math.max(tl.offsetTop + tl.offsetHeight, tr.offsetTop + tr.offsetHeight) + 12 + 'px';
-  (state.where === 'us' ? usBoard : board).fit?.();
+  if ($('#flags').hidden) return;
+  const above = state.p === 'a'
+    ? Math.max($('#hud-tl').offsetTop + $('#hud-tl').offsetHeight, $('#hud-tr').offsetTop + $('#hud-tr').offsetHeight)
+    : $('#card').offsetTop + $('#card').offsetHeight;
+  $('#flags').style.top = above + 14 + 'px';
+  boards[state.where === 'us' ? 'us' : 'world']?.fit();
 }
+
+// ----- c: the diagram, a made-up map drawn with the game's classes -----
+
+const DIA = (() => {
+  const W = 520, H = 300;
+  let s = 11;
+  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const pts = [];
+  for (let r = 0; r < 5; r++) for (let q = 0; q < 8; q++) {
+    pts.push([30 + q * 66 + (r % 2) * 22 + (rnd() - 0.5) * 34, 26 + r * 62 + (rnd() - 0.5) * 30]);
+  }
+  const vor = d3.Delaunay.from(pts).voronoi([0, 0, W, H]);
+  const inLand = ([x, y]) => ((x - 262) / 222) ** 2 + ((y - 150) / 118) ** 2 < 1 && !(x > 330 && x < 400 && y > 215);
+  const land = pts.map((p, i) => i).filter((i) => inLand(pts[i]));
+  const near = (x, y, skip = []) => land.filter((i) => !skip.includes(i))
+    .sort((a, b) => Math.hypot(pts[a][0] - x, pts[a][1] - y) - Math.hypot(pts[b][0] - x, pts[b][1] - y))[0];
+  const asked = near(300, 150);
+  const done = [near(170, 120, [asked]), near(390, 110, [asked]), near(200, 200, [asked])];
+  return { W, H, pts, vor, land, asked, done };
+})();
+
+function drawDiagram(c, D) {
+  const { W, H, pts, vor, land, asked, done } = DIA;
+  const { rules, typed } = D;
+  const el = (tag, attrs = {}) => {
+    const e = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    return e;
+  };
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, class: 'dia' });
+  if (c.layer === 'flag') { drawFlagDiagram(svg, el, typed); $('#diagram').replaceChildren(svg); return; }
+
+  svg.append(el('rect', { x: 0, y: 0, width: W, height: H, class: 'sphere' }));
+  svg.append(el('path', { class: 'graticule', d: [60, 120, 180, 240].map((y) => `M0,${y}H${W}`).join('') + [80, 180, 280, 380, 480].map((x) => `M${x},0V${H}`).join('') }));
+  const tint = new Map();
+  const showDone = !(c.layer === 'location' && typed && !rules.borders && !rules.pin) && c.layer !== 'city';
+  if (showDone) {
+    const list = rules.tintFor === Infinity ? [[done[0], 'tint-1'], [done[1], 'tint-1'], [done[2], 'tint-2']] : [[done[0], 'tint-1']];
+    for (const [i, cls] of list) tint.set(i, cls);
+  }
+  const fades = c.layer === 'location' && !rules.borders;
+  for (const i of land) {
+    const cls = ['place', 'askable'];
+    if (tint.has(i)) cls.push(tint.get(i));
+    if (i === asked && typed && !rules.pin && c.layer !== 'city') cls.push('asked');
+    const p = el('path', { d: vor.renderCell(i), class: cls.join(' ') });
+    if (fades && tint.has(i)) p.setAttribute('style', 'opacity: 0.5');
+    svg.append(p);
+  }
+  const [ax, ay] = pts[asked];
+  // Dots: capitals (one per tile) or cities (some tiles).
+  const dotsOn = (c.layer === 'capital' && rules.points) || (c.layer === 'city' && !rules.hidePoints);
+  if (dotsOn) {
+    const which = c.layer === 'city' ? land.filter((i, k) => k % 2 === 0 || i === asked) : land;
+    for (const i of which) {
+      const g = el('g', { class: 'point' + (i === asked && typed ? ' asked' : '') + (c.layer === 'city' && i === which[1] && i !== asked ? ' tint-1' : '') });
+      g.append(el('circle', { class: 'mark', cx: pts[i][0] + 6, cy: pts[i][1] - 4, r: 2.8 }));
+      svg.append(g);
+    }
+  } else if (c.layer === 'city' && typed) {
+    const g = el('g', { class: 'point asked' });
+    g.append(el('circle', { class: 'mark', cx: ax + 6, cy: ay - 4, r: 2.8 }));
+    svg.append(g);
+  }
+  if (c.layer === 'location' && typed && rules.pin) svg.append(el('circle', { class: 'pin', cx: ax, cy: ay, r: 5 }));
+  // Click: a pointer over a tile; Hard's buffer as a dashed edge; placing as a crosshair in a ring.
+  if (!typed && !(c.layer === 'city' && rules.hidePoints)) {
+    const t = land[land.length - 3];
+    const [px, py] = c.layer === 'city' ? [pts[land[4]][0] + 6, pts[land[4]][1] - 4] : pts[t];
+    if (rules.bufferPx && c.layer === 'location') svg.append(el('path', { class: 'dia-ring', d: vor.renderCell(t) }));
+    svg.append(el('path', { class: 'dia-pointer', d: `M${px},${py}v16l4.5-4.2 3 6.8 3-1.4-3-6.6h6.2z` }));
+  }
+  if (rules.place || (c.layer === 'city' && rules.hidePoints && !typed)) {
+    const [x, y] = [ax + 40, ay + 10];
+    svg.append(el('circle', { class: 'dia-ring', cx: x, cy: y, r: 16 }));
+    svg.append(el('path', { class: 'dia-cross', d: `M${x - 8},${y}h16M${x},${y - 8}v16` }));
+  }
+  $('#diagram').replaceChildren(svg);
+}
+
+function drawFlagDiagram(svg, el, typed) {
+  const shades = [['fa', 'fb', 'fc'], ['fc', 'fa', 'fb'], ['fb', 'fc', 'fa'], ['fa', 'fc', 'fa'], ['fc', 'fb', 'fc'], ['fb', 'fa', 'fb'], ['fa', 'fb', 'fa'], ['fc', 'fa', 'fc']];
+  const flag = (x, y, w, h, s, cls = '') => {
+    const g = el('g', { class: 'dia-flag ' + cls });
+    s.forEach((f, k) => g.append(el('rect', { x, y: y + (k * h) / 3, width: w, height: h / 3 + 0.5, class: f })));
+    g.append(el('rect', { x, y, width: w, height: h, class: 'edge' }));
+    svg.append(g);
+  };
+  if (typed) { flag(160, 50, 200, 134, shades[0]); return; }
+  shades.forEach((s, k) => flag(38 + (k % 4) * 116, 46 + Math.floor(k / 4) * 106, 96, 64, s, k === 1 || k === 6 ? 'done' : ''));
+  svg.append(el('path', { class: 'dia-pointer', d: 'M300,100v16l4.5-4.2 3 6.8 3-1.4-3-6.6h6.2z' }));
+}
+
+// ----- updating -----
 
 function update() {
   const url = new URL(location.href);
-  url.searchParams.set('v', state.v);
-  url.searchParams.set('what', state.what);
-  url.searchParams.set('where', state.where);
+  for (const [k, v] of Object.entries({ p: state.p, what: state.what, where: state.where, q: state.qtype, mode: state.mode })) url.searchParams.set(k, v);
   history.replaceState(null, '', url);
-  const had = document.activeElement?.closest('#col') ? document.activeElement.closest('section, #two')?.id : null;
+  const had = document.activeElement?.closest('#col') ? document.activeElement.closest('.seg, #where')?.id : null;
   buildColumn();
   drawPreview();
   syncDev();
-  // Keep the keyboard where it was: on the picked button of the same group.
   if (had) document.querySelector(`#${had} button.pressed`)?.focus();
 }
+
+$('#info').onclick = () => {
+  state.info = !state.info;
+  $('#explain').hidden = !state.info;
+  $('#info').setAttribute('aria-expanded', String(state.info));
+  $('#info').classList.toggle('on', state.info);
+};
 
 // ----- settings (the preview only) -----
 
@@ -372,7 +556,7 @@ $('#toggles').replaceChildren(...TOGGLES.map((t) => {
   b.dataset.toggle = t.id;
   b.textContent = { outlines: 'Country outlines', graticule: 'Latitude/longitude lines', latLabels: 'Latitude labels',
                     lonLabels: 'Longitude labels', muted: 'Muted colours' }[t.id];
-  b.onclick = () => { settings = applySettings({ ...settings, [t.id]: !settings[t.id] }); syncSettings(); redrawTicks(); };
+  b.onclick = () => { settings = applySettings({ ...settings, [t.id]: !settings[t.id] }); syncSettings(); };
   return b;
 }));
 for (const b of document.querySelectorAll('[data-theme-pick]')) {
@@ -402,21 +586,22 @@ $('#play-btn').onclick = () => {
   toastTimer = setTimeout(() => { $('#toast').hidden = true; }, 2200);
 };
 
-// ----- the sketch's switches: bottom-right speck, keys 1 and 2 -----
+// ----- the sketch's switches: top-right speck, keys 1 2 3 -----
 
 function syncDev() {
-  for (const b of document.querySelectorAll('[data-dev="v"] button')) b.classList.toggle('pressed', b.dataset.value === state.v);
+  for (const b of document.querySelectorAll('[data-dev="p"] button')) b.classList.toggle('pressed', b.dataset.value === state.p);
   const dark = root.dataset.theme === 'dark' || (root.dataset.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   for (const b of document.querySelectorAll('[data-dev="theme"] button')) b.classList.toggle('pressed', b.dataset.value === (dark ? 'dark' : 'light'));
 }
-for (const b of document.querySelectorAll('[data-dev="v"] button')) b.onclick = () => { state.v = b.dataset.value; update(); };
+for (const b of document.querySelectorAll('[data-dev="p"] button')) b.onclick = () => { state.p = b.dataset.value; update(); };
 for (const b of document.querySelectorAll('[data-dev="theme"] button')) {
   b.onclick = () => { settings = applySettings({ ...settings, theme: b.dataset.value }); syncSettings(); syncDev(); };
 }
-for (const b of document.querySelectorAll('#dev button, #keys button, #flags button')) b.tabIndex = -1;
+for (const b of document.querySelectorAll('#dev button, #keys button')) b.tabIndex = -1;
 document.addEventListener('keydown', (e) => {
   if (e.altKey || e.ctrlKey || e.metaKey) return;
-  if (e.key === '1' || e.key === '2') { state.v = e.key; update(); }
+  const p = { 1: 'a', 2: 'b', 3: 'c' }[e.key];
+  if (p) { state.p = p; update(); }
 });
 
 // The column's Tab order wraps inside it (as the game's menu does).
@@ -430,7 +615,12 @@ document.addEventListener('keydown', (e) => {
   else if (e.shiftKey && at === first) { e.preventDefault(); last.focus(); }
 });
 
-new ResizeObserver(() => requestAnimationFrame(redrawTicks)).observe($('#mapwrap'));
+// A new window size: draw the preview again (the map refits; labels move).
+let resizeTimer = null;
+new ResizeObserver(() => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { for (const v of Object.values(views)) v.drawn = null; drawPreview(); }, 150);
+}).observe($('#mapwrap'));
 syncSettings();
 update();
 $('#play-btn').focus();

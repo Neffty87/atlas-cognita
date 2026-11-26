@@ -4,9 +4,9 @@
 
 Placeholders, chosen only so the game runs. Each is easy to change.
 
-- **Menu redesign (2026-11-25):** sketched at `sketch/menu.html` (What /
-  Where / Level / Play with a preview of the round; Level as one scale or as
-  two choices). Waiting on Tyler's reactions; see "Menu redesign, sketched".
+- **Menu redesign (2026-11-25):** round 2 at `sketch/menu.html` (What /
+  Where / How / Play; the preview three ways). Waiting on Tyler's reactions;
+  see "Menu redesign, sketched" and "Menu round 1 verdict, round 2".
 
 - **World cities (2026-11-25):** built (Quiz: Cities, World only). Not
   saved. Placeholders: wording (menu notes, prompts, feedback), the
@@ -2354,3 +2354,43 @@ hover; keys 1 and 2; `?v=1|2`):
 Not wired to the game (Play says what it would start); nothing is saved.
 All words are placeholders. Checked by screenshot at 1360 × 800 and
 760 × 700, light and dark, both versions, every quiz, the US.
+
+### Menu round 1 verdict, round 2 (Tyler, 2026-11-25)
+
+"Decent." Tyler's notes:
+- **The US as part of North America:** picking North America offers the
+  whole region or just the United States. Easier to add another such
+  region later (none planned).
+- **Two choices, not a list:** Click | Type and Easy | Normal | Hard
+  (round 1's version 2). The one-scale ladder is dropped.
+- **The sentence explaining the round is redundant with the preview** and
+  adds noise: it goes behind an info button.
+- **The preview is right in principle but not useful enough.** Directions:
+  tune the game state it shows; or something stylized and simplified that
+  isn't exactly the game but more useful (icons / a graphic; or cut the
+  extra information and move things, e.g. the typing box, so the mode's
+  distinctive features read at once).
+- **This is a play screen, not a home screen.** Tyler may add a home screen
+  later: a nicer introduction to the game, with room for the stats and
+  anything else that would clutter this page. Not built.
+
+**Round 2** (`sketch/menu.html`; round 1 frozen at `menu-round1.html`):
+What / Where (North America opens "Within: All | United States") / How
+(Question, Mode; an info icon by "How" opens the sentence) / Play. The
+repeated summary lines (under Play, on the card) are gone. The preview
+three ways (corner switch, keys 1 2 3, `?p=a|b|c`):
+- **a Game, tuned:** the real first moment, minus what is the same in
+  every mode (edge degrees, progress, score, timer, keys); the bar keeps the
+  mode tag and the typing box.
+- **b Annotated:** close up on the real map around the question; a card
+  top-left with the question and its input together (the typing box sits
+  under the question), the rules as small tags (tries, borders, spelling,
+  near misses, what stays coloured), and one label with a thin line to
+  what's special (the country to name, the pin, the capital, your latest
+  answer).
+- **c Diagram:** a made-up map of straight-edged tiles drawn with the
+  game's own classes, so borders, plain land, colours, dots and pins look as
+  in play; a pointer for clicking, a dashed edge for near misses, a
+  crosshair in a ring for placing; schematic grey flags for Flags. Same
+  card as b.
+Checked by screenshot at 1360 × 800, light and dark, all three previews.

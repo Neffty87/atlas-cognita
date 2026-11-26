@@ -1,0 +1,93 @@
+/* Menu sketch (2026-11-25): a column on the left (What, Where, Level, Play),
+   the round's preview on the right. On top of the game's app.css; token
+   names only. */
+
+#shell { flex: 1; min-width: 0; display: grid; grid-template-columns: 340px minmax(0, 1fr); height: 100vh; }
+
+/* ----- the column ----- */
+
+#col {
+  position: relative;
+  display: flex; flex-direction: column;
+  padding: 18px 20px 14px;
+  border-right: 1px solid var(--rule);
+  overflow: auto;
+}
+#title { font: 22px/1 var(--font-big); margin: 2px 0 20px; font-weight: normal; letter-spacing: 0.02em; }
+.step { margin-bottom: 18px; }
+.step h2.caption { margin: 0 0 7px; }
+
+#what { flex-wrap: nowrap; }
+#what button { flex: 1; text-align: center; padding: 5px 4px; }
+
+#where { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; }
+#where button {
+  display: flex; justify-content: space-between; gap: 6px;
+  border-color: transparent; padding: 5px 7px; font-size: 13px; white-space: nowrap;
+}
+#where button.us { grid-column: 1 / -1; margin-top: 4px; }
+#where .count { color: var(--ink-mid); }
+#where button:hover:not(:disabled) .count, #where button.pressed .count { color: inherit; }
+
+#ladder { display: grid; gap: 2px; }
+#ladder button { display: flex; gap: 10px; border-color: transparent; padding: 5px 7px; font-size: 13px; }
+#ladder .n { color: var(--ink-mid); min-width: 1ch; }
+#ladder button:hover:not(:disabled) .n, #ladder button.pressed .n { color: inherit; }
+
+.pair { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.pair > .muted { width: 72px; font-size: 12px; }
+
+#explain { margin: 0 0 6px; font-size: 13px; line-height: 1.45; min-height: 3.9em; }
+#unsaved { margin: 0 0 6px; font-size: 12px; }
+
+#go { margin-top: 8px; }
+#play-btn { width: 100%; text-align: center; padding: 9px 10px; font-size: 15px; font-weight: 600; }
+#go-line { display: block; margin-top: 6px; font-size: 11px; line-height: 1.35; }
+
+#foot { margin-top: auto; padding-top: 18px; display: flex; gap: 16px; align-items: center; font-size: 12px; }
+#foot a { color: var(--ink-mid); text-decoration: none; }
+#foot a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+#foot a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+#foot button { border: 0; padding: 0; color: var(--ink-mid); font-size: 12px; background: none; }
+#foot button:hover:not(:disabled), #foot button.pressed { background: none; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+#settings { position: absolute; left: 12px; right: 12px; bottom: 40px; z-index: 5; padding: 14px 16px; }
+#settings .small { font-size: 11px; margin: 8px 0 0; }
+
+/* ----- the preview: the round's first moment ----- */
+
+#preview { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.holder { position: absolute; inset: 0; }
+#preview svg.map, #preview .island-panel { pointer-events: none; }
+#preview #keys button { cursor: default; }
+#preview #keys button:hover { background: none; color: var(--ink); }
+#preview #keys button:hover kbd { color: var(--ink-mid); }
+#preview #answer { pointer-events: none; }
+#flags { pointer-events: none; overflow: hidden; }
+:root[data-layer="flag"] .holder { visibility: hidden; }
+
+/* ----- the sketch's switches: a speck top-right until hovered ----- */
+
+#dev { position: fixed; top: 0; right: 0; z-index: 20; padding: 3px; }
+#dev::before {
+  content: ""; display: block; width: 7px; height: 7px; margin-left: auto;
+  background: var(--rule);
+}
+#dev-strip {
+  display: none; align-items: center; gap: 10px;
+  background: var(--paper); border: 1px solid var(--rule); padding: 6px 8px; margin-top: 3px;
+  font-size: 12px;
+}
+#dev:hover::before { background: var(--ink-mid); }
+#dev:hover #dev-strip { display: flex; }
+#dev-strip .seg button { padding: 3px 7px; font-size: 12px; }
+
+#toast {
+  position: fixed; left: calc(340px + (100vw - 340px) / 2); bottom: 60px; transform: translateX(-50%);
+  background: var(--ink); color: var(--paper); padding: 7px 12px; font-size: 12px; z-index: 15;
+}
+
+@media (max-width: 760px) {
+  #shell { grid-template-columns: 290px minmax(0, 1fr); }
+  #col { padding: 14px 14px 12px; }
+  #where button { font-size: 12px; padding: 5px 4px; }
+}

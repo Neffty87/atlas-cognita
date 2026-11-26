@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Menu · sketch round 1 (frozen)</title>
+  <link rel="stylesheet" href="../src/tokens.css">
+  <link rel="stylesheet" href="../src/app.css">
+  <link rel="stylesheet" href="menu-round1.css">
+  <script src="../vendor/d3.min.js"></script>
+</head>
+<!-- Sketch (2026-11-25): the menu redesigned as What / Where / Level, with a
+     live preview of the round on the real map. Two versions of Level:
+     1 = one scale per quiz, 2 = Click | Type and Easy | Normal | Hard.
+     ?v=1|2&what=location|capital|flag|city&where=<scope>|us&theme=light|dark
+     Not wired to the game; nothing is saved. -->
+<body data-screen="menu">
+  <div id="shell">
+    <aside id="col">
+      <h1 id="title">Atlas Cognita</h1>
+
+      <section class="step" aria-labelledby="what-h">
+        <h2 id="what-h" class="caption">What</h2>
+        <div class="seg" id="what"></div>
+      </section>
+
+      <section class="step" aria-labelledby="where-h">
+        <h2 id="where-h" class="caption">Where</h2>
+        <div id="where"></div>
+      </section>
+
+      <section class="step" aria-labelledby="level-h">
+        <h2 id="level-h" class="caption">Level</h2>
+        <div id="ladder"></div>
+        <div id="two" hidden>
+          <div class="pair" id="q-pair"><span class="muted">Question</span><div class="seg" id="qtype"></div></div>
+          <div class="pair" id="m-pair"><span class="muted">Mode</span><div class="seg" id="mode"></div></div>
+        </div>
+      </section>
+
+      <p id="explain"></p>
+      <p id="unsaved" class="muted" hidden></p>
+
+      <div id="go">
+        <button id="play-btn" class="primary">Play</button>
+        <span id="go-line" class="muted"></span>
+      </div>
+
+      <div id="foot">
+        <a id="to-stats" href="../stats.html">Stats</a>
+        <button id="to-settings" aria-expanded="false">Settings</button>
+      </div>
+      <div id="settings" class="panel" hidden>
+        <div class="setting"><div class="muted">Theme</div>
+          <div class="seg" id="theme-seg">
+            <button data-theme-pick="system">Auto</button><button data-theme-pick="light">Light</button><button data-theme-pick="dark">Dark</button>
+          </div>
+        </div>
+        <div class="setting" id="toggles"></div>
+        <p class="muted small">Sketch: changes show in the preview but aren't saved.</p>
+      </div>
+    </aside>
+
+    <div id="preview">
+      <div id="mapwrap">
+        <div class="holder" id="map-world"></div>
+        <div class="holder" id="map-us" hidden></div>
+        <svg id="ticks" aria-hidden="true"></svg>
+        <svg id="panel-areas" aria-hidden="true"></svg>
+        <div id="panels"></div>
+        <div id="flags" hidden></div>
+        <div id="hud">
+          <div id="hud-tl">
+            <div id="caption" class="caption"></div>
+            <div id="prompt"></div>
+            <div id="feedback"></div>
+          </div>
+          <div id="hud-tr"><div id="progress"></div></div>
+        </div>
+      </div>
+      <div id="bar">
+        <span id="mode-tag"></span>
+        <span id="score">–</span>
+        <span id="timer">0:00</span>
+        <input id="answer" type="text" placeholder="Name, then Enter" tabindex="-1" readonly hidden>
+        <span id="keys">
+          <button tabindex="-1"><kbd>Z</kbd>Undo</button><button tabindex="-1"><kbd>S</kbd>Skip</button><button tabindex="-1"><kbd>Esc</kbd>Pause</button>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- The sketch's own switches: a speck in the corner until hovered. -->
+  <div id="dev" aria-label="Sketch switches">
+    <div id="dev-strip">
+      <span class="muted">Level as</span>
+      <span class="seg" data-dev="v"><button data-value="1">[1] One scale</button><button data-value="2">[2] Two choices</button></span>
+      <span class="seg" data-dev="theme"><button data-value="light">Light</button><button data-value="dark">Dark</button></span>
+    </div>
+  </div>
+  <div id="toast" hidden></div>
+
+  <script type="module" src="menu-round1.js"></script>
+</body>
+</html>

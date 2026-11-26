@@ -9,41 +9,48 @@
   <link rel="stylesheet" href="menu.css">
   <script src="../vendor/d3.min.js"></script>
 </head>
-<!-- Sketch (2026-11-25): the menu redesigned as What / Where / Level, with a
-     live preview of the round on the real map. Two versions of Level:
-     1 = one scale per quiz, 2 = Click | Type and Easy | Normal | Hard.
-     ?v=1|2&what=location|capital|flag|city&where=<scope>|us&theme=light|dark
-     Not wired to the game; nothing is saved. -->
+<!-- Sketch, round 2 (2026-11-25): the play screen as What / Where / How,
+     Play, and a preview of the round three ways (corner switch, keys 1-3):
+       a  the game, tuned: the real first moment, without what doesn't differ
+       b  annotated: close up on the real map, the question and its input
+          together, the rules as tags, labels pointing at what's special
+       c  diagram: a made-up map in the game's colours, the same card
+     ?p=a|b|c&what=location|capital|flag|city&where=<scope>|us&q=locate|name&mode=easy|normal|hard&theme=light|dark
+     Round 1 is frozen at menu-round1.html. Not wired to the game; nothing saved. -->
 <body data-screen="menu">
   <div id="shell">
     <aside id="col">
       <h1 id="title">Atlas Cognita</h1>
 
-      <section class="step" aria-labelledby="what-h">
+      <section class="step" id="what-step" aria-labelledby="what-h">
         <h2 id="what-h" class="caption">What</h2>
         <div class="seg" id="what"></div>
       </section>
 
-      <section class="step" aria-labelledby="where-h">
+      <section class="step" id="where-step" aria-labelledby="where-h">
         <h2 id="where-h" class="caption">Where</h2>
         <div id="where"></div>
-      </section>
-
-      <section class="step" aria-labelledby="level-h">
-        <h2 id="level-h" class="caption">Level</h2>
-        <div id="ladder"></div>
-        <div id="two" hidden>
-          <div class="pair" id="q-pair"><span class="muted">Question</span><div class="seg" id="qtype"></div></div>
-          <div class="pair" id="m-pair"><span class="muted">Mode</span><div class="seg" id="mode"></div></div>
+        <div id="within" hidden>
+          <span class="muted">Within</span>
+          <div class="seg" id="within-seg"></div>
         </div>
       </section>
 
-      <p id="explain"></p>
-      <p id="unsaved" class="muted" hidden></p>
+      <section class="step" id="how-step" aria-labelledby="how-h">
+        <h2 id="how-h" class="caption">How
+          <button id="info" class="icon" aria-expanded="false" aria-controls="explain" title="What this round does, in words">
+            <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6.2"/><path d="M8 7.2v4.3M8 4.6v.9"/></svg>
+          </button>
+        </h2>
+        <div class="pair" id="q-pair"><span class="muted">Question</span><div class="seg" id="qtype"></div></div>
+        <div class="pair" id="m-pair"><span class="muted">Mode</span><div class="seg" id="mode"></div></div>
+        <p id="explain" hidden></p>
+      </section>
 
       <div id="go">
         <button id="play-btn" class="primary">Play</button>
-        <span id="go-line" class="muted"></span>
+        <span id="go-line" class="muted" hidden></span>
+        <span id="unsaved" class="muted" hidden></span>
       </div>
 
       <div id="foot">
@@ -69,6 +76,9 @@
         <svg id="panel-areas" aria-hidden="true"></svg>
         <div id="panels"></div>
         <div id="flags" hidden></div>
+        <svg id="callout-lines" aria-hidden="true"></svg>
+        <div id="callouts"></div>
+        <div id="diagram" hidden></div>
         <div id="hud">
           <div id="hud-tl">
             <div id="caption" class="caption"></div>
@@ -76,6 +86,11 @@
             <div id="feedback"></div>
           </div>
           <div id="hud-tr"><div id="progress"></div></div>
+        </div>
+        <div id="card" hidden>
+          <div id="card-q"></div>
+          <div id="card-in"></div>
+          <div id="chips"></div>
         </div>
       </div>
       <div id="bar">
@@ -93,8 +108,8 @@
   <!-- The sketch's own switches: a speck in the corner until hovered. -->
   <div id="dev" aria-label="Sketch switches">
     <div id="dev-strip">
-      <span class="muted">Level as</span>
-      <span class="seg" data-dev="v"><button data-value="1">[1] One scale</button><button data-value="2">[2] Two choices</button></span>
+      <span class="muted">Preview</span>
+      <span class="seg" data-dev="p"><button data-value="a">[1] Game, tuned</button><button data-value="b">[2] Annotated</button><button data-value="c">[3] Diagram</button></span>
       <span class="seg" data-dev="theme"><button data-value="light">Light</button><button data-value="dark">Dark</button></span>
     </div>
   </div>
