@@ -2237,10 +2237,10 @@ group('flags: data and rules', () => {
     const res = await fetch(flagOf(us, 'US-DC').url);
     eq([res.ok, res.headers.get('content-type')?.includes('svg')], [true, true]);
   });
-  test('flag rules are the same in every mode: Click 3 tries and locked, Type 2 tries, spelled right', () => {
+  test('flag rules are the same in every mode: Click 2 tries and locked, Type 2 tries, spelled right', () => {
     const pick = (r) => [r.maxAttempts, r.lockAnswered, r.forgiveTypo, r.pin, r.markAsked];
     for (const m of MODE_NAMES) {
-      eq(pick(modeRules('locate', m, 'flag')), [3, true, false, false, false]);
+      eq(pick(modeRules('locate', m, 'flag')), [2, true, false, false, false]);
       eq(pick(modeRules('name', m, 'flag')), [2, false, false, false, false]);
     }
     eq([FLAG_QUESTIONS.locate.layer, FLAG_QUESTIONS.name.typed], ['flag', true]);
@@ -2636,7 +2636,10 @@ group('cities: a round on the game page', () => {
     ok(el.classList.contains('tint-1') && !el.classList.contains('faded'), el.getAttribute('class'));
     await wait(3200);
     ok(el.classList.contains('faded'), 'not faded after a few seconds');
-    eq(frame.contentWindow.getComputedStyle(el.querySelector('.mark')).opacity, '0');
+    const mark = el.querySelector('.mark');
+    mark.style.transition = 'none';   // the end of the 1 s fade, not a moment in it
+    eq(frame.contentWindow.getComputedStyle(mark).opacity, '0');
+    mark.style.transition = '';
   });
   test('Type Easy: the asked city is blue; half an answer is not counted; city and country is', async () => {
     await start('asia', ['city:osaka', 'city:tokyo'], 'easy', 'name');

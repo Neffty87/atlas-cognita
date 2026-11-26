@@ -93,10 +93,10 @@ export const LAYER_MODES = {
 
 // Flags (Tyler, 2026-11-22): Seterra's two modes, with no map and no
 // difficulty (main.js always runs them as 'normal'; the same rules stand for
-// every mode). Click: 3 tries, answered flags fade and can't be clicked
-// again. Type: 2 tries, spelled right (Tyler, 2026-11-23: no letter
-// forgiven).
-const FLAG_GRID = { maxAttempts: 3, lockAnswered: true, tintFor: Infinity, borders: true, bufferPx: 0,
+// every mode). Click: 2 tries (Tyler, 2026-11-26; was 3), answered flags
+// fade and can't be clicked again. Type: 2 tries, spelled right (Tyler,
+// 2026-11-23: no letter forgiven).
+const FLAG_GRID = { maxAttempts: 2, lockAnswered: true, tintFor: Infinity, borders: true, bufferPx: 0,
                     forgiveTypo: false, pin: false, markAsked: false };
 const FLAG_TYPING = { maxAttempts: 2, lockAnswered: false, tintFor: 1, borders: true, bufferPx: 0,
                       forgiveTypo: false, pin: false, markAsked: false };

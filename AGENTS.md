@@ -434,6 +434,7 @@ tools/build_city_candidates.py`
   without borders (Cities too), a ring in Cities Type Hard, panel placing at
   the main map's reach, zoom in every mode and region
   (`SETTINGS.zoomInRegions` true). 237 browser tests pass.
+  Flags Click is 2 tries (was 3).
 
 ## Working agreement
 

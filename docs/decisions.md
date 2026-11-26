@@ -2582,7 +2582,7 @@ Tyler likes the Thumbnail best. Changes:
   | Capitals Easy | 3 tries · Borders · Capitals shown · Answers stay |
   | Capitals Normal | 2 tries · Borders · Capitals shown · One typo OK · Last answer only |
   | Capitals Hard | 2 tries · Borders · No capitals · Exact spelling · Within 75 km · Last answer only |
-  | Flags Click | 3 tries · Answers fade |
+  | Flags Click | 2 tries · Answers fade |
   | Flags Type | 2 tries · Exact spelling |
   | Cities Click Easy | 3 tries · Borders · Cities shown · Answers stay |
   | Cities Click Normal | 2 tries · No borders · Cities shown · Last answer only |
@@ -2699,7 +2699,7 @@ coloured, locked, faded, which dots show):
   | Capitals Easy | 3 tries · Borders · Capitals shown · Answers stay |
   | Capitals Normal | 2 tries · Borders · Capitals shown · Exact spelling · Last answer only |
   | Capitals Hard | 2 tries · Borders · No capitals · Exact spelling · Within 75 km · Last answer only |
-  | Flags Click | 3 tries · Answers fade |
+  | Flags Click | 2 tries · Answers fade |
   | Flags Type | 2 tries · Exact spelling |
   | Cities Click Easy | 3 tries · Borders · Cities shown · Answers stay |
   | Cities Click Normal | 2 tries · No borders · Cities shown · Last answer only |
@@ -2707,3 +2707,8 @@ coloured, locked, faded, which dots show):
   | Cities Type Easy | 3 tries · Borders · Cities shown · One typo OK · Answers stay |
   | Cities Type Normal | 2 tries · No borders · Cities shown · Exact spelling · Last answer only |
   | Cities Type Hard | 2 tries · No borders · Only its dot · Exact spelling · Last answer fades |
+
+## Flags Click: 2 tries (Tyler, 2026-11-26)
+
+Was 3 (Seterra's). Now every Flags round has 2 tries; answered flags still
+fade and can't be clicked again (`FLAG_GRID` in game.js).
