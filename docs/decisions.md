@@ -2494,3 +2494,24 @@ Checked by screenshot at 1360 × 800, light and dark, every switch.
   shortcuts: nothing happens unless the keyboard is already on the group.
 Checked with real key presses (every step above) and by screenshot, light
 and dark.
+
+### Menu round 6 notes, round 7 (Tyler, 2026-11-25)
+
+- **Dropdown:** a line between the current pick and the options when open
+  (the list's top edge, in the quieter rule colour). A second look on the
+  switch "Dropdown: Plain | Boxed": round 3's (the pick in its own box, the
+  list a separate box under it, options as the game's buttons: the pick
+  blue, hover ink), without the captions.
+- **Keyboard, Tyler's scheme (replaces round 6's arrow keys):** Tab moves
+  between sections (wraps; Shift+Tab goes back). **A tap of Shift on its
+  own** steps the keyboard to the next option in the section, round and
+  round; **Tab then picks it** and moves on; Enter picks it and stays; Esc
+  goes back to the pick. On What, the first Shift opens the dropdown. In
+  Where, Shift from North America opens it and steps to the United States.
+  (Shift held with Tab is still Shift+Tab: only a Shift pressed and let go
+  with nothing else counts as a step.)
+- **Keyboard help** by the (i), only once a key has been pressed (a click
+  hides it): "Tab next · Shift change · Enter pick". The heading hints from
+  round 6 are gone.
+Checked with real key presses (each step above) and by screenshot, light
+and dark.

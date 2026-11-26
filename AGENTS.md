@@ -412,9 +412,11 @@ tools/build_city_candidates.py`
   original buttons only, switches for ruled headings and for Question /
   Mode's labels (beside, divided, above, none). **Round 6:** those picked
   and fixed (plain headings, chevron after the name, no labels); a plainer
-  dropdown; keyboard: Tab between sections, arrows within (a change to
-  the menu's Tab-only rule, for Tyler to confirm). **Next: the right
-  panel (preview).**
+  dropdown. **Round 7:** a line between the dropdown's pick and its
+  options, a Boxed dropdown on a switch, and Tyler's keyboard scheme: Tab
+  between sections, a lone Shift tap steps to the next option, Tab picks
+  it and moves on (help line by the (i) while using keys). **Next: the
+  right panel (preview).**
 
 ## Working agreement
 

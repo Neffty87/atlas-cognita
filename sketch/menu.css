@@ -55,13 +55,25 @@ button:hover:not(:disabled) .count, button.pressed .count { color: inherit; }
 .dd.open .dd-chev svg { transform: rotate(-90deg); }
 .dd-list {
   position: absolute; left: 0; right: 0; top: 100%; z-index: 6;
-  background: var(--paper); border: 1px solid var(--ink-mid); border-top: 0; padding: 0 0 4px;
-}
+  background: var(--paper); border: 1px solid var(--ink-mid); border-top: 1px solid var(--rule); padding: 4px 0;
+}   /* the top edge: a quieter line between the pick and the options (Tyler) */
 .dd-list button, .dd-list button:hover:not(:disabled), .dd-list button.pressed {
   display: block; width: 100%; border: 0; background: none; color: var(--ink); padding: 6px 10px;
 }
 .dd-list button.pressed { color: var(--look-here); }
 .dd-list button:hover:not(:disabled), .dd-list button:focus-visible { background: var(--cal-empty); outline: none; }
+
+/* Dropdown "Boxed" (switch): round 3's look without its captions. The pick
+   in its own box; the list a separate box just under it, its options as the
+   game's buttons (the pick blue, hover ink). */
+.dd[data-look="boxed"] .dd-trigger, .dd[data-look="boxed"] .dd-trigger:hover:not(:disabled) { border-color: var(--rule); }
+.dd[data-look="boxed"] .dd-trigger:hover:not(:disabled) { border-color: var(--ink); }
+.dd[data-look="boxed"].open .dd-trigger { border-bottom-color: var(--rule); }
+.dd[data-look="boxed"] .dd-list { top: calc(100% + 2px); border: 1px solid var(--ink); padding: 4px; display: grid; gap: 2px; }
+.dd[data-look="boxed"] .dd-list button, .dd[data-look="boxed"] .dd-list button:focus-visible { padding: 5px 8px; background: none; color: var(--ink); }
+.dd[data-look="boxed"] .dd-list button:hover:not(:disabled) { background: var(--ink); color: var(--paper); }
+.dd[data-look="boxed"] .dd-list button.pressed { background: var(--look-here); color: var(--on-look-here); }
+.dd[data-look="boxed"] .dd-list button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 
 .pair { display: flex; align-items: center; margin-bottom: 8px; }
 
@@ -185,9 +197,11 @@ body[data-p="c"] #diagram { top: 210px; }
   #title { font-size: 24px; }
 }
 
-/* Keyboard hints in the headings: only while moving by keyboard, in the
-   section the keyboard is in. */
-.kbd-hint { display: none; margin-left: auto; text-transform: none; letter-spacing: 0; font-size: 11px; color: var(--ink-mid); }
+/* Keyboard help, by the (i): only while moving by keyboard. */
+#info-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; min-height: 16px; }
+#info-row #info { margin: 0; }
+#kbd-help { display: none; font-size: 11px; color: var(--ink-mid); }
+body[data-kb] #kbd-help { display: inline; }
+#kbd-help kbd { margin: 0; color: var(--ink); }
+#kbd-help kbd::before, #kbd-help kbd::after { content: none; }
 .step > h2.caption { display: flex; align-items: center; }
-body[data-kb] .step:focus-within .kbd-hint { display: inline; }
-.step:has(.dd.open) .kbd-hint { display: none !important; }

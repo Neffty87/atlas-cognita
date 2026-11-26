@@ -81,7 +81,8 @@ const state = {
   qtype: pick('q', ['locate', 'name'], 'locate'),
   mode: pick('mode', ['easy', 'normal', 'hard'], 'normal'),
   info: false,
-  dd: params.get('dd') !== '0',                                     // What as a dropdown (Tyler: yes)
+  dd: true,                                                          // What as a dropdown (Tyler: yes)
+  ddLook: pick('dd', ['plain', 'boxed'], 'plain'),                   // the dropdown's look
   ddOpen: false,
   naOpen: null,   // North America's folder: open or shut (null: open when it or the US is picked)
 };
@@ -141,10 +142,11 @@ function buildColumn() {
       return b;
     }));
   } else {
-    // Keyboard: Enter, Space or ↓ opens it on the current pick; ↑ ↓ move,
-    // Enter or Space picks, Esc shuts it, Tab shuts it and moves on.
+    // Keyboard (see "keyboard" below): Enter opens it; Shift opens it and
+    // steps through the options; Enter or Tab picks; Esc shuts it.
     const cur = WHAT.find((w) => w.id === state.what);
     $('#what-dd').classList.toggle('open', state.ddOpen);
+    $('#what-dd').dataset.look = state.ddLook;
     const trigger = document.createElement('button');
     trigger.className = 'dd-trigger';
     trigger.setAttribute('aria-haspopup', 'listbox');
@@ -152,7 +154,6 @@ function buildColumn() {
     trigger.setAttribute('aria-expanded', String(state.ddOpen));
     trigger.innerHTML = `<span class="dd-name">${cur.name(set.noun)}</span><span class="dd-chev">${CHEVRON}</span>`;
     trigger.onclick = () => setDD(!state.ddOpen);
-    trigger.onkeydown = (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setDD(true); } };
     const list = document.createElement('div');
     list.className = 'dd-list';
     list.id = 'what-list';
@@ -168,17 +169,6 @@ function buildColumn() {
       if (!whatOk(w)) b.title = 'Not for the United States';
       return b;
     }));
-    list.onkeydown = (e) => {
-      const opts = [...list.querySelectorAll('button:not(:disabled)')];
-      const i = opts.indexOf(document.activeElement);
-      const go = { ArrowDown: Math.min(i + 1, opts.length - 1), ArrowUp: Math.max(i - 1, 0), Home: 0, End: opts.length - 1 }[e.key];
-      if (go !== undefined) { e.preventDefault(); opts[go].focus(); }
-      else if (e.key === 'Tab') {
-        e.preventDefault();
-        setDD(false, false);
-        (e.shiftKey ? $('#what-dd .dd-trigger') : $('#where button[tabindex="0"]')).focus();
-      }
-    };
     $('#what-dd').replaceChildren(trigger, list);
   }
 
@@ -633,7 +623,7 @@ function drawFlagDiagram(svg, el, typed) {
 
 function update() {
   const url = new URL(location.href);
-  for (const [k, v] of Object.entries({ p: state.p, what: state.what, where: state.where, q: state.qtype, mode: state.mode })) url.searchParams.set(k, v);
+  for (const [k, v] of Object.entries({ p: state.p, dd: state.ddLook, what: state.what, where: state.where, q: state.qtype, mode: state.mode })) url.searchParams.set(k, v);
   history.replaceState(null, '', url);
   const had = document.activeElement?.closest('#col') ? document.activeElement.closest('.seg, #where, .dd')?.id : null;
   buildColumn();
@@ -700,10 +690,12 @@ $('#play-btn').onclick = () => {
 
 function syncDev() {
   for (const b of document.querySelectorAll('[data-dev="p"] button')) b.classList.toggle('pressed', b.dataset.value === state.p);
+  for (const b of document.querySelectorAll('[data-dev="ddlook"] button')) b.classList.toggle('pressed', b.dataset.value === state.ddLook);
   const dark = root.dataset.theme === 'dark' || (root.dataset.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   for (const b of document.querySelectorAll('[data-dev="theme"] button')) b.classList.toggle('pressed', b.dataset.value === (dark ? 'dark' : 'light'));
 }
 for (const b of document.querySelectorAll('[data-dev="p"] button')) b.onclick = () => { state.p = b.dataset.value; update(); };
+for (const b of document.querySelectorAll('[data-dev="ddlook"] button')) b.onclick = () => { state.ddLook = b.dataset.value; update(); };
 for (const b of document.querySelectorAll('[data-dev="theme"] button')) {
   b.onclick = () => { settings = applySettings({ ...settings, theme: b.dataset.value }); syncSettings(); syncDev(); };
 }
@@ -714,51 +706,80 @@ document.addEventListener('keydown', (e) => {
   if (p) { state.p = p; update(); }
 });
 
-// Arrow keys inside a group: move and pick. Where is a tree: → opens North
-// America (or steps into it), ← steps out to it (or shuts it).
-$('#col').addEventListener('keydown', (e) => {
-  const b = e.target.closest?.('button');
-  const g = b?.closest('#where, #qtype, #mode, #theme-seg');
-  if (!g || e.altKey || e.ctrlKey || e.metaKey) return;
-  const items = [...g.querySelectorAll('button')].filter((x) => !x.disabled && x.offsetParent !== null);
-  const i = items.indexOf(b);
-  const tree = g.id === 'where';
-  let to;
-  if (e.key === 'ArrowDown' || (!tree && e.key === 'ArrowRight')) to = items[Math.min(i + 1, items.length - 1)];
-  else if (e.key === 'ArrowUp' || (!tree && e.key === 'ArrowLeft')) to = items[Math.max(i - 1, 0)];
-  else if (e.key === 'Home') to = items[0];
-  else if (e.key === 'End') to = items.at(-1);
-  else if (tree && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
-    e.preventDefault();
-    const folder = b.closest('.folder'), inKids = b.closest('.kids');
-    const naIsOpen = Boolean($('#where .kids'));
-    if (e.key === 'ArrowRight' && folder) {
-      if (!naIsOpen) { state.naOpen = true; buildColumn(); $('#where .folder button').focus(); }
-      else $('#where .kids button:not(:disabled)')?.click();
-    } else if (e.key === 'ArrowLeft' && inKids) $('#where .folder button').click();
-    else if (e.key === 'ArrowLeft' && folder && naIsOpen) { state.naOpen = false; buildColumn(); $('#where .folder button').focus(); }
-    return;
+// ----- keyboard (Tyler, 2026-11-25) -----
+// Tab moves between the sections (What, Where, Question, Mode, (i), Play,
+// Stats, Settings; it wraps; Shift+Tab goes back). A tap of Shift on its own
+// steps the keyboard to the next option in the section (round and round; in
+// Where, North America opens on the way to the United States). Tab then picks
+// that option and moves on; Enter picks it and stays; Esc goes back to the
+// pick. The What dropdown opens on the first Shift.
+
+const GROUPS = '#where, #qtype, #mode, #theme-seg, #what-list';
+const groupOf = (el) => el?.closest?.(GROUPS) ?? null;
+// The one Tab stop for a group, looked up fresh (the column is redrawn on a pick).
+function anchorOf(id) {
+  if (id === 'what-list') return $('#what-dd .dd-trigger');
+  return $(`#${id} button[tabindex="0"]`);
+}
+// The options Shift steps through: the group's buttons, and in Where the
+// United States too while North America is shut.
+function stepFrom(el) {
+  const trigger = el?.closest?.('.dd-trigger');
+  if (trigger) {                       // What: open, and step past the pick
+    setDD(true);
+    return stepFrom(document.activeElement);
   }
-  if (!to) return;
-  e.preventDefault();
-  if (to === b) return;
-  to.click();
-  if (to.isConnected) to.focus();   // settings' theme row isn't rebuilt; the rest refocus their pick
+  const g = groupOf(el);
+  if (!g) return;
+  const items = [...g.querySelectorAll('button')].filter((b) => !b.disabled && b.offsetParent !== null);
+  const i = items.indexOf(el);
+  let next = items[(i + 1) % items.length];
+  // Where: after North America comes the United States, opening the folder.
+  if (g.id === 'where' && el.closest('.folder') && !$('#where .kids') && sets.us && state.what !== 'city') {
+    state.naOpen = true;
+    buildColumn();
+    next = $('#where .kids button');
+  }
+  next?.focus();
+}
+
+let shiftAlone = false;   // Shift went down and nothing else has happened since
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Shift') shiftAlone = false;
+  else if (!e.repeat) shiftAlone = true;
+  if (e.key === 'Tab' || e.key === 'Shift' || e.key === 'Enter') document.body.dataset.kb = '1';
 });
+document.addEventListener('keyup', (e) => {
+  if (e.key !== 'Shift' || !shiftAlone) return;
+  shiftAlone = false;
+  if ($('#col').contains(document.activeElement)) stepFrom(document.activeElement);
+});
+document.addEventListener('pointerdown', () => { shiftAlone = false; delete document.body.dataset.kb; });
 
-// Keyboard or mouse: the arrow hints in the headings show only while moving by keyboard.
-document.addEventListener('keydown', (e) => { if (e.key === 'Tab' || e.key.startsWith('Arrow')) document.body.dataset.kb = '1'; });
-document.addEventListener('pointerdown', () => { delete document.body.dataset.kb; });
-
-// The column's Tab order wraps inside it (as the game's menu does).
+// Tab: pick what Shift stepped to, then the next section (wrapping in the column).
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Tab') return;
+  e.preventDefault();
+  let at = document.activeElement;
+  const g = groupOf(at);
+  if (g) {
+    const id = g.id;
+    if (at.tagName === 'BUTTON' && !at.classList.contains('pressed') && !at.disabled) at.click();   // pick it
+    if (id === 'what-list' && state.ddOpen) setDD(false, false);
+    at = anchorOf(id);
+  }
   const items = [...document.querySelectorAll('#col button, #col a')].filter((b) => !b.disabled && b.offsetParent !== null && b.tabIndex >= 0);
   if (!items.length) return;
-  const first = items[0], last = items.at(-1), at = document.activeElement;
-  if (!items.includes(at)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
-  else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
-  else if (e.shiftKey && at === first) { e.preventDefault(); last.focus(); }
+  const k = items.indexOf(at);
+  const next = k < 0 ? (e.shiftKey ? items.at(-1) : items[0]) : items[(k + (e.shiftKey ? -1 : 1) + items.length) % items.length];
+  next.focus();
+});
+
+// Esc: back to the pick (and the dropdown shut).
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const g = groupOf(document.activeElement);
+  if (g && g.id !== 'what-list') anchorOf(g.id)?.focus();
 });
 
 // A new window size: draw the preview again (the map refits; labels move).
