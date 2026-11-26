@@ -75,7 +75,7 @@ const CITY_SAMPLE = {
 const params = new URLSearchParams(location.search);
 const pick = (k, list, d) => (list.includes(params.get(k)) ? params.get(k) : d);
 const state = {
-  p: pick('p', ['a', 'b', 'c'], 'b'),
+  p: pick('p', ['a', 'b', 'c', 't'], 't'),   // b (annotated) is off the switch (Tyler: not the box)
   what: pick('what', WHAT.map((w) => w.id), 'location'),
   where: params.get('where') || 'europe',
   qtype: pick('q', ['locate', 'name'], 'locate'),
@@ -298,7 +298,9 @@ function nearest(list, from, k) {
 
 // ----- the preview -----
 
+let drawSeq = 0;   // each drawing's number: a late frame from an older one draws nothing
 function drawPreview() {
+  drawSeq += 1;
   const c = chosen();
   const view = views[state.where === 'us' ? 'us' : 'world'];
   const { set } = view;
@@ -319,9 +321,13 @@ function drawPreview() {
   $('#diagram').hidden = state.p !== 'c';
   $('#hud').hidden = state.p !== 'a';
   $('#bar').hidden = state.p !== 'a';
-  $('#card').hidden = state.p === 'a';
+  $('#card').hidden = state.p !== 'b';
   $('#callouts').replaceChildren();
   $('#callout-lines').replaceChildren();
+  const thumb = state.p === 't' || state.p === 'c';
+  $('#thumb').hidden = !thumb;
+  $('#th-marks').replaceChildren();
+  if (thumb) thumbText(c, D, set, scope);
 
   // The card (b, c): the question with its input, the rules as tags.
   $('#card-q').innerHTML = D.prompt;
@@ -332,6 +338,7 @@ function drawPreview() {
     $('#flags').hidden = true;
     if (panels) panels.show(scope.id, false, c.layer, false);
     drawDiagram(c, D);
+    $('#th-flags').replaceChildren();
   } else {
     drawOnMap(c, D, view, scope);
   }
@@ -357,10 +364,11 @@ function drawOnMap(c, D, view, scope) {
   const { set, map } = view;
   const { rules, typed, sample } = D;
   const flags = c.layer === 'flag';
-  const close = state.p === 'b';
-  const key = close && !flags ? `crop:${c.layer}:${sample}` : scope.id;
+  const close = state.p === 'b' || state.p === 't';
+  const key = close && !flags ? `crop:${state.p}:${c.layer}:${sample}` : scope.id;
   if (view.drawn !== key) {
-    map.setView(close && !flags ? cropView(set, c, D) : viewOf(set, scope, placesInScope(set, scope.id).map((p) => p.id)));
+    map.setView(close && !flags ? (state.p === 't' ? thumbView(set, c, D) : cropView(set, c, D))
+      : viewOf(set, scope, placesInScope(set, scope.id).map((p) => p.id)));
     view.drawn = key;
   }
   if (panelsSet !== set.id) {
@@ -425,8 +433,8 @@ function drawOnMap(c, D, view, scope) {
   panels.setPoints(points);
   panels.show(scope.id, !flags && !close, c.layer, true);
 
-  // Flags: the board in place of the map (b: below the card).
-  $('#flags').hidden = !flags;
+  // Flags: the board in place of the map (b: below the card; t: big flags instead).
+  $('#flags').hidden = !flags || state.p === 't';
   const board = boards[state.where === 'us' ? 'us' : 'world'];
   board.clear();
   if (flags) {
@@ -447,14 +455,106 @@ function drawOnMap(c, D, view, scope) {
   $('#answer').hidden = !typed;
   $('#answer').placeholder = c.layer === 'city' ? 'City, Country' : 'Name, then Enter';
 
-  const drawnFor = state.p;
+  const drawnFor = drawSeq;
   requestAnimationFrame(() => {
-    if (state.p !== drawnFor) return;   // switched since
+    if (drawSeq !== drawnFor) return;   // drawn again since
     placeBoard();
     $('#callouts').replaceChildren();
     $('#callout-lines').replaceChildren();
-    if (close && !flags) drawCallouts(map, callouts);
+    $('#th-marks').replaceChildren();
+    if (state.p === 'b' && !flags) drawCallouts(map, callouts);
+    if (state.p === 't' && !flags) thumbMarks(c, D, set, scope, map);
   });
+}
+
+// ----- t: the thumbnail -----
+// Like a video thumbnail: only what makes this round different, enlarged and
+// put in the middle, even where that isn't exactly how the game looks.
+// The question big at the top; the map close round the question with what
+// is special drawn big on it (the pointer on the place to click, the pin, the
+// placing crosshair and its reach, bigger dots); the typing box and a few
+// big rule tags at the bottom; the edges fade to paper behind the words.
+
+// The tags worth a place on a thumbnail: what differs from the plainest round.
+const PLAIN_TAGS = new Set(['Borders', 'Only the latest coloured']);
+
+function thumbText(c, D, set, scope) {
+  $('#th-q').innerHTML = D.prompt;
+  const box = (t) => `<div class="th-box"><span>${t}</span><span class="caret"></span></div>`;
+  $('#th-in').innerHTML = D.input === 'type' ? box(c.layer === 'city' ? 'City, Country' : 'Name, then Enter')
+    : D.input === 'type-place' ? box('Name, then Enter') + '<div class="th-then">then click where it is</div>' : '';
+  $('#th-tags').replaceChildren(...D.tags.filter((t) => !PLAIN_TAGS.has(t)).slice(0, 4)
+    .map((t) => Object.assign(document.createElement('span'), { className: 'th-tag', textContent: t })));
+  // Flags (t only): a few flags, big, instead of the whole grid.
+  const fl = $('#th-flags');
+  fl.replaceChildren();
+  fl.hidden = !(c.layer === 'flag' && state.p === 't');
+  if (fl.hidden) return;
+  const img = (id, cls = '') => {
+    const f = flagOf(set, id);
+    const fig = document.createElement('figure');
+    fig.className = 'th-flag ' + cls;
+    fig.innerHTML = `<img src="${f.url}" alt="" style="aspect-ratio:${f.ratio}">`;
+    return fig;
+  };
+  if (D.typed) { fl.append(img(D.sample, 'one')); return; }
+  const others = shuffleFixed(placesInScope(set, scope.id, 'flag').map((p) => p.id).filter((id) => id !== D.sample && flagOf(set, id)));
+  const pick = img(D.sample, 'target');
+  pick.insertAdjacentHTML('beforeend', `<svg class="th-ptr" viewBox="-2 -2 32 48" aria-hidden="true"><path d="${POINTER}"/></svg>`);
+  fl.append(img(others[0]), pick, img(others[1], 'done'), img(others[2]));
+}
+
+// The pointer, tip at 0,0.
+const POINTER = 'M0,0v40l10.5-9.8 7 15.8 7-3.3-7-15.5h14.5z';
+
+// The big marks on the map, at their places on screen.
+function thumbMarks(c, D, set, scope, map) {
+  const svg = $('#th-marks');
+  const el = (tag, attrs) => {
+    const e = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    svg.append(e);
+    return e;
+  };
+  const at = (lonLat) => map.project(lonLat);
+  const pointer = (xy) => xy && el('path', { class: 'th-pointer', d: POINTER, transform: `translate(${xy[0]},${xy[1]})` });
+  const cross = (lonLat, km) => {
+    const xy = at(lonLat);
+    if (!xy) return;
+    const kpp = map.kmPerPx(lonLat);
+    const r = Math.max(20, kpp ? km / kpp : 20);
+    el('circle', { class: 'th-ring', cx: xy[0], cy: xy[1], r });
+    el('path', { class: 'th-cross', d: `M${xy[0] - 12},${xy[1]}h24M${xy[0]},${xy[1] - 12}v24` });
+  };
+  const { rules, typed, sample } = D;
+  if (c.layer === 'city') {
+    const city = set.cityById.get(sample);
+    if (!typed && rules.hidePoints) cross(city.at, rules.placeKm);
+    else if (!typed) pointer(at(city.at));
+  } else if (c.layer === 'capital') {
+    if (!typed) pointer(at(set.byId.get(sample).anchor));
+    else if (rules.place) cross(capitalOf(set, sample).at, rules.placeKm);
+  } else if (typed && rules.pin) {
+    const xy = at(pinSpots(set, sample)[0]);
+    if (xy) el('circle', { class: 'th-pin', cx: xy[0], cy: xy[1], r: 13 });
+  } else if (!typed) {
+    pointer(at(set.byId.get(sample).anchor));
+  }
+}
+
+// The thumbnail's view: tight round the question, the question in the middle.
+function thumbView(set, c, D) {
+  let lon, lat, w, h;
+  if (c.layer === 'city') {
+    [lon, lat] = D.place.at; w = 24; h = 13;
+  } else {
+    const f = set.shapes.features.find((x) => x.id === D.sample);
+    const [[x0, y0], [x1, y1]] = d3.geoBounds(mainPart(f, d3));
+    lon = (x0 + x1) / 2; lat = (y0 + y1) / 2;
+    w = Math.max(2.2 * (x1 - x0), set.id === 'us' ? 27 : 14);
+    h = Math.max(2.2 * (y1 - y0), set.id === 'us' ? 15 : 8);
+  }
+  return { id: 'thumb', center: lon, view: [[lon - w / 2, lat - h / 2], [lon + w / 2, lat + h / 2]] };
 }
 
 // A view close around the question (b): its country (or city, or pin) with
@@ -520,7 +620,7 @@ function placeBoard() {
   if ($('#flags').hidden) return;
   const above = state.p === 'a'
     ? Math.max($('#hud-tl').offsetTop + $('#hud-tl').offsetHeight, $('#hud-tr').offsetTop + $('#hud-tr').offsetHeight)
-    : $('#card').offsetTop + $('#card').offsetHeight;
+    : $('#card').hidden ? 0 : $('#card').offsetTop + $('#card').offsetHeight;
   $('#flags').style.top = above + 14 + 'px';
   boards[state.where === 'us' ? 'us' : 'world']?.fit();
 }
@@ -588,18 +688,18 @@ function drawDiagram(c, D) {
     g.append(el('circle', { class: 'mark', cx: ax + 6, cy: ay - 4, r: 2.8 }));
     svg.append(g);
   }
-  if (c.layer === 'location' && typed && rules.pin) svg.append(el('circle', { class: 'pin', cx: ax, cy: ay, r: 5 }));
+  if (c.layer === 'location' && typed && rules.pin) svg.append(el('circle', { class: 'th-pin', cx: ax, cy: ay, r: 9 }));
   // Click: a pointer over a tile; Hard's buffer as a dashed edge; placing as a crosshair in a ring.
   if (!typed && !(c.layer === 'city' && rules.hidePoints)) {
     const t = land[land.length - 3];
     const [px, py] = c.layer === 'city' ? [pts[land[4]][0] + 6, pts[land[4]][1] - 4] : pts[t];
     if (rules.bufferPx && c.layer === 'location') svg.append(el('path', { class: 'dia-ring', d: vor.renderCell(t) }));
-    svg.append(el('path', { class: 'dia-pointer', d: `M${px},${py}v16l4.5-4.2 3 6.8 3-1.4-3-6.6h6.2z` }));
+    svg.append(el('path', { class: 'th-pointer', d: POINTER, transform: `translate(${px},${py}) scale(0.62)` }));
   }
   if (rules.place || (c.layer === 'city' && rules.hidePoints && !typed)) {
     const [x, y] = [ax + 40, ay + 10];
-    svg.append(el('circle', { class: 'dia-ring', cx: x, cy: y, r: 16 }));
-    svg.append(el('path', { class: 'dia-cross', d: `M${x - 8},${y}h16M${x},${y - 8}v16` }));
+    svg.append(el('circle', { class: 'th-ring', cx: x, cy: y, r: 20 }));
+    svg.append(el('path', { class: 'th-cross', d: `M${x - 9},${y}h18M${x},${y - 9}v18` }));
   }
   $('#diagram').replaceChildren(svg);
 }
@@ -614,7 +714,7 @@ function drawFlagDiagram(svg, el, typed) {
   };
   if (typed) { flag(160, 50, 200, 134, shades[0]); return; }
   shades.forEach((s, k) => flag(38 + (k % 4) * 116, 46 + Math.floor(k / 4) * 106, 96, 64, s, k === 1 || k === 6 ? 'done' : ''));
-  svg.append(el('path', { class: 'dia-pointer', d: 'M300,100v16l4.5-4.2 3 6.8 3-1.4-3-6.6h6.2z' }));
+  svg.append(el('path', { class: 'th-pointer', d: POINTER, transform: 'translate(300,96) scale(0.62)' }));
 }
 
 // ----- updating -----
@@ -698,7 +798,7 @@ for (const b of document.querySelectorAll('[data-dev="theme"] button')) {
 for (const b of document.querySelectorAll('#dev button, #keys button')) b.tabIndex = -1;
 document.addEventListener('keydown', (e) => {
   if (e.altKey || e.ctrlKey || e.metaKey) return;
-  const p = { 1: 'a', 2: 'b', 3: 'c' }[e.key];
+  const p = { 1: 'a', 2: 't', 3: 'c' }[e.key];
   if (p) { state.p = p; update(); }
 });
 

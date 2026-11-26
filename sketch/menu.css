@@ -148,7 +148,7 @@ body:not([data-p="a"]) #ticks { display: none; }
   position: absolute; left: 16px; right: 16px; bottom: 16px; top: 16px;
   display: flex; align-items: center; justify-content: center;
 }
-body[data-p="c"] #diagram { top: 210px; }
+body[data-p="c"] #diagram { top: 120px; bottom: 170px; }
 .dia { width: 100%; height: 100%; max-width: 760px; }
 .dia .sphere { fill: var(--map-sea); }
 .dia .place { cursor: default; }
@@ -196,3 +196,53 @@ body[data-kb] #kbd-help { display: inline; }
 #kbd-help kbd { margin: 0; color: var(--ink); }
 #kbd-help kbd::before, #kbd-help kbd::after { content: none; }
 .step > h2.caption { display: flex; align-items: center; }
+
+/* ===== t: the thumbnail (and c, the diagram, in the same frame) =====
+   The question big at the top, the input and a few tags big at the bottom,
+   the map's edges fading to paper behind them; what is special drawn big. */
+#thumb { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+#thumb::before, #thumb::after { content: ""; position: absolute; left: 0; right: 0; }
+#thumb::before { top: 0; height: 150px; background: linear-gradient(var(--paper) 45%, transparent); }
+#thumb::after { bottom: 0; height: 190px; background: linear-gradient(transparent, var(--paper) 55%); }
+body[data-p="c"] #thumb::before, body[data-p="c"] #thumb::after { display: none; }
+#th-q {
+  position: absolute; top: 30px; left: 24px; right: 24px; z-index: 1;
+  text-align: center; font-size: 40px; line-height: 1.15;
+}
+#th-q b { font-weight: 600; }
+#th-bottom {
+  position: absolute; left: 24px; right: 24px; bottom: 30px; z-index: 1;
+  display: flex; flex-direction: column; align-items: center; gap: 16px;
+}
+#th-in:empty { display: none; }
+#th-in { display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(480px, 100%); }
+.th-box {
+  width: 100%; display: flex; align-items: center; justify-content: space-between;
+  border: 2px solid var(--ink); background: var(--paper); padding: 11px 16px;
+  font-size: 22px; color: var(--ink-mid);
+}
+.th-box .caret { width: 11px; height: 26px; }
+.th-then { font-size: 18px; color: var(--ink-mid); }
+#th-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.th-tag {
+  font: 16px/1 var(--font-big); text-transform: uppercase; letter-spacing: 0.04em;
+  padding: 7px 10px 6px; border: 2px solid var(--ink); background: var(--paper); color: var(--ink);
+}
+#th-marks { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.th-pointer { fill: var(--ink); stroke: var(--paper); stroke-width: 2.5px; stroke-linejoin: round; }
+.th-pin { fill: var(--answer-reveal); stroke: var(--paper); stroke-width: 3.5px; }
+.th-ring { fill: none; stroke: var(--ink); stroke-width: 2px; stroke-dasharray: 6 5; }
+.th-cross { stroke: var(--ink); stroke-width: 2.5px; }
+/* The game's own small pin gives way to the big one; dots drawn bigger. */
+body[data-p="t"] svg.map .pin { display: none; }
+body:is([data-p="t"], [data-p="c"]) { --map-point-size: 2.3; --map-point-big: 3.3; }
+
+/* Flags, big: four in a row (one to click, one answered and faded), or one. */
+#th-flags { position: absolute; left: 24px; right: 24px; top: 120px; bottom: 150px; display: flex; align-items: center; justify-content: center; gap: 28px; }
+#th-flags[hidden] { display: none; }
+.th-flag { position: relative; margin: 0; }
+.th-flag img { display: block; height: 120px; width: auto; box-shadow: 0 0 0 1px var(--rule); }
+.th-flag.one img { height: 260px; }
+.th-flag.done img { opacity: 0.25; box-shadow: 0 0 0 4px var(--answer-1); }
+.th-ptr { position: absolute; left: 58%; top: 52%; width: 32px; height: 48px; overflow: visible; }
+.th-ptr path { fill: var(--ink); stroke: var(--paper); stroke-width: 2.5px; stroke-linejoin: round; }

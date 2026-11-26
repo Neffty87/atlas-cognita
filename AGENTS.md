@@ -416,7 +416,10 @@ tools/build_city_candidates.py`
   options, a Boxed dropdown on a switch, and Tyler's keyboard scheme: Tab
   between sections, a lone Shift tap steps to the next option, Tab picks
   it and moves on (help line by the (i) while using keys). Dropdown: Plain
-  only, corner notch fixed (2026-11-26). **Next: the right panel (preview).**
+  only, corner notch fixed (2026-11-26). **Right panel, round 8:** a
+  Thumbnail preview (question big, special signs enlarged on a close crop,
+  typing box and rule tags big at the bottom); Diagram in the same frame.
+  **Waiting on Tyler.**
 
 ## Working agreement
 

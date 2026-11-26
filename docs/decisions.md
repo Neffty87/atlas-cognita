@@ -2525,3 +2525,28 @@ and dark.
   options is the current pick's own bottom edge, in the outline's colour,
   and the list hangs below with no top edge: one colour, no notch. Checked
   at 10x.
+
+### Menu: the right panel, round 8 (Tyler, 2026-11-26)
+
+Tyler: the diagram is still interesting but too abstract; the box in the
+annotated preview isn't wanted. "Move elements around" meant: take the
+important visual signs and enlarge them in the middle, like a video
+thumbnail that blows up parts of a screenshot so it scans at once, even if
+it isn't exactly how the game looks.
+
+Preview switch now: **Game, tuned | Thumbnail | Diagram** (Annotated is off
+the switch; `?p=b` still shows it).
+- **Thumbnail** (the default): the real map, close round the question; the
+  question big at the top, centred; what makes the round different drawn
+  big on the map (a large pointer on the place to click, a large pin, a
+  dashed ring and crosshair for placing, showing the 75 km reach, bigger
+  capital and city dots); the typing box big at the bottom ("then click
+  where it is" under it for Capitals Hard); up to four large rule tags in
+  the pixel face, only the ones that differ from the plainest round
+  ("Borders" and "Only the latest coloured" are left out); the map's top
+  and bottom fade into the paper behind the words, so there is no box.
+  Flags: four big real flags in a row (the pointer on the one asked, one
+  answered and faded) or one very big flag with the typing box.
+- **Diagram:** the made-up map in the same frame and with the same big
+  pointer, pin and ring, so the two differ only in what's underneath.
+Checked by screenshot (every quiz, Easy to Hard, the US; light and dark).

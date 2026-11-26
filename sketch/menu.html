@@ -15,7 +15,7 @@
        b  annotated: close up on the real map, the question and its input
           together, the rules as tags, labels pointing at what's special
        c  diagram: a made-up map in the game's colours, the same card
-     ?p=a|b|c&what=location|capital|flag|city&where=<scope>|us&q=locate|name&mode=easy|normal|hard&theme=light|dark
+     ?p=a|t|c&what=location|capital|flag|city&where=<scope>|us&q=locate|name&mode=easy|normal|hard&theme=light|dark
      Round 1 is frozen at menu-round1.html. Not wired to the game; nothing saved. -->
 <body data-screen="menu">
   <div id="shell">
@@ -89,6 +89,14 @@
           </div>
           <div id="hud-tr"><div id="progress"></div></div>
         </div>
+        <!-- t (and c): the thumbnail: the question big at the top, what is
+             special enlarged on the map, the input and rule tags big at the bottom. -->
+        <div id="thumb" hidden>
+          <div id="th-q"></div>
+          <div id="th-flags"></div>
+          <svg id="th-marks" aria-hidden="true"></svg>
+          <div id="th-bottom"><div id="th-in"></div><div id="th-tags"></div></div>
+        </div>
         <div id="card" hidden>
           <div id="card-q"></div>
           <div id="card-in"></div>
@@ -111,7 +119,7 @@
   <div id="dev" aria-label="Sketch switches">
     <div id="dev-strip">
       <span class="muted">Preview</span>
-      <span class="seg" data-dev="p"><button data-value="a">[1] Game, tuned</button><button data-value="b">[2] Annotated</button><button data-value="c">[3] Diagram</button></span>
+      <span class="seg" data-dev="p"><button data-value="a">[1] Game, tuned</button><button data-value="t">[2] Thumbnail</button><button data-value="c">[3] Diagram</button></span>
       <span class="seg" data-dev="theme"><button data-value="light">Light</button><button data-value="dark">Dark</button></span>
     </div>
   </div>
