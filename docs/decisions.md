@@ -4,6 +4,14 @@
 
 Placeholders, chosen only so the game runs. Each is easy to change.
 
+- **Mode rules audit (2026-11-26):** proposals for items 1-6 (see "Mode
+  rules audit"): Countries and Cities Type Normal colour the latest answer
+  (now nothing); the Hard fade for every Hard on plain land, Cities
+  included; a green ring wherever a Hard answer is a point; placing in an
+  island panel at the main map's reach (now a 14 px floor); zoom in region
+  rounds whenever a click is judged on plain land. Item 9: Hard's 8 px edge
+  buffer vs placing's 75 km / 6 px.
+
 - **Menu redesign (2026-11-25):** round 2 at `sketch/menu.html` (What /
   Where / How / Play; the preview three ways). Waiting on Tyler's reactions;
   see "Menu redesign, sketched" and the rounds after it (now round 3).
@@ -2604,3 +2612,28 @@ Tyler likes the Thumbnail best. Changes:
   its shape; no file copied.
 Checked by screenshot (Countries, Capitals, Cities, typing and clicking;
 light and dark).
+
+## Mode rules audit (2026-11-26)
+
+The builder compared every quiz x Click/Type x Easy/Normal/Hard for rules
+that looked like errors (list given to Tyler in conversation). Tyler's calls:
+
+- **Type Easy is click Easy** (Countries and Cities): 3 tries (was 2),
+  every answer stays coloured (was the latest only). Builder's call, to
+  match click Easy: answered places are also locked, so naming one again
+  says "X is already answered." and costs no try. One letter still
+  forgiven. Capitals has no Type Easy (its Easy is a click round).
+- **Capitals Normal: spelled right** (was one letter forgiven). Now only
+  Type Easy forgives a letter, in every quiz.
+- **Noted, not changed (item 9):** two near-miss distances on plain land.
+  Countries Click Hard counts a click within 8 px of the asked country
+  (`MODES.hard.bufferPx`); placing a city (Cities Click Hard) or a capital
+  (Capitals Hard) counts within 75 km or 6 px, whichever is more
+  (`PLACE`). One is about a shape's edge and the other about a point, so
+  they may stay apart; listed under "Waiting on Tyler".
+- **Proposed, waiting on Tyler (items 1-6):** see "Waiting on Tyler".
+
+The menu sketch's tags read game.js, so they follow (Countries Type Easy:
+3 tries · Borders · One typo OK · Answers stay; Capitals Normal: Exact
+spelling; Cities Type Easy: 3 tries · ... · Answers stay). 234 browser
+tests pass.

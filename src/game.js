@@ -40,7 +40,8 @@ export const MODES = {
 
 // Rules a question type changes, on top of MODES. Typing (Tyler,
 // 2026-11-21, round 3: "make the current normal mode the easy mode"):
-//   easy    2 tries, only the latest answer coloured, borders drawn
+//   easy    like click Easy (Tyler, 2026-11-26): 3 tries, answered places
+//           stay coloured and are locked, borders drawn
 //   normal  the same on plain land: no borders, only the asked country
 //           outlined (and nothing stays coloured; main.js)
 //   hard    plain land with a pin instead of the country
@@ -49,7 +50,7 @@ export const MODES = {
 //   pin          show a pin instead of the country
 export const QUESTION_MODES = {
   name: {
-    easy: { maxAttempts: 2, lockAnswered: false, tintFor: 1, borders: true, forgiveTypo: true },
+    easy: { maxAttempts: 3, lockAnswered: true, tintFor: Infinity, borders: true, forgiveTypo: true },
     normal: { maxAttempts: 2, lockAnswered: false, tintFor: 1, borders: false, forgiveTypo: false },
     hard: { forgiveTypo: false, pin: true },
   },
@@ -60,7 +61,8 @@ export const QUESTION_MODES = {
 // name and its country (main.js picks the question type: CAPITAL_QTYPE):
 //   easy    a capital is named; click its country (every capital marked)
 //   normal  the country is shown with every capital marked; type its capital
-//   hard    the country is shown, no capitals; type its capital (spelled
+//           (spelled right: Tyler, 2026-11-26)
+//   hard   the country is shown, no capitals; type its capital (spelled
 //           right: Tyler, 2026-11-25), then place it: a click within PLACE
 //           of it, or the question is a miss
 //   points       every capital in the region is drawn as a dot (not clickable)
@@ -73,7 +75,7 @@ export const QUESTION_MODES = {
 //                zoomed in, the km do). Cities Click Hard uses the same.
 export const PLACE = { placeKm: 75, placePx: 6 };
 const CAPITAL_TYPING = { maxAttempts: 2, lockAnswered: false, tintFor: 1, borders: true, bufferPx: 0,
-                         forgiveTypo: true, pin: false, markAsked: true };
+                         forgiveTypo: false, pin: false, markAsked: true };
 export const LAYER_MODES = {
   capital: {
     locate: {
@@ -84,7 +86,7 @@ export const LAYER_MODES = {
     name: {
       easy: { ...CAPITAL_TYPING, points: true },
       normal: { ...CAPITAL_TYPING, points: true },
-      hard: { ...CAPITAL_TYPING, forgiveTypo: false, points: false, place: true, ...PLACE },
+      hard: { ...CAPITAL_TYPING, points: false, place: true, ...PLACE },
     },
   },
 };
@@ -108,7 +110,8 @@ LAYER_MODES.flag = { locate: everyMode(FLAG_GRID), name: everyMode(FLAG_TYPING) 
 //          hard    no borders, no dots: click the city's spot. A click within
 //                  PLACE of it counts (of another city in the region: that
 //                  city, a mix-up); farther is a miss.
-//   Type   easy    borders, the dots, the asked one blue; one letter forgiven
+//   Type   easy    borders, the dots, the asked one blue; one letter forgiven;
+//                  like click Easy, 3 tries, answered dots stay coloured, locked
 //          normal  no borders, the dots, the asked one blue
 //          hard    no borders, only the asked city's dot (the same blue dot as
 //                  Easy and Normal, not a pin: Tyler, 2026-11-25)
@@ -123,7 +126,7 @@ LAYER_MODES.city = {
     hard: { ...CITY_CLICK, hidePoints: true, ...PLACE },
   },
   name: {
-    easy: { ...CITY_TYPING, borders: true, forgiveTypo: true },
+    easy: { ...CITY_TYPING, maxAttempts: 3, lockAnswered: true, tintFor: Infinity, borders: true, forgiveTypo: true },
     normal: CITY_TYPING,
     hard: { ...CITY_TYPING, hidePoints: true },
   },

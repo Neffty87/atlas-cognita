@@ -422,6 +422,11 @@ tools/build_city_candidates.py`
   Round 9 (Tyler picked Thumbnail): one standard description (task +
   ordered rule tags, checked against the game's rules), thin caret,
   less zoom, all-sides vignette, Bibata-like pointer. **Waiting on Tyler.**
+- **2026-11-26: mode rules audit** (`docs/decisions.md`, "Mode rules
+  audit"). Type Easy (Countries, Cities) now plays like click Easy: 3 tries,
+  answers stay coloured and are locked; still one letter forgiven. Capitals
+  Normal is spelled right, so only Type Easy forgives a letter. Proposals
+  for the other irregularities wait on Tyler. 234 browser tests pass.
 
 ## Working agreement
 

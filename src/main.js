@@ -100,7 +100,7 @@ const LAYER_LABEL = { location: 'Countries', capital: 'Capitals', flag: 'Flags',
 const MODE_NOTE = (n) => ({
   capital: {
     easy: `A capital is named: click its ${n.one}. Every capital is marked. ${modeRules('locate', 'easy', 'capital').maxAttempts} tries.`,
-    normal: `A ${n.one} is shown with every capital marked: type its capital. ${modeRules('name', 'normal', 'capital').maxAttempts} tries; one letter off still counts.`,
+    normal: `A ${n.one} is shown with every capital marked: type its capital. ${modeRules('name', 'normal', 'capital').maxAttempts} tries; the spelling must be right.`,
     hard: `A ${n.one} is shown: type its capital, then click where it is. A click too far away makes it a miss.`,
   },
   locate: {
@@ -115,12 +115,12 @@ const MODE_NOTE = (n) => ({
     hard: `A city is named: click where it is, with no dots and no borders. Within ${modeRules('locate', 'hard', 'city').placeKm} km or ${modeRules('locate', 'hard', 'city').placePx} px counts.`,
   },
   'city-name': {
-    easy: 'A city is shown: type it and its country ("Osaka, Japan"). Borders shown; one letter off still counts.',
+    easy: `A city is shown: type it and its country ("Osaka, Japan"). Borders shown; ${modeRules('name', 'easy', 'city').maxAttempts} tries; one letter off still counts; answered cities stay coloured.`,
     normal: 'A city is shown: type it and its country. No borders; the other cities are still marked.',
     hard: 'Only the city is marked, on plain land: type it and its country.',
   },
   name: {
-    easy: `${modeRules('name', 'easy').maxAttempts} tries; one letter off still counts; only the latest answer stays coloured.`,
+    easy: `${modeRules('name', 'easy').maxAttempts} tries; one letter off still counts; answered ${n.many} stay coloured and can't be named again.`,
     normal: `No borders: only the ${n.one} to name is outlined, and the spelling must be right.`,
     hard: `No borders and no outline: a pin shows where, and you name the ${n.one}.`,
   },

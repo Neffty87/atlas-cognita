@@ -1310,12 +1310,12 @@ group('typing: rounds (game.js)', () => {
        ['Name this country', 'Name this country']);
     ok(!QUESTIONS.name.prompt(PLACES[0]).includes(PLACES[0].name), 'the prompt gives the answer away');
   });
-  test('typing modes: Easy is 2 tries with borders and forgives a letter, Normal plain land, Hard a pin', () => {
+  test('typing modes: Easy is click Easy with a letter forgiven, Normal plain land, Hard a pin', () => {
     const r = (m) => modeRules('name', m);
-    eq(MODE_NAMES.map((m) => [r(m).maxAttempts, r(m).borders, r(m).pin, r(m).forgiveTypo, r(m).tintFor]),
-       [[2, true, false, true, 1], [2, false, false, false, 1], [2, false, true, false, 1]]);
+    eq(MODE_NAMES.map((m) => [r(m).maxAttempts, r(m).borders, r(m).pin, r(m).forgiveTypo, r(m).tintFor, r(m).lockAnswered]),
+       [[3, true, false, true, Infinity, true], [2, false, false, false, 1, false], [2, false, true, false, 1, false]]);
     eq(modeRules('locate', 'easy').maxAttempts, 3);   // click modes as they were
-    eq(typed({ mode: 'easy' }).settings.maxAttempts, 2);
+    eq(typed({ mode: 'easy' }).settings.maxAttempts, 3);
   });
   test('a typed answer logs what was typed; a forgiven typo and the pin too', () => {
     const r = typed();
@@ -1468,13 +1468,27 @@ group('typing: a round on the game page', () => {
     for (let i = 0; i < 6; i++) { key({ key: 'Tab' }); seen.push(doc().activeElement.id); }
     eq(seen, ['undo', 'idk', 'pause', 'answer', 'undo', 'idk']);   // Exit shows only while paused
   });
-  test('Easy: borders, 2 tries, one letter off still counts and the spelling is shown', async () => {
+  test('Easy: borders, 3 tries, one letter off still counts and the spelling is shown', async () => {
     await start('europe', ['DEU', 'FRA'], 'easy');
-    eq([doc().documentElement.dataset.map, geo().round.settings.maxAttempts], [undefined, 2]);
+    eq([doc().documentElement.dataset.map, geo().round.settings.maxAttempts], [undefined, 3]);
     const t = target();
     type(t.name.slice(0, -1));
     eq([geo().round.results[t.id], geo().round.history[0].event.typo], [1, true]);
     ok($f('#feedback').textContent.includes(t.name), $f('#feedback').textContent);
+  });
+  test('Easy: answers stay coloured, and naming one again costs no try', async () => {
+    await start('europe', ['DEU', 'FRA'], 'easy');
+    const first = target();
+    type(first.name);
+    ok($f(`#map path.place[data-id="${first.id}"]`).classList.contains('tint-1'), 'the first answer is not coloured');
+    const second = target();
+    type(first.name);   // already answered: ignored
+    eq([geo().round.attempt, geo().round.history.length], [1, 1]);
+    ok($f('#feedback').textContent.includes('already answered'), $f('#feedback').textContent);
+    type(second.name);
+    for (const t of [first, second]) {
+      ok($f(`#map path.place[data-id="${t.id}"]`).classList.contains('tint-1'), `${t.id} is not coloured`);
+    }
   });
   test('Normal: plain land, only the asked country outlined, nothing stays coloured, no ring', async () => {
     await start('europe', ['DEU', 'FRA'], 'normal');
@@ -1495,7 +1509,7 @@ group('typing: a round on the game page', () => {
     for (const mode of ['easy', 'normal', 'hard']) {
       await start('europe', ['DEU', 'FRA'], mode);
       type(other(target()));
-      eq($f('#feedback').textContent, `Not ${other(target())}. One more try.`);
+      eq($f('#feedback').textContent, `Not ${other(target())}. ${mode === 'easy' ? '2 more tries' : 'One more try'}.`);
     }
   });
   test('Easy keeps its colours and has no ring', async () => {
@@ -1645,9 +1659,10 @@ group('capitals: data and rules', () => {
     eq(pick(modeRules('locate', 'easy', 'capital')), [3, true, true, false, true, false]);
     eq(pick(modeRules('name', 'normal', 'capital')), [2, true, true, false, true, false]);
     eq(pick(modeRules('name', 'hard', 'capital')), [2, false, true, true, true, false]);
-    // Placing: within 75 km or 6 px, whichever is more generous; Hard's name spelled right (Tyler, 2026-11-25)
+    // Placing: within 75 km or 6 px, whichever is more generous; names spelled right
+    // (Hard: Tyler, 2026-11-25; Normal: 2026-11-26)
     const hard = modeRules('name', 'hard', 'capital');
-    eq([hard.placeKm, hard.placePx, hard.forgiveTypo, modeRules('name', 'normal', 'capital').forgiveTypo], [75, 6, false, true]);
+    eq([hard.placeKm, hard.placePx, hard.forgiveTypo, modeRules('name', 'normal', 'capital').forgiveTypo], [75, 6, false, false]);
     eq([modeRules('locate', 'hard', 'city').placeKm, modeRules('locate', 'hard', 'city').placePx], [75, 6]);
     eq(MODE_NAMES.map((m) => [modeRules('name', m).markAsked, modeRules('name', m).place]),
        [[true, false], [true, false], [false, false]]);   // countries as they were
@@ -2596,9 +2611,9 @@ group('cities: a round on the game page', () => {
     type(`${t.name.slice(0, -1)}, Japn`);   // one letter off in each: forgiven in Easy
     eq(geo().round.results[t.id], 1);
     eq($f('#feedback').textContent, `Right: you typed ${t.name.slice(0, -1)}, Japn; it's spelled ${t.name}, Japan.`);
-    const u = target();
-    type(`${t.name}, Japan`);               // the other city: a mix-up
-    eq([geo().round.attempt, geo().round.wrongFor[t.id]], [2, [u.id]]);
+    type(`${t.name}, Japan`);               // answered already: locked in Easy, costs no try
+    eq([geo().round.attempt, geo().round.wrongFor[t.id], geo().round.history.length], [1, undefined, 1]);
+    eq($f('#feedback').textContent, `${t.name}, Japan is already answered.`);
   });
   test('Type Normal: no borders, the other cities still marked; the wrong country says so', async () => {
     await start('asia', ['city:osaka'], 'normal', 'name');
