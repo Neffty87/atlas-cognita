@@ -486,6 +486,11 @@ tools/build_city_candidates.py`
   the settings, dots switch (none / capitals / cities / both, keys 1-4).
   `sketch/info.html` + info.js: the Info page, with the credit. Round 1 is
   frozen at `sketch/home-round1.*`.
+- **2026-11-26: warm colours, sketched** (`docs/decisions.md`, "Warm
+  colours, sketched"). `sketch/warm.html`: a still Europe round on four warm
+  light papers (Cream, Manila, Butter, Old atlas) and three answer-hue sets,
+  by swapping tokens.css's raw palette names only. **Tyler: don't implement
+  until he has approved and tested the colours.** No game code changed.
 
 ## Working agreement
 
@@ -595,6 +600,8 @@ sketch/menu.*          the menu redesign (2026-11-25/26); built into the game as
                         (menu-round1.* too).
 sketch/home.*          the home page (2026-11-26), round 2: Plate, still map, dots switch. Real log and
                         the game's settings (saved). home-round1.*: all three looks, frozen.
+sketch/warm.*          warm light colour schemes (2026-11-26) on a still round screen: papers A-D,
+                        answer hues, Hard / end screen / city dots; swaps --grey-* inline. Waiting on Tyler.
 sketch/info.*          the Info page off the home page: about, projection figure, sources, credit
                         (the GitHub link is a placeholder: no remote yet)
 sketch/capital-dots.*   capitals in the cities' dot look, capitals' behaviour (2026-11-25): Look switch

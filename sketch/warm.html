@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Warm paper · sketch</title>
+  <link rel="stylesheet" href="../src/tokens.css">
+  <link rel="stylesheet" href="../src/app.css">
+  <link rel="stylesheet" href="warm.css">
+  <script src="../vendor/d3.min.js"></script>
+</head>
+<!-- Sketch (2026-11-26): warm light colour schemes, a softer more yellow
+     paper, on a still round screen drawn with the real map and the game's
+     own styles. Each scheme swaps only the palette's raw colours (the
+     --grey-* and answer hues in tokens.css), so every role, setting and
+     Hard's plain map work as they do in the game. Nothing plays and nothing
+     is saved. Not maintained once Tyler picks. -->
+<body data-screen="game">
+  <div id="play">
+    <div id="row">
+      <aside id="end" class="panel" hidden>
+        <div id="end-caption" class="caption">Atlas Cognita · Europe</div>
+        <h2>Round done</h2>
+        <p id="end-score">35 of 45 on the first try (78%) in 4:12</p>
+        <div class="buttons">
+          <button id="replay" class="primary">Replay misses (10)</button>
+          <button id="again">Play again</button>
+          <button id="to-menu">Menu</button>
+        </div>
+        <h3 id="misses-title">To review</h3>
+        <ul id="misses"></ul>
+      </aside>
+      <div id="mapwrap">
+        <div id="map"></div>
+        <svg id="ticks" aria-hidden="true"></svg>
+        <div id="hud">
+          <div id="hud-tl">
+            <div id="caption" class="caption">Atlas Cognita · Europe</div>
+            <div id="prompt"></div>
+            <div id="feedback"></div>
+          </div>
+          <div id="hud-tr">
+            <div id="progress"><span class="n">12</span><span class="of">/45</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="bar">
+      <span id="mode-tag">Easy</span>
+      <span id="score" title="Right on the first try, this round">82%</span>
+      <span id="timer">1:42</span>
+      <span id="keys">
+        <button id="undo"><kbd>Z</kbd>Undo</button>
+        <button id="idk"><kbd>S</kbd>Skip</button>
+        <button id="pause"><kbd>Esc</kbd>Pause</button>
+      </span>
+    </div>
+  </div>
+
+  <div id="sketch-switch">
+    <div class="row"><span class="muted">Paper</span><span class="seg" data-pick="paper"></span></div>
+    <div class="row"><span class="muted">Answers</span><span class="seg" data-pick="answers"></span></div>
+    <div class="row"><span class="muted">Screen</span><span class="seg" data-pick="screen"></span></div>
+    <div class="row"><span class="muted">Map</span><span class="seg" data-pick="dots"></span><span class="seg" data-pick="outlines"></span></div>
+    <p id="sketch-note"></p>
+    <div id="swatches"></div>
+    <p class="muted small">H hides this box. Hover the map for the hover colour. Keys 1–5 pick the paper.</p>
+  </div>
+
+  <script type="module" src="warm.js"></script>
+</body>
+</html>

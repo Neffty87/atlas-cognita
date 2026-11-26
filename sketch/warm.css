@@ -1,0 +1,26 @@
+/* Warm paper sketch (2026-11-26). Only the sketch's own box; the round
+   screen is the game's app.css. The schemes themselves are in warm.js. */
+
+#sketch-switch {
+  position: fixed; bottom: 52px; right: 16px;
+  background: var(--paper); border: 1px solid var(--rule); padding: 10px 12px;
+  font-size: 12px; display: grid; gap: 6px; z-index: 10; width: min(500px, calc(100vw - 32px));
+}
+#sketch-switch[hidden] { display: none; }
+#sketch-switch .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+#sketch-switch .row > .muted { width: 60px; }
+#sketch-switch button { padding: 3px 7px; }
+#sketch-switch .seg { display: inline-flex; }
+#sketch-switch .seg button + button { border-left-width: 0; }
+#sketch-switch .seg button.pressed { background: var(--look-here); color: var(--on-look-here); border-color: var(--look-here); }
+#sketch-note { margin: 2px 0 0; line-height: 1.45; }
+#sketch-switch .small { margin: 0; }
+
+#swatches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; }
+.sw { display: flex; align-items: center; gap: 6px; white-space: nowrap; min-width: 0; }
+.sw code { margin-left: auto; }
+.sw i { flex: none; width: 16px; height: 16px; border: 1px solid var(--rule); }
+.sw code { font: inherit; color: var(--ink-mid); }
+
+/* the round done screen: the end column beside the still map */
+#end:not([hidden]) { display: block; }

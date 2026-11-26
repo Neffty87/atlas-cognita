@@ -4,6 +4,11 @@
 
 Placeholders, chosen only so the game runs. Each is easy to change.
 
+- **Warm colours (2026-11-26):** `sketch/warm.html`, light only: which
+  paper (A Cream, B Manila, C Butter, D Old atlas, or none), which answer
+  hues (Radix, Warm, Earthy). Nothing goes into the game until Tyler has
+  approved and tested it. See "Warm colours, sketched".
+
 - **Home page (2026-11-26):** round 2 of Plate (`sketch/home.html`, see
   "Home page, round 2"): which dots (none, capitals, cities, both); the
   Info page's wording (all of it, `sketch/info.html`); the repo URL for the
@@ -2867,3 +2872,32 @@ it plays, The map (Equal Earth with circles of equal size on the ground,
 drawn from the real shapes), Data, Built with, Your data, Credit. The
 numbers are counted from the data. Every sentence is the builder's
 placeholder.
+
+## Warm colours, sketched (Tyler, 2026-11-26; waiting on Tyler)
+
+Tyler: a warm colour scheme, light first, "a softer more yellow paper
+look"; not to be implemented until he has approved and tested the colours.
+(This revisits round 5's "no to the yellow paper" and round 6's "greys
+should be neutral": his call.)
+
+`sketch/warm.html` (+ warm.js, warm.css): a still round screen (Europe,
+the game's own app.css and map) with every outcome on it (first try, 2nd
+and 3rd try, missed, the revealed answer), switchable to Hard's plain land,
+the end column, city dots and gaps instead of outlines. A scheme swaps only
+the palette's raw colours (the `--grey-*` names, `--white`, and the answer
+hues in tokens.css), so every role, setting and Hard's plain map behave as
+in the game; implementing one later is a palette change. Swatches with hex
+values in the corner box (H hides it; keys 1-5 pick the paper).
+
+Builder's schemes, made in OKLCH (one hue per scheme, paper and land at the
+game's lightness, ink a warm brown-black instead of grey):
+- **A Cream**: barely yellow, warm white (paper `#f8f4e8`, land `#e8e3d4`).
+- **B Manila**: soft yellow, about twice A (paper `#f8f1db`, land `#eae0c4`).
+- **C Butter**: clearly yellow, a little greener (paper `#f9f1ce`, land `#eae1b3`).
+- **D Old atlas**: B's paper with ochre land, sepia ink (land `#f2ddb9`).
+- Answer hues: **Radix** (now), **Warm** (green `#5d9847`, red `#d0513b`,
+  blue `#2b74bd`), **Earthy** (`#6d8c4d`, `#b85637`, `#37719f`). The 2nd and
+  3rd try reds follow the red, as in the game.
+
+Not sketched yet: dark mode, the stats page's Excel scale, muted colours.
+Checked by screenshot at 1360 x 820.
