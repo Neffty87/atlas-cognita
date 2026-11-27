@@ -1,7 +1,9 @@
-// The only file that talks to storage. Events are sent to the local server,
-// which appends them to log/clicks.jsonl. If the server can't be reached,
-// events wait here in memory and are retried until they get through; the
-// browser itself keeps nothing.
+// The only file that talks to storage. In the desktop app (Tauri, src-tauri/)
+// events go to the app itself, which appends them to clicks.jsonl in the
+// app's data folder; in a browser they go to the local server
+// (tools/serve.py), which appends them to log/clicks.jsonl. If either can't
+// be reached, events wait here in memory and are retried until they get
+// through; the page itself keeps nothing.
 //
 // Delivery is at least once: an event whose POST arrived but whose reply was
 // lost is sent again, and the page-close beacon may repeat a batch already in
@@ -13,10 +15,40 @@ export const STORE_SETTINGS = {
   beaconBytes: 60000,     // per page-close beacon (browsers allow about 64 KB)
 };
 
-export function createStore({ endpoint = '/api/log', fetchFn = (...a) => fetch(...a),
-                              retryMs = 3000, onStatus = () => {},
-                              sendBeacon = (url, data) => navigator.sendBeacon?.(url, data) ?? false,
-                              settings = STORE_SETTINGS } = {}) {
+// The desktop app's own calls (src-tauri/src/main.rs), when the page runs in it.
+const appInvoke = () => globalThis.__TAURI__?.core?.invoke;
+
+// Sending and reading through the desktop app, shaped like the server's
+// replies so the rest of the store doesn't care which one it talks to.
+function appTransport(invoke) {
+  return {
+    fetchFn: async (url, opts) => {
+      if (opts?.method === 'POST') {
+        await invoke('log_append', { events: JSON.parse(opts.body) });
+        return { ok: true, status: 200 };
+      }
+      const text = await invoke('log_read');
+      return { ok: true, status: 200, text: async () => text };
+    },
+    // Page close: the app is still there, so send what's held as a normal
+    // call (it may not finish if the window itself is closing; each answer
+    // was sent the moment it was given, so this is rarely anything).
+    sendBeacon: (url, data) => {
+      data.text().then((body) => invoke('log_append', { events: JSON.parse(body) })).catch(() => {});
+      return true;
+    },
+  };
+}
+
+export function createStore({ invoke = appInvoke(), ...opts } = {}) {
+  const app = invoke && !opts.fetchFn ? appTransport(invoke) : {};
+  return makeStore({ ...app, ...opts });
+}
+
+function makeStore({ endpoint = '/api/log', fetchFn = (...a) => fetch(...a),
+                     retryMs = 3000, onStatus = () => {},
+                     sendBeacon = (url, data) => navigator.sendBeacon?.(url, data) ?? false,
+                     settings = STORE_SETTINGS } = {}) {
   let pending = [];
   let sending = false;
   let retryTimer = null;

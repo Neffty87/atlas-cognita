@@ -9,7 +9,7 @@ import './storage.js';  // moves the old storage keys first
 import { createMap } from './map.js';
 import { createPanels } from './panels.js';
 import { createStore } from './store.js';
-import { loadSet, placesInScope, isWhole, SETS, LAYER_FILES, capitalOf, capitalsOf } from './sets.js';
+import { loadSet, placesInScope, isWhole, SETS, LAYER_FILES, capitalOf, capitalsOf, fetchJson } from './sets.js';
 import { loadSettings, applySettings } from './settings.js';
 import { viewOf, mainShapes, drawnElsewhere } from './layout.js';
 import { readLog, localParts, dayNumber, dayFromNumber, answerOf as answerOfLayer } from './history.js';
@@ -1128,7 +1128,7 @@ async function boot() {
   await Promise.all(SETS.filter((s) => s.id !== set.id).map(async (s) => {
     const have = new Set(['location']);
     await Promise.all(LAYER_FILES.map(async (id) => {
-      try { if ((await fetch(`data/sets/${s.id}/layers/${id}.json`, { method: 'HEAD' })).ok) have.add(id); } catch { /* not there */ }
+      if (await fetchJson(`data/sets/${s.id}/layers/${id}.json`)) have.add(id);
     }));
     layersOf[s.id] = have;
   }));

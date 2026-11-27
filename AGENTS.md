@@ -572,6 +572,23 @@ tools/build_city_candidates.py`
   answer only", now shown on the thumbnail), "Random pin" (was "Pin only");
   Oceania Easy's thumbnail has Australia red (`SAMPLE_RED`, menu.js).
   284 browser tests pass.
+- **2026-11-27: desktop app** (`docs/decisions.md`, "Desktop app"). Tyler:
+  no browser tab, really installed, no Python running; friends (Windows
+  and Mac) download it; public GitHub repo `Neffty87/atlas-cognita`,
+  GPL-3.0. A Tauri 2 shell (`src-tauri/`) around the unchanged pages:
+  `tools/build_app.py` copies the pages, src, data, vendor into `dist/`;
+  the window opens `home.html`; `main.rs` has `log_append` / `log_read`
+  on `clicks.jsonl` in the app data folder (Windows
+  `%APPDATA%\com.atlas-cognita.game\`). `store.js` uses them when
+  `window.__TAURI__` is there, else the server as before. **In the app a
+  missing file comes back 200 with the start page**, so optional data goes
+  through `fetchJson` (sets.js). Info links open in the system browser
+  (opener plugin). Icon is a placeholder (`tools/build_icon.py`). Tyler's
+  log was copied into the app folder on 2026-11-27 (5018 lines); from then
+  on the app's file is his real log. Releases: tag `v*` →
+  `.github/workflows/release.yml` builds Windows + Mac (universal, ad-hoc
+  signed) into a draft release. 286 browser tests pass; the built app was
+  checked over its debugging port (pages, US set, saving, stats).
 
 ## Working agreement
 
@@ -607,7 +624,12 @@ home.html               the home page, the server's "/": src/home.js draws the m
 info.html               the Info page (quizzes, projection figure, sources, credit); src/info.js counts and draws
 index.html              the menu and the rounds: #menu column, #end column, map (+ #ticks, #hud, #menu-preview), bottom #bar
                         (#mode-tag #score #timer, #answer, #keys), saving warning
-play.bat                double-click: starts the server if needed, opens the browser
+src-tauri/              the desktop app (Tauri 2): main.rs (window + log_append/log_read), tauri.conf.json,
+                        capabilities/, icons/ (from app-icon.png, a placeholder: tools/build_icon.py)
+tools/build_app.py      copies the game's files into dist/ (what the app bundles); run by cargo tauri build
+.github/workflows/release.yml  tag v* -> Windows + Mac builds on a draft GitHub release
+LICENSE                 GPL-3.0
+play.bat                double-click: starts the server if needed, opens the browser (the pre-app way)
 tools/make_shortcuts.ps1  makes the Desktop + Start menu "Atlas Cognita" shortcuts to play.bat and
                         removes the old "Geography trainer" ones (rerun if the folder moves)
 src/main.js             boot, screens, wiring (map ↔ game ↔ store, menu); ?set=<name> picks the map set,
@@ -720,7 +742,18 @@ with a script.
 
 ## Running it
 
-- Python 3.13 and git are installed; Node is not. No build step.
+- Python 3.13 and git are installed; Node is not. No build step for the
+  browser version.
+- **Desktop app:** Rust (`~/.cargo/bin`, not on Bash's PATH: `export
+  PATH="$HOME/.cargo/bin:$PATH"`), VS 2022 Build Tools (C++), `cargo tauri`
+  (tauri-cli 2) and `gh` (`/c/Program Files/GitHub CLI/gh.exe`, signed in
+  as Neffty87) are installed. `cargo tauri build` (about 1-2 min after the
+  first) → `src-tauri/target/release/bundle/nsis/*-setup.exe`. **The built
+  app writes Tyler's real log** (the app data folder): to look inside it,
+  start the exe with `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9229`
+  and use the DevTools protocol, but never save test lines there (or copy
+  the file aside first and put it back). Commits use
+  `272967116+Neffty87@users.noreply.github.com` (repo config).
 - **Port 5180 is Tyler's** (play.bat, real log). Claude's `atlas-cognita`
   config in `.claude/launch.json` runs on **5181 with a scratch log**
   (`--log .cache/preview-log.jsonl`). Never point a Claude-run server at

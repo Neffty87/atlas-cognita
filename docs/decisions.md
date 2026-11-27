@@ -4,6 +4,11 @@
 
 Placeholders, chosen only so the game runs. Each is easy to change.
 
+- **App icon (2026-11-27):** a line globe in ink on paper
+  (`tools/build_icon.py` → `src-tauri/app-icon.png`, then `cargo tauri icon
+  src-tauri/app-icon.png`). Also the release notes' wording
+  (`.github/workflows/release.yml`).
+
 - **Warm colours (2026-11-26):** `sketch/warm.html`, light only: which
   paper: **D Old atlas**, answer hues: **Radix** (Tyler, 2026-11-26).
   Built as a fourth theme, **Warm** (see "Warm theme built"). Open: Tyler
@@ -3409,3 +3414,23 @@ bigger city dots part at 5.
   nearest neighbour of Papua New Guinea was Micronesia, too small to see.
   `SAMPLE_RED` in menu.js names a scope's red neighbour; others keep the
   third nearest.
+
+## Desktop app (Tyler, 2026-11-27)
+
+Tyler: playing in a browser tab with a Python server running felt
+inelegant (not installed; a server to keep track of). Priorities: one
+laptop, history stays on it, **friends can download it** (several on Mac,
+the keenest on Windows), unsigned is fine ("Run anyway"), **public GitHub
+repo**, **GPL-3.0**, commits under GitHub's private address (history
+rewritten before the first push).
+
+Built: a **Tauri 2** app. Considered: pywebview + PyInstaller (Python packed
+in an exe, often flagged by antivirus), an installable web app (browser
+storage can be wiped), Electron (heavy, needs Node). The pages are
+unchanged; only `store.js` (save through the app), `sets.js` /
+`stats-page.js` (missing files, see AGENTS.md) and `info.js` (links open in
+the system browser) know about the app. The browser version and
+`serve.py` stay for development and the tests. Settings in the app start
+fresh (its own storage). Mac builds are ad-hoc signed (unsigned apps show
+as "damaged" on Apple Silicon); friends click **Open Anyway** in Privacy &
+Security once. The Mac build hasn't been tried on a Mac.

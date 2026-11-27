@@ -3,15 +3,15 @@
 A geography trainer: a map quiz of countries, capitals, flags and cities.
 (It was called "Geography trainer" until 2026-11-25.)
 
+## Install
+
+Download the installer for Windows or Mac from the
+[Releases page](https://github.com/Neffty87/atlas-cognita/releases) (the
+release notes say what to click the first time: the app isn't signed with
+a paid certificate, so Windows and macOS warn once). Then open
+**Atlas Cognita** like any other app.
+
 ## Play
-
-Double-click **Atlas Cognita** on the desktop, or press the Windows key
-and type "Atlas" (right-click it there to pin it to the taskbar). Both
-run `play.bat`, which starts a small local server (a minimized window called
-"Atlas Cognita server"; close it to stop) and opens the game in your browser.
-
-If the project folder moves or is renamed, remake the shortcuts:
-`powershell -ExecutionPolicy Bypass -File tools\make_shortcuts.ps1`
 
 It opens on the **home page**: the world map with **Play**, **Stats**,
 **Settings** and **Info** (or press 1 to 4). Hover over one to see it on
@@ -65,6 +65,31 @@ typing rounds) or **Menu** leaves a round.
 
 ## Your data
 
-Every answer is saved as a line in `log/clicks.jsonl`. If a red "Not saving"
-box appears, the server isn't running: clicks are held and saved as soon as
-it's back (restart `play.bat`). Nothing important is stored in the browser.
+Every answer is saved as a line in `clicks.jsonl`, on your computer only:
+- **Windows:** `%APPDATA%\com.atlas-cognita.game\clicks.jsonl`
+- **Mac:** `~/Library/Application Support/com.atlas-cognita.game/clicks.jsonl`
+
+Back that file up if you care about your history; uninstalling the app
+leaves it alone. Settings (theme, toggles, last pick) are kept by the app
+separately.
+
+## Building it yourself
+
+The game is plain HTML and JavaScript (no build step); the desktop app is a
+[Tauri](https://tauri.app) shell around it (`src-tauri/`).
+
+- **In a browser, for development:** `python tools/serve.py` and open
+  http://127.0.0.1:5180/ (answers go to `log/clicks.jsonl`; tests at
+  `/tests/`).
+- **The app:** install Rust and, on Windows, Visual Studio's C++ Build
+  Tools; `cargo install tauri-cli --version "^2" --locked`; then
+  `cargo tauri build` in the project folder. The installer lands in
+  `src-tauri/target/release/bundle/`.
+- **A release:** push a tag like `v0.2.0`; GitHub builds Windows and Mac
+  and leaves a draft release to publish (`.github/workflows/release.yml`).
+  Bump the version in `src-tauri/tauri.conf.json` and `Cargo.toml` first.
+
+## Licence
+
+GPL-3.0 (see `LICENSE`). Map data, flags, fonts and libraries keep their own
+licences; the Info page lists them.

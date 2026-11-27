@@ -436,6 +436,32 @@ group('store', () => {
     ok(sent.every((b) => b <= 60), 'a beacon was over the limit: ' + sent);
     eq(store.pending, 5);  // two beacons of two went; the third was refused
   });
+  test('in the desktop app, events go to the app (log_append) and the log comes back from it (log_read)', async () => {
+    const lines = [];
+    const calls = [];
+    const invoke = async (cmd, args) => {
+      calls.push(cmd);
+      if (cmd === 'log_append') { lines.push(...args.events); return args.events.length; }
+      if (cmd === 'log_read') return lines.map((e) => JSON.stringify(e)).join('\n') + '\n';
+      throw new Error('unknown command ' + cmd);
+    };
+    const store = createStore({ invoke });
+    await store.save({ n: 1 });
+    await store.save({ n: 2 });
+    eq([store.pending, await store.loadEvents()], [0, [{ n: 1 }, { n: 2 }]]);
+    eq(calls, ['log_append', 'log_append', 'log_read']);
+  });
+  test('in the desktop app, a failed save is held and retried like a server that is down', async () => {
+    let up = false;
+    const got = [];
+    const invoke = async (cmd, args) => { if (!up) throw new Error('down'); got.push(...args.events); };
+    const store = createStore({ invoke, retryMs: 20 });
+    await store.save({ n: 1 });
+    eq([store.saving, store.pending], [false, 1]);
+    up = true;
+    await wait(60);
+    eq([store.saving, store.pending, got], [true, 0, [{ n: 1 }]]);
+  });
   test('the log parser skips blank and damaged lines', () => {
     eq(parseLog('{"a":1}\n\n{broken\r\n{"b":2}\n'), [{ a: 1 }, { b: 2 }]);
   });

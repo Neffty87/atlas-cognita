@@ -1,0 +1,21 @@
+[package]
+name = "atlas-cognita"
+version = "0.1.0"
+description = "Atlas Cognita, a geography trainer"
+edition = "2021"
+license = "GPL-3.0-only"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+# preserve_order: log lines keep their fields in the order the game wrote them
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

@@ -8,6 +8,17 @@ import { loadSettings, applySettings } from './settings.js';
 const d3 = window.d3;
 applySettings(loadSettings());
 
+// In the desktop app, web links open in the system browser, not in the app.
+const invoke = window.__TAURI__?.core?.invoke;
+if (invoke) {
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest?.('a[href^="http"]');
+    if (!a) return;
+    e.preventDefault();
+    invoke('plugin:opener|open_url', { url: a.href }).catch(() => {});
+  });
+}
+
 const [world, us] = await Promise.all([loadSet('world'), loadSet('us')]);
 const countries = placesInScope(world, 'world');
 const capitals = world.capitalTargets.filter((t) => t.askable);

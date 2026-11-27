@@ -17,6 +17,11 @@ const SETS_ROOT = new URL('../data/sets/', import.meta.url);
 // images are layers/flags/<id>.svg, flagUrl), city (tools/build_cities.py: the world's
 // cities, World only)
 export const LAYER_FILES = ['capital', 'flag', 'city'];
+
+// A data file that may not be there, or null. The server answers a missing
+// file 404; the desktop app (Tauri) answers it with its start page, status
+// 200 and labelled JSON, so only a file that reads as JSON counts.
+export const fetchJson = (url) => fetch(url).then((res) => (res.ok ? res.json() : null)).catch(() => null);
 // `under`: where the menu's Where tree puts a set: a region one level down
 // inside another set's scope (`as` is its own scope; `label` its name there).
 export const SETS = [
@@ -46,7 +51,7 @@ export async function loadSet(name, root = SETS_ROOT) {
     if (!res.ok) throw new Error(`map set "${name}": ${file} not found (${res.status})`);
     return res.json();
   };
-  const optional = (file) => fetch(new URL(file, dir)).then((res) => (res.ok ? res.json() : null), () => null);
+  const optional = (file) => fetchJson(new URL(file, dir));
   const [info, shapes, pins, lakes, ...layerFiles] = await Promise.all([
     get('places.json'), get('shapes.geo.json'), optional('pins.json'), optional('lakes.geo.json'),
     ...LAYER_FILES.map((id) => optional(`layers/${id}.json`)),

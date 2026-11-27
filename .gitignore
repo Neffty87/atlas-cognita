@@ -3,3 +3,9 @@ log/clicks.jsonl
 # Downloaded Natural Earth source files (tools/build_data.py fetches them again).
 .cache/
 __pycache__/
+# The desktop app's build output (tools/build_app.py, cargo tauri build).
+dist/
+src-tauri/target/
+src-tauri/gen/
+# Tyler's own reference images: not for the public repo.
+visual-inspiration/

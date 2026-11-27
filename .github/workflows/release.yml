@@ -1,0 +1,62 @@
+# Builds the desktop app on GitHub's machines when a version tag (v0.1.0, ...)
+# is pushed: a Windows installer and a Mac app (Apple Silicon and Intel in
+# one). Both land on a DRAFT release; nothing is public until the draft is
+# published on GitHub.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  build:
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            args: ''
+          - platform: macos-latest
+            args: --target universal-apple-darwin
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: Atlas Cognita ${{ github.ref_name }}
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }}
+          releaseBody: |
+            ## Download
+
+            - **Windows:** `Atlas.Cognita_..._x64-setup.exe`
+            - **Mac:** `Atlas.Cognita_..._universal.dmg` (Apple Silicon and Intel)
+
+            ## First time opening it
+
+            The app isn't signed with a paid certificate, so both systems warn you once.
+
+            **Windows:** run the installer. If a blue "Windows protected your PC" box appears, click **More info**, then **Run anyway**.
+
+            **Mac:** open the `.dmg` and drag Atlas Cognita into Applications, then open it. When macOS says it can't check the app, click **Done**, go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to Atlas Cognita. After that it opens normally.
+
+            Your answers are saved on your own computer only.

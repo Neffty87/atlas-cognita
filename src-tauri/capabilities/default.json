@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The game window: Tauri's basics, and opening web links in the system browser",
+  "windows": ["main"],
+  "permissions": ["core:default", "opener:default"]
+}
