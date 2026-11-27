@@ -3397,3 +3397,15 @@ there are almost none. The stats page's bigger city dots part at 4 px.
 
 Then (same day) Tyler: 4 px, not 3. `pointSpreadPx` is 4; the stats page's
 bigger city dots part at 5.
+
+## Menu thumbnail wording, Oceania's red (Tyler, 2026-11-27)
+
+- **"Last answer stays"** (was "Last answer only"), and it now shows on the
+  thumbnail too, so Normal reads "2 tries · Last answer stays" there (it was
+  hidden as a plain tag). Same words wherever the latest answer stays
+  coloured until the next (Capitals Hard too).
+- **"Random pin"** (was "Pin only") for Countries Type Hard.
+- **Oceania Easy's thumbnail shows Australia red** (2nd try): the third
+  nearest neighbour of Papua New Guinea was Micronesia, too small to see.
+  `SAMPLE_RED` in menu.js names a scope's red neighbour; others keep the
+  third nearest.

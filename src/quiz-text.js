@@ -63,7 +63,7 @@ function ruleTags(rules, typed, { borders = true, marked = null, near = false, c
   if (near) tags.push('Near misses OK');
   if (rules.place || (rules.placeKm && !typed)) tags.push(`Within ${rules.placeKm} km`);
   const c = colours !== undefined ? colours
-    : rules.lockAnswered ? 'Answers stay' : rules.fadeLatest ? 'Last answer fades' : 'Last answer only';
+    : rules.lockAnswered ? 'Answers stay' : rules.fadeLatest ? 'Last answer fades' : 'Last answer stays';
   if (c) tags.push(c);
   return tags;
 }
@@ -72,7 +72,7 @@ const countries = {
   boxHint: 'Name, then Enter',
   thumb: ({ n, typed, name }, b) => (typed ? `Name this ${n.one}` : `Click on ${b(name)}`),
   tags: (rules, typed) => ruleTags(rules, typed, {
-    marked: typed && rules.pin ? 'Pin only' : null, near: Boolean(rules.bufferPx) && !typed,
+    marked: typed && rules.pin ? 'Random pin' : null, near: Boolean(rules.bufferPx) && !typed,
   }),
   task: (n, qtype, mode) => (qtype === 'locate' ? `A ${n.one} is named. Click it on the map.`
     : mode === 'hard' ? `A pin is shown on plain land. Type the ${n.one} it's in.`

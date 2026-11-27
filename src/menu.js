@@ -47,7 +47,7 @@ const WHAT = LAYERS.map((id) => ({ id, name: (n) => quizOf(id).label(n) }));
 // tag under it): each quiz's task (quiz-text.js). n: the set's noun.
 const taskOf = (n, c) => textOf(c.layer).task(n, c.qtype, c.mode);
 // The tags worth a place on the thumbnail: what differs from the plainest round.
-const PLAIN_TAGS = new Set(['Borders', 'Capitals shown', 'Cities shown', 'Last answer only']);
+const PLAIN_TAGS = new Set(['Borders', 'Capitals shown', 'Cities shown']);
 
 // The question each region's thumbnail asks (its earlier answers are its
 // nearest neighbours). A scope not listed asks the place nearest its middle.
@@ -55,6 +55,10 @@ const SAMPLE = {
   world: 'BRA', africa: 'KEN', asia: 'MNG', europe: 'POL', 'north-america': 'MEX',
   'south-america': 'PER', oceania: 'PNG', all: 'US-CO',
 };
+// The neighbour shown missed (2nd-try red) in an Easy thumbnail, where the
+// nearest third one is too small to see (Tyler, 2026-11-27: Oceania's was
+// Micronesia). Not listed: the third nearest.
+const SAMPLE_RED = { oceania: 'AUS' };
 const CITY_SAMPLE = {
   world: 'city:tokyo', africa: 'city:nairobi', asia: 'city:tokyo', europe: 'city:paris',
   'north-america': 'city:chicago', 'south-america': 'city:buenos-aires', oceania: 'city:sydney',
@@ -79,6 +83,14 @@ function nearest(list, from, k) {
   const at = from.anchor ?? from.at;
   const d = (p) => window.d3.geoDistance(at, p.anchor ?? p.at);
   return list.filter((p) => p.id !== from.id).sort((a, b) => d(a) - d(b)).slice(0, k);
+}
+
+// A thumbnail's earlier answers: the three nearest countries, or the two
+// nearest and the scope's SAMPLE_RED third (drawn red in Easy).
+function nearestDone(list, from, scopeId) {
+  const red = list.find((p) => p.id === SAMPLE_RED[scopeId] && p.id !== from.id);
+  if (!red) return nearest(list, from, 3);
+  return [...nearest(list.filter((p) => p !== red), from, 2), red];
 }
 
 export function createMenu({ set: pageSet, loadSet, choice, pausedLayers = new Set(), trackingPaused = () => false, onPlay, onStats, onHome = () => { location.href = 'home.html'; } }) {
@@ -408,12 +420,12 @@ export function createMenu({ set: pageSet, loadSet, choice, pausedLayers = new S
       markDone(nearest(cities, set.cityById.get(sample), 3));
       if (typed) map.mark(sample, 'asked');
     } else if (c.layer === 'capital') {
-      const near = nearest(placesInScope(set, scope.id), set.byId.get(sample), 3);
+      const near = nearestDone(placesInScope(set, scope.id), set.byId.get(sample), scope.id);
       points = rules.points ? placesInScope(set, scope.id, 'capital').map((t) => ({ id: t.id, lonLat: t.capital.at })) : null;
       if (!typed) markDone(near);
       else { map.mark(sample, 'asked'); markDone(near.slice(0, 1)); }
     } else {
-      markDone(nearest(placesInScope(set, scope.id), set.byId.get(sample), 3));
+      markDone(nearestDone(placesInScope(set, scope.id), set.byId.get(sample), scope.id));
       if (typed && rules.pin) map.setPin(pinSpots(set, sample)[0]);
       else if (typed) map.mark(sample, 'asked');
     }

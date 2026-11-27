@@ -568,6 +568,10 @@ tools/build_city_candidates.py`
   instead capital and city dots nearly on top of each other (under 4 px)
   are nudged apart just enough to show both (map.js `spreadPoints`,
   `setPointSpread`; clicks that place a spot are still judged by true spots).
+- **2026-11-27: menu thumbnail wording**: "Last answer stays" (was "Last
+  answer only", now shown on the thumbnail), "Random pin" (was "Pin only");
+  Oceania Easy's thumbnail has Australia red (`SAMPLE_RED`, menu.js).
+  284 browser tests pass.
 
 ## Working agreement
 
