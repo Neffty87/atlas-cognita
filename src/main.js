@@ -324,6 +324,9 @@ function show(screen) {
     plain: screen === 'game' && !round.settings.borders,
     hidePoints: screen === 'game' && Boolean(round.settings.place || round.settings.hidePoints),
   });
+  // Touching dots are drawn spread apart (map.js), except while they're
+  // hidden: a dot shown then (asked, answered) sits on its own spot.
+  map.setPointSpread(screen === 'game' && round && (round.settings.place || round.settings.hidePoints) ? 0 : null);
   $('#answer').hidden = !(screen === 'game' && typingRound());
   $('#flags').hidden = !(screen !== 'menu' && round && onBoard());
   if (screen === 'menu') board?.clear();

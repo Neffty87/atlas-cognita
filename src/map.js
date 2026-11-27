@@ -21,7 +21,10 @@
 // that belong to a place: they carry its id, so its marks and styles show
 // on them. Each has a click area cut between neighbours like the dots'
 // (app.css leaves it off for now: the capitals are only looked at).
-// resolvePoint judges a click by its distance to them.
+// resolvePoint judges a click by its distance to them (their true spots).
+// Points that would touch on screen are drawn spread apart (spreadPoints),
+// each with a hairline (.leader) back to its true spot; zooming in gives
+// them room, and they slide home.
 
 export const MAP_SETTINGS = {
   dotBelowPx: 10,      // an area whose size (square root of its area) is below this gets a dot
@@ -34,6 +37,8 @@ export const MAP_SETTINGS = {
   pointShape: 'circle',   // 0.8 x pointRadius across the middle (2.8 px; Tyler, 2026-11-22), or 'diamond', 'ringed' (a circle with a pip)
   pipRadius: 1.3,      // the dot in the middle of a 'ringed' point
   pointHitRadius: 11,  // click area around a point, in screen pixels
+  pointSpreadPx: 8,    // points closer than this on screen are pushed apart, with a hairline back to
+                       // their true spot (Tyler, 2026-11-27: capitals overlap; a resting dot is ~7 px)
   padding: 16,         // space around a fitted view, in pixels
   clickSlopPx: 4,      // a drag shorter than this still counts as a click
   // Marks that draw an outline (in the stylesheets), lowest first: a place
@@ -353,6 +358,14 @@ export function createMap(container, { places, shapes, lakes = null, settings = 
     drawPoints();
   }
 
+  // How far apart points are drawn (null: MAP_SETTINGS.pointSpreadPx; 0:
+  // at their true spots, as in rounds that hide the points).
+  let pointSpread = null;
+  function setPointSpread(px) {
+    pointSpread = px;
+    drawPoints();
+  }
+
   function setPoints(list) {
     points = (list || []).map(({ id, lonLat }) => ({ id, lonLat: [lonLat[0], lonLat[1]] }));
     drawPoints();
@@ -372,25 +385,26 @@ export function createMap(container, { places, shapes, lakes = null, settings = 
   }
 
   function drawPoints() {
-    const shown = pointsOnScreen();
+    const shown = spreadPoints(pointsOnScreen(), pointSpread ?? settings.pointSpreadPx ?? MAP_SETTINGS.pointSpreadPx);
     const cells = hitCells(shown, pointHitRadius ?? settings.pointHitRadius ?? MAP_SETTINGS.pointHitRadius, [-60, -60, width + 60, height + 60], d3);
     const next = new Map();
-    shown.forEach(({ id, x, y }, i) => {
+    shown.forEach(({ id, x, y, x0, y0 }, i) => {
       let g = pointEls.get(id);
       if (!g) {
         g = document.createElementNS(SVG_NS, 'g');
         g.setAttribute('data-id', id);
-        g.innerHTML = '<path class="hit"></path><path class="mark"></path><circle class="pip"></circle>';
+        g.innerHTML = '<path class="leader"></path><path class="hit"></path><path class="mark"></path><circle class="pip"></circle>';
         pointLayer.node().appendChild(g);
       }
       g.setAttribute('class', ['point', ...(marks.get(id) || [])].join(' '));
       applyStyle(g, id);
-      g.children[1].setAttribute('d', pointMark(pointShape, x, y, settings.pointRadius ?? MAP_SETTINGS.pointRadius));
-      const pip = g.children[2];
+      g.children[0].setAttribute('d', leaderPath(x0, y0, x, y));
+      g.children[2].setAttribute('d', pointMark(pointShape, x, y, settings.pointRadius ?? MAP_SETTINGS.pointRadius));
+      const pip = g.children[3];
       pip.setAttribute('cx', x);
       pip.setAttribute('cy', y);
       pip.setAttribute('r', pointShape === 'ringed' ? settings.pipRadius ?? MAP_SETTINGS.pipRadius : 0);
-      g.firstChild.setAttribute('d', 'M' + cells[i].map((pt) => pt.join(',')).join('L') + 'Z');
+      g.children[1].setAttribute('d', 'M' + cells[i].map((pt) => pt.join(',')).join('L') + 'Z');
       next.set(id, g);
     });
     for (const [id, g] of pointEls) if (!next.has(id)) g.remove();
@@ -692,7 +706,7 @@ export function createMap(container, { places, shapes, lakes = null, settings = 
   return {
     element: svg.node(),
     setView, setZoomable, resetZoom, ensureVisible, ensureVisibleAt, zoomAround, zoomAt, zoomAtBase, kmPerPx, lookAt, setTransform, setPin, ripple,
-    setPoints, resolvePoint, setPointShape, setPointHitRadius,
+    setPoints, resolvePoint, setPointShape, setPointHitRadius, setPointSpread,
     get points() { return points.map((p) => ({ id: p.id, lonLat: p.lonLat.slice() })); },
     baseXY: (lonLat) => (projection ? projection(lonLat) : null),  // [x, y] at zoom 1
     sizeOf: (id) => base.get(id)?.size,                             // √area in px at zoom 1
@@ -721,6 +735,58 @@ export function diamond(x, y, r) {
 
 // A point's mark in a shape (MAP_SETTINGS.pointShape): a diamond, or a
 // circle a little smaller across, so the two weigh about the same.
+// Points spread apart so none is closer than `gap` px to another (Tyler,
+// 2026-11-27, instead of close-up panels): every pair too close is pushed
+// apart along the line between them, half each, a few rounds over (a cluster
+// opens out); two on one spot part in a direction fixed by their ids. Only
+// points that touch move, and only as far as they must. Returns the points
+// with x, y (where to draw) and x0, y0 (their true spot).
+export function spreadPoints(points, gap, { rounds = 30 } = {}) {
+  const out = points.map((p) => ({ ...p, x0: p.x, y0: p.y }));
+  if (!(gap > 0) || out.length < 2) return out;
+  const angle = (a, b) => {
+    let h = 7;
+    for (const c of a + '|' + b) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    return ((h % 360) * Math.PI) / 180;
+  };
+  for (let r = 0; r < rounds; r++) {
+    const grid = new Map();
+    out.forEach((p, i) => {
+      const k = Math.floor(p.x / gap) + ',' + Math.floor(p.y / gap);
+      if (!grid.has(k)) grid.set(k, []);
+      grid.get(k).push(i);
+    });
+    let moved = false;
+    out.forEach((p, i) => {
+      const cx = Math.floor(p.x / gap), cy = Math.floor(p.y / gap);
+      for (let dx = -1; dx <= 1; dx++) {
+        for (let dy = -1; dy <= 1; dy++) {
+          for (const j of grid.get((cx + dx) + ',' + (cy + dy)) || []) {
+            if (j <= i) continue;
+            const q = out[j];
+            let ux = q.x - p.x, uy = q.y - p.y;
+            const d = Math.hypot(ux, uy);
+            if (d >= gap - 0.05) continue;
+            if (d < 1e-6) { const a = angle(p.id, q.id); ux = Math.cos(a); uy = Math.sin(a); } else { ux /= d; uy /= d; }
+            const push = (gap - d) / 2 + 0.05;
+            p.x -= ux * push; p.y -= uy * push;
+            q.x += ux * push; q.y += uy * push;
+            moved = true;
+          }
+        }
+      }
+    });
+    if (!moved) break;
+  }
+  return out;
+}
+
+// The hairline from a point's true spot to where it's drawn (empty when it
+// hasn't moved, or barely).
+export function leaderPath(x0, y0, x, y) {
+  return Math.hypot(x - x0, y - y0) < 1.5 ? '' : `M${x0.toFixed(1)},${y0.toFixed(1)}L${x.toFixed(1)},${y.toFixed(1)}`;
+}
+
 export function pointMark(shape, x, y, r) {
   if (shape === 'diamond') return diamond(x, y, r);
   const c = r * 0.8;

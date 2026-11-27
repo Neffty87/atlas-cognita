@@ -564,7 +564,10 @@ tools/build_city_candidates.py`
   it be picked (`whereHas` in menu.js); **stats playground**
   `sketch/playground.html` frames `stats.html?fake&seed&days&skill`, which
   reads no log and draws made-up play from `src/fake-log.js`. Capitals'
-  close-up panels (Rome, Kinshasa, Jerusalem; `layerPanels`) are removed.
+  close-up panels (Rome, Kinshasa, Jerusalem; `layerPanels`) are removed;
+  instead touching capital and city dots are drawn spread apart with a
+  hairline home (map.js `spreadPoints`, `setPointSpread`; clicks that place
+  a spot are still judged by true spots).
 
 ## Working agreement
 

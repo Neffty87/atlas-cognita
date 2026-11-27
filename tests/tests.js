@@ -12,7 +12,7 @@ import { createStore, parseLog, STORE_SETTINGS } from '../src/store.js';
 import { loadSet, placesInScope, pinSpots, flagOf, capitalsOf, SETS, chosenSet, rememberSet } from '../src/sets.js';
 import { drawnElsewhere, mainShapes, panelsOf } from '../src/layout.js';
 import { createNames, createCapitalNames, createCityNames, nameKey, editDistance, ALIASES } from '../src/names.js';
-import { createMap, MAP_SETTINGS, clipConvex, hitCells, distanceToRings } from '../src/map.js';
+import { createMap, MAP_SETTINGS, clipConvex, hitCells, distanceToRings, spreadPoints, leaderPath } from '../src/map.js';
 import { DEFAULT_SETTINGS, SETTINGS_KEY, TOGGLES, cleanSettings, loadSettings, saveSettings, applySettings } from '../src/settings.js';
 import { edgeTicks } from '../src/ticks.js';
 import { moveOldKeys, readKey, writeKey } from '../src/storage.js';
@@ -615,6 +615,24 @@ group('map: clicks with a buffer', () => {
     eq(worldMap.resolveClick('FRA', p, { bufferPx: 8, prefer: 'DEU' }), { id: 'DEU', near: true });
     eq(worldMap.resolveClick('FRA', p, { bufferPx: 8, prefer: 'ESP' }), { id: 'FRA', near: false });
     eq(worldMap.resolveClick(null, p, { bufferPx: 8, prefer: 'ESP' }).id, 'FRA');  // on French land: nearest is France
+  });
+});
+
+group('map: points that touch are spread apart (2026-11-27)', () => {
+  const far = (pts, gap) => pts.every((p, i) => pts.every((q, j) => i >= j || Math.hypot(p.x - q.x, p.y - q.y) >= gap - 0.1));
+  test('points with room stay where they are, with no hairline', () => {
+    const out = spreadPoints([{ id: 'a', x: 10, y: 10 }, { id: 'b', x: 30, y: 10 }], 8);
+    eq(out.map((p) => [p.x, p.y, p.x0, p.y0]), [[10, 10, 10, 10], [30, 10, 30, 10]]);
+    eq(leaderPath(10, 10, 10, 10), '');
+  });
+  test('two on one spot part, the same way every time; a tight cluster opens out', () => {
+    const two = spreadPoints([{ id: 'ITA', x: 50, y: 50 }, { id: 'VAT', x: 50, y: 50 }], 8);
+    ok(far(two, 8), 'still touching');
+    eq(spreadPoints([{ id: 'ITA', x: 50, y: 50 }, { id: 'VAT', x: 50, y: 50 }], 8), two);
+    const cluster = spreadPoints(['a', 'b', 'c', 'd', 'e', 'f'].map((id, i) => ({ id, x: 100 + i * 1.5, y: 100 + (i % 2) })), 8);
+    ok(far(cluster, 8), 'a cluster still touches');
+    ok(cluster.every((p) => Math.hypot(p.x - p.x0, p.y - p.y0) < 20), 'a point went too far');
+    ok(leaderPath(cluster[0].x0, cluster[0].y0, cluster[0].x, cluster[0].y).startsWith('M'), 'no hairline');
   });
 });
 
@@ -2000,6 +2018,14 @@ group('capitals: a round on the game page', () => {
       await start(scope, null, 'easy');
       eq(doc().querySelectorAll('.island-panel').length, panelsOf(world, scope, 'location').filter((d) => !d.inset).length);
     }
+  });
+  test('touching capitals are drawn apart with a hairline home: Rome and the Vatican on the Europe map (2026-11-27)', async () => {
+    await start('europe', ['ITA', 'VAT', 'FRA'], 'easy');
+    const centre = (id) => { const b = $f(`#map .point[data-id="${id}"] .mark`).getBBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+    const [a, v] = [centre('ITA'), centre('VAT')];
+    ok(Math.hypot(a[0] - v[0], a[1] - v[1]) >= MAP_SETTINGS.pointSpreadPx - 0.2, 'Rome and the Vatican still touch');
+    ok(['ITA', 'VAT'].every((id) => $f(`#map .point[data-id="${id}"] .leader`).getAttribute('d')), 'no hairline');
+    eq($f('#map .point[data-id="FRA"] .leader').getAttribute('d'), '');   // Paris has room
   });
   test('Normal: the country is shown with every capital marked; type the capital', async () => {
     await start('asia', ['KWT', 'JPN'], 'normal');

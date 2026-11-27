@@ -157,6 +157,7 @@ body[data-screen="game"]:not([data-q="name"]) .dot:not(.tint-1, .tint-2, .tint-3
    colour. The asked or shown one is that big and the only blue, with a
    white edge; a shown one pulses. A wrong click flashes it red. */
 .point .hit { fill: none; pointer-events: none; }
+.point .leader { fill: none; stroke: var(--map-point-ring); stroke-width: 0.75px; pointer-events: none; }  /* back to a spread dot's true spot (map.js spreadPoints) */
 .point .pip { fill: var(--map-border); pointer-events: none; }  /* a 'ringed' point's middle dot (map.js pointShape) */
 .point .mark {
   fill: var(--map-point); stroke: var(--map-point-ring); stroke-width: var(--map-point-ring-w); pointer-events: none;
@@ -186,7 +187,7 @@ body[data-screen="game"] .point.hovered:not(.tint-1, .tint-2, .tint-3, .tint-mis
 }
 /* Hard: the capital being placed stays hidden until it's answered or shown;
    placing clicks anywhere on the map. */
-:root[data-points="hidden"] .point:not(.tint-1, .tint-2, .tint-3, .tint-miss, .wrong, .reveal) .mark { display: none; }
+:root[data-points="hidden"] .point:not(.tint-1, .tint-2, .tint-3, .tint-miss, .wrong, .reveal) :is(.mark, .leader) { display: none; }
 body[data-placing] #map, body[data-placing] .island-panel { cursor: crosshair !important; }
 
 /* ----- cities (html[data-layer="city"]; Tyler, 2026-11-25) -----

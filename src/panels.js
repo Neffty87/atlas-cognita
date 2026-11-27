@@ -17,7 +17,7 @@
 // only place its state is drawn: it is always shown, [I] leaves it alone,
 // and it has no dashed area on the main map.
 
-import { createMap, MAP_SETTINGS, hitCells, pointMark } from './map.js';
+import { createMap, MAP_SETTINGS, hitCells, pointMark, spreadPoints, leaderPath } from './map.js';
 import { PANEL_SETTINGS, ISLAND_COUNTRIES, panelsOf } from './layout.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -133,9 +133,9 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
   }
 
   // The point a click counts as, by distance (map.resolvePoint's rule, on
-  // the panel's own drawn spots).
+  // the points' true spots in the panel, not where a spread draws them).
   function pointAt(p, xy, bufferPx, prefer) {
-    const d = (q) => Math.hypot(q.x - xy[0], q.y - xy[1]);
+    const d = (q) => Math.hypot((q.x0 ?? q.x) - xy[0], (q.y0 ?? q.y) - xy[1]);
     const r = MAP_SETTINGS.pointRadius;
     const asked = p.pointXY.find((q) => q.id === prefer);
     if (asked && d(asked) <= bufferPx) return { id: prefer, near: d(asked) > r };
@@ -211,13 +211,15 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
       if (xy) p.pointXY.push({ id, x: xy[0], y: xy[1] });
     }
     const [W, H] = p.map.size;
+    p.pointXY = spreadPoints(p.pointXY, MAP_SETTINGS.pointSpreadPx);   // apart like the main map's
     const cells = hitCells(p.pointXY, MAP_SETTINGS.pointHitRadius, [-20, -20, W + 20, H + 20], d3);
-    p.pointXY.forEach(({ id, x, y }, i) => {
+    p.pointXY.forEach(({ id, x, y, x0, y0 }, i) => {
       const g = document.createElementNS(SVG_NS, 'g');
       g.setAttribute('data-id', id);
-      g.innerHTML = '<path class="hit"></path><path class="mark"></path>';
-      g.firstChild.setAttribute('d', 'M' + cells[i].map((pt) => pt.join(',')).join('L') + 'Z');
-      g.lastChild.setAttribute('d', pointMark(MAP_SETTINGS.pointShape, x, y, MAP_SETTINGS.pointRadius));
+      g.innerHTML = '<path class="leader"></path><path class="hit"></path><path class="mark"></path>';
+      g.children[0].setAttribute('d', leaderPath(x0, y0, x, y));
+      g.children[1].setAttribute('d', 'M' + cells[i].map((pt) => pt.join(',')).join('L') + 'Z');
+      g.children[2].setAttribute('d', pointMark(MAP_SETTINGS.pointShape, x, y, MAP_SETTINGS.pointRadius));
       svg.insertBefore(g, svg.querySelector('.pin'));  // under the pin
       p.pointEls.set(id, g);
       p.ids.add(id);

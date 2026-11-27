@@ -3362,3 +3362,25 @@ Vatican 4, Kinshasa / Brazzaville 9, Kotte / Colombo 11, Ramallah / East
 Jerusalem 13, Jerusalem / Ramallah 14, Mbabane / Lobamba 18), so they
 overlap even on a region's map. Options put to Tyler: see the next entry
 once he picks.
+
+### Touching dots spread apart (Tyler, 2026-11-27: option A)
+
+Options were A spread touching dots apart, B split dots for one country's
+capitals, C a magnifier, D nothing new; Tyler picked A.
+
+- **map.js `spreadPoints`:** points (capitals, cities) closer than
+  `MAP_SETTINGS.pointSpreadPx` (8 px; a resting dot is about 7) on screen are
+  pushed apart along the line between them, half each, until none touch; two
+  on one spot part in a direction fixed by their ids. Only touching dots move,
+  only as far as they must. Worked out again on every redraw (zoom), so
+  zooming in gives them room and they slide home.
+- **A hairline** (`.leader`, the dot's edge colour, 0.75 px) runs from a
+  moved dot back to its true spot.
+- **Clicks:** a dot's click area follows where it's drawn (Cities Click
+  Easy and Normal, the stats page). Placing a capital (Hard) and Cities
+  Click Hard are still judged by true spots, in panels too.
+- **Not spread** while a round hides its dots (Cities Hard, Capitals Hard's
+  placing), so a dot shown then sits on its spot; the end screen spreads
+  them. Island panels spread theirs too. The stats page spreads cities by
+  13 px (drawn bigger there).
+- Placeholders: 8 px, the hairline's look.
