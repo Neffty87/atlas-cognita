@@ -3128,7 +3128,7 @@ group('home page', () => {
       [['1', 'Play', 'index.html'], ['2', 'Stats', 'stats.html'], ['3', 'Settings', null], ['4', 'Info', 'info.html']]);
     const n = W().home.N;
     eq($f('.plate-num').textContent, String(n.today).padStart(3, '0'));
-    ok($f('.plate-facts').textContent.includes(`${n.total.toLocaleString()} asked in all`), $f('.plate-facts').textContent);
+    ok($f('.plate-facts').textContent.includes(`${n.total.toLocaleString()} total asks`), $f('.plate-facts').textContent);
     eq([$f('.plate-bar').getBoundingClientRect().height, $f('.readout').textContent], [42, '']);
   });
   test('the mouse on the map: the lat/long in the bar, also through the title and round the entries', async () => {

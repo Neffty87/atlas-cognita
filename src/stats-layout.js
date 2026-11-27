@@ -560,14 +560,22 @@ function showTip(e, ...lines) {
 const hideTip = () => { tip().hidden = true; };
 
 // The calendar ignores the time filter (always the last year, like the stats
-// page's); a click on a day shows only that day everywhere.
+// page's); a click on a day shows only that day everywhere. A day played
+// only in modes or question types the filters hide is grey, so it doesn't
+// look unplayed (Tyler, 2026-11-27).
 function drawCalendar(view) {
   const box = sec('t-cal'), plot = $('.plot', box);
   $('h2', box).textContent = calTitle(view);
-  const all = S.applyFilter(g.history, g.set, g.filterArgs({ withTime: false }));
+  const args = g.filterArgs({ withTime: false });
+  const all = S.applyFilter(g.history, g.set, args);
   const keys = mixKeys();
   const byDay = new Map();
   for (const a of all.asks) { if (!byDay.has(a.day)) byDay.set(a.day, []); byDay.get(a.day).push(a); }
+  const shownAsks = new Set(all.asks);
+  const hiddenByDay = new Map();
+  for (const a of S.applyFilter(g.history, g.set, { ...args, modes: null, qtype: ['locate', 'name'] }).asks) {
+    if (!shownAsks.has(a)) hiddenByDay.set(a.day, (hiddenByDay.get(a.day) ?? 0) + 1);
+  }
   const tNum = dayNumber(g.today), monday = tNum - ((tNum + 3) % 7), weeks = 53, start = monday - (weeks - 1) * 7;
   const left = 30, top = 18, gap = 3;
   const W = Math.max(plot.clientWidth, 400);
@@ -575,7 +583,7 @@ function drawCalendar(view) {
   const days = [];
   for (let n = start; n < start + weeks * 7; n++) {
     const day = dayFromNumber(n), asks = byDay.get(day) ?? [];
-    days.push({ n, day, asks, v: n > tNum || !asks.length ? null : measure(view, asks, keys) });
+    days.push({ n, day, asks, hidden: hiddenByDay.get(day) ?? 0, v: n > tNum || !asks.length ? null : measure(view, asks, keys) });
   }
   const vals = days.map((d) => d.v).filter((v) => v !== null && (view === 'rate' || view === 'speed' || v > 0));
   const range = S.stretch(vals);
@@ -602,14 +610,14 @@ function drawCalendar(view) {
       a = vals.length > 1 ? range.at(d.v) : 1;
       if (view === 'speed') a = 1 - a;  // fast is green
       if (view === 'rate' || view === 'speed') { cls += a >= 0.5 ? ' half-hi' : ' half-lo'; a = a >= 0.5 ? (a - 0.5) * 2 : a * 2; } else cls += ' amt';
-    } else if (d.asks.length) cls += ' played';
+    } else if (d.asks.length || d.hidden) cls += ' played';
     if (g.state.day === d.day) cls += ' picked';
     if (d.n === tNum) cls += ' today';
     svg.append('rect').attr('class', cls).style('--a', a === null ? null : a.toFixed(3))
       .attr('x', left + w * (cell + gap)).attr('y', top + row * (cell + gap)).attr('width', cell).attr('height', cell).attr('rx', 2)
       .on('mousemove', (e) => showTip(e, new Date(d.day + 'T12:00:00Z').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }),
-        d.asks.length ? `${calTitle(view).split(',')[0].replace(' by day', '')}: ${fmtView(view, d.v)}` : 'not played',
-        d.asks.length ? `${num(d.asks.length)} asks` : ''))
+        d.asks.length ? `${calTitle(view).split(',')[0].replace(' by day', '')}: ${fmtView(view, d.v)}` : d.hidden ? 'nothing in these filters' : 'not played',
+        [d.asks.length ? `${num(d.asks.length)} asks` : '', d.hidden ? `${num(d.hidden)} more in modes or answers not shown` : ''].filter(Boolean).join(' · ')))
       .on('mouseleave', hideTip)
       .on('click', () => { if (d.asks.length) g.setDay(g.state.day === d.day ? null : d.day); });
   });

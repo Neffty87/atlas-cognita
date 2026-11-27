@@ -3221,3 +3221,14 @@ tooltips name the settings; a day picked on the calendar is cleared from
 the clock's list or by clicking the day again). The column's small graph
 for Speed has **whole seconds** on its scale (0, 2, 4, 6 s), and its
 caption keeps the value on one line ("... over 200 right answers: 3.7 s").
+
+Then (Tyler: today's play didn't show; it was all Type Hard, which the
+fresh start's Easy + Normal hides): the Time screen's **calendar greys in a
+day played only in modes or answers the filters hide**, with "nothing in
+these filters · 300 more in modes or answers not shown" on hover (not
+clickable, as an empty day). The **home page** says "N total asks" (was
+"asked in all").
+
+Also seen: Home on the menu gave a 404 because Tyler's server on 5180 was
+started before home.html existed (serve.py's PUBLIC list is read at start);
+restarting it (close the server window, run play.bat) fixes it.

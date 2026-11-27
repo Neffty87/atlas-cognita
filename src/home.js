@@ -1,7 +1,7 @@
 // The home page (home.html; Tyler's design from sketch/home.html, rounds
 // 1-4, 2026-11-26): the world map, still, under the title; four entries
 // (Play, Stats, Settings, Info; keys 1-4 pick them); today's count, days
-// played and every ask in all at the top right; a bar below with only the
+// played and the total asks at the top right; a bar below with only the
 // lat/long under the mouse. Hovering or focusing an entry previews it on
 // the map: Stats colours the countries by first-try rate (Recall), Play
 // colours every region a round can be played in, Settings darkens the
@@ -179,7 +179,7 @@ function mountPlate(root) {
         <div class="plate-tr" aria-label="So far">
           <div class="plate-num">${big3(N.today)}</div>
           <div class="caption">asked today</div>
-          <div class="plate-facts">${num(N.days)} day${N.days === 1 ? '' : 's'} played<br>${num(N.total)} asked in all</div>
+          <div class="plate-facts">${num(N.days)} day${N.days === 1 ? '' : 's'} played<br>${num(N.total)} total asks</div>
         </div>
         <div class="plate-bl">
           <h1 class="plate-title">Atlas Cognita</h1>
