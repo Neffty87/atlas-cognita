@@ -3250,3 +3250,8 @@ Then (Tyler): a day played only in hidden modes or answers is a **lighter
 grey** of its own (`.tc.played-hidden`: the mid ink mixed 35% into the
 empty day's colour). The grey it had (`--no-data`) is darker than an empty
 day on the dark theme and about the same as one on the light theme.
+
+Then (Tyler): the rolling charts' main line is drawn **in steps** like the
+faint lines (a value holds until the next ask moves it), not joined by
+slopes; the column's small Over time line too. With the growing window the
+joined line looked like a smooth curve.

@@ -796,7 +796,9 @@ function renderRolling() {
   });
 
   const stepLine = d3.line().curve(d3.curveStepAfter).x((p) => x(p.i)).y((p) => y(p.v));
-  const allLine = d3.line().x((p) => x(p.i)).y((p) => y(p.v));
+  // Every line in steps: a value holds until the next ask moves it (Tyler,
+  // 2026-11-27: not joined by slopes).
+  const allLine = stepLine;
   const paths = new Map();
   for (const s of series.slice(1)) {
     paths.set(s.key, svg.append('path').attr('class', 'roll-line' + (s.key === rollFocus ? ' on' : '')).attr('d', stepLine(s.pts)));
