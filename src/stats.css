@@ -182,6 +182,9 @@ ul.pairs .n { min-width: 26px; text-align: right; font-weight: 600; }
    in blue ("look here"). */
 .roll-line { fill: none; stroke: var(--chart-faint); stroke-width: 1.5px; }
 .roll-line.on { stroke: var(--look-here); stroke-width: 2.5px; }
+.roll-line.hover { stroke: var(--ink); stroke-width: 2.5px; }
+.rate-line.hover { stroke-width: 3px; }
+.roll-leader.hover { stroke: var(--ink-mid); }
 .roll-label { font: 11px var(--font-text); fill: var(--ink-mid); cursor: pointer; }
 .roll-label.all { fill: var(--ink); font-weight: 600; }
 .roll-label.on { fill: var(--look-here); font-weight: 600; }

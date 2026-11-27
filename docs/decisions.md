@@ -3140,3 +3140,22 @@ Built:
   about 14% in Europe. Open: whether the scale should follow the region's
   own line instead and let low country lines run off the bottom, or the
   country lines should be smoother.
+
+### Rolling charts, round 2 (Tyler, 2026-11-27)
+
+- **Hovering a name** at the right of Rolling Recall lights its line (ink,
+  thicker, brought to the front) and its leader; "..." also shows "Other
+  countries" in a tip.
+- **The flat lines at 100%** were right: with the fresh start's filter
+  (Easy and Normal), Europe's best places really were never missed (Russia
+  16 of 16, Italy 15 of 15, the United Kingdom 15 of 15, Austria 14 of 14).
+  Their misses were all in Hard (Russia, Italy: a 2nd try in Type Hard;
+  Austria: two misses, a skip and two mix-ups in Hard). Several places tie
+  at 100%, so the top 4 are those asked most among them.
+- **Rolling median time** (the Time screen for Speed) is now the same chart
+  as Rolling Recall: 420 px tall, the region or place lines (4 fastest, 4
+  slowest by median time, "..." for the rest), hover and focus. It's
+  drawn by stats-page.js `renderRolling` (the view picks Recall or time);
+  stats-layout.js's own speed chart is gone. Its scale starts at 0 and
+  stops at the whole second over the highest line plus 10% (5 s steps
+  over 20 s).

@@ -718,28 +718,53 @@ function renderMixups() {
       muted(r.list.map((x) => `${nameOf(x.id)} ${x.n}`).join(', ')))))));
 }
 
-// Rolling Recall (Tyler, 2026-11-19): Recall over the last N asks, ask by
-// ask, for everything in the selection (ink, always) and for each region
-// (faint; steps, since a region's value holds until its next ask). Click a
-// line or its name to focus it: it turns blue and the readout follows it.
-// Click it again, or All, to go back to All.
+// Rolling Recall (Tyler, 2026-11-19) and rolling median time (2026-11-27):
+// the value over the last N asks (Recall) or right answers (time), ask by
+// ask, for everything in the selection (ink, always) and for parts of it
+// (faint; steps, since a part's value holds until its next ask): each region
+// where the scope has several, else the 4 best and 4 worst places and the
+// rest together ("..."). Which one: the view (Speed draws time, the others
+// Recall). Hover a name to light its line; click a line or its name to focus
+// it: it turns blue and the readout follows it. Click it again, or All, to
+// go back to All.
 let rollFocus = 'all';
+let rollKind = null;
+// Rolling median of each ask's time to the right answer, over its right
+// answers: [{ k (position in list), v (ms) }], from the w-th on.
+function rollingMedian(list, w) {
+  const ms = list.map(S.correctMs);
+  const right = [];
+  ms.forEach((v, k) => { if (v !== null) right.push([k, v]); });
+  const out = [];
+  for (let j = Math.min(w, right.length) - 1; j >= 0 && j < right.length; j++) {
+    out.push({ k: right[j][0], v: S.median(right.slice(Math.max(0, j - w + 1), j + 1).map(([, v]) => v)) });
+  }
+  return out;
+}
 function renderRolling() {
   const box = $('#c-rolling'), plot = $('.plot', box), note = $('.note', box);
+  const kind = state.view === 'speed' ? 'speed' : 'rate';
+  if (kind !== rollKind) { rollKind = kind; rollFocus = 'all'; }
+  $('h2', box).textContent = kind === 'speed' ? 'Rolling median time' : 'Rolling Recall';
   const asks = cur.asks;
   if (asks.length < 2) { note.textContent = ''; return emptyNote(plot); }
   const pos = new Map(asks.map((a, k) => [a, k]));
   const n = asks.length;
-  const wAll = S.rollingWindow(n, 200);
+  // How many a window holds: asks (Recall) or right answers (time).
+  const count = (list) => (kind === 'speed' ? list.filter((a) => S.correctMs(a) !== null).length : list.length);
+  const roll = (list, w) => (kind === 'speed' ? rollingMedian(list, w) : S.rolling(list, w));
+  const unit = kind === 'speed' ? 'right answers' : 'asks';
+  const wAll = S.rollingWindow(count(asks), 200);
   const regional = set.scopes.find((sc) => sc.id === state.scope)?.regions;
   const series = [{ key: 'all', name: regional ? scopeName(state.scope) : 'All', w: wAll,
-    pts: S.rolling(asks, wAll).map((p) => ({ i: p.k, v: p.v, day: asks[p.k].day })) }];
+    pts: roll(asks, wAll).map((p) => ({ i: p.k, v: p.v, day: asks[p.k].day })) }];
+  if (!series[0].pts.length) { note.textContent = ''; return emptyNote(plot); }
   // A faint line for part of the asks (from 10 of them), on the same
   // ask-by-ask axis; it holds its value until the end.
   const partLine = (key, name, list, label = null) => {
-    if (list.length < 10) return;
-    const w = S.rollingWindow(list.length, 40);
-    const pts = S.rolling(list, w).map((p) => ({ i: pos.get(list[p.k]), v: p.v, day: list[p.k].day }));
+    if (count(list) < 10) return;
+    const w = S.rollingWindow(count(list), 40);
+    const pts = roll(list, w).map((p) => ({ i: pos.get(list[p.k]), v: p.v, day: list[p.k].day }));
     const last = pts[pts.length - 1];
     if (last.i < n - 1) pts.push({ ...last, i: n - 1, held: true });  // holds until the end
     series.push({ key, name, label, w, pts });
@@ -750,12 +775,14 @@ function renderRolling() {
   if (regions.length > 1) {
     for (const r of regions) partLine(r, regionName(r), asks.filter((a) => regionOf.get(a.target) === r));
   } else {
-    // One region (Tyler, 2026-11-27): its 4 best and 4 worst places by
-    // Recall here (asked 10 times or more), and one line for all the rest
-    // together, named "..." at the right.
+    // One region (Tyler, 2026-11-27): its 4 best and 4 worst places (by
+    // Recall, or by median time; asked 10 times or more), and one line for
+    // all the rest together, named "..." at the right.
     parts = set.noun.one;
-    const ranked = [...placeStats.values()].filter((p) => p.asked >= 10)
-      .sort((a, b2) => b2.rate - a.rate || b2.asked - a.asked);
+    const ranked = kind === 'speed'
+      ? [...placeStats.values()].filter((p) => p.medianMs !== null && count(asks.filter((a) => a.target === p.id)) >= 10)
+        .sort((a, b2) => a.medianMs - b2.medianMs || b2.asked - a.asked)
+      : [...placeStats.values()].filter((p) => p.asked >= 10).sort((a, b2) => b2.rate - a.rate || b2.asked - a.asked);
     const picked = ranked.length > 8 ? [...ranked.slice(0, 4), ...ranked.slice(-4)] : ranked;
     const ids = new Set(picked.map((p) => p.id));
     for (const p of picked) partLine(p.id, p.name, asks.filter((a) => a.target === p.id));
@@ -763,22 +790,35 @@ function renderRolling() {
   }
   if (!series.some((s) => s.key === rollFocus)) rollFocus = 'all';
   const wPart = d3.max(series.slice(1), (s) => s.w);
-  note.textContent = `Recall over your last ${wAll} asks, ask by ask` + (wPart ? `; each ${parts} over its last ${wPart} or fewer` : '')
+  note.textContent = `${kind === 'speed' ? 'Median time to the ' + words().right : 'Recall'} over your last ${wAll} ${unit}, ask by ask`
+    + (wPart ? `; each ${parts} over its last ${wPart} or fewer` : '')
     + (series.some((s) => s.key === 'rest') ? `; "..." is every other ${set.noun.one} together` : '')
-    + '. Click a line or a name to follow it.';
+    + '. Hover a name to see its line; click a line or a name to follow it.';
 
   plot.replaceChildren();
-  // Taller than the other charts (Tyler, 2026-11-27); the scale starts a
-  // little under the lowest value shown, at a tenth.
+  // Taller than the other charts (Tyler, 2026-11-27). Recall's scale starts
+  // a little under the lowest value shown, at a tenth; time's starts at 0 and
+  // stops a little over the highest, at a whole second (or 5 s).
   const W = Math.max(plot.clientWidth, 300), H = 420, m = { t: 10, r: 130, b: 24, l: 44 };
-  const low = d3.min(series, (s) => d3.min(s.pts, (p) => p.v)) ?? 0;
-  const lo = Math.max(0, Math.floor((low - 0.05) * 10) / 10);
+  const values = series.flatMap((s) => s.pts.map((p) => p.v));
+  let domain, ticks, fmt;
+  if (kind === 'speed') {
+    const top = Math.max(...values) * 1.1 + 250;
+    const step = top > 20000 ? 5000 : 1000;
+    domain = [0, Math.ceil(top / step) * step];
+    ticks = Math.min(12, domain[1] / step);
+    fmt = (v) => `${Math.round(v / 100) / 10} s`;
+  } else {
+    domain = [Math.max(0, Math.floor((Math.min(...values) - 0.05) * 10) / 10), 1];
+    ticks = Math.min(10, Math.round((1 - domain[0]) * 10)) || 1;
+    fmt = d3.format('.0%');
+  }
+  const show = kind === 'speed' ? secs : pct;
   const svg = d3.select(plot).append('svg').attr('width', W).attr('height', H);
   const x = d3.scaleLinear().domain([0, Math.max(1, n - 1)]).range([m.l + 6, W - m.r]);
-  const y = d3.scaleLinear().domain([lo, 1]).range([H - m.b, m.t]);
-  const ticks = Math.min(10, Math.round((1 - lo) * 10)) || 1;
+  const y = d3.scaleLinear().domain(domain).range([H - m.b, m.t]);
   svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(ticks).tickSize(-(W - m.l - m.r)).tickFormat(''));
-  svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(ticks).tickFormat(d3.format('.0%')).tickSizeOuter(0)).call((g) => g.select('.domain').remove());
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(ticks).tickFormat(fmt).tickSizeOuter(0)).call((g) => g.select('.domain').remove());
   // A mark where each day starts; dates where there's room.
   let prevDay = null, lastLabel = -99;
   asks.forEach((a, k) => {
@@ -791,12 +831,13 @@ function renderRolling() {
 
   const stepLine = d3.line().curve(d3.curveStepAfter).x((p) => x(p.i)).y((p) => y(p.v));
   const allLine = d3.line().x((p) => x(p.i)).y((p) => y(p.v));
-  const regionPaths = new Map();
+  const paths = new Map();
   for (const s of series.slice(1)) {
-    regionPaths.set(s.key, svg.append('path').attr('class', 'roll-line' + (s.key === rollFocus ? ' on' : '')).attr('d', stepLine(s.pts)));
+    paths.set(s.key, svg.append('path').attr('class', 'roll-line' + (s.key === rollFocus ? ' on' : '')).attr('d', stepLine(s.pts)));
   }
-  svg.append('path').attr('class', 'rate-line').attr('d', allLine(series[0].pts));
-  if (rollFocus !== 'all') regionPaths.get(rollFocus)?.raise();
+  paths.set('all', svg.append('path').attr('class', 'rate-line').attr('d', allLine(series[0].pts)));
+  const restack = () => { paths.get('all').raise(); if (rollFocus !== 'all') paths.get(rollFocus)?.raise(); };
+  restack();
 
   // Value of a series at ask k: its latest point at or before k.
   const at = (s, k) => {
@@ -813,7 +854,7 @@ function renderRolling() {
       const p = at(s, kAt(mx));
       if (!p) { marker.style('display', 'none'); hideTip(); return; }
       marker.style('display', null).attr('cx', x(kAt(mx))).attr('cy', y(p.v));
-      showTip(e, b(pct(p.v)), s.name, muted(`last ${s.w} asks${s.key === 'all' && !regional ? '' : ' in ' + s.name} · ${dayLabel(asks[kAt(mx)].day)}`));
+      showTip(e, b(show(p.v)), s.name, muted(`last ${s.w} ${unit}${s.key === 'all' && !regional ? '' : ' in ' + s.name} · ${dayLabel(asks[kAt(mx)].day)}`));
     })
     .on('mouseleave', () => { marker.style('display', 'none'); hideTip(); })
     .on('click', (e) => {  // the line nearest the pointer, if close
@@ -827,7 +868,8 @@ function renderRolling() {
       if (best) focus(best.key);
     });
 
-  // Names at the right, spread apart, each with a thin leader to its line's end.
+  // Names at the right, spread apart, each with a thin leader to its line's
+  // end. Hovering a name lights its line (and its leader) and brings it to the front.
   const labels = series.map((s) => {
     const last = s.pts[s.pts.length - 1];
     return { s, y: y(last.v), x: x(last.i) };
@@ -837,10 +879,17 @@ function renderRolling() {
   if (over > 0) labels.forEach((l) => { l.ly -= over; });
   const lx = W - m.r + 14;
   for (const l of labels) {
-    svg.append('path').attr('class', 'roll-leader').attr('d', `M${l.x + 4},${l.y}L${lx - 8},${l.y}L${lx - 2},${l.ly}`);
+    const leader = svg.append('path').attr('class', 'roll-leader').attr('d', `M${l.x + 4},${l.y}L${lx - 8},${l.y}L${lx - 2},${l.ly}`);
+    const light = (on) => {
+      paths.get(l.s.key)?.classed('hover', on);
+      leader.classed('hover', on);
+      if (on) paths.get(l.s.key)?.raise(); else restack();
+    };
     svg.append('text')
       .attr('class', 'roll-label' + (l.s.key === 'all' ? ' all' : '') + (l.s.key === rollFocus && l.s.key !== 'all' ? ' on' : ''))
       .attr('x', lx).attr('y', l.ly + 4).text(l.s.label ?? l.s.name)
+      .on('mouseenter', (e) => { light(true); if (l.s.label) showTip(e, l.s.name); })
+      .on('mouseleave', () => { light(false); hideTip(); })
       .on('click', () => focus(l.s.key));
   }
 }

@@ -540,12 +540,14 @@ const calTitle = (view) => ({ rate: 'Recall by day', speed: `Median time to the 
 function timeScreen() {
   const view = g.state.view;
   drawCalendar(view);
-  const want = view === 'rate' ? 'c-rolling' : view === 'asked' ? 'c-days' : 't-trend';
+  // Recall and Speed: the rolling chart (stats-page.js draws it for the view).
+  const want = view === 'rate' || view === 'speed' ? 'c-rolling' : view === 'asked' ? 'c-days' : 't-trend';
   for (const id of ['c-rolling', 'c-days', 't-trend']) sec(id).hidden = id !== want;
   if (want === 't-trend') drawTrend(view);
-  else if (trendShown !== want) g.renderCharts();  // drawn at no width while hidden
-  trendShown = want;
-  sec('c-rolling-note').textContent = `Over your last ${windowOf(g.cur.asks.length)} asks. Click a line to follow it.`;
+  else if (trendShown !== want + view) g.renderCharts();  // drawn at no width while hidden
+  trendShown = want + view;
+  const n = view === 'speed' ? g.cur.asks.filter((a) => S.correctMs(a) !== null).length : g.cur.asks.length;
+  sec('c-rolling-note').textContent = `Over your last ${windowOf(n)} ${view === 'speed' ? 'right answers' : 'asks'}. Hover a name to see its line; click a line to follow it.`;
 }
 
 const tip = () => sec('tip');
@@ -619,7 +621,7 @@ function drawCalendar(view) {
   $('.note', box).textContent = 'The past year. Click a day to see only that day.';
 }
 
-// Under the calendar for Speed (rolling median) and Mix-ups (per day).
+// Under the calendar for Mix-ups (per day).
 function drawTrend(view) {
   const box = sec('t-trend'), plot = $('.plot', box), d3 = window.d3;
   plot.replaceChildren();
@@ -629,24 +631,7 @@ function drawTrend(view) {
     svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat(''));
     svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat(fmt).tickSizeOuter(0)).call((gg) => gg.select('.domain').remove());
   };
-  if (view === 'speed') {
-    const { w, pts } = rollingMedian(g.cur.asks);
-    $('h2', box).textContent = 'Rolling median time';
-    $('.note', box).textContent = `Over your last ${w} right answers. Lower is faster.`;
-    if (!pts.length) return;
-    const x = d3.scaleLinear().domain([pts[0].k, pts[pts.length - 1].k || 1]).range([m.l, W - m.r]);
-    const y = d3.scaleLinear().domain([0, d3.max(pts, (p) => p.v) * 1.1]).nice().range([H - m.b, m.t]);
-    yAxis(y, (v) => (v / 1000).toFixed(1) + ' s');
-    // A date under the first answer of each day, if there's room.
-    let lastX = -99;
-    pts.forEach((p, i) => {
-      if (i && p.day === pts[i - 1].day) return;
-      const px = x(p.k);
-      svg.append('line').attr('class', 'grid-tick').attr('x1', px).attr('x2', px).attr('y1', H - m.b).attr('y2', H - m.b + 4);
-      if (px - lastX > 44) { svg.append('text').attr('class', 'cal-label').attr('x', px).attr('y', H - 6).attr('text-anchor', 'middle').text(dayLabel(p.day)); lastX = px; }
-    });
-    svg.append('path').attr('class', 'rate-line').attr('d', d3.line().x((p) => x(p.k)).y((p) => y(p.v))(pts));
-  } else {
+  {  // Mix-ups (Recall and Speed have the rolling chart)
     const keys = mixKeys();
     const by = new Map();
     for (const a of g.cur.asks) if (isMixAsk(a, keys)) by.set(a.day, (by.get(a.day) ?? 0) + 1);

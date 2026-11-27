@@ -528,7 +528,9 @@ tools/build_city_candidates.py`
   that set, carrying the filters); Rolling Recall is 420 px tall, draws the
   4 best and 4 worst places plus "..." (the rest) in a one-region scope, and
   its scale starts under the lowest line (`docs/decisions.md`, "Stats page:
-  the United States, and Rolling Recall by country").
+  the United States, and Rolling Recall by country"). Rolling median time (Speed)
+  is the same chart (`renderRolling` draws either, by the view); hovering a
+  name lights its line.
   **Next:** the other quizzes on the stats page (Tyler: easy ones first).
 - **2026-11-27: US neighbours are backdrop** (`docs/decisions.md`, "US map:
   neighbours are backdrop only"). `"backdrop": true` on the US set's
