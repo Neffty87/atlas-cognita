@@ -543,6 +543,9 @@ tools/build_city_candidates.py`
 - **2026-11-27: Typing Hard's pin gap is 75 km again** (was 50;
   `docs/decisions.md`, "Pin gap back to 75 km"). Fixed pins: World 35, US 7.
   268 browser tests pass.
+- **2026-11-27: Type Hard fades sooner**: the latest answer starts to fade
+  after 1.5 s in typing rounds (`FADE_MS.typed`); click Hard keeps 3 s.
+  268 browser tests pass.
 
 ## Working agreement
 

@@ -577,10 +577,11 @@ function syncMarks(all = false) {
 // 2026-11-26 Cities too; Capitals Hard keeps its borders and its colours):
 // the latest answer shows in its colour, then fades back into the plain
 // land after FADE_MS (app.css .faded; a city's dot fades out), so the map is
-// plain again for the next question. A new
+// plain again for the next question; sooner in typing rounds (Tyler,
+// 2026-11-27). A new
 // answer, an undo or a "go on" after a miss starts it again; nothing fades
 // while the answer waits to be clicked or typed. Returns the place faded now.
-const FADE_MS = 3000;
+const FADE_MS = { locate: 3000, typed: 1500 };
 let fade = { key: null, done: false, timer: null };
 function fadeLatest(shown, all) {
   const on = !all && round.settings.fadeLatest && round.phase === 'asking';
@@ -588,7 +589,7 @@ function fadeLatest(shown, all) {
   const key = id === undefined ? null : `${round.id}|${round.finished.length}|${id}`;
   if (key !== fade.key) {
     clearTimeout(fade.timer);
-    fade = { key, done: false, timer: key && setTimeout(() => { fade.done = true; if (round?.phase === 'asking') syncMarks(); }, FADE_MS) };
+    fade = { key, done: false, timer: key && setTimeout(() => { fade.done = true; if (round?.phase === 'asking') syncMarks(); }, typingRound() ? FADE_MS.typed : FADE_MS.locate) };
   }
   return fade.done ? id : null;
 }

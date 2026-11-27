@@ -1714,8 +1714,10 @@ group('typing: a round on the game page', () => {
     ok(el.classList.contains('tint-1') && !el.classList.contains('faded'), el.getAttribute('class'));
     const plain = W.getComputedStyle($f(`#map .place[data-id="${target().id}"]`)).fill;
     ok(W.getComputedStyle(el).fill !== plain, 'the answer is not filled');
-    await wait(3200);
-    ok(el.classList.contains('faded'), 'not faded after a few seconds');
+    await wait(1100);
+    ok(!el.classList.contains('faded'), 'faded too soon');
+    await wait(600);   // typing rounds fade after 1.5 s (click rounds 3 s)
+    ok(el.classList.contains('faded'), 'not faded after 1.5 s');
   });
   test('Esc pauses and resumes; Alt+X exits, only while paused', async () => {
     await start('europe', ['DEU', 'FRA'], 'normal');
@@ -2849,7 +2851,9 @@ group('cities: a round on the game page', () => {
     clickAt(at(t.id));
     const el = $f(`#map .point[data-id="${t.id}"]`);
     ok(el.classList.contains('tint-1') && !el.classList.contains('faded'), el.getAttribute('class'));
-    await wait(3200);
+    await wait(2000);
+    ok(!el.classList.contains('faded'), 'click Hard faded before 3 s');
+    await wait(1200);
     ok(el.classList.contains('faded'), 'not faded after a few seconds');
     const mark = el.querySelector('.mark');
     mark.style.transition = 'none';   // the end of the 1 s fade, not a moment in it
@@ -2896,8 +2900,8 @@ group('cities: a round on the game page', () => {
     const el = $f(`#map .point[data-id="${u.id}"]`);
     ok(rings() > before, 'Hard: no ring');
     ok(el.classList.contains('tint-1'), 'Hard: the answer is not coloured');
-    await wait(3200);
-    ok(el.classList.contains('faded'), 'Hard: not faded after a few seconds');
+    await wait(1700);
+    ok(el.classList.contains('faded'), 'Hard: not faded after 1.5 s');
   });
   test('Type Hard: only the asked dot on plain land, looking as it does in Normal; the end screen shows them all', async () => {
     await start('oceania', ['city:sydney'], 'normal', 'name');

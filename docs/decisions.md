@@ -3188,3 +3188,10 @@ Built:
   values on a short window, not rounding. Open: a smoother line for places
   with few asks (for example a longer window, or all of a place's asks so
   far until it has enough).
+
+## Type Hard fades sooner (Tyler, 2026-11-27)
+
+- **In typing rounds the latest answer starts to fade after 1.5 s** (was
+  3 s; `FADE_MS.typed` in main.js). Countries and Cities Type Hard both.
+  Click Hard keeps 3 s (`FADE_MS.locate`). The fade itself still takes 1 s
+  (app.css `.faded`).
