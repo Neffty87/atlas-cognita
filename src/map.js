@@ -12,7 +12,9 @@
 // panels) can copy them from marksOf / styleOf.
 //
 // Clicks are reported as (id under the pointer or null for the sea, event,
-// [x, y] on screen). resolveClick turns that into the place a click counts
+// [x, y] on screen). A backdrop place (places.json `backdrop`: the US map's
+// neighbouring countries, drawn for context only) is never clicked: a click
+// on it is a click on the sea, and no buffer reaches it. resolveClick turns that into the place a click counts
 // as when clicks get a buffer (see there).
 //
 // Points (setPoints, 2026-11-21: the capitals) are dots at a [lon, lat]
@@ -46,6 +48,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 // is a click on the water (Tyler, 2026-11-25).
 export function createMap(container, { places, shapes, lakes = null, settings = MAP_SETTINGS, d3 = window.d3 }) {
   const placeById = new Map(places.map((p) => [p.id, p]));
+  const placeClass = (p) => 'place ' + (p.askable ? 'askable' : 'other') + (p.backdrop ? ' backdrop' : '');
   const features = shapes.features.filter((f) => placeById.has(f.id));
   const featureById = new Map(features.map((f) => [f.id, f]));
   const marks = new Map(); // id -> Set of classes
@@ -73,7 +76,7 @@ export function createMap(container, { places, shapes, lakes = null, settings = 
   const areaPaths = areaLayer.selectAll('path')
     .data(features, (f) => f.id)
     .join('path')
-    .attr('class', (f) => 'place ' + (placeById.get(f.id).askable ? 'askable' : 'other'))
+    .attr('class', (f) => placeClass(placeById.get(f.id)))
     .attr('data-id', (f) => f.id);
   const pathById = new Map();
   areaPaths.each(function (f) { pathById.set(f.id, this); });
@@ -116,11 +119,17 @@ export function createMap(container, { places, shapes, lakes = null, settings = 
   let zoomable = false;
 
   svg.on('click', (event) => {
-    const el = event.target.closest('[data-id]');
-    const id = el ? el.getAttribute('data-id') : null;
+    const id = idOf(event.target);
     const xy = d3.pointer(event, svg.node());
     for (const fn of listeners) fn(id, event, xy);
   });
+
+  // The place a clicked element stands for, or null (the sea, or a backdrop place).
+  function idOf(target) {
+    const id = target?.closest?.('[data-id]')?.getAttribute('data-id') ?? null;
+    return isBackdrop(id) ? null : id;
+  }
+  function isBackdrop(id) { return Boolean(id && placeById.get(id)?.backdrop); }
 
   // ----- views -----
 
@@ -469,7 +478,7 @@ export function createMap(container, { places, shapes, lakes = null, settings = 
     const el = pathById.get(id);
     if (el) {
       const p = placeById.get(id);
-      el.setAttribute('class', ['place', p.askable ? 'askable' : 'other', ...cls].join(' '));
+      el.setAttribute('class', [placeClass(p), ...cls].join(' '));
       applyStyle(el, id);
       if (cls.some((c) => outlineClasses.includes(c))) {
         if (batching) raiseDue = true; else raiseMarked();
@@ -606,6 +615,7 @@ export function createMap(container, { places, shapes, lakes = null, settings = 
     const reach = maxPx / transform.k;
     let best = null, bestD = Infinity;
     for (const f of features) {
+      if (isBackdrop(f.id)) continue;
       const o = outlineOf(f.id);
       if (!o) continue;
       const [x0, y0, x1, y1] = o.box;
@@ -691,6 +701,7 @@ export function createMap(container, { places, shapes, lakes = null, settings = 
     styleOf: (id) => ({ ...(styles.get(id) || {}) }),
     onChange: (fn) => changeListeners.push(fn),
     onClick: (fn) => listeners.push(fn),
+    idOf, isBackdrop,
     onZoom: (fn) => zoomListeners.push(fn),
     onZoomEnd: (fn) => endListeners.push(fn),
     clickTargets, project, unproject, distanceTo, resolveClick, boxOf, baseDistanceTo,

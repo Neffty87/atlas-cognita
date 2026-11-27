@@ -704,7 +704,8 @@
     -63.026,
     18.243
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "ATG",
@@ -717,7 +718,8 @@
     -61.791,
     17.352
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "ABW",
@@ -730,7 +732,8 @@
     -69.973,
     12.517
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "BHS",
@@ -743,7 +746,8 @@
     -77.147,
     26.402
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "BRB",
@@ -756,7 +760,8 @@
     -59.569,
     13.164
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "BLZ",
@@ -769,7 +774,8 @@
     -88.713,
     17.202
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "BMU",
@@ -782,7 +788,8 @@
     -64.764,
     32.297
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "BRA",
@@ -795,7 +802,8 @@
     -49.559,
     -12.099
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "VGB",
@@ -808,7 +816,8 @@
     -64.637,
     18.427
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "CAN",
@@ -821,7 +830,8 @@
     -101.911,
     60.324
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "CYM",
@@ -834,7 +844,8 @@
     -81.241,
     19.32
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "COL",
@@ -847,7 +858,8 @@
     -73.174,
     3.373
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "CRI",
@@ -860,7 +872,8 @@
     -84.078,
     10.065
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "CUB",
@@ -873,7 +886,8 @@
     -77.976,
     21.334
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "CUW",
@@ -886,7 +900,8 @@
     -68.921,
     12.145
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "DMA",
@@ -899,7 +914,8 @@
     -61.345,
     15.459
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "DOM",
@@ -912,7 +928,8 @@
     -70.654,
     19.104
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "SLV",
@@ -925,7 +942,8 @@
     -88.89,
     13.685
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "FRA",
@@ -938,7 +956,8 @@
     2.552,
     46.696
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "GRL",
@@ -951,7 +970,8 @@
     -39.335,
     74.319
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "GRD",
@@ -964,7 +984,8 @@
     -61.68,
     12.113
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "GTM",
@@ -977,7 +998,8 @@
     -90.497,
     14.982
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "GUY",
@@ -990,7 +1012,8 @@
     -58.943,
     5.124
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "HTI",
@@ -1003,7 +1026,8 @@
     -72.224,
     19.264
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "HND",
@@ -1016,7 +1040,8 @@
     -86.888,
     14.795
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "JAM",
@@ -1029,7 +1054,8 @@
     -77.319,
     18.137
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "MEX",
@@ -1042,7 +1068,8 @@
     -102.289,
     23.92
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "MSR",
@@ -1055,7 +1082,8 @@
     -62.188,
     16.737
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "NLD",
@@ -1068,7 +1096,8 @@
     5.611,
     52.422
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "NIC",
@@ -1081,7 +1110,8 @@
     -85.069,
     12.671
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "PAN",
@@ -1094,7 +1124,8 @@
     -80.352,
     8.722
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "PRI",
@@ -1107,7 +1138,8 @@
     -66.481,
     18.235
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "RUS",
@@ -1120,7 +1152,8 @@
     44.686,
     58.249
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "KNA",
@@ -1133,7 +1166,8 @@
     -62.758,
     17.337
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "LCA",
@@ -1146,7 +1180,8 @@
     -60.98,
     13.892
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "SPM",
@@ -1159,7 +1194,8 @@
     -56.332,
     47.04
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "VCT",
@@ -1172,7 +1208,8 @@
     -61.336,
     13.088
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "BLM",
@@ -1185,7 +1222,8 @@
     -62.833,
     17.902
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "MAF",
@@ -1198,7 +1236,8 @@
     -63.049,
     18.081
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "SXM",
@@ -1211,7 +1250,8 @@
     -63.07,
     18.041
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "SUR",
@@ -1224,7 +1264,8 @@
     -55.911,
     4.144
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "TTO",
@@ -1237,7 +1278,8 @@
     -60.918,
     10.999
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "TCA",
@@ -1250,7 +1292,8 @@
     -71.753,
     21.817
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "VIR",
@@ -1263,7 +1306,8 @@
     -64.779,
     17.747
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   },
   {
    "id": "VEN",
@@ -1276,7 +1320,8 @@
     -64.599,
     7.182
    ],
-   "askable": false
+   "askable": false,
+   "backdrop": true
   }
  ]
 }

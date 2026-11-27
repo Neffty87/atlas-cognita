@@ -2272,6 +2272,26 @@ group('US states: a round on the game page', () => {
       eq([geo().round.phase, $f('#score').textContent, $f('#mode-tag').textContent], ['done', '100%', 'Capitals · Easy · not saved']);
     } finally { frame.remove(); localStorage.removeItem('atlas-cognita.layer'); }
   });
+  test('Canada and Mexico are only backdrop: a click on them does nothing, in Easy and Hard', async () => {
+    await openGame();
+    try {
+      for (const mode of ['easy', 'hard']) {
+        geo().startRound('all', [us.byId.get('US-TX'), us.byId.get('US-ME')], mode, 'locate', 'location');
+        await wait(80);
+        for (const [id, lonLat] of [['CAN', [-100, 51]], ['MEX', [-102.3, 23.9]]]) {   // on screen (Canada's label point is not)
+          const xy = geo().map.project(lonLat);
+          const r = $f('#map').getBoundingClientRect();
+          const [cx, cy] = [r.left + xy[0], r.top + xy[1]];
+          const hit = doc().elementFromPoint(cx, cy);
+          eq(hit?.closest('[data-id]')?.dataset.id, id);   // the click really lands on it
+          hit.dispatchEvent(new frame.contentWindow.MouseEvent('click', { bubbles: true, clientX: cx, clientY: cy }));
+          await wait(20);
+          eq([mode, id, geo().round.attempt, geo().round.history.length], [mode, id, 1, 0]);
+          eq(frame.contentWindow.getComputedStyle(hit).cursor, 'default');
+        }
+      }
+    } finally { frame.remove(); }
+  });
   test('placing in an inset counts as near as on the main map (not the islands\' 14 px)', async () => {
     await openGame();
     try {

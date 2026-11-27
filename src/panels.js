@@ -170,13 +170,13 @@ export function createPanels({ main, set, container, areas, onClick, clickRule =
     map.onClick((under, ev) => clicked(p, resolve(p, under, ev)));
     const svg = el.querySelector('.enlarged');
     svg.addEventListener('click', (ev) => {
-      const under = ev.target.closest('[data-id]')?.getAttribute('data-id');
+      const under = map.idOf(ev.target);  // a backdrop place is no click
       if (!under) return;
       ev.stopPropagation();
       clicked(p, resolve(p, under, ev));
     });
     el.addEventListener('mousemove', (ev) => {
-      const under = ev.target.closest('[data-id]')?.getAttribute('data-id') || null;
+      const under = map.idOf(ev.target);
       el.style.cursor = clickRule().points !== 'hidden' && resolve(p, under, ev).id ? 'pointer' : '';
       const r = el.querySelector('.panel-map').getBoundingClientRect();
       onMove(ev, map.unproject([ev.clientX - r.left, ev.clientY - r.top]));

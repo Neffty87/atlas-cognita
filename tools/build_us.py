@@ -5,7 +5,7 @@ set the game loads with ?set=us:
 
   data/sets/us/places.json      the 50 states and Washington, D.C. (asked),
                                 plus the neighbouring countries (drawn, never
-                                asked), and the one scope a round is played in
+                                asked, "backdrop": not clickable), and the one scope a round is played in
   data/sets/us/shapes.geo.json  the shapes, keyed by the same id
 
 Sources (public domain, downloaded once into .cache/natural-earth/):
@@ -108,6 +108,7 @@ def main():
             "id": pid, "kind": "country", "name": NAME_OVERRIDE.get(pid, p["NAME_LONG"]),
             "region": "around", "subregion": "", "geometry": "area",
             "anchor": [round(p["LABEL_X"], 3), round(p["LABEL_Y"], 3)], "askable": False,
+            "backdrop": True,  # drawn for context only: a click on it is a click on the sea
         }
         pieces[pid] = polys
 

@@ -3008,3 +3008,14 @@ Tyler: "build the home page into the game". From `sketch/home.html` round
   server test that `/` is the home page.
 
 Placeholders as before: Info's wording and the GitHub link (no remote).
+
+## US map: neighbours are backdrop only (Tyler, 2026-11-27)
+
+Tyler could click Canada in a US states round (it counted as a wrong click,
+as a World territory does). The countries around the US (Canada, Mexico,
+the Caribbean, ...) are now `"backdrop": true` in `data/sets/us/places.json`
+(tools/build_us.py, rebuilt; nothing else in the data changed). map.js
+treats a click on a backdrop place as a click on the sea (`idOf`), Hard's
+buffer never reaches one (`nearest`), panels and insets do the same, and
+the cursor stays an arrow over them (`.place.backdrop`). World territories
+are unchanged: a click on one is still a wrong click.

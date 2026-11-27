@@ -510,6 +510,12 @@ tools/build_city_candidates.py`
   previews on the map. The menu has Home. `sketch/home.*` and
   `sketch/info.*` are frozen. 265 browser tests and 10 server tests pass.
   **A running server must be restarted** to serve the new pages.
+- **2026-11-27: US neighbours are backdrop** (`docs/decisions.md`, "US map:
+  neighbours are backdrop only"). `"backdrop": true` on the US set's
+  countries (build_us.py); map.js `idOf` / `isBackdrop`: a click on one is a
+  click on the sea, no buffer reaches it, arrow cursor. 266 browser tests
+  pass (with the default theme: a saved Warm theme fails one capitals
+  colour test).
 
 ## Working agreement
 

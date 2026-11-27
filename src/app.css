@@ -79,6 +79,8 @@ svg.map { display: block; position: absolute; inset: 0; user-select: none; }
   cursor: pointer;
 }
 .place.other { fill: var(--map-other); }
+/* Drawn for context only (the US map's neighbours): not clickable (map.js idOf). */
+.place.backdrop { cursor: default; }
 /* Big lakes (map.js; Tyler, 2026-11-25): water over the land, edged like a
    coast (so with outlines off, or on Hard's plain land, they follow the
    borders' look). They show in every mode, Hard included. */
