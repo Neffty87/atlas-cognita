@@ -627,7 +627,8 @@ function drawCalendar(view) {
       a = vals.length > 1 ? range.at(d.v) : 1;
       if (view === 'speed') a = 1 - a;  // fast is green
       if (view === 'rate' || view === 'speed') { cls += a >= 0.5 ? ' half-hi' : ' half-lo'; a = a >= 0.5 ? (a - 0.5) * 2 : a * 2; } else cls += ' amt';
-    } else if (d.asks.length || d.hidden) cls += ' played';
+    } else if (d.asks.length) cls += ' played';
+    else if (d.hidden) cls += ' played-hidden';  // played only in what the filters hide: a lighter grey
     if (g.state.day === d.day) cls += ' picked';
     if (d.n === tNum) cls += ' today';
     svg.append('rect').attr('class', cls).style('--a', a === null ? null : a.toFixed(3))

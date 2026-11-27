@@ -3245,3 +3245,8 @@ line instead of the title. It always says Click / Type and the modes
 and the modes the filters, the time the clock's (`choiceLine` in
 stats-layout.js). Hidden while a place is picked, like the rest of that
 block.
+
+Then (Tyler): a day played only in hidden modes or answers is a **lighter
+grey** of its own (`.tc.played-hidden`: the mid ink mixed 35% into the
+empty day's colour). The grey it had (`--no-data`) is darker than an empty
+day on the dark theme and about the same as one on the light theme.
