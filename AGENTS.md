@@ -259,7 +259,7 @@ the working record. State here is dated; re-verify before relying on it.
   "Capitals"). Menu row "Quiz: Countries | Capitals". (First version:
   click the capital's dot, type with a pin on it; replaced the next day by
   the ladder, below.) Close-up panels for Rome/Vatican,
-  Kinshasa/Brazzaville, Jerusalem/Ramallah (`layerPanels` in layout.js).
+  Kinshasa/Brazzaville, Jerusalem/Ramallah (removed 2026-11-27).
   Data: `data/sets/world/layers/capital.json` from
   `tools/build_capitals.py`. **Capitals answers are not saved**
   (`PAUSED_LAYERS` in main.js) until Tyler says to start. 173 browser
@@ -563,7 +563,8 @@ tools/build_city_candidates.py`
   Same day: the game menu greys a quiz or place the other lacks but lets
   it be picked (`whereHas` in menu.js); **stats playground**
   `sketch/playground.html` frames `stats.html?fake&seed&days&skill`, which
-  reads no log and draws made-up play from `src/fake-log.js`.
+  reads no log and draws made-up play from `src/fake-log.js`. Capitals'
+  close-up panels (Rome, Kinshasa, Jerusalem; `layerPanels`) are removed.
 
 ## Working agreement
 

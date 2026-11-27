@@ -314,7 +314,7 @@ function setMapView() {
   const scope = set.scopes.find((s) => s.id === state.scope) ?? set.scopes[0];
   map.setView(viewOf(set, scope, placesInScope(set, scope.id).map((p) => p.id)));
   map.setZoomable(true);
-  panels.show(scope.id, true, state.layer);  // island panels and insets (capitals: their close-ups too)
+  panels.show(scope.id, true, state.layer);  // island panels and insets (none for cities)
 }
 
 // The view's colours on every place, in one batch (map.batch).

@@ -24,7 +24,7 @@ Placeholders, chosen only so the game runs. Each is easy to change.
 
 - **Stats page: Capitals and Cities (2026-11-27):** the wording (names in
   lists, "km off", "not placed"), capitals' dot size (a single capital's dot
-  takes its country's colour), the close-up panels on the stats map. See
+  takes its country's colour). See
   "Stats page: Capitals and Cities".
 
 - **Pause tracking (2026-11-26):** wording, and whether it stays on
@@ -3347,3 +3347,18 @@ game.
   order, Cities Hard's spots), each target with a knack that grows with
   practice, and wrong answers mostly its nearest neighbour, so mix-up
   patterns show.
+
+### Capitals' close-up panels removed (Tyler, 2026-11-27)
+
+Tyler, seeing them on the stats playground: the close-ups (Rome and the
+Vatican, Kinshasa and Brazzaville, Jerusalem and Ramallah; World had all
+three) are useless, because unlike an island panel nothing in them is
+enlarged and easier to see. Removed from the game and the stats page
+(`layerPanels` is gone from layout.js; capitals rounds keep the region's
+island panels). The underlying problem stays: on the World map a capital's
+dot (about 8 px) covers some 230 km, and 70 pairs of capitals are closer
+than that; 7 pairs are under 20 km (Jerusalem / East Jerusalem 3 km, Rome /
+Vatican 4, Kinshasa / Brazzaville 9, Kotte / Colombo 11, Ramallah / East
+Jerusalem 13, Jerusalem / Ramallah 14, Mbabane / Lobamba 18), so they
+overlap even on a region's map. Options put to Tyler: see the next entry
+once he picks.

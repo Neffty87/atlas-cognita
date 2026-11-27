@@ -10,7 +10,7 @@ import { SETTINGS, MODES, MODE_NAMES, modeRules, roundChoice, shownResults, lock
 import { QUESTIONS, CAPITAL_QUESTIONS, FLAG_QUESTIONS } from '../src/questions.js';
 import { createStore, parseLog, STORE_SETTINGS } from '../src/store.js';
 import { loadSet, placesInScope, pinSpots, flagOf, capitalsOf, SETS, chosenSet, rememberSet } from '../src/sets.js';
-import { drawnElsewhere, mainShapes } from '../src/layout.js';
+import { drawnElsewhere, mainShapes, panelsOf } from '../src/layout.js';
 import { createNames, createCapitalNames, createCityNames, nameKey, editDistance, ALIASES } from '../src/names.js';
 import { createMap, MAP_SETTINGS, clipConvex, hitCells, distanceToRings } from '../src/map.js';
 import { DEFAULT_SETTINGS, SETTINGS_KEY, TOGGLES, cleanSettings, loadSettings, saveSettings, applySettings } from '../src/settings.js';
@@ -1995,15 +1995,11 @@ group('capitals: a round on the game page', () => {
     eq(missed, []);
     eq([...doc().querySelectorAll('#map .dot .mark')].filter((c) => getComputedStyle(c).display !== 'none').length, 0);
   });
-  test('close-up panels: Rome and the Vatican, Kinshasa and Brazzaville, Jerusalem and Ramallah', async () => {
-    const inPanels = async (scope) => {
+  test('no close-up panels any more (2026-11-27): a capitals round has its region\'s island panels only', async () => {
+    for (const scope of ['europe', 'africa', 'asia', 'world', 'north-america']) {
       await start(scope, null, 'easy');
-      return [...doc().querySelectorAll('.island-panel .point')].map((g) => g.getAttribute('data-id')).sort();
-    };
-    eq(await inPanels('europe'), ['ITA', 'VAT']);
-    eq(await inPanels('africa'), ['COD', 'COG']);
-    eq(await inPanels('asia'), ['ISR', 'PSE', 'PSE~east-jerusalem']);
-    eq(await inPanels('world'), ['COD', 'COG', 'ISR', 'ITA', 'PSE', 'PSE~east-jerusalem', 'VAT']);
+      eq(doc().querySelectorAll('.island-panel').length, panelsOf(world, scope, 'location').filter((d) => !d.inset).length);
+    }
   });
   test('Normal: the country is shown with every capital marked; type the capital', async () => {
     await start('asia', ['KWT', 'JPN'], 'normal');
@@ -2327,7 +2323,7 @@ group('US states: a round on the game page', () => {
   });
   test('the menu: a greyed quiz picks a place that has it, a greyed place picks Countries there (2026-11-27)', async () => {
     await openGame();
-    const before = localStorage.getItem('atlas-cognita.layer');
+    const before = { layer: localStorage.getItem('atlas-cognita.layer'), where: localStorage.getItem('atlas-cognita.where') };
     try {
       for (let i = 0; i < 60 && !$f('[data-where="world:north-america"]'); i++) await wait(50);   // World loads behind
       $f('[data-what="city"]').click();
@@ -2340,7 +2336,9 @@ group('US states: a round on the game page', () => {
       eq([geo().menu.where, $f('#menu-what .dd-name').textContent], [{ set: 'us', scope: 'all' }, 'States']);
     } finally {
       frame.remove();
-      if (before === null) localStorage.removeItem('atlas-cognita.layer'); else localStorage.setItem('atlas-cognita.layer', before);
+      for (const [k, v] of Object.entries(before)) {   // the next run's menu tests start where this one found them
+        if (v === null) localStorage.removeItem('atlas-cognita.' + k); else localStorage.setItem('atlas-cognita.' + k, v);
+      }
     }
   });
   test('Alaska and Hawaii are answered in their insets, which [I] does not hide', async () => {

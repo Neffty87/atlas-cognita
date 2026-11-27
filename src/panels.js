@@ -11,8 +11,7 @@
 // wherever it would.
 //
 // Points (setPoints: the capitals) are drawn over each panel too, moved
-// with their island's enlargement like the pin. A layer can add panels of its own (layout.js,
-// layerPanels: Rome and the Vatican close up for capitals).
+// with their island's enlargement like the pin.
 //
 // An inset (layout.js, `inset`: Alaska and Hawaii on the US map) is the
 // only place its state is drawn: it is always shown, [I] leaves it alone,

@@ -20,10 +20,9 @@
 //             (Alaska, Hawaii): always shown ([I] doesn't hide it), no
 //             dashed area on the main map
 // elsewhere: places the main map leaves out because an inset draws them.
-// layerPanels: more panels for one layer's rounds, after the region's own.
-//   capital: very close-up maps where two capitals sit a few km apart (Rome
-//   and the Vatican, Kinshasa and Brazzaville, Jerusalem and Ramallah), so both dots can be told
-//   apart (Tyler, 2026-11-21: "try it", it may not stay).
+// (Capitals had close-up panels of their own, Rome and the Vatican,
+// Kinshasa and Brazzaville, Jerusalem and Ramallah, from 2026-11-21 to
+// 2026-11-27: removed, Tyler: they enlarged nothing worth seeing.)
 
 export const PANEL_SETTINGS = {
   enlargeTo: 6,    // px: a small island is enlarged towards this size...
@@ -39,12 +38,6 @@ export const ISLAND_COUNTRIES = new Set([
 ]);
 
 const PAD = { top: 16, right: 16, bottom: 16, left: 16 };
-
-// About 16 x 13 km around Rome and the Vatican; 27 x 28 km across the Congo.
-const ROME = { box: [[12.36, 41.84], [12.56, 41.96]], at: { left: 16, bottom: 16 }, width: [150, 12, 200] };
-// Jerusalem and Ramallah: 13 km apart, about 1 px on the Asia map.
-const JERUSALEM = { box: [[35.0, 31.66], [35.42, 32.0]], at: { right: 16, bottom: 16 }, width: [150, 12, 200] };
-const KINSHASA ={ box: [[15.17, -4.42], [15.42, -4.17]], at: { left: 16, bottom: 16 }, width: [150, 12, 200] };
 
 // US states (2026-11-22, Tyler: inset panels, like a classic US map): the
 // 48 states fill the screen; Alaska and Hawaii sit bottom-left, over
@@ -86,14 +79,6 @@ export const LAYOUT = {
           enlarge: 1.4, enlargeById: { TUV: 2.2 } },
       ],
     },
-    layerPanels: {
-      capital: {
-        europe: [ROME],
-        africa: [KINSHASA],
-        asia: [JERUSALEM],
-        world: [ROME, { ...KINSHASA, at: { left: 16 }, above: 0 }, { ...JERUSALEM, at: { left: 16 }, above: 1 }],
-      },
-    },
   },
 };
 
@@ -113,10 +98,7 @@ const NO_PANELS = new Set(['city']);
 
 export function panelsOf(set, scopeId, layer = 'location') {
   if (NO_PANELS.has(layer)) return [];
-  const own = LAYOUT[set.id]?.panels?.[scopeId] || [];
-  const more = LAYOUT[set.id]?.layerPanels?.[layer]?.[scopeId] || [];
-  // A layer's panel stacked "above" counts from the start of its own list.
-  return [...own, ...more.map((d) => (d.above === undefined ? d : { ...d, above: d.above + own.length }))];
+  return LAYOUT[set.id]?.panels?.[scopeId] || [];
 }
 
 // Places only an inset panel draws (LAYOUT.<set>.elsewhere).
