@@ -3255,3 +3255,8 @@ Then (Tyler): the rolling charts' main line is drawn **in steps** like the
 faint lines (a value holds until the next ask moves it), not joined by
 slopes; the column's small Over time line too. With the growing window the
 joined line looked like a smooth curve.
+
+Then (Tyler): **back to joined** (sloped) main lines: steps looked better on
+little data, but he mostly looks at lots of data, where joined reads
+better. The faint lines still step. The hidden-play grey is fainter (16%
+of the mid ink, was 35%).

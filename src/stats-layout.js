@@ -537,7 +537,7 @@ function spark({ w, pts }, { view }) {
   for (const p of firsts) svg.append('line').attr('class', 'grid-tick').attr('x1', x(p.k)).attr('x2', x(p.k)).attr('y1', H - m.b).attr('y2', H - m.b + 3);
   svg.append('text').attr('class', 'cal-label').attr('x', m.l).attr('y', H - 4).text(dayLabel(pts[0].day));
   if (pts[pts.length - 1].day !== pts[0].day) svg.append('text').attr('class', 'cal-label').attr('x', W - m.r).attr('y', H - 4).attr('text-anchor', 'end').text(dayLabel(pts[pts.length - 1].day));
-  svg.append('path').attr('class', 'spark-line').attr('d', d3.line().curve(d3.curveStepAfter).x((p) => x(p.k)).y((p) => y(p.v))(pts));  // in steps, like the big chart
+  svg.append('path').attr('class', 'spark-line').attr('d', d3.line().x((p) => x(p.k)).y((p) => y(p.v))(pts));
   const last = pts[pts.length - 1];
   svg.append('circle').attr('class', 'spark-dot').attr('cx', x(last.k)).attr('cy', y(last.v)).attr('r', 3);
   const what = rate ? `Rolling Recall over ${w} asks` : `Rolling median over ${w} right answers`;

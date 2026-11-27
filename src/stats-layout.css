@@ -59,7 +59,7 @@ body[data-cscreen="time"] #view-rank { display: none !important; }
 .tc.future { fill: none; }
 .tc.played { fill: var(--no-data); }
 /* Played only in what the filters hide: a light grey that shows on every theme. */
-.tc.played-hidden { fill: color-mix(in oklab, var(--ink-mid) 35%, var(--cal-empty)); }
+.tc.played-hidden { fill: color-mix(in oklab, var(--ink-mid) 16%, var(--cal-empty)); }
 .tc.half-lo { fill: color-mix(in srgb, var(--recall-mid) calc(var(--a) * 100%), var(--recall-lo)); }
 .tc.half-hi { fill: color-mix(in srgb, var(--recall-hi) calc(var(--a) * 100%), var(--recall-mid)); }
 .tc.amt { fill: color-mix(in srgb, var(--amount-hi) calc(var(--a) * 100%), var(--amount-lo)); }
