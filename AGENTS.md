@@ -531,7 +531,9 @@ tools/build_city_candidates.py`
   the United States, and Rolling Recall by country"). Rolling median time (Speed)
   is the same chart (`renderRolling` draws either, by the view); hovering a
   name lights its line (blue). In Recall, places never missed are one "..."
-  line of their own; the other "..." is the rest.
+  line of their own; the other "..." is the rest. Rolling windows grow from the
+  5th ask to 200 (all) or 40 (parts), then roll (`stats.js` `rolling`,
+  `rollingMedian`, `ROLL_FROM`).
   **Next:** the other quizzes on the stats page (Tyler: easy ones first).
 - **2026-11-27: US neighbours are backdrop** (`docs/decisions.md`, "US map:
   neighbours are backdrop only"). `"backdrop": true` on the US set's

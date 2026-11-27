@@ -729,18 +729,9 @@ function renderMixups() {
 // go back to All.
 let rollFocus = 'all';
 let rollKind = null;
-// Rolling median of each ask's time to the right answer, over its right
-// answers: [{ k (position in list), v (ms) }], from the w-th on.
-function rollingMedian(list, w) {
-  const ms = list.map(S.correctMs);
-  const right = [];
-  ms.forEach((v, k) => { if (v !== null) right.push([k, v]); });
-  const out = [];
-  for (let j = Math.min(w, right.length) - 1; j >= 0 && j < right.length; j++) {
-    out.push({ k: right[j][0], v: S.median(right.slice(Math.max(0, j - w + 1), j + 1).map(([, v]) => v)) });
-  }
-  return out;
-}
+// Windows: 200 for the whole selection, 40 for a region or a place; each
+// grows from the 5th ask to its size, then rolls (stats.js rolling).
+const ROLL_ALL = 200, ROLL_PART = 40;
 function renderRolling() {
   const box = $('#c-rolling'), plot = $('.plot', box), note = $('.note', box);
   const kind = state.view === 'speed' ? 'speed' : 'rate';
@@ -752,19 +743,19 @@ function renderRolling() {
   const n = asks.length;
   // How many a window holds: asks (Recall) or right answers (time).
   const count = (list) => (kind === 'speed' ? list.filter((a) => S.correctMs(a) !== null).length : list.length);
-  const roll = (list, w) => (kind === 'speed' ? rollingMedian(list, w) : S.rolling(list, w));
+  const roll = (list, w) => (kind === 'speed' ? S.rollingMedian(list, w) : S.rolling(list, w));
   const unit = kind === 'speed' ? 'right answers' : 'asks';
-  const wAll = S.rollingWindow(count(asks), 200);
+  const wAll = ROLL_ALL;
   const regional = set.scopes.find((sc) => sc.id === state.scope)?.regions;
   const series = [{ key: 'all', name: regional ? scopeName(state.scope) : 'All', w: wAll,
-    pts: roll(asks, wAll).map((p) => ({ i: p.k, v: p.v, day: asks[p.k].day })) }];
+    pts: roll(asks, wAll).map((p) => ({ i: p.k, v: p.v, c: p.c, day: asks[p.k].day })) }];
   if (!series[0].pts.length) { note.textContent = ''; return emptyNote(plot); }
   // A faint line for part of the asks (from 10 of them), on the same
   // ask-by-ask axis; it holds its value until the end.
   const partLine = (key, name, list, label = null) => {
     if (count(list) < 10) return;
-    const w = S.rollingWindow(count(list), 40);
-    const pts = roll(list, w).map((p) => ({ i: pos.get(list[p.k]), v: p.v, day: list[p.k].day }));
+    const w = ROLL_PART;
+    const pts = roll(list, w).map((p) => ({ i: pos.get(list[p.k]), v: p.v, c: p.c, day: list[p.k].day }));
     const last = pts[pts.length - 1];
     if (last.i < n - 1) pts.push({ ...last, i: n - 1, held: true });  // holds until the end
     series.push({ key, name, label, w, pts });
@@ -808,7 +799,8 @@ function renderRolling() {
   if (!series.some((s) => s.key === rollFocus)) rollFocus = 'all';
   const wPart = d3.max(series.slice(1), (s) => s.w);
   note.textContent = `${kind === 'speed' ? 'Median time to the ' + words().right : 'Recall'} over your last ${wAll} ${unit}, ask by ask`
-    + (wPart ? `; each ${parts} over its last ${wPart} or fewer` : '')
+    + (wPart ? `; each ${parts} over its last ${wPart}` : '')
+    + `. A line starts at the ${S.ROLL_FROM}th, over all of them so far, until it has enough`
     + (series.some((s) => s.key === 'perfect') ? `; the top "..." is every ${set.noun.one} never missed here` : '')
     + (series.some((s) => s.key === 'rest') ? `; ${series.some((s) => s.key === 'perfect') ? 'the other "..."' : '"..."'} is every other ${set.noun.one} together` : '')
     + '. Hover a name to see its line; click a line or a name to follow it.';
@@ -872,7 +864,7 @@ function renderRolling() {
       const p = at(s, kAt(mx));
       if (!p) { marker.style('display', 'none'); hideTip(); return; }
       marker.style('display', null).attr('cx', x(kAt(mx))).attr('cy', y(p.v));
-      showTip(e, b(show(p.v)), s.name, muted(`last ${s.w} ${unit}${s.key === 'all' && !regional ? '' : ' in ' + s.name} · ${dayLabel(asks[kAt(mx)].day)}`));
+      showTip(e, b(show(p.v)), s.name, muted(`last ${p.c} ${unit}${s.key === 'all' && !regional ? '' : ' in ' + s.name} · ${dayLabel(asks[kAt(mx)].day)}`));
     })
     .on('mouseleave', () => { marker.style('display', 'none'); hideTip(); })
     .on('click', (e) => {  // the line nearest the pointer, if close

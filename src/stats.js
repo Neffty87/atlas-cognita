@@ -293,23 +293,43 @@ export function roundList(rounds) {
 
 // ----- rolling recall -----
 
-// The window for a rolling line over n asks: up to `max`, but half the asks
-// when there are fewer than twice that (and never under 5), so a short
-// selection still gets a line.
+// The old window rule (2026-11-19 to 11-27): half the asks, from 5 up to
+// `max`. The stats page no longer uses it (the frozen sketches do).
 export function rollingWindow(n, max = 200) {
   return Math.max(5, Math.min(max, Math.floor(n / 2)));
 }
 
-// Recall over the last `w` asks of `list`, ask by ask (Tyler, 2026-11-19):
-// [{ k (position in list), v (0..1) }], from the w-th ask on (from the last
-// ask when there are fewer than w).
-export function rolling(list, w) {
+// How a rolling line is worked out (Tyler, 2026-11-27): it starts at the
+// ROLL_FROM-th ask with every ask so far, its window grows by one with each
+// new ask until it holds `w`, then it rolls (the last w). A point never
+// changes when more asks come (the old rule's window was half of all the
+// asks, so the whole line moved as they grew).
+export const ROLL_FROM = 5;
+
+// Recall over the window, ask by ask: [{ k (position in list), v (0..1),
+// c (asks in the window) }], from the ROLL_FROM-th ask (or the w-th, if
+// smaller; or the last, when there are fewer).
+export function rolling(list, w, from = ROLL_FROM) {
   const out = [];
   let sum = 0;
+  const start = Math.min(from, w, list.length) - 1;
   list.forEach((a, k) => {
     sum += a.firstTry ? 1 : 0;
     if (k >= w) sum -= list[k - w].firstTry ? 1 : 0;
-    if (k >= Math.min(w, list.length) - 1) out.push({ k, v: sum / Math.min(w, k + 1) });
+    if (k >= start) out.push({ k, v: sum / Math.min(w, k + 1), c: Math.min(w, k + 1) });
   });
+  return out;
+}
+
+// Median time to the right answer over the window, the same way, counting
+// only asks that ended right (correctMs): [{ k (position in list), v (ms), c }].
+export function rollingMedian(list, w, from = ROLL_FROM) {
+  const right = [];
+  list.forEach((a, k) => { const ms = correctMs(a); if (ms !== null) right.push([k, ms]); });
+  const out = [];
+  for (let j = Math.min(from, w, right.length) - 1; j >= 0 && j < right.length; j++) {
+    const win = right.slice(Math.max(0, j - w + 1), j + 1).map(([, v]) => v);
+    out.push({ k: right[j][0], v: median(win), c: win.length });
+  }
   return out;
 }

@@ -3185,9 +3185,19 @@ Built:
   half its asks (5 to 40: `rollingWindow(n, 40)`). Uganda asked 16 times
   (Easy and Normal) has a window of 8, so its value is always some number of
   8 (12.5% steps); asked 20 times, of 10 (10% steps). The steps are real
-  values on a short window, not rounding. Open: a smoother line for places
-  with few asks (for example a longer window, or all of a place's asks so
-  far until it has enough).
+  values on a short window, not rounding.
+
+### Rolling windows grow, then roll (Tyler, 2026-11-27)
+
+Tyler's rule, replacing "half the asks": a line starts at the 5th ask with
+all 5, adds a point with each new ask over all of them so far (6, 7, ...)
+until its window is full, then rolls. Windows: 200 for the whole selection,
+40 for a region's or a place's line. Same for the median time (counting
+right answers). `stats.js` `rolling(list, w)` and `rollingMedian(list, w)`
+(`ROLL_FROM` = 5); each point carries `c`, how many it's over (the readout
+says "last 23 asks"). Unlike the old rule, a point never changes when more
+asks come; the first points rest on few asks, so they jump more.
+`rollingWindow` stays for the frozen sketches only.
 
 ## Type Hard fades sooner (Tyler, 2026-11-27)
 

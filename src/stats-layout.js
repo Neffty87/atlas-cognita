@@ -489,19 +489,16 @@ function mapColumn(scope, view) {
 }
 
 // Rolling Recall and rolling median time, ask by ask (the stats page's
-// window rule, stats.js rollingWindow: the last 200, or half when fewer).
-const windowOf = (n) => S.rollingWindow(n, 200);
+// rule, stats.js rolling: the last 200, growing from the 5th ask). `w` is
+// how many the last point is over.
+const ROLL_ALL = 200;
 function rollingRecall(asks) {
-  const w = windowOf(asks.length);
-  return { w, pts: S.rolling(asks, w).map((p) => ({ k: p.k, v: p.v, day: asks[p.k].day })) };
+  const pts = S.rolling(asks, ROLL_ALL).map((p) => ({ k: p.k, v: p.v, day: asks[p.k].day }));
+  return { w: Math.min(ROLL_ALL, asks.length), pts };
 }
 function rollingMedian(asks) {
-  const right = asks.filter((a) => S.correctMs(a) !== null);
-  const w = windowOf(right.length);
-  const ms = right.map(S.correctMs);
-  const pts = [];
-  for (let k = Math.min(w, ms.length) - 1; k < ms.length; k++) pts.push({ k, v: S.median(ms.slice(Math.max(0, k - w + 1), k + 1)), day: right[k].day });
-  return { w, pts };
+  const pts = S.rollingMedian(asks, ROLL_ALL).map((p) => ({ k: p.k, v: p.v, c: p.c, day: asks[p.k].day }));
+  return { w: pts.length ? pts[pts.length - 1].c : 0, pts };
 }
 
 // A small labelled line for the column: the view's rolling value, ask by
@@ -547,7 +544,7 @@ function timeScreen() {
   else if (trendShown !== want + view) g.renderCharts();  // drawn at no width while hidden
   trendShown = want + view;
   const n = view === 'speed' ? g.cur.asks.filter((a) => S.correctMs(a) !== null).length : g.cur.asks.length;
-  sec('c-rolling-note').textContent = `Over your last ${windowOf(n)} ${view === 'speed' ? 'right answers' : 'asks'}. Hover a name to see its line; click a line to follow it.`;
+  sec('c-rolling-note').textContent = `Over your last ${Math.min(ROLL_ALL, n)} ${view === 'speed' ? 'right answers' : 'asks'}; the faint lines over their last 40. Each starts at its ${S.ROLL_FROM}th, over all so far. Hover a name to see its line; click a line to follow it.`;
 }
 
 const tip = () => sec('tip');

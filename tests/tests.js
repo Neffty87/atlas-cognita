@@ -22,7 +22,7 @@ import { QUIZZES, LAYERS, quizOf } from '../src/quizzes.js';
 import { QUIZ_TEXT, TEXT, textOf } from '../src/quiz-text.js';
 import { readLog, localParts, dayNumber } from '../src/history.js';
 import { applyFilter, summary as statsSummary, byDay, byWeek, byPlace, troubleOrder, mixUps, byMode,
-         correctMs, denseRank, stretch, rolling, rollingWindow, byRegion } from '../src/stats.js';
+         correctMs, denseRank, stretch, rolling, rollingWindow, rollingMedian, byRegion } from '../src/stats.js';
 
 // ----- a very small test runner -----
 
@@ -1361,6 +1361,12 @@ group('stats: speed, ranks and improvement (2026-11-19 changes)', () => {
     const list = [true, false, true, true, false].map((firstTry) => ({ firstTry }));
     eq(rolling(list, 2).map((p) => [p.k, p.v]), [[1, 0.5], [2, 0.5], [3, 1], [4, 0.5]]);
     eq(rolling(list, 10).map((p) => [p.k, p.v]), [[4, 0.6]]);  // fewer asks than w: one point, all of them
+  });
+  test('rolling lines start at the 5th ask over all so far, grow by one, then roll (2026-11-27)', () => {
+    const list = [true, false, true, true, false, true, true].map((firstTry) => ({ firstTry }));
+    eq(rolling(list, 6).map((p) => [p.k, p.v, p.c]), [[4, 0.6, 5], [5, 4 / 6, 6], [6, 4 / 6, 6]]);
+    const timed = [1000, null, 3000, 2000, 5000, 4000].map((ms) => ({ ms: ms ?? 9000, clicks: [{ correct: ms !== null }] }));
+    eq(rollingMedian(timed, 4).map((p) => [p.k, p.v, p.c]), [[4, 2500, 4], [5, 3500, 4]]);  // right answers only
   });
   test('rolling window: half the asks, from 5 up to the cap', () => {
     eq([rollingWindow(4), rollingWindow(30), rollingWindow(399), rollingWindow(5000), rollingWindow(100, 40)], [5, 15, 199, 200, 40]);
