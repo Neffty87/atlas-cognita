@@ -3214,3 +3214,10 @@ Hard still has none (no country asked 5 times there yet).
 
 **By mode** in the column moved up: under Over time (Recall, Speed), first
 otherwise, above the regions and places lists (Tyler).
+
+Then (Tyler): **no blue line under the title** spelling out the filters
+(`#col-on` is gone; the clock and filter icons still turn blue, and their
+tooltips name the settings; a day picked on the calendar is cleared from
+the clock's list or by clicking the day again). The column's small graph
+for Speed has **whole seconds** on its scale (0, 2, 4, 6 s), and its
+caption keeps the value on one line ("... over 200 right answers: 3.7 s").

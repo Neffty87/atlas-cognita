@@ -2420,15 +2420,15 @@ group('US states: a round on the game page', () => {
       ok(!/first ask/i.test($f(list.filter).textContent), 'first ask of the day is still a filter');
       // Click and Type are ticks, like the modes: either or both, one at least.
       // A fresh start has both, and Easy and Normal (Tyler, 2026-11-27).
-      eq([g.state.qtypes, g.filterArgs().qtype, g.state.modes, $f('#col-filter').classList.contains('on'), $f('#col-on').hidden],
-        [['locate', 'name'], ['locate', 'name'], ['easy', 'normal'], false, true]);
+      eq([g.state.qtypes, g.filterArgs().qtype, g.state.modes, $f('#col-filter').classList.contains('on'), $f('#col-on')],
+        [['locate', 'name'], ['locate', 'name'], ['easy', 'normal'], false, null]);
       await pickIn('filter', 'q-locate');
       eq([g.state.qtypes, g.cur.asks.every((a) => a.qtype === 'name'), $f(list.filter).hidden], [['name'], true, false]);
       await pickIn('filter', 'q-name');
       eq(g.state.qtypes, ['name']);
       await pickIn('filter', 'mode-easy');
-      eq([g.state.modes, $f(list.filter).hidden, $f('#col-filter').classList.contains('on'), $f('#col-on').textContent],
-        [['normal'], false, true, 'Typed answers · Normal only']);
+      eq([g.state.modes, $f(list.filter).hidden, $f('#col-filter').classList.contains('on'), $f('#col-filter').title],
+        [['normal'], false, true, 'Filters: typed answers · Normal only']);
       // A click outside shuts it.
       $f('#level').click();
       await wait(20);

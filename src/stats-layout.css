@@ -68,7 +68,7 @@ body[data-cscreen="time"] #view-rank { display: none !important; }
 .spark { height: auto; }
 .spark-line { stroke-width: 1.8px; vector-effect: none; }
 .spark-dot { fill: var(--chart-line); stroke: var(--paper); stroke-width: 1.5px; }
-.spark-box figcaption b { font-weight: 600; color: var(--ink); }
+.spark-box figcaption b { font-weight: 600; color: var(--ink); white-space: nowrap; }
 
 /* Round 4/5: Map | Time over the picture (left), Tables and Menu (right);
    the view tabs on top of the column; region and filters as icon buttons
@@ -121,8 +121,6 @@ button.icon[aria-expanded="true"] { color: var(--ink); border-color: var(--ink-m
 button.icon.on { color: var(--look-here); }
 button.title-btn { border: 0; padding: 0; background: none; font: inherit; color: inherit; text-align: left; }
 button.title-btn:hover:not(:disabled) { background: none; color: var(--look-here); }
-#col p#col-on { margin: 0; font-size: 12px; color: var(--look-here); font-weight: 600; }
-#col-on .linkish { font-weight: 400; color: var(--ink-mid); }
 /* The Time screen sits in the middle of its height. */
 #c-time { justify-content: safe center; }
 #c-rolling > .note:not(#c-rolling-note) { display: none; }

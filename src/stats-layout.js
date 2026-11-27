@@ -72,7 +72,6 @@ function buildC() {
       el('div', { id: 'list-region', class: 'dd-list', role: 'listbox', 'aria-label': 'Region', hidden: true }),
       el('div', { id: 'list-time', class: 'dd-list', role: 'listbox', 'aria-label': 'Time', hidden: true }),
       el('div', { id: 'list-filter', class: 'dd-list', role: 'listbox', 'aria-label': 'Filters', hidden: true })),
-    el('p', { id: 'col-on' }),
     el('div', { id: 'col-back' }),
     el('div', { id: 'level' }),
     sec('detail'));
@@ -225,9 +224,9 @@ function setTrigger(name, text) {
   if (!$('.dd-chev svg', t)) $('.dd-chev', t).innerHTML = CHEVRON;
 }
 
-// What the time and the filters narrow, in blue under the title (nothing at
-// the defaults); the clock or the filter icon turns blue too. Their tooltips
-// name every part.
+// What the time and the filters narrow: the clock or the filter icon turns
+// blue (nothing at the defaults); their tooltips name every part. (The blue
+// line under the title that said it in words went, Tyler, 2026-11-27.)
 const RANGE_WORDS = { all: 'All time', year: 'Last year', '3m': 'Last 3 months', month: 'Last month', week: 'Last week', today: 'Today' };
 const andWords = (xs) => (xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1]);
 // "Changed" is against the page's fresh start (g.defaults).
@@ -239,17 +238,11 @@ function filterLine() {
     [st.qtypes.length > 1 ? 'clicked and typed answers' : st.qtypes[0] === 'name' ? 'typed answers' : 'clicked answers', !same(st.qtypes, d.qtypes)],
     [st.modes.length === g.modes.length ? 'all modes' : andWords(st.modes.map((m) => MODE_NAMES[m])) + ' only', !same(st.modes, d.modes)],
   ];
-  const parts = [filters[0], time, filters[1]];
-  const on = parts.filter(([, changed]) => changed).map(([text]) => text);
   sec('col-time').classList.toggle('on', time[1]);
   sec('col-time').title = 'Time: ' + time[0];
   const btn = sec('col-filter');
   btn.classList.toggle('on', filters.some(([, changed]) => changed));
   btn.title = 'Filters: ' + filters.map(([text]) => text).join(' · ');
-  sec('col-on').hidden = !on.length;
-  const line = on.join(' · ');
-  sec('col-on').replaceChildren(line.charAt(0).toUpperCase() + line.slice(1),
-    ...(st.day ? [' · ', el('button', { class: 'linkish', onclick: () => g.setDay(null) }, 'show every day')] : []));
   sec('col-region').title = 'Region: ' + placeName();
 }
 
@@ -511,13 +504,17 @@ function spark({ w, pts }, { view }) {
   const W = 308, H = 104, m = { t: 6, r: 4, b: 18, l: 36 };
   const rate = view === 'rate';
   const vs = pts.map((p) => p.v);
-  const y = d3.scaleLinear().domain(rate ? [Math.max(0, Math.floor(Math.min(...vs) * 10 - 0.5) / 10), 1] : [0, Math.max(...vs) * 1.1]).nice(3).range([H - m.b, m.t]);
+  // Time: whole seconds only (Tyler, 2026-11-27), up to the one over the highest value.
+  const top = Math.ceil(Math.max(...vs) * 1.1 / 1000) * 1000;
+  const y = d3.scaleLinear().domain(rate ? [Math.max(0, Math.floor(Math.min(...vs) * 10 - 0.5) / 10), 1] : [0, top]).range([H - m.b, m.t]);
+  if (rate) y.nice(3);
+  const tickVals = rate ? y.ticks(3) : d3.range(0, top + 1, Math.max(1, Math.ceil(top / 1000 / 3)) * 1000);
   const x = d3.scaleLinear().domain([pts[0].k, pts[pts.length - 1].k || 1]).range([m.l, W - m.r]);
   const holder = document.createElement('div');
   const svg = d3.select(holder).append('svg').attr('class', 'spark').attr('viewBox', `0 0 ${W} ${H}`);
-  const fmt = rate ? d3.format('.0%') : (v) => (v / 1000).toFixed(v < 10000 ? 1 : 0) + ' s';
-  svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(3).tickSize(-(W - m.l - m.r)).tickFormat(''));
-  svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(3).tickFormat(fmt).tickSizeOuter(0)).call((gg) => gg.select('.domain').remove());
+  const fmt = rate ? d3.format('.0%') : (v) => Math.round(v / 1000) + ' s';
+  svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).tickValues(tickVals).tickSize(-(W - m.l - m.r)).tickFormat(''));
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).tickValues(tickVals).tickFormat(fmt).tickSizeOuter(0)).call((gg) => gg.select('.domain').remove());
   // A tick at the first ask of each day; the first and last days named.
   const firsts = pts.filter((p, i) => !i || p.day !== pts[i - 1].day);
   for (const p of firsts) svg.append('line').attr('class', 'grid-tick').attr('x1', x(p.k)).attr('x2', x(p.k)).attr('y1', H - m.b).attr('y2', H - m.b + 3);
@@ -526,7 +523,7 @@ function spark({ w, pts }, { view }) {
   svg.append('path').attr('class', 'spark-line').attr('d', d3.line().x((p) => x(p.k)).y((p) => y(p.v))(pts));
   const last = pts[pts.length - 1];
   svg.append('circle').attr('class', 'spark-dot').attr('cx', x(last.k)).attr('cy', y(last.v)).attr('r', 3);
-  const what = rate ? `Rolling Recall over ${w} asks` : `Rolling median over ${w} correct answers`;
+  const what = rate ? `Rolling Recall over ${w} asks` : `Rolling median over ${w} right answers`;
   return el('figure', { class: 'spark-box' }, holder.firstChild,
     el('figcaption', { class: 'muted' }, `${what}: `, el('b', {}, fmtView(view, last.v))));
 }
