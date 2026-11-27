@@ -490,6 +490,10 @@ export function createMenu({ set: pageSet, loadSet, choice, pausedLayers = new S
   $('#menu-play').onclick = () => onPlay({ set: state.where.set, scope: state.where.scope });
   $('#menu-stats').onclick = () => onStats();
   $('#menu-home').onclick = () => onHome();
+  // The title goes home too (Tyler, 2026-11-27); by mouse only, so the
+  // menu's keyboard sections stay as they were (Home is in the foot).
+  $('#menu-title').onclick = () => onHome();
+  $('#menu-title').title = 'Home';
   const settings = $('#menu-settings');
   $('#menu-settings-btn').onclick = () => {
     const open = settings.hidden;

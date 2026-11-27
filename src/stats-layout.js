@@ -87,7 +87,7 @@ function buildC() {
   sec('detail').classList.remove('panel');
   // A place or pair picked in a table or the mix-up grid: back to the map to see it.
   tables.addEventListener('click', (e) => {
-    if (e.target.closest('tr.pick, ul.pairs li, .grid-cell')) {
+    if (e.target.closest('tr.pick, ul.pairs li')) {
       setTimeout(() => { if (g?.selected || g?.pair) { setTables(false); setScreen('map'); } }, 0);
     }
   });

@@ -11,7 +11,8 @@
   border-right: 1px solid var(--rule);
   overflow: auto;
 }
-#menu-title { font: 32px/1 var(--font-big); margin: 4px 0 26px; font-weight: normal; letter-spacing: 0.01em; }
+#menu-title { font: 32px/1 var(--font-big); margin: 4px 0 26px; font-weight: normal; letter-spacing: 0.01em; cursor: pointer; align-self: flex-start; }
+#menu-title:hover { color: var(--look-here); }
 #menu .step { margin-bottom: 20px; }
 #menu .step > h2.caption { margin: 0 0 7px; font-size: 11px; display: flex; align-items: center; }
 

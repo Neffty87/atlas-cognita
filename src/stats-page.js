@@ -653,55 +653,11 @@ function renderPlaces() {
   );
 }
 
-// Mix-ups: a grid of the most mixed-up places (asked down the side, clicked
-// along the top), ordered so places mixed up with each other sit together;
-// then a table by country, collapsed.
+// Mix-ups: each place with what it's mixed up with (either way round), most
+// first. (The grid of the most mixed-up places went, Tyler, 2026-11-27.)
 function renderMixups() {
   const plot = $('#c-mixups .plot');
   if (!mixPairs.length) return emptyNote(plot, `No mix-ups seen ${MIX_MIN} or more times in this selection.`);
-  const one = S.mixUps(cur.asks, { min: MIX_MIN }).oneWay;
-  const count = new Map(one.map((m) => [m.asked + '>' + m.clicked, m.n]));
-  const between = (a, c) => (count.get(a + '>' + c) ?? 0) + (count.get(c + '>' + a) ?? 0);
-  // The places in the most mix-ups, then a greedy order: each next place is
-  // the one most mixed up with the place before it.
-  const pool = [...mixCount].sort((x, y) => y[1] - x[1]).slice(0, 20).map(([id]) => id);
-  const order = [];
-  const left = new Set(pool);
-  while (left.size) {
-    const prev = order[order.length - 1];
-    let best = null, bestN = -1;
-    for (const id of left) {
-      const n = prev ? between(prev, id) : 0;
-      if (n > bestN || (n === bestN && mixCount.get(id) > mixCount.get(best))) { best = id; bestN = n; }
-    }
-    order.push(best);
-    left.delete(best);
-  }
-  plot.replaceChildren();
-  const max = d3.max(order, (a) => d3.max(order, (c) => count.get(a + '>' + c) ?? 0)) || 1;
-  const cell = 20, labelW = 170, labelH = 120;
-  const svg = d3.select(plot).append('svg')
-    .attr('width', labelW + order.length * cell + 4).attr('height', labelH + order.length * cell + 4);
-  order.forEach((id, i) => {
-    svg.append('text').attr('class', 'grid-name').attr('x', labelW - 6).attr('y', labelH + i * cell + cell / 2 + 4)
-      .attr('text-anchor', 'end').text(nameOf(id));
-    const x = labelW + i * cell + cell / 2 + 4;
-    svg.append('text').attr('class', 'grid-name').attr('transform', `translate(${x},${labelH - 6}) rotate(-55)`).text(nameOf(id));
-  });
-  order.forEach((a, r) => order.forEach((c, k) => {
-    const n = count.get(a + '>' + c) ?? 0;
-    const on = pair && ((pair.a === a && pair.b === c) || (pair.a === c && pair.b === a));
-    const rect = svg.append('rect')
-      .attr('class', `grid-cell${a === c ? ' self' : n ? '' : ' zero'}${on && a !== c ? ' on' : ''}`)
-      .attr('x', labelW + k * cell + 1).attr('y', labelH + r * cell + 1).attr('width', cell - 2).attr('height', cell - 2).attr('rx', 2)
-      .style('--a', n ? (0.15 + 0.85 * (n / max)).toFixed(3) : null);
-    if (a === c) return;
-    rect.on('mousemove', (e) => showTip(e, b(String(n)), `asked ${nameOf(a)}`, `${words().did} ${nameOf(c)}`))
-      .on('mouseleave', hideTip)
-      .on('click', () => { const p = mixPairs.find((x) => (x.a === a && x.b === c) || (x.a === c && x.b === a)); if (p) { pickPair(p); $('#map-section').scrollIntoView({ behavior: 'smooth' }); } });
-  }));
-
-  // By country: each place with what it's mixed up with (either way round).
   const partners = new Map();
   for (const p of mixPairs) {
     for (const [x, y] of [[p.a, p.b], [p.b, p.a]]) {
@@ -711,11 +667,10 @@ function renderMixups() {
     }
   }
   const rows = [...partners].map(([id, list]) => ({ id, list, n: d3.sum(list, (x) => x.n) })).sort((x, y) => y.n - x.n);
-  plot.append(el('p', { class: 'note muted' }, `Stronger blue: more often. Rows are the place asked, columns the place ${words().did}. Click a square to see the pair on the map.`));
-  plot.append(el('details', { class: 'by-country' },
-    el('summary', {}, `By ${set.noun.one} (${rows.length})`),
-    el('ul', {}, rows.map((r) => el('li', {}, b(nameOf(r.id)), ` ${r.n}: `,
-      muted(r.list.map((x) => `${nameOf(x.id)} ${x.n}`).join(', ')))))));
+  plot.replaceChildren(
+    el('p', { class: 'note muted' }, `By ${set.noun.one}: how often it was mixed up, and with what (asked one, ${words().did} the other, either way round; ${MIX_MIN} times or more).`),
+    el('ul', { class: 'by-country' }, rows.map((r) => el('li', {}, b(nameOf(r.id)), ` ${r.n}: `,
+      muted(r.list.map((x) => `${nameOf(x.id)} ${x.n}`).join(', '))))));
 }
 
 // Rolling Recall (Tyler, 2026-11-19) and rolling median time (2026-11-27):

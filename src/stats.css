@@ -195,12 +195,5 @@ ul.pairs .n { min-width: 26px; text-align: right; font-weight: 600; }
 .roll-hit { fill: transparent; cursor: crosshair; }
 
 /* Mix-ups grid: asked down the side, clicked along the top. */
-.grid-cell { fill: color-mix(in srgb, var(--amount-hi) calc(var(--a) * 100%), var(--amount-lo)); }
-.grid-cell.zero { fill: var(--cal-empty); }
-.grid-cell.self { fill: none; }
-.grid-cell:hover:not(.self), .grid-cell.on { stroke: var(--selected-line); stroke-width: 1.5px; }
-.grid-name { font: 11px var(--font-text); fill: var(--ink); }
-details.by-country { margin-top: 12px; font-size: 12px; }
-details.by-country summary { cursor: pointer; color: var(--ink-mid); }
-details.by-country ul { list-style: none; padding: 0; margin: 6px 0 0; }
-details.by-country li { padding: 3px 0; border-bottom: 1px solid var(--rule); }
+ul.by-country { list-style: none; padding: 0; margin: 6px 0 0; font-size: 12px; }
+ul.by-country li { padding: 3px 0; border-bottom: 1px solid var(--rule); }

@@ -3232,3 +3232,8 @@ clickable, as an empty day). The **home page** says "N total asks" (was
 Also seen: Home on the menu gave a 404 because Tyler's server on 5180 was
 started before home.html existed (serve.py's PUBLIC list is read at start);
 restarting it (close the server window, run play.bat) fixes it.
+
+Then (Tyler): the menu's **title "Atlas Cognita" goes to the home page**
+(by mouse; the same as Home, after saving), and the **mix-up grid** in
+Tables is gone: Mix-ups is the list by country, shown open (it was folded
+under the grid).
