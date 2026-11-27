@@ -560,6 +560,10 @@ tools/build_city_candidates.py`
   country (`mixAsks`); `geoStats.setLayer`, `setHas`, naming helpers for
   stats-layout.js. `check_stats.py --layer capital|city --qtype all`.
   278 browser tests and 10 server tests pass.
+  Same day: the game menu greys a quiz or place the other lacks but lets
+  it be picked (`whereHas` in menu.js); **stats playground**
+  `sketch/playground.html` frames `stats.html?fake&seed&days&skill`, which
+  reads no log and draws made-up play from `src/fake-log.js`.
 
 ## Working agreement
 
@@ -644,6 +648,8 @@ src/questions.js        question types: "locate" (click) and "name" (type; typed
 src/sets.js             loadSet(name) (+ pins.json and layers/<id>.json if there), placesInScope(set, scope,
                         layer), capitalOf(set, id), pinSpots(set, id); SETS (the menu's Map row),
                         chosenSet / rememberSet; set.noun (country/state), set.regionNames
+src/fake-log.js         made-up log lines for one set (the stats playground, stats.html?fake); seeded
+sketch/playground.*     the stats playground: the stats page on made-up play, with switches
 src/store.js            the only code that talks to storage (POST/GET /api/log); at-least-once delivery
 src/tokens.css          named values: palette, then roles for Notebook light (:root) and dark
                         (prefers-color-scheme unless data-theme="light"/"warm", and data-theme="dark"),

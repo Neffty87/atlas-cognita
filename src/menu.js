@@ -119,6 +119,20 @@ export function createMenu({ set: pageSet, loadSet, choice, pausedLayers = new S
   }
   const whereSet = () => sets[state.where.set] ?? pageSet;
   const hasLayer = (set, layer) => quizOf(layer).has(set);
+  // Where a quiz the picked place lacks can be played (Tyler, 2026-11-27: a
+  // greyed quiz can still be picked, and takes you there): the set this one
+  // sits under, at the scope it sits in (World's North America for the United
+  // States), or a set under this one, else any set that has it.
+  function whereHas(layer) {
+    const here = whereSet();
+    const me = SETS.find((x) => x.id === here.id);
+    const other = Object.values(sets).find((x) => x.id !== here.id && hasLayer(x, layer));
+    if (!other) return null;
+    const scope = me?.under?.set === other.id ? me.under.scope
+      : SETS.find((x) => x.id === other.id)?.under?.set === here.id ? SETS.find((x) => x.id === other.id).under.as
+      : other.scopes[0].id;
+    return { set: other.id, scope };
+  }
   // The round the menu would start: its layer, question type and mode.
   const chosen = () => roundChoice(choice.get());
   const visible = () => document.body.dataset.screen === 'menu';
@@ -158,17 +172,31 @@ export function createMenu({ set: pageSet, loadSet, choice, pausedLayers = new S
     list.id = 'menu-what-list';
     list.setAttribute('role', 'listbox');
     list.hidden = !state.ddOpen;
-    // Every quiz some loaded set has; the ones the picked place lacks, greyed out.
+    // Every quiz some loaded set has; the ones the picked place lacks are
+    // greyed, and picking one moves Where to a place that has it.
     list.append(...WHAT.filter((w) => Object.values(sets).some((s) => hasLayer(s, w.id)))
       .map((w) => {
-        const b = button('', layer === w.id, () => { choice.set({ layer: w.id }); state.ddOpen = false; update(); $('#menu-what .dd-trigger').focus(); });
+        const b = button('', layer === w.id, () => {
+          if (!hasLayer(set, w.id)) {
+            const to = whereHas(w.id);
+            if (!to) return;
+            setWhere(to);
+            state.naOpen = null;
+          }
+          choice.set({ layer: w.id }); state.ddOpen = false; update(); $('#menu-what .dd-trigger').focus();
+        });
         b.dataset.what = w.id;
         b.setAttribute('role', 'option');
         b.setAttribute('aria-selected', String(layer === w.id));
         b.tabIndex = -1;
         b.innerHTML = `<span class="dd-name">${esc(w.name(set.noun))}</span>`;
-        b.disabled = !hasLayer(set, w.id);
-        if (b.disabled) b.title = `Not for ${set.id === 'us' ? 'the United States' : set.name}`;
+        if (!hasLayer(set, w.id)) {
+          const to = whereHas(w.id);
+          const toName = to && (to.set === worldId ? sets[worldId].scopes.find((x) => x.id === to.scope)?.name : SETS.find((x) => x.id === to.set)?.label);
+          b.classList.add('unavail');
+          b.disabled = !to;
+          b.title = `Not for ${set.id === 'us' ? 'the United States' : set.name}` + (to ? `: picks ${toName}` : '');
+        }
         return b;
       }));
     dd.replaceChildren(trigger, list);
@@ -187,6 +215,9 @@ export function createMenu({ set: pageSet, loadSet, choice, pausedLayers = new S
       const chev = folder ? `<span class="chev${open ? ' open' : ''}" title="${open ? 'Close' : `Open: ${esc(folder)}`}">${CHEVRON}</span>` : '';
       const ok = Boolean(s) && hasLayer(s, layer);
       const b = button('', on, (e) => {
+        // A place without the quiz (the United States in Cities): picked
+        // anyway, on Countries there.
+        if (s && !ok) choice.set({ layer: 'location' });
         if (folder && (e.target.closest('.chev') || on)) {
           state.naOpen = !open;
           buildColumn();
@@ -202,8 +233,11 @@ export function createMenu({ set: pageSet, loadSet, choice, pausedLayers = new S
       b.innerHTML = `<span class="nm">${esc(name)}${chev}</span><span class="count">${ok ? countOf(s, scopeId) : ''}</span>`;
       if (folder) b.setAttribute('aria-expanded', String(open));
       if (folder && !open && nested.some((n) => n.under.scope === scopeId && w.set === n.id)) b.classList.add('holds');
-      b.disabled = !ok;
-      if (s && !ok) b.title = `No ${WHAT.find((x) => x.id === layer)?.name(s.noun).toLowerCase()} here`;
+      b.disabled = !s;   // still loading
+      if (s && !ok) {
+        b.classList.add('unavail');
+        b.title = `No ${WHAT.find((x) => x.id === layer)?.name(s.noun).toLowerCase()} here: picks ${WHAT.find((x) => x.id === 'location')?.name(s.noun)}`;
+      }
       r.append(b);
       return r;
     };

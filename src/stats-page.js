@@ -16,16 +16,24 @@ import { readLog, localParts, dayNumber, dayFromNumber, answerOf as answerOfLaye
 import * as S from './stats.js';
 import { el, pct, secs, num, capitalise, setRoundLook } from './ui.js';
 import { quizOf } from './quizzes.js';
+import { fakeLog } from './fake-log.js';
 
 const d3 = window.d3;
 const $ = (sel, root = document) => root.querySelector(sel);
 // The map set: World, unless the address asks for another (Tyler,
 // 2026-11-27: the US states' stats are reached only from the region list,
 // under North America; the set the menu last played doesn't count here).
-const asked = new URLSearchParams(location.search).get('set');
+const PARAMS = new URLSearchParams(location.search);
+const asked = PARAMS.get('set');
 const SET_NAME = SETS.some((s) => s.id === asked) ? asked : SETS[0].id;
+// The playground (sketch/playground.html, 2026-11-27): ?fake shows made-up
+// play (fake-log.js; ?seed, ?days, ?skill) instead of the log, which isn't
+// read at all, and remembers its picks apart from the real page's.
+const FAKE = PARAMS.has('fake');
+const fakeOptions = () => ({ seed: Number(PARAMS.get('seed')) || 1, days: Number(PARAMS.get('days')) || 90,
+                             skill: Number(PARAMS.get('skill')) || 0.55 });
 // What the page shows is remembered per map set (World's under the old key).
-const stateKey = (id) => (id === 'world' ? 'atlas-cognita.stats' : `atlas-cognita.stats.${id}`);
+const stateKey = (id) => (id === 'world' ? 'atlas-cognita.stats' : `atlas-cognita.stats.${id}`) + (FAKE ? '.fake' : '');
 const STATE_KEY = stateKey(SET_NAME);
 applySettings(loadSettings());
 
@@ -1069,7 +1077,8 @@ function update() {
 }
 
 async function boot() {
-  $('#back').onclick = () => { location.href = 'index.html'; };
+  // (In the playground's frame, the menu replaces the playground.)
+  $('#back').onclick = () => { (FAKE && window.top !== window ? window.top : window).location.href = new URL('index.html', location.href).href; };
   for (const btn of document.querySelectorAll('#days-unit button')) {
     btn.onclick = () => { state.unit = btn.dataset.unit; saveState(); buildFilters(); renderDays(); };
   }
@@ -1094,10 +1103,16 @@ async function boot() {
   $('#mapwrap').addEventListener('mouseleave', hideTip);
 
   let lines = [];
-  try {
-    lines = await createStore().loadEvents();
-  } catch (err) {
-    $('#loaded').textContent = "Couldn't read the log: " + err.message;
+  if (FAKE) {
+    lines = fakeLog(set, fakeOptions());
+    document.body.dataset.fake = '';
+    document.body.append(el('div', { id: 'fake-badge', title: 'Made up by src/fake-log.js; your log is not read' }, 'Made-up data'));
+  } else {
+    try {
+      lines = await createStore().loadEvents();
+    } catch (err) {
+      $('#loaded').textContent = "Couldn't read the log: " + err.message;
+    }
   }
   const sizes = Object.fromEntries(set.scopes.map((s) => [s.id, placesInScope(set, s.id).length]));
   history = readLog(lines, { scopeSizes: sizes });
@@ -1152,7 +1167,9 @@ async function boot() {
     worldScopes, openSet: (id, scope, layer = state.layer) => {
       const { day, ...keep } = state;
       try { localStorage.setItem(stateKey(id), JSON.stringify({ ...keep, scope, layer })); } catch { /* not remembered */ }
-      location.href = `stats.html?set=${encodeURIComponent(id)}`;
+      const q = new URLSearchParams(location.search);   // the playground's ?fake… go along
+      q.set('set', id);
+      location.href = `stats.html?${q}`;
     },
     setScope: (id) => { state.scope = id; selected = null; pair = null; setMapView(); update(); },
     // Turns Click or Type on or off; at least one stays on.

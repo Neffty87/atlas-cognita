@@ -21,6 +21,7 @@ import { createFlagBoard } from '../src/flags.js';
 import { QUIZZES, LAYERS, quizOf } from '../src/quizzes.js';
 import { QUIZ_TEXT, TEXT, textOf } from '../src/quiz-text.js';
 import { readLog, localParts, dayNumber, clickMs } from '../src/history.js';
+import { fakeLog } from '../src/fake-log.js';
 import { applyFilter, summary as statsSummary, byDay, byWeek, byPlace, troubleOrder, mixUps, byMode,
          correctMs, denseRank, stretch, rolling, rollingWindow, rollingMedian, byRegion } from '../src/stats.js';
 
@@ -1875,6 +1876,18 @@ group('the log reader and the numbers: capitals and cities', () => {
     eq(applyFilter(h, world, { scope: 'asia', layer: 'city' }).asks.map((a) => a.target), ['city:osaka']);
     eq(applyFilter(h, world, { scope: 'europe', layer: null, qtype: null }).asks.map((a) => a.layer), ['location', 'capital', 'city']);
   });
+  test('the playground\'s made-up log: the same for a seed, read cleanly, every quiz the set has (2026-11-27)', () => {
+    const today = Date.UTC(2026, 10, 27, 12);
+    const lines = fakeLog(world, { seed: 3, days: 30, today });
+    ok(JSON.stringify(fakeLog(world, { seed: 3, days: 30, today })) === JSON.stringify(lines), 'not the same for a seed');
+    const h = readLog(lines);
+    eq([h.counts.skipped, h.counts.repeats], [0, 0]);
+    eq([...new Set(h.asks.map((a) => a.layer))].sort(), ['capital', 'city', 'location']);
+    ok(lines.some((l) => l.type === 'place') && lines.some((l) => l.capital) && lines.some((l) => l.layer === 'city' && l.at),
+       'no placing, named capital or city spot');
+    ok(h.asks.every((a) => world.byId.has(a.target) || world.capitalById.has(a.target) || world.cityById.has(a.target)), 'a target the set lacks');
+    eq([...new Set(readLog(fakeLog(us, { seed: 3, days: 30 })).asks.map((a) => a.layer))].sort(), ['capital', 'location']);
+  });
   test('byPlace: "clicked when another was asked" is by what answers the target (a capital\'s country)', () => {
     const h = readLog([
       logLine({ layer: 'capital', target: 'KEN', clicked: 'ZAF', correct: false, attempt: 1 }),
@@ -2307,9 +2320,28 @@ group('US states: a round on the game page', () => {
          ['true', true]);
       ok($f('[data-where="world:north-america"]').getAttribute('aria-expanded') === 'true', 'North America is not open');
       eq([$f('#menu-what .dd-name').textContent, $f('[data-toggle="outlines"]').textContent], ['States', 'State outlines']);
-      ok($f('[data-what="city"]')?.disabled, 'Cities should be off for the United States');
+      // Cities: greyed for the United States, but a click picks it in World's North America (2026-11-27).
+      eq([$f('[data-what="city"]').classList.contains('unavail'), $f('[data-what="city"]').disabled], [true, false]);
       eq(doc().querySelectorAll('.island-panel').length, 0);   // the menu shows its preview instead
     } finally { frame.remove(); }
+  });
+  test('the menu: a greyed quiz picks a place that has it, a greyed place picks Countries there (2026-11-27)', async () => {
+    await openGame();
+    const before = localStorage.getItem('atlas-cognita.layer');
+    try {
+      for (let i = 0; i < 60 && !$f('[data-where="world:north-america"]'); i++) await wait(50);   // World loads behind
+      $f('[data-what="city"]').click();
+      await wait(30);
+      eq([geo().menu.where, $f('#menu-what .dd-name').textContent], [{ set: 'world', scope: 'north-america' }, 'Cities']);
+      const usRow = $f('[data-where="us:all"]');
+      eq([usRow.classList.contains('unavail'), usRow.disabled], [true, false]);
+      usRow.click();
+      await wait(30);
+      eq([geo().menu.where, $f('#menu-what .dd-name').textContent], [{ set: 'us', scope: 'all' }, 'States']);
+    } finally {
+      frame.remove();
+      if (before === null) localStorage.removeItem('atlas-cognita.layer'); else localStorage.setItem('atlas-cognita.layer', before);
+    }
   });
   test('Alaska and Hawaii are answered in their insets, which [I] does not hide', async () => {
     await openGame();
@@ -2521,6 +2553,16 @@ group('US states: a round on the game page', () => {
     }
   });
   const clearStats = () => { try { localStorage.removeItem('atlas-cognita.stats'); localStorage.removeItem('atlas-cognita.stats.us'); } catch { /* not remembered */ } };
+  test('the stats page with ?fake shows made-up play and never asks for the log (2026-11-27)', async () => {
+    await openPage('../stats.html?set=world&fake&seed=2&days=20', () => frame.contentWindow?.geoStats);
+    try {
+      const g = frame.contentWindow.geoStats;
+      ok(g.history.asks.length > 0, 'no made-up asks');
+      ok($f('#fake-badge'), 'no "Made-up data" badge');
+      const asked = frame.contentWindow.performance.getEntriesByType('resource').map((e) => e.name);
+      ok(!asked.some((u) => u.includes('/api/log')), 'the log was read');
+    } finally { frame.remove(); try { localStorage.removeItem('atlas-cognita.stats.fake'); } catch { /* not remembered */ } }
+  });
   test('the stats page, Capitals: each country filled with its capitals pooled, each capital\'s dot its own; the modes stand for Click | Type (2026-11-27)', async () => {
     clearStats();
     await openPage('../stats.html?set=world', () => frame.contentWindow?.geoStats);

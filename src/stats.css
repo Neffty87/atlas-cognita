@@ -207,3 +207,10 @@ ul.pairs .n { min-width: 26px; text-align: right; font-weight: 600; }
 /* Mix-ups grid: asked down the side, clicked along the top. */
 ul.by-country { list-style: none; padding: 0; margin: 6px 0 0; font-size: 12px; }
 ul.by-country li { padding: 3px 0; border-bottom: 1px solid var(--rule); }
+
+/* The playground's made-up data (stats.html?fake, 2026-11-27): said plainly. */
+#fake-badge {
+  position: fixed; top: 6px; left: 50%; transform: translateX(-50%); z-index: 30; pointer-events: none;
+  padding: 2px 10px; border-radius: 3px; background: var(--look-here); color: var(--paper);
+  font: 600 12px var(--font-text); letter-spacing: 0.02em;
+}

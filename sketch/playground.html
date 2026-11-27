@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stats playground · Atlas Cognita</title>
+  <link rel="stylesheet" href="../src/tokens.css">
+  <link rel="stylesheet" href="../src/app.css">
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body { display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font-family: var(--font-text); }
+    #bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 6px 12px; border-bottom: 1px solid var(--rule); font-size: 13px; }
+    #bar b { font-weight: 600; }
+    #bar .grp { display: flex; align-items: center; gap: 6px; }
+    #bar .lbl { color: var(--ink-mid); }
+    #bar .note { color: var(--ink-mid); margin-left: auto; }
+    #bar button { font-size: 12px; padding: 2px 8px; }
+    #frame { flex: 1; border: 0; width: 100%; }
+    @media (max-width: 1000px) { #bar .note { display: none; } }   /* the page says "Made-up data" too */
+  </style>
+  <script>
+    // Before the first paint, so the page doesn't flash the wrong theme.
+    try {
+      const t = JSON.parse(localStorage.getItem('atlas-cognita.settings')).theme;
+      if (t === 'light' || t === 'dark' || t === 'warm') document.documentElement.dataset.theme = t;
+    } catch { /* follow Windows */ }
+  </script>
+</head>
+<!-- The stats playground (Tyler, 2026-11-27): the real stats page on
+     made-up play (src/fake-log.js), to see how Capitals and Cities (and
+     everything else) look before there's real data. stats.html?fake reads
+     no log and remembers its picks apart from the real page's. -->
+<body>
+  <div id="bar">
+    <b>Stats playground</b>
+    <span class="grp"><span class="lbl">Map</span><span class="seg" id="p-set"></span></span>
+    <span class="grp"><span class="lbl">Days</span><span class="seg" id="p-days"></span></span>
+    <span class="grp"><span class="lbl">How good</span><span class="seg" id="p-skill"></span></span>
+    <span class="grp"><button id="p-new" title="Another made-up history with the same settings">New data</button></span>
+    <span class="note">Made-up answers; your log is not read or changed.</span>
+  </div>
+  <iframe id="frame" title="The stats page on made-up data"></iframe>
+  <script type="module" src="playground.js"></script>
+</body>
+</html>

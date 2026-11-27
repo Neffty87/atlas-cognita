@@ -3327,3 +3327,23 @@ Placeholders (Waiting on Tyler): the words above; capitals' dots at the
 resting size (a single capital's dot has its country's colour, so it shows
 mostly as its ring); the close-up panels (Rome, Kinshasa) shown as in the
 game.
+
+### The menu greys the same way; a stats playground (Tyler, 2026-11-27)
+
+- **Game menu, like the stats page:** a quiz the picked place lacks (Cities
+  with the United States picked) is greyed but can be picked; it moves
+  Where to a place that has it (World's North America). A place without the
+  quiz picked (the United States, in Cities) is greyed too; picking it
+  switches the quiz to its Countries (States). Rows still loading stay off.
+- **Stats playground** (`sketch/playground.html`, Tyler: "I don't have any
+  of my own data"): the real stats page in a frame on made-up play, with
+  switches for the map (World, US states), how many days (30, 90, 365), how
+  good the made-up player is (Learning, Middling, Good) and New data (a new
+  seed). `stats.html?fake` (with `seed`, `days`, `skill`) never reads the
+  log, shows a "Made-up data" badge, and remembers its picks under its own
+  keys (`atlas-cognita.stats.fake`, ...). The made-up play is
+  `src/fake-log.js`: real log lines (every quiz the set has, every mode and
+  question type, Capitals Hard's placing, several capitals named in any
+  order, Cities Hard's spots), each target with a knack that grows with
+  practice, and wrong answers mostly its nearest neighbour, so mix-up
+  patterns show.

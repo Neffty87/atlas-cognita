@@ -34,6 +34,7 @@
 #menu button.region.holds, #menu button.region.holds :is(.chev, .count) { color: var(--look-here); }   /* shut, with the pick inside */
 #menu .count { color: var(--ink-mid); }
 #menu button:hover:not(:disabled) .count, #menu button.pressed .count { color: inherit; }
+#menu button.unavail { opacity: 0.45; }   /* not for the picked place, but a click goes where it is (2026-11-27) */
 
 /* How: two rows of choices, no labels. */
 #menu .pair { display: flex; align-items: center; margin-bottom: 8px; }
