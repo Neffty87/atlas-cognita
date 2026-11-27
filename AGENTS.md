@@ -513,11 +513,12 @@ tools/build_city_candidates.py`
 - **2026-11-27: stats page shows typed answers; dropdowns** (`docs/decisions.md`,
   "Stats page: Type answers and dropdowns", and its round 2). The column's
   bar has two dropdowns in the menu's style, What (only Countries counts
-  yet: `STATS_LAYERS`) and the view; under it the old title, globe and
-  filter buttons open lists in the same style (`#list-region`,
-  `#list-filter`); Click | Type is in the filters (state `qtype`; never
-  pooled). `.dd` is now in app.css; stats-layout.js `drawPicks`,
-  `fillList`, `setPop`; stats-page.js exposes `setQtype`, `setView`,
+  yet: `STATS_LAYERS`) and the view; under it the old title, the globe, a
+  clock and the filter button open lists in the same style (`#list-region`,
+  `#list-time`, `#list-filter`); Click | Type is in the filters as ticks, either
+  or both (state `qtypes`; both pools them). Fresh start
+  (`DEFAULT_STATE`): Recall, World, all time, Click and Type, Easy and Normal. `.dd` is now in app.css; stats-layout.js `drawPicks`,
+  `fillList`, `setPop`; stats-page.js exposes `toggleQtype`, `setView`,
   `setRange`, `toggleMode` on `window.geoStats`. No "First ask of the day" filter.
   `check_stats.py --qtype name --set world` cross-checks typed numbers.
   267 browser tests pass; checked by screenshot (dark, light, US set).
@@ -592,8 +593,8 @@ src/history.js          THE log reader (Stage 2): raw lines -> asks + rounds, ev
 src/stats.js            numbers for the stats page from asks/rounds (filter, summary, streaks,
                         by day/week/place/region/mode/hour, speed, mix-ups, rounds). No drawing.
 stats.html              the stats page, off the menu. src/stats-layout.js arranges it (column beside
-                        the map, Map | Time; the column's What and view dropdowns, the region
-                        and filter lists) and loads src/stats-page.js,
+                        the map, Map | Time; the column's What and view dropdowns, the region,
+                        time and filter lists) and loads src/stats-page.js,
                         which fills it; src/stats.css + src/stats-layout.css style it on top of
                         app.css. Map views are the VIEWS list in stats-page.js, which exports
                         `ready` (resolves to window.geoStats) for stats-layout.js to wait on.

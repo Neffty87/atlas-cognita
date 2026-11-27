@@ -45,16 +45,18 @@ export function stretch(values) {
 export const scopePlaces = placesInScope;
 
 // filter: { scope, since (a day, inclusive), until (a day, inclusive),
-//           modes (array, null = all), firstOfDay (bool), layer, qtype }
+//           modes (array, null = all), firstOfDay (bool), layer,
+//           qtype (one, or an array: click and typed answers pooled) }
 // Asks are kept by the place asked, whatever round it was asked in; rounds
 // are those with at least one kept ask (see below).
 export function applyFilter(history, set, filter = {}) {
   const { scope = null, since = null, until = null, modes = null, firstOfDay = false,
           layer = 'location', qtype = 'locate' } = filter;
   const places = scope ? new Set(placesInScope(set, scope).map((p) => p.id)) : null;
+  const qtypes = Array.isArray(qtype) ? qtype : [qtype];
   const inTime = (x) => (!since || x.day >= since) && (!until || x.day <= until);
   const inMode = (x) => !modes || modes.includes(x.mode);
-  const asks = history.asks.filter((a) => a.set === set.id && a.layer === layer && a.qtype === qtype
+  const asks = history.asks.filter((a) => a.set === set.id && a.layer === layer && qtypes.includes(a.qtype)
     && (!places || places.has(a.target)) && inTime(a) && inMode(a) && (!firstOfDay || a.firstOfDay));
   // Rounds as seen through the filter (Tyler, 2026-11-19: a region means its
   // countries, whatever round they were asked in). A round keeps only its

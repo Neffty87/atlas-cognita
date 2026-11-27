@@ -5,8 +5,8 @@
 // (window.geoStats). Map | Time and the view live on the page. The
 // column's bar has two dropdowns in the menu's style (2026-11-27): What (only
 // Countries counts yet) and the view. Under it, the region's name with a
-// globe and a filter button, as before; they open lists in the same style
-// (the filters hold Click | Type, the time and the modes).
+// globe, a clock and a filter button; they open lists in the same style
+// (the clock holds the time, the filters Click | Type and the modes).
 
 import './storage.js';  // moves the old storage keys first
 import * as S from './stats.js';
@@ -67,8 +67,10 @@ function buildC() {
       el('h2', {}, el('button', { id: 'col-title', class: 'title-btn', title: 'Change the region', 'aria-haspopup': 'listbox', 'aria-expanded': 'false',
         onclick: () => toggle('region') })),
       iconButton('col-region', 'globe', () => toggle('region')),
+      iconButton('col-time', 'clock', () => toggle('time')),
       iconButton('col-filter', 'filter', () => toggle('filter')),
       el('div', { id: 'list-region', class: 'dd-list', role: 'listbox', 'aria-label': 'Region', hidden: true }),
+      el('div', { id: 'list-time', class: 'dd-list', role: 'listbox', 'aria-label': 'Time', hidden: true }),
       el('div', { id: 'list-filter', class: 'dd-list', role: 'listbox', 'aria-label': 'Filters', hidden: true })),
     el('p', { id: 'col-on' }),
     el('div', { id: 'col-back' }),
@@ -121,7 +123,7 @@ function setScreen(id, { first = false } = {}) {
 // One open at a time; a click outside, Esc or Tab out shuts it. Up and Down
 // move through an open list.
 
-const POPS = ['what', 'view', 'region', 'filter'];
+const POPS = ['what', 'view', 'region', 'time', 'filter'];
 function ddBox(name) {
   return el('div', { class: 'dd', id: 'dd-' + name },
     el('button', { class: 'dd-trigger', 'aria-haspopup': 'listbox', 'aria-expanded': 'false', 'aria-label': name === 'what' ? 'What' : 'View',
@@ -131,6 +133,7 @@ function ddBox(name) {
 // A list's parts: the list, and the buttons that open it.
 function partsOf(name) {
   if (name === 'region') return { list: sec('list-region'), triggers: [sec('col-title'), sec('col-region')] };
+  if (name === 'time') return { list: sec('list-time'), triggers: [sec('col-time')] };
   if (name === 'filter') return { list: sec('list-filter'), triggers: [sec('col-filter')] };
   const dd = sec('dd-' + name);
   return { list: $('.dd-list', dd), triggers: [$('.dd-trigger', dd)], dd };
@@ -140,6 +143,7 @@ function partsOf(name) {
 const ICONS = {
   globe: '<circle cx="8" cy="8" r="6.2"/><ellipse cx="8" cy="8" rx="2.7" ry="6.2"/><path d="M1.8 8h12.4"/>',
   filter: '<path d="M2 3h12l-4.6 5.3v4.3l-2.8 1.4V8.3z"/>',
+  clock: '<circle cx="8" cy="8" r="6.2"/><path d="M8 4.4V8l2.6 1.6"/>',
 };
 function iconButton(id, icon, onclick) {
   const b = el('button', { id, class: 'icon', 'aria-haspopup': 'listbox', 'aria-expanded': 'false', onclick });
@@ -201,21 +205,27 @@ function setTrigger(name, text) {
   if (!$('.dd-chev svg', t)) $('.dd-chev', t).innerHTML = CHEVRON;
 }
 
-// What the filters narrow, in blue under the title (nothing at the
-// defaults); the filter icon turns blue too. Its tooltip names every part.
+// What the time and the filters narrow, in blue under the title (nothing at
+// the defaults); the clock or the filter icon turns blue too. Their tooltips
+// name every part.
 const RANGE_WORDS = { all: 'All time', year: 'Last year', '3m': 'Last 3 months', month: 'Last month', week: 'Last week', today: 'Today' };
 const andWords = (xs) => (xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1]);
+// "Changed" is against the page's fresh start (g.defaults).
 function filterLine() {
-  const st = g.state;
-  const parts = [
-    st.qtype === 'name' ? ['typed answers', true] : ['clicked answers', false],
-    st.day ? [`Only ${dayLabel(st.day)}`, true] : [RANGE_WORDS[st.range] ?? st.range, st.range !== 'all'],
-    st.modes.length === g.modes.length ? ['all modes', false] : [andWords(st.modes.map((m) => MODE_NAMES[m])) + ' only', true],
+  const st = g.state, d = g.defaults;
+  const same = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
+  const time = st.day ? [`Only ${dayLabel(st.day)}`, true] : [RANGE_WORDS[st.range] ?? st.range, st.range !== d.range];
+  const filters = [
+    [st.qtypes.length > 1 ? 'clicked and typed answers' : st.qtypes[0] === 'name' ? 'typed answers' : 'clicked answers', !same(st.qtypes, d.qtypes)],
+    [st.modes.length === g.modes.length ? 'all modes' : andWords(st.modes.map((m) => MODE_NAMES[m])) + ' only', !same(st.modes, d.modes)],
   ];
+  const parts = [filters[0], time, filters[1]];
   const on = parts.filter(([, changed]) => changed).map(([text]) => text);
+  sec('col-time').classList.toggle('on', time[1]);
+  sec('col-time').title = 'Time: ' + time[0];
   const btn = sec('col-filter');
-  btn.classList.toggle('on', on.length > 0);
-  btn.title = 'Filters: ' + parts.map(([text]) => text).join(' · ');
+  btn.classList.toggle('on', filters.some(([, changed]) => changed));
+  btn.title = 'Filters: ' + filters.map(([text]) => text).join(' · ');
   sec('col-on').hidden = !on.length;
   const line = on.join(' · ');
   sec('col-on').replaceChildren(line.charAt(0).toUpperCase() + line.slice(1),
@@ -237,13 +247,15 @@ function drawPicks() {
   sec('col-title').textContent = scopeName(st.scope);
   fillList('region', set.scopes.map((sc) => ({ key: sc.id, label: sc.name, on: sc.id === st.scope,
     pick: () => { if (sc.id !== st.scope) g.setScope(sc.id); } })));
-  fillList('filter', [
-    { caption: 'Question' },
-    ...Object.entries(QTYPE_LABEL).map(([q, label]) => ({ key: 'q-' + q, label, on: q === st.qtype, pick: () => { if (q !== st.qtype) g.setQtype(q); } })),
-    { caption: 'Time' },
+  fillList('time', [
     ...(st.day ? [{ key: 'day', label: `Only ${dayLabel(st.day)}`, on: true, title: 'Picked on the calendar; pick a time to see every day', pick: () => {} }] : []),
     ...g.ranges.map((r) => ({ key: 'range-' + r.id, label: RANGE_WORDS[r.id] ?? r.label, on: !st.day && r.id === st.range,
       pick: () => { if (st.day || r.id !== st.range) g.setRange(r.id); } })),
+  ]);
+  fillList('filter', [
+    { caption: 'Question' },
+    ...Object.entries(QTYPE_LABEL).map(([q, label]) => ({ key: 'q-' + q, label, on: st.qtypes.includes(q), tick: true,
+      title: st.qtypes.length === 1 && st.qtypes[0] === q ? 'At least one stays on' : null, pick: () => g.toggleQtype(q) })),
     { caption: 'Modes' },
     ...g.modes.map(([m, label]) => ({ key: 'mode-' + m, label, on: st.modes.includes(m), tick: true,
       title: st.modes.length === 1 && st.modes[0] === m ? 'At least one mode stays on' : null, pick: () => g.toggleMode(m) })),
@@ -588,8 +600,7 @@ function drawTrend(view) {
     const daysAll = [...new Set(g.cur.asks.map((a) => a.day))].sort();
     $('h2', box).textContent = 'Mix-ups per day';
     const w = g.words();
-    const went = g.state.qtype === 'name' ? 'a wrong answer named' : 'a wrong click went to';
-    $('.note', box).textContent = `Questions where ${went} a place that has been ${w.did} for the asked place, or the other way round, 3 or more times.`;
+    $('.note', box).textContent = `Questions where ${w.went} a place that has been ${w.did} for the asked place, or the other way round, 3 or more times.`;
     if (!daysAll.length) return;
     const from = dayNumber(daysAll[0]), to = dayNumber(g.today);
     const list = [];

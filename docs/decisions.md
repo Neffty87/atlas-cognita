@@ -16,10 +16,10 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   GitHub link (Info); whether the game opens on the home page.
 
 - **Stats page: Type answers and dropdowns (2026-11-27):** round 2's
-  column top (What and view dropdowns in the bar; the title, globe and
-  filter buttons opening lists; Click | Type in the filters), the Type
+  column top (What and view dropdowns in the bar; the title, globe, clock
+  and filter buttons opening lists; Click | Type in the filters), the Type
   wording ("typed", "right answer", "first try", "Typed answers" under the
-  title), and whether Click and Type should ever be shown pooled. See
+  title). See
   "Stats page: Type answers and dropdowns".
 
 - **Pause tracking (2026-11-26):** wording, and whether it stays on
@@ -3038,7 +3038,8 @@ Built:
 
 - **Click | Type** beside What, at the top of the column. Type shows only
   typed answers about countries (qtype `name`), Click only clicked ones; the
-  two are never pooled (a typed answer and a click are different skills).
+  two were not pooled at first (later the same day both can be on: see
+  the end of this section).
   The choice is remembered with the rest of the page's state (`qtype`).
   history.js already read typed answers; nothing there changed. Words that
   said "click" follow the switch: "typed instead", "the right answer",
@@ -3082,3 +3083,22 @@ down). The filter list has Question (Click, Type), Time and Modes, and
 stays open while picking. The blue line under the title is back and says
 what's narrowed, now including "Typed answers" (Click is the default, so
 it isn't named); the filter icon turns blue with it.
+
+Then (same day, Tyler): a clock button between the globe and the filter,
+holding the time (All time ... Today, and a day picked on the calendar).
+The filter list keeps Question and Modes. The clock turns blue when the
+time is narrowed, the filter when Type or fewer modes are picked; the blue
+line under the title names both.
+
+And: Click and Type can be on together (Tyler), ticks like the modes (one
+at least). Both on pools the answers ("Clicked and typed answers" under
+the title, "clicked or typed" in the wording; a place's list of asks says
+Click or Type for each). State `qtypes` (an old remembered `qtype` is read
+as one); `applyFilter`'s `qtype` takes an array.
+
+A fresh start (Tyler, same day): Recall, the whole map (World; All states
+for the US), all time, Click and Type, Easy and Normal but not Hard
+(`DEFAULT_STATE` in stats-page.js). The blue line under the title and the
+blue icons now mean "not the fresh start", so at the defaults nothing is
+blue; with all three modes on it says "All modes". What was already
+remembered in a browser stays as it was.

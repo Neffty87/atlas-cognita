@@ -36,12 +36,14 @@ const MODES = [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']];
 // other quizzes are on the What dropdown but not counted yet (2026-11-27).
 export const STATS_LAYERS = ['location'];
 const QTYPES = ['locate', 'name'];
-// The words that differ between Click and Type answers (placeholders).
+// The words that differ between Click and Type answers, and both pooled
+// (placeholders).
 const WORDS = {
-  locate: { right: 'right click', did: 'clicked', Did: 'Clicked', wrongs: 'wrong clicks', first: 'first click' },
-  name: { right: 'right answer', did: 'typed', Did: 'Typed', wrongs: 'wrong answers', first: 'first try' },
+  locate: { right: 'right click', did: 'clicked', Did: 'Clicked', wrongs: 'wrong clicks', first: 'first click', went: 'a wrong click went to' },
+  name: { right: 'right answer', did: 'typed', Did: 'Typed', wrongs: 'wrong answers', first: 'first try', went: 'a wrong answer named' },
+  both: { right: 'right answer', did: 'clicked or typed', Did: 'Clicked or typed', wrongs: 'wrong answers', first: 'first try', went: 'a wrong answer named' },
 };
-const words = () => WORDS[state.qtype] ?? WORDS.locate;
+const words = () => (state.qtypes.length > 1 ? WORDS.both : WORDS[state.qtypes[0]] ?? WORDS.locate);
 const MIX_MIN = 3;  // a mix-up counts as a pattern from this many questions (Tyler, 2026-11-19)
 
 // The map's views, in one list. Stage 3 adds "strength" here (docs/decisions.md,
@@ -69,7 +71,9 @@ const VIEWS = [
 
 // ----- state -----
 
-const DEFAULT_STATE = { layer: 'location', qtype: 'locate', scope: 'world', range: 'all', modes: MODES.map(([m]) => m),
+// A fresh start (Tyler, 2026-11-27): Recall, the whole map, all time, click
+// and typed answers, Easy and Normal (not Hard).
+const DEFAULT_STATE = { layer: 'location', qtypes: ['locate', 'name'], scope: 'world', range: 'all', modes: ['easy', 'normal'],
                         view: 'rate', unit: 'asks', day: null, rank: {} };
 function loadState() {
   let raw = null;
@@ -80,7 +84,7 @@ function loadState() {
 // since removed (a view, a mode) falls back to its default, so an old entry
 // can't break the page. The scope is checked against the set once it's loaded.
 function cleanState(raw) {
-  const s = { ...DEFAULT_STATE, modes: DEFAULT_STATE.modes.slice(), rank: {} };
+  const s = { ...DEFAULT_STATE, modes: DEFAULT_STATE.modes.slice(), qtypes: DEFAULT_STATE.qtypes.slice(), rank: {} };
   if (!raw || typeof raw !== 'object') return s;
   if (typeof raw.scope === 'string') s.scope = raw.scope;
   if (RANGES.some((r) => r.id === raw.range)) s.range = raw.range;
@@ -89,7 +93,9 @@ function cleanState(raw) {
     if (modes.length) s.modes = modes;
   }
   if (STATS_LAYERS.includes(raw.layer)) s.layer = raw.layer;
-  if (QTYPES.includes(raw.qtype)) s.qtype = raw.qtype;
+  // Click, Type or both (2026-11-27: one at first, `qtype`).
+  const qs = Array.isArray(raw.qtypes) ? raw.qtypes : [raw.qtype];
+  if (QTYPES.some((q) => qs.includes(q))) s.qtypes = QTYPES.filter((q) => qs.includes(q));
   if (VIEWS.some((v) => v.id === raw.view)) s.view = raw.view;
   if (raw.unit === 'asks' || raw.unit === 'minutes') s.unit = raw.unit;
   if (raw.rank && typeof raw.rank === 'object') {
@@ -172,7 +178,7 @@ function filterArgs({ withTime = true } = {}) {
       if (r?.days) since = dayFromNumber(dayNumber(today) - r.days + 1);
     }
   }
-  return { layer: state.layer, qtype: state.qtype, scope: state.scope, since, until,
+  return { layer: state.layer, qtype: state.qtypes, scope: state.scope, since, until,
            modes: state.modes.length === MODES.length ? null : state.modes };
 }
 
@@ -360,7 +366,7 @@ function renderDetail() {
       el('span', {}, dots5([a.outcome]), ' ', resultText(a),
         a.wrong.length ? muted(' · ' + wrongWords(a).join(', ')) : null,
         a.clicks.some((c) => c.typo) ? muted(' · typo forgiven') : null,
-        muted(` · ${modeName(a.mode)}${isWhole(set.scopes.find((s) => s.id === a.scope)) ? ', ' + scopeName(a.scope) : ''}`))))),
+        muted(` · ${state.qtypes.length > 1 ? (a.qtype === 'name' ? 'Type, ' : 'Click, ') : ''}${modeName(a.mode)}${isWhole(set.scopes.find((s) => s.id === a.scope)) ? ', ' + scopeName(a.scope) : ''}`))))),
   );
   box.hidden = false;
 }
@@ -929,12 +935,18 @@ async function boot() {
   return window.geoStats = { set, map, get history() { return history; }, get cur() { return cur; }, get placeStats() { return placeStats; }, state,
     // For the layout sketches (sketch/stats-layout.js):
     get selected() { return selected; }, get pair() { return pair; }, get mixPairs() { return mixPairs; }, get today() { return today; },
-    views: VIEWS, ranges: RANGES, modes: MODES, layers: STATS_LAYERS, words,
+    views: VIEWS, ranges: RANGES, modes: MODES, layers: STATS_LAYERS, words, defaults: DEFAULT_STATE,
     filterArgs, pick, pickPair, pickGroup, renderCharts, onChange: (fn) => listeners.push(fn),
     // The column's dropdowns (stats-layout.js) set what's shown through these.
     setDay: (day) => { state.day = day; update(); },
     setScope: (id) => { state.scope = id; selected = null; pair = null; setMapView(); update(); },
-    setQtype: (q) => { if (!QTYPES.includes(q)) return; state.qtype = q; selected = null; pair = null; update(); },
+    // Turns Click or Type on or off; at least one stays on.
+    toggleQtype: (q) => {
+      const on = state.qtypes.includes(q);
+      if (!QTYPES.includes(q) || (on && state.qtypes.length === 1)) return;
+      state.qtypes = QTYPES.filter((x) => (x === q ? !on : state.qtypes.includes(x)));
+      selected = null; pair = null; update();
+    },
     setView: (id) => { if (!VIEWS.some((v) => v.id === id)) return; state.view = id; saveState(); buildFilters(); renderMap(); },
     setRange: (id) => { state.range = id; state.day = null; update(); },
     // Turns a mode on or off; at least one stays on.
