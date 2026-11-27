@@ -73,7 +73,7 @@ body[data-cscreen="time"] #view-rank { display: none !important; }
 /* Round 4/5: Map | Time over the picture (left), Tables and Menu (right);
    the view tabs on top of the column; region and filters as icon buttons
    that open small panels under the column's title. Since 2026-11-27 the
-   column's top is dropdowns instead (below). */
+   bar holds the What and view dropdowns, and the panels are lists (below). */
 #c-tabs {
   grid-column: 2; grid-row: 1;
   display: flex; align-items: center; gap: 10px;
@@ -86,30 +86,37 @@ body[data-cscreen="time"] #view-rank { display: none !important; }
 #c-tabs .seg button, #c-tabs > button { padding: 3px 8px; font-size: 12px; }
 #mapwrap #view-rank { position: absolute; left: 10px; bottom: 46px; z-index: 4; }
 #mapwrap #view-rank button { padding: 2px 7px; font-size: 11px; }
-/* The column's top (2026-11-27): What and Click | Type in a bar as high as
-   the tabs beside it, then the view and the region side by side and the
-   filters under them, all dropdowns in the menu's style (app.css .dd). */
+/* The column's top (2026-11-27): What and the view, two dropdowns in the
+   menu's style (app.css .dd), in a bar as high as the tabs beside it. Under
+   it the region's name with the globe and filter buttons, as before; they
+   open lists of the same style hanging under that row. */
 #col > #col-top {
   position: sticky; top: -12px; z-index: 7; background: var(--paper);
-  display: flex; align-items: center; gap: 8px; margin: -12px -16px 0; padding: 0 16px;
+  display: flex; align-items: center; gap: 6px; margin: -12px -16px 0; padding: 0 16px;
   height: 41px; box-sizing: border-box; border-bottom: 1px solid var(--rule);
 }
 #col-top .dd { flex: 1; min-width: 0; }
-#col-top .seg { flex: none; flex-wrap: nowrap; }
-#col-top .seg button { padding: 4px 9px; font-size: 12px; }
-#col-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 12px; position: relative; z-index: 5; }
-#dd-filter { grid-column: 1 / -1; }
-#col .dd-trigger { padding: 4px 9px; font-size: 13px; }
+#col .dd-trigger { padding: 3px 9px; font-size: 12px; }
 #col .dd-trigger .dd-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#col .dd-trigger.on .dd-name { color: var(--look-here); }
 #col .dd-list { padding: 3px 0; }
 #col .dd-list button { display: flex; justify-content: space-between; gap: 8px; padding: 4px 9px; font-size: 13px; text-align: left; }
 #col .dd-list .tick { color: var(--look-here); }
 #col .dd-cap { padding: 6px 9px 2px; font-size: 11px; color: var(--ink-mid); }
 #col .dd-cap:first-child { padding-top: 3px; }
-.dd-filter-text { display: inline-flex; align-items: center; gap: 6px; }
-.dd-icon { display: inline-flex; color: var(--ink-mid); }
-#col .dd-trigger.on .dd-icon { color: var(--look-here); }
+#col-head { position: relative; z-index: 5; display: flex; align-items: center; gap: 2px; margin-top: 12px; }
+#col-head h2 { margin: 0 auto 0 0; min-width: 0; }
+#col-head .dd-list { top: calc(100% + 4px); border-top: 1px solid var(--ink-mid); }
+button.icon {
+  display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0;
+  border: 1px solid transparent; background: none; color: var(--ink-mid);
+}
+button.icon:hover { color: var(--ink); border-color: var(--rule); }
+button.icon[aria-expanded="true"] { color: var(--ink); border-color: var(--ink-mid); }
+button.icon.on { color: var(--look-here); }
+button.title-btn { border: 0; padding: 0; background: none; font: inherit; color: inherit; text-align: left; }
+button.title-btn:hover:not(:disabled) { background: none; color: var(--look-here); }
+#col p#col-on { margin: 0; font-size: 12px; color: var(--look-here); font-weight: 600; }
+#col-on .linkish { font-weight: 400; color: var(--ink-mid); }
 /* The Time screen sits in the middle of its height. */
 #c-time { justify-content: safe center; }
 #c-rolling > .note:not(#c-rolling-note) { display: none; }

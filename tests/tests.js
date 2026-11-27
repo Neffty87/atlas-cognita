@@ -2344,45 +2344,48 @@ group('US states: a round on the game page', () => {
       eq([g.set.id, g.state.scope, doc().querySelectorAll('.island-panel').length], ['us', 'all', 2]);
     } finally { frame.remove(); }
   });
-  test('the stats page: Click | Type, and dropdowns for What, the view, the region and the filters (2026-11-27)', async () => {
+  test('the stats page: What and the view as dropdowns; region and filters (Click | Type in them) as lists (2026-11-27)', async () => {
     try { localStorage.removeItem('atlas-cognita.stats'); } catch { /* not remembered */ }
     await openPage('../stats.html?set=world', () => frame.contentWindow?.geoStats);
     try {
       const g = frame.contentWindow.geoStats;
       ok(g, 'the stats page did not start');
-      const open = async (name) => { $f(`#dd-${name} .dd-trigger`).click(); await wait(20); };
-      const items = (name) => [...doc().querySelectorAll(`#dd-${name} .dd-list button`)];
+      const opener = { what: '#dd-what .dd-trigger', view: '#dd-view .dd-trigger', region: '#col-region', filter: '#col-filter' };
+      const list = { what: '#dd-what .dd-list', view: '#dd-view .dd-list', region: '#list-region', filter: '#list-filter' };
+      const open = async (name) => { $f(opener[name]).click(); await wait(20); };
+      const items = (name) => [...doc().querySelectorAll(`${list[name]} button`)];
+      const pickIn = async (name, key) => { items(name).find((b) => b.dataset.key === key).click(); await wait(30); };
+      // The bar: What and the view; the region's name and two icon buttons under it.
+      eq([...doc().querySelectorAll('#col-top .dd')].map((d) => d.id), ['dd-what', 'dd-view']);
+      eq([$f('#col-title').textContent, Boolean($f('#col-head #col-region.icon')), Boolean($f('#col-head #col-filter.icon'))], ['World', true, true]);
       // What: every quiz World has; only Countries can be picked yet.
       await open('what');
       eq(items('what').map((b) => [b.dataset.key, b.disabled]),
         [['location', false], ['capital', true], ['flag', true], ['city', true]]);
       await open('what');
-      // Type: typed answers only.
-      $f('#col-qtype [data-qtype="name"]').click();
-      await wait(30);
-      eq([g.state.qtype, g.filterArgs().qtype, g.cur.asks.every((a) => a.qtype === 'name')], ['name', 'name', true]);
       // The view: a pick shuts the list.
       await open('view');
-      items('view').find((b) => b.dataset.key === 'speed').click();
-      await wait(30);
-      eq([g.state.view, $f('#dd-view .dd-name').textContent, $f('#dd-view .dd-list').hidden], ['speed', 'Speed', true]);
-      // The region.
+      await pickIn('view', 'speed');
+      eq([g.state.view, $f('#dd-view .dd-name').textContent, $f(list.view).hidden], ['speed', 'Speed', true]);
+      // The region, from the globe.
       await open('region');
-      items('region').find((b) => b.dataset.key === 'europe').click();
-      await wait(30);
-      eq([g.state.scope, $f('#dd-region .dd-name').textContent], ['europe', 'Europe']);
-      // The filters: time and modes, no "first ask of the day"; the list stays open.
+      eq($f(list.region).hidden, false);
+      await pickIn('region', 'europe');
+      eq([g.state.scope, $f('#col-title').textContent, $f(list.region).hidden], ['europe', 'Europe', true]);
+      // The filters: Click | Type, the time and the modes, no "first ask of the
+      // day"; the list stays open while picking.
       await open('filter');
-      eq([...doc().querySelectorAll('#dd-filter .dd-cap')].map((c) => c.textContent), ['Time', 'Modes']);
-      ok(!/first ask/i.test($f('#dd-filter').textContent), 'first ask of the day is still a filter');
-      items('filter').find((b) => b.dataset.key === 'mode-easy').click();
-      await wait(30);
-      eq([g.state.modes, $f('#dd-filter .dd-list').hidden, $f('#dd-filter .dd-trigger').classList.contains('on')],
-        [['normal', 'hard'], false, true]);
+      eq([...doc().querySelectorAll('#list-filter .dd-cap')].map((c) => c.textContent), ['Question', 'Time', 'Modes']);
+      ok(!/first ask/i.test($f(list.filter).textContent), 'first ask of the day is still a filter');
+      await pickIn('filter', 'q-name');
+      eq([g.state.qtype, g.filterArgs().qtype, g.cur.asks.every((a) => a.qtype === 'name'), $f(list.filter).hidden], ['name', 'name', true, false]);
+      await pickIn('filter', 'mode-easy');
+      eq([g.state.modes, $f(list.filter).hidden, $f('#col-filter').classList.contains('on'), $f('#col-on').textContent],
+        [['normal', 'hard'], false, true, 'Typed answers · Normal and Hard only']);
       // A click outside shuts it.
       $f('#level').click();
       await wait(20);
-      eq($f('#dd-filter .dd-list').hidden, true);
+      eq($f(list.filter).hidden, true);
     } finally {
       frame.remove();
       try { localStorage.removeItem('atlas-cognita.stats'); } catch { /* not remembered */ }

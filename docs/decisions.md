@@ -15,12 +15,12 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   Info page's wording (all of it, `sketch/info.html`); the repo URL for the
   GitHub link (Info); whether the game opens on the home page.
 
-- **Stats page: Type answers and dropdowns (2026-11-27):** the column's
-  new top (What + Click | Type in the bar, view and region side by side,
-  filters under them), dropping the region's big title and the globe and
-  filter icons, the Type wording ("typed", "right answer", "first try"),
-  and whether Click and Type should ever be shown pooled. See "Stats page:
-  Type answers and dropdowns".
+- **Stats page: Type answers and dropdowns (2026-11-27):** round 2's
+  column top (What and view dropdowns in the bar; the title, globe and
+  filter buttons opening lists; Click | Type in the filters), the Type
+  wording ("typed", "right answer", "first try", "Typed answers" under the
+  title), and whether Click and Type should ever be shown pooled. See
+  "Stats page: Type answers and dropdowns".
 
 - **Pause tracking (2026-11-26):** wording, and whether it stays on
   after a reload (it does for now); see "Pause tracking".
@@ -3066,3 +3066,19 @@ Built:
 - `tools/check_stats.py` takes `--qtype name` and `--set world`; on Tyler's
   log (copy) the typed numbers match the page: 1,793 asks, 1,433 first
   tries, the same results and per-mode split.
+
+### Round 2: closer to the old column (Tyler, 2026-11-27)
+
+Tyler: keep it like the previous stats page. The bar where the view tabs
+were holds two dropdowns, What and the view (Recall, Speed, ...). Under it,
+the region's name with the globe and filter buttons, looking as they used
+to. Click and Type are options in the filter list.
+
+Built: the bar has What and the view side by side (12 px). The title and
+the two icon buttons are back as they were; the title or the globe opens
+the regions, the filter button the filters, each as a list in the
+dropdown's style hanging under that row (over the column, not pushing it
+down). The filter list has Question (Click, Type), Time and Modes, and
+stays open while picking. The blue line under the title is back and says
+what's narrowed, now including "Typed answers" (Click is the default, so
+it isn't named); the filter icon turns blue with it.

@@ -3,9 +3,10 @@
 // stats.html's sections into place, then loads stats-page.js, which fills
 // them as usual, and draws the column and the Time screen from its numbers
 // (window.geoStats). Map | Time and the view live on the page. The
-// column starts with dropdowns in the menu's style (2026-11-27): What (only
-// Countries counts yet) with Click | Type beside it, then the view, the
-// region and the filters.
+// column's bar has two dropdowns in the menu's style (2026-11-27): What (only
+// Countries counts yet) and the view. Under it, the region's name with a
+// globe and a filter button, as before; they open lists in the same style
+// (the filters hold Click | Type, the time and the modes).
 
 import './storage.js';  // moves the old storage keys first
 import * as S from './stats.js';
@@ -57,12 +58,19 @@ function buildC() {
     el('button', { id: 'c-tables', 'aria-pressed': 'false', onclick: () => setTables(!tablesOpen) }, 'Tables'),
     sec('back'),
   );
-  // The column: What and Click | Type in the bar on top, then the view and
-  // the region side by side, the filters under them (dropdowns, filled by
-  // drawPicks). The column says the same on Map and Time.
+  // The column: What and the view in the bar on top; the region's name with
+  // a globe and a filter button under it, each opening a list (dropdown
+  // style) under that row. The column says the same on Map and Time.
   const col = el('aside', { id: 'col' },
-    el('div', { id: 'col-top' }, ddBox('what'), el('div', { class: 'seg', id: 'col-qtype' })),
-    el('div', { id: 'col-picks' }, ddBox('view'), ddBox('region'), ddBox('filter')),
+    el('div', { id: 'col-top' }, ddBox('what'), ddBox('view')),
+    el('div', { id: 'col-head' },
+      el('h2', {}, el('button', { id: 'col-title', class: 'title-btn', title: 'Change the region', 'aria-haspopup': 'listbox', 'aria-expanded': 'false',
+        onclick: () => toggle('region') })),
+      iconButton('col-region', 'globe', () => toggle('region')),
+      iconButton('col-filter', 'filter', () => toggle('filter')),
+      el('div', { id: 'list-region', class: 'dd-list', role: 'listbox', 'aria-label': 'Region', hidden: true }),
+      el('div', { id: 'list-filter', class: 'dd-list', role: 'listbox', 'aria-label': 'Filters', hidden: true })),
+    el('p', { id: 'col-on' }),
     el('div', { id: 'col-back' }),
     el('div', { id: 'level' }),
     sec('detail'));
@@ -83,13 +91,17 @@ function buildC() {
     }
   });
   document.addEventListener('click', (e) => {
-    if (pop && !e.target.closest('#col .dd')) setPop(null);
+    if (pop && !e.target.closest('#col .dd, #col-head')) setPop(null);
   }, true);
   // Rolling Recall's note, shorter than the stats page's (which is hidden here).
   sec('c-rolling').append(el('p', { class: 'note muted', id: 'c-rolling-note' }));
   // Asks per day: the colour key and the Asks | Minutes switch go under the chart.
   const days = sec('c-days');
   $('.plot', days).after(el('div', { class: 'days-foot' }, $('.legend-row', days), sec('days-unit')));
+  for (const name of POPS) listKeys(name);
+  sec('col').addEventListener('focusout', (e) => {  // Tab out of a list shuts it
+    if (pop && e.relatedTarget && !partsOf(pop).list.contains(e.relatedTarget) && !partsOf(pop).triggers.includes(e.relatedTarget)) setPop(null);
+  });
   setScreen(cScreen, { first: true });
 }
 
@@ -103,115 +115,140 @@ function setScreen(id, { first = false } = {}) {
 }
 
 // ----- the column's dropdowns -----
-// The menu's dropdown (app.css .dd): a thin outline round the pick; open, the
-// list hangs from it. One open at a time; a click outside or Esc shuts it.
-// Up and Down move through an open list; Tab goes on as usual.
+// In the menu's style (app.css .dd): What and the view are dropdowns (a thin
+// outline round the pick, the list hanging from it); the region and the
+// filters open the same kind of list from the title and the icon buttons.
+// One open at a time; a click outside, Esc or Tab out shuts it. Up and Down
+// move through an open list.
 
-const FILTER_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M2 3h12l-4.6 5.3v4.3l-2.8 1.4V8.3z"/></svg>';
-const ddBox = (name) => el('div', { class: 'dd', id: 'dd-' + name });
+const POPS = ['what', 'view', 'region', 'filter'];
+function ddBox(name) {
+  return el('div', { class: 'dd', id: 'dd-' + name },
+    el('button', { class: 'dd-trigger', 'aria-haspopup': 'listbox', 'aria-expanded': 'false', 'aria-label': name === 'what' ? 'What' : 'View',
+      onclick: () => toggle(name) }, el('span', { class: 'dd-name' }), el('span', { class: 'dd-chev' })),
+    el('div', { class: 'dd-list', role: 'listbox', hidden: true }));
+}
+// A list's parts: the list, and the buttons that open it.
+function partsOf(name) {
+  if (name === 'region') return { list: sec('list-region'), triggers: [sec('col-title'), sec('col-region')] };
+  if (name === 'filter') return { list: sec('list-filter'), triggers: [sec('col-filter')] };
+  const dd = sec('dd-' + name);
+  return { list: $('.dd-list', dd), triggers: [$('.dd-trigger', dd)], dd };
+}
 
-let pop = null;  // which dropdown is open
+// Small line icons, drawn in the text colour.
+const ICONS = {
+  globe: '<circle cx="8" cy="8" r="6.2"/><ellipse cx="8" cy="8" rx="2.7" ry="6.2"/><path d="M1.8 8h12.4"/>',
+  filter: '<path d="M2 3h12l-4.6 5.3v4.3l-2.8 1.4V8.3z"/>',
+};
+function iconButton(id, icon, onclick) {
+  const b = el('button', { id, class: 'icon', 'aria-haspopup': 'listbox', 'aria-expanded': 'false', onclick });
+  b.innerHTML = `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round">${ICONS[icon]}</svg>`;
+  return b;
+}
+
+let pop = null;  // which list is open
 function setPop(which, { focus = false } = {}) {
   pop = which;
-  for (const dd of document.querySelectorAll('#col .dd')) {
-    const open = dd.id === 'dd-' + pop;
-    dd.classList.toggle('open', open);
-    $('.dd-list', dd).hidden = !open;
-    $('.dd-trigger', dd).setAttribute('aria-expanded', String(open));
+  for (const name of POPS) {
+    const { list, triggers, dd } = partsOf(name);
+    const open = name === pop;
+    list.hidden = !open;
+    for (const t of triggers) t.setAttribute('aria-expanded', String(open));
+    dd?.classList.toggle('open', open);
   }
-  const dd = pop && sec('dd-' + pop);
-  if (focus && dd) ($('.dd-list button.pressed:not(:disabled)', dd) || $('.dd-list button:not(:disabled)', dd))?.focus({ preventScroll: true });
+  if (focus && pop) {
+    const { list } = partsOf(pop);
+    ($('button.pressed:not(:disabled)', list) || $('button:not(:disabled)', list))?.focus({ preventScroll: true });
+  }
 }
+const toggle = (name) => setPop(pop === name ? null : name, { focus: pop !== name });
 
-// One dropdown: the trigger shows `name` (nodes); items are
-// { key, label, on, disabled, title, pick } or { caption }. A pick shuts the
-// list unless `stay` (the filters, where several are set in a row).
-function fillDD(name, { label, trigger, items, stay = false, on = false, title = null }) {
-  const dd = sec('dd-' + name);
-  const focused = dd.contains(document.activeElement) ? document.activeElement.dataset.key ?? 'trigger' : null;
-  const t = el('button', { class: 'dd-trigger' + (on ? ' on' : ''), 'aria-haspopup': 'listbox', 'aria-expanded': String(pop === name),
-    'aria-label': label, title, onclick: () => setPop(pop === name ? null : name, { focus: pop !== name }) },
-    el('span', { class: 'dd-name' }, trigger));
-  t.insertAdjacentHTML('beforeend', `<span class="dd-chev">${CHEVRON}</span>`);
-  const list = el('div', { class: 'dd-list', role: 'listbox', 'aria-label': label });
-  list.hidden = pop !== name;
-  for (const it of items) {
-    if (it.caption) { list.append(el('div', { class: 'dd-cap' }, it.caption)); continue; }
-    const b = el('button', { class: it.on ? 'pressed' : null, role: 'option', 'aria-selected': String(Boolean(it.on)),
-      'data-key': it.key, title: it.title ?? null, disabled: it.disabled ?? false,
-      onclick: () => {
-        if (!stay) pop = null;
-        it.pick();
-        drawPicks();
-        (stay ? $(`.dd-list [data-key="${it.key}"]`, dd) : $('.dd-trigger', dd))?.focus({ preventScroll: true });
-      } }, el('span', {}, it.label), it.tick ? el('span', { class: 'tick' }, it.on ? '✓' : '') : null);
-    list.append(b);
-  }
+// Keys inside a list (set once; the list's buttons are rebuilt).
+function listKeys(name) {
+  const { list } = partsOf(name);
   list.addEventListener('keydown', (e) => {
-    const all = [...list.querySelectorAll('button:not(:disabled)')];
-    const i = all.indexOf(document.activeElement);
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
-      all[(i + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length]?.focus();
+      const all = [...list.querySelectorAll('button:not(:disabled)')];
+      const i = all.indexOf(document.activeElement);
+      all[(i + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length]?.focus({ preventScroll: true });
     }
+    if (e.key === 'Escape') { e.preventDefault(); setPop(null); partsOf(name).triggers.at(-1).focus({ preventScroll: true }); }
   });
-  dd.onkeydown = (e) => {
-    if (e.key === 'Escape' && pop === name) { e.preventDefault(); setPop(null); $('.dd-trigger', dd).focus(); }
-    if (e.key === 'ArrowDown' && e.target === $('.dd-trigger', dd) && pop !== name) { e.preventDefault(); setPop(name, { focus: true }); }
-  };
-  dd.onfocusout = (e) => { if (pop === name && e.relatedTarget && !dd.contains(e.relatedTarget)) setPop(null); };  // Tab out shuts it
-  dd.replaceChildren(t, list);
-  dd.classList.toggle('open', pop === name);
-  // Keep the keyboard where it was (the list is rebuilt), without scrolling the column.
-  if (focused === 'trigger') t.focus({ preventScroll: true });
-  else if (focused) $(`[data-key="${focused}"]`, list)?.focus({ preventScroll: true });
 }
 
-// What the filters narrow: the time (or a picked day) and the modes. The
-// trigger says it, in blue when it narrows anything.
+// Fills a list: items are { key, label, on, disabled, title, tick, pick } or
+// { caption }. A pick shuts the list unless `stay` (the filters, where
+// several are set in a row). The keyboard stays where it was.
+function fillList(name, items, { stay = false } = {}) {
+  const { list, triggers } = partsOf(name);
+  const focused = list.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+  list.replaceChildren(...items.map((it) => (it.caption ? el('div', { class: 'dd-cap' }, it.caption)
+    : el('button', { class: it.on ? 'pressed' : null, role: 'option', 'aria-selected': String(Boolean(it.on)),
+      'data-key': it.key, title: it.title ?? null, disabled: it.disabled ?? false,
+      onclick: () => {
+        if (!stay) setPop(null);
+        it.pick();
+        if (!stay) triggers.at(-1).focus({ preventScroll: true });
+      } }, el('span', {}, it.label), it.tick ? el('span', { class: 'tick' }, it.on ? '✓' : '') : null))));
+  if (focused) $(`[data-key="${focused}"]`, list)?.focus({ preventScroll: true });
+}
+
+function setTrigger(name, text) {
+  const t = partsOf(name).triggers[0];
+  $('.dd-name', t).textContent = text;
+  if (!$('.dd-chev svg', t)) $('.dd-chev', t).innerHTML = CHEVRON;
+}
+
+// What the filters narrow, in blue under the title (nothing at the
+// defaults); the filter icon turns blue too. Its tooltip names every part.
 const RANGE_WORDS = { all: 'All time', year: 'Last year', '3m': 'Last 3 months', month: 'Last month', week: 'Last week', today: 'Today' };
 const andWords = (xs) => (xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1]);
+function filterLine() {
+  const st = g.state;
+  const parts = [
+    st.qtype === 'name' ? ['typed answers', true] : ['clicked answers', false],
+    st.day ? [`Only ${dayLabel(st.day)}`, true] : [RANGE_WORDS[st.range] ?? st.range, st.range !== 'all'],
+    st.modes.length === g.modes.length ? ['all modes', false] : [andWords(st.modes.map((m) => MODE_NAMES[m])) + ' only', true],
+  ];
+  const on = parts.filter(([, changed]) => changed).map(([text]) => text);
+  const btn = sec('col-filter');
+  btn.classList.toggle('on', on.length > 0);
+  btn.title = 'Filters: ' + parts.map(([text]) => text).join(' · ');
+  sec('col-on').hidden = !on.length;
+  const line = on.join(' · ');
+  sec('col-on').replaceChildren(line.charAt(0).toUpperCase() + line.slice(1),
+    ...(st.day ? [' · ', el('button', { class: 'linkish', onclick: () => g.setDay(null) }, 'show every day')] : []));
+  sec('col-region').title = 'Region: ' + scopeName(st.scope);
+}
 
 function drawPicks() {
   const st = g.state, set = g.set;
   // What: every quiz this set has; only the ones the page counts can be picked.
-  fillDD('what', {
-    label: 'What', trigger: quizOf(st.layer).label(set.noun),
-    items: LAYERS.filter((id) => quizOf(id).has(set)).map((id) => ({
-      key: id, label: quizOf(id).label(set.noun), on: id === st.layer,
-      disabled: !g.layers.includes(id), title: g.layers.includes(id) ? null : 'Not on the stats page yet', pick: () => {},
-    })),
-  });
-  sec('col-qtype').replaceChildren(...Object.entries(QTYPE_LABEL).map(([q, label]) => el('button', {
-    'aria-pressed': String(q === st.qtype), 'data-qtype': q, onclick: () => { if (q !== st.qtype) g.setQtype(q); },
-  }, label)));
+  setTrigger('what', quizOf(st.layer).label(set.noun));
+  fillList('what', LAYERS.filter((id) => quizOf(id).has(set)).map((id) => ({
+    key: id, label: quizOf(id).label(set.noun), on: id === st.layer,
+    disabled: !g.layers.includes(id), title: g.layers.includes(id) ? null : 'Not on the stats page yet', pick: () => {},
+  })));
   const view = g.views.find((v) => v.id === st.view) ?? g.views[0];
-  fillDD('view', {
-    label: 'View', trigger: view.label,
-    items: g.views.map((v) => ({ key: v.id, label: v.label, on: v.id === st.view, pick: () => { if (v.id !== st.view) g.setView(v.id); } })),
-  });
-  fillDD('region', {
-    label: 'Region', trigger: scopeName(st.scope),
-    items: set.scopes.map((sc) => ({ key: sc.id, label: sc.name, on: sc.id === st.scope, pick: () => { if (sc.id !== st.scope) g.setScope(sc.id); } })),
-  });
-  const allModes = st.modes.length === g.modes.length;
-  const time = st.day ? `Only ${dayLabel(st.day)}` : RANGE_WORDS[st.range] ?? st.range;
-  const modes = allModes ? 'all modes' : andWords(st.modes.map((m) => g.modes.find(([id]) => id === m)[1]));
-  const narrowed = Boolean(st.day) || st.range !== 'all' || !allModes;
-  const trig = el('span', { class: 'dd-filter-text' }, el('span', { class: 'dd-icon' }), `${time} · ${modes}`);
-  $('.dd-icon', trig).innerHTML = FILTER_ICON;
-  fillDD('filter', {
-    label: 'Filters', trigger: trig, stay: true, on: narrowed, title: `Filters: ${time} · ${modes}`,
-    items: [
-      { caption: 'Time' },
-      ...(st.day ? [{ key: 'day', label: `Only ${dayLabel(st.day)}`, on: true, title: 'Picked on the calendar; pick a time to see every day', pick: () => {} }] : []),
-      ...g.ranges.map((r) => ({ key: 'range-' + r.id, label: RANGE_WORDS[r.id] ?? r.label, on: !st.day && r.id === st.range,
-        pick: () => { if (st.day || r.id !== st.range) g.setRange(r.id); } })),
-      { caption: 'Modes' },
-      ...g.modes.map(([m, label]) => ({ key: 'mode-' + m, label, on: st.modes.includes(m), tick: true,
-        title: st.modes.length === 1 && st.modes[0] === m ? 'At least one mode stays on' : null, pick: () => g.toggleMode(m) })),
-    ],
-  });
+  setTrigger('view', view.label);
+  fillList('view', g.views.map((v) => ({ key: v.id, label: v.label, on: v.id === st.view, pick: () => { if (v.id !== st.view) g.setView(v.id); } })));
+  sec('col-title').textContent = scopeName(st.scope);
+  fillList('region', set.scopes.map((sc) => ({ key: sc.id, label: sc.name, on: sc.id === st.scope,
+    pick: () => { if (sc.id !== st.scope) g.setScope(sc.id); } })));
+  fillList('filter', [
+    { caption: 'Question' },
+    ...Object.entries(QTYPE_LABEL).map(([q, label]) => ({ key: 'q-' + q, label, on: q === st.qtype, pick: () => { if (q !== st.qtype) g.setQtype(q); } })),
+    { caption: 'Time' },
+    ...(st.day ? [{ key: 'day', label: `Only ${dayLabel(st.day)}`, on: true, title: 'Picked on the calendar; pick a time to see every day', pick: () => {} }] : []),
+    ...g.ranges.map((r) => ({ key: 'range-' + r.id, label: RANGE_WORDS[r.id] ?? r.label, on: !st.day && r.id === st.range,
+      pick: () => { if (st.day || r.id !== st.range) g.setRange(r.id); } })),
+    { caption: 'Modes' },
+    ...g.modes.map(([m, label]) => ({ key: 'mode-' + m, label, on: st.modes.includes(m), tick: true,
+      title: st.modes.length === 1 && st.modes[0] === m ? 'At least one mode stays on' : null, pick: () => g.toggleMode(m) })),
+  ], { stay: true });
+  filterLine();
 }
 
 function setTables(on) {
