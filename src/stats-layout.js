@@ -417,8 +417,25 @@ function column() {
   const s = S.summary(g.cur.asks, g.cur.rounds, g.today);
   const n = g.cur.asks.length;
   const head = el('p', { class: 'big' }, n ? `${num(n)} asks · Recall ${pct(s.total.rate)}` : 'Nothing asked here yet.');
-  level.replaceChildren(head, ...(n ? mapColumn(scope, view) : []));
+  level.replaceChildren(head, choiceLine(), ...(n ? mapColumn(scope, view) : []));
 }
+
+// The blue line under it (Tyler, 2026-11-27): what's shown, always Click /
+// Type and the modes ("Click/Type · Easy/Normal"), and the time when it isn't
+// all time. Each part opens its list (the filters, or the clock's).
+function choiceLine() {
+  const st = g.state;
+  const part = (text, list) => el('button', { class: 'linkish', title: list === 'time' ? 'Change the time' : 'Change the filters',
+    onclick: () => setPop(list, { focus: true }) }, text);
+  const parts = [
+    part(QTYPE_KEYS.filter((q) => st.qtypes.includes(q)).map((q) => QTYPE_LABEL[q]).join('/'), 'filter'),
+    part(Object.keys(MODE_NAMES).filter((m) => st.modes.includes(m)).map((m) => MODE_NAMES[m]).join('/'), 'filter'),
+  ];
+  if (st.day) parts.push(part(`Only ${dayLabel(st.day)}`, 'time'));
+  else if (st.range !== 'all') parts.push(part(RANGE_WORDS[st.range] ?? st.range, 'time'));
+  return el('p', { id: 'col-on' }, parts.flatMap((p, i) => (i ? [' · ', p] : [p])));
+}
+const QTYPE_KEYS = Object.keys(QTYPE_LABEL);
 
 // By mode, in every view (round 5: the one part of the old Time column
 // worth keeping, so it moved here); above the regions and places, under

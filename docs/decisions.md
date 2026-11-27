@@ -3237,3 +3237,11 @@ Then (Tyler): the menu's **title "Atlas Cognita" goes to the home page**
 (by mouse; the same as Home, after saving), and the **mix-up grid** in
 Tables is gone: Mix-ups is the list by country, shown open (it was folded
 under the grid).
+
+Then (Tyler): **the blue line is back**, under the "N asks · Recall X%"
+line instead of the title. It always says Click / Type and the modes
+("Click/Type · Easy/Normal"), and the time only when it isn't all time
+("· Last month", "· Only 26 Nov"). Each part opens its list: Click / Type
+and the modes the filters, the time the clock's (`choiceLine` in
+stats-layout.js). Hidden while a place is picked, like the rest of that
+block.
