@@ -22,9 +22,9 @@
 // on them. Each has a click area cut between neighbours like the dots'
 // (app.css leaves it off for now: the capitals are only looked at).
 // resolvePoint judges a click by its distance to them (their true spots).
-// Points that would touch on screen are drawn spread apart (spreadPoints),
-// each with a hairline (.leader) back to its true spot; zooming in gives
-// them room, and they slide home.
+// Points nearly on top of each other on screen are nudged apart
+// (spreadPoints), just enough that both show; overlapping is fine. A point
+// moved further than a dot's width gets a hairline (.leader) home.
 
 export const MAP_SETTINGS = {
   dotBelowPx: 10,      // an area whose size (square root of its area) is below this gets a dot
@@ -37,8 +37,8 @@ export const MAP_SETTINGS = {
   pointShape: 'circle',   // 0.8 x pointRadius across the middle (2.8 px; Tyler, 2026-11-22), or 'diamond', 'ringed' (a circle with a pip)
   pipRadius: 1.3,      // the dot in the middle of a 'ringed' point
   pointHitRadius: 11,  // click area around a point, in screen pixels
-  pointSpreadPx: 8,    // points closer than this on screen are pushed apart, with a hairline back to
-                       // their true spot (Tyler, 2026-11-27: capitals overlap; a resting dot is ~7 px)
+  pointSpreadPx: 3,    // points nearly on top of each other (closer than this on screen) are nudged apart,
+                       // just enough to show there are two; overlap is fine (Tyler, 2026-11-27: was 8, too much)
   padding: 16,         // space around a fitted view, in pixels
   clickSlopPx: 4,      // a drag shorter than this still counts as a click
   // Marks that draw an outline (in the stylesheets), lowest first: a place
@@ -784,7 +784,7 @@ export function spreadPoints(points, gap, { rounds = 30 } = {}) {
 // The hairline from a point's true spot to where it's drawn (empty when it
 // hasn't moved, or barely).
 export function leaderPath(x0, y0, x, y) {
-  return Math.hypot(x - x0, y - y0) < 1.5 ? '' : `M${x0.toFixed(1)},${y0.toFixed(1)}L${x.toFixed(1)},${y.toFixed(1)}`;
+  return Math.hypot(x - x0, y - y0) < 4 ? '' : `M${x0.toFixed(1)},${y0.toFixed(1)}L${x.toFixed(1)},${y.toFixed(1)}`;
 }
 
 export function pointMark(shape, x, y, r) {

@@ -3384,3 +3384,13 @@ capitals, C a magnifier, D nothing new; Tyler picked A.
   them. Island panels spread theirs too. The stats page spreads cities by
   13 px (drawn bigger there).
 - Placeholders: 8 px, the hairline's look.
+
+### Spread cut back (Tyler, 2026-11-27)
+
+Tyler: too much room between dots, cities especially, zoomed out; overlap
+is fine, and zoomed right out things should overlap. Only dots essentially
+on top of each other should part, enough to see there are two; keep the
+effect limited. Now `pointSpreadPx` is 3 (was 8): only dots under 3 px apart
+on screen move, to 3 px apart, so they still overlap but both show. The
+hairline is drawn only for a move of 4 px or more (a tight cluster), so
+there are almost none. The stats page's bigger city dots part at 4 px.

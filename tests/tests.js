@@ -632,7 +632,7 @@ group('map: points that touch are spread apart (2026-11-27)', () => {
     const cluster = spreadPoints(['a', 'b', 'c', 'd', 'e', 'f'].map((id, i) => ({ id, x: 100 + i * 1.5, y: 100 + (i % 2) })), 8);
     ok(far(cluster, 8), 'a cluster still touches');
     ok(cluster.every((p) => Math.hypot(p.x - p.x0, p.y - p.y0) < 20), 'a point went too far');
-    ok(leaderPath(cluster[0].x0, cluster[0].y0, cluster[0].x, cluster[0].y).startsWith('M'), 'no hairline');
+    eq([leaderPath(0, 0, 2, 0), leaderPath(0, 0, 10, 0).startsWith('M')], ['', true]);   // a hairline only for a real move
   });
 });
 
@@ -2019,13 +2019,14 @@ group('capitals: a round on the game page', () => {
       eq(doc().querySelectorAll('.island-panel').length, panelsOf(world, scope, 'location').filter((d) => !d.inset).length);
     }
   });
-  test('touching capitals are drawn apart with a hairline home: Rome and the Vatican on the Europe map (2026-11-27)', async () => {
+  test('capitals on top of each other are nudged apart: Rome and the Vatican on the Europe map (2026-11-27)', async () => {
     await start('europe', ['ITA', 'VAT', 'FRA'], 'easy');
     const centre = (id) => { const b = $f(`#map .point[data-id="${id}"] .mark`).getBBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
     const [a, v] = [centre('ITA'), centre('VAT')];
     ok(Math.hypot(a[0] - v[0], a[1] - v[1]) >= MAP_SETTINGS.pointSpreadPx - 0.2, 'Rome and the Vatican still touch');
-    ok(['ITA', 'VAT'].every((id) => $f(`#map .point[data-id="${id}"] .leader`).getAttribute('d')), 'no hairline');
-    eq($f('#map .point[data-id="FRA"] .leader').getAttribute('d'), '');   // Paris has room
+    const p = $f('#map .point[data-id="FRA"] .mark').getBBox();   // Paris, with room, stays on its spot
+    const [px, py] = geo().map.project(world.layers.capital.places.FRA.at);
+    ok(Math.hypot(p.x + p.width / 2 - px, p.y + p.height / 2 - py) < 0.5, 'Paris moved');
   });
   test('Normal: the country is shown with every capital marked; type the capital', async () => {
     await start('asia', ['KWT', 'JPN'], 'normal');
