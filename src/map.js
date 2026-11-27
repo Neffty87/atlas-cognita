@@ -37,8 +37,8 @@ export const MAP_SETTINGS = {
   pointShape: 'circle',   // 0.8 x pointRadius across the middle (2.8 px; Tyler, 2026-11-22), or 'diamond', 'ringed' (a circle with a pip)
   pipRadius: 1.3,      // the dot in the middle of a 'ringed' point
   pointHitRadius: 11,  // click area around a point, in screen pixels
-  pointSpreadPx: 3,    // points nearly on top of each other (closer than this on screen) are nudged apart,
-                       // just enough to show there are two; overlap is fine (Tyler, 2026-11-27: was 8, too much)
+  pointSpreadPx: 4,    // points nearly on top of each other (closer than this on screen) are nudged apart,
+                       // just enough to show there are two; overlap is fine (Tyler, 2026-11-27: 8 was too much, 3 too little)
   padding: 16,         // space around a fitted view, in pixels
   clickSlopPx: 4,      // a drag shorter than this still counts as a click
   // Marks that draw an outline (in the stylesheets), lowest first: a place

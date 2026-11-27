@@ -222,7 +222,7 @@ function applyLayer() {
   const pts = pointsOf();
   map.setPoints(pts);
   map.setPointHitRadius(isCap() ? 6 : isCity() ? 12 : null);
-  map.setPointSpread(isCity() ? 4 : null);   // cities' dots are drawn bigger here (stats.css)
+  map.setPointSpread(isCity() ? 5 : null);   // cities' dots are drawn bigger here (stats.css)
   panels.setPoints(pts);
   setMapView();
 }

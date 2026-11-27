@@ -3394,3 +3394,6 @@ effect limited. Now `pointSpreadPx` is 3 (was 8): only dots under 3 px apart
 on screen move, to 3 px apart, so they still overlap but both show. The
 hairline is drawn only for a move of 4 px or more (a tight cluster), so
 there are almost none. The stats page's bigger city dots part at 4 px.
+
+Then (same day) Tyler: 4 px, not 3. `pointSpreadPx` is 4; the stats page's
+bigger city dots part at 5.

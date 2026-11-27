@@ -565,7 +565,7 @@ tools/build_city_candidates.py`
   `sketch/playground.html` frames `stats.html?fake&seed&days&skill`, which
   reads no log and draws made-up play from `src/fake-log.js`. Capitals'
   close-up panels (Rome, Kinshasa, Jerusalem; `layerPanels`) are removed;
-  instead capital and city dots nearly on top of each other (under 3 px)
+  instead capital and city dots nearly on top of each other (under 4 px)
   are nudged apart just enough to show both (map.js `spreadPoints`,
   `setPointSpread`; clicks that place a spot are still judged by true spots).
 
