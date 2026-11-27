@@ -36,7 +36,7 @@ import { QTYPE_LABEL } from './questions.js';
 import { LAYERS, quizOf } from './quizzes.js';
 import { textOf } from './quiz-text.js';
 import { mainShapes } from './layout.js';
-import { esc, setRoundLook } from './ui.js';
+import { esc, setRoundLook, CHEVRON } from './ui.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -59,8 +59,6 @@ const CITY_SAMPLE = {
   world: 'city:tokyo', africa: 'city:nairobi', asia: 'city:tokyo', europe: 'city:paris',
   'north-america': 'city:chicago', 'south-america': 'city:buenos-aires', oceania: 'city:sydney',
 };
-
-const CHEVRON = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"><path d="M6 3.5 10.5 8 6 12.5"/></svg>';
 
 // The pointer, tip at 0,0: after the arrow of Bibata Modern Classic, the
 // cursor theme in Tyler's Emacs (GPL-3.0; our own path, nothing copied): a

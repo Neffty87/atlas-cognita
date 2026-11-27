@@ -20,7 +20,8 @@
 <!-- The stats page: reads the click log (never writes it). Off the main
      menu, not a screen of the game. src/stats-layout.js moves these sections
      into the page's layout (a column beside the map or the Time screen), then
-     loads src/stats-page.js to fill them. -->
+     loads src/stats-page.js to fill them. The column's dropdowns (What, the
+     view, the region, the filters) are stats-layout.js's own. -->
 <body class="stats-page" data-screen="stats">
   <header id="top">
     <div id="title-row">
@@ -28,21 +29,11 @@
       <h1>Stats</h1>
       <span id="loaded" class="muted"></span>
     </div>
-    <div id="filters">
-      <div class="filter"><div class="muted">Region</div><div class="seg" id="f-scope"></div></div>
-      <div class="filter"><div class="muted">Time</div><div class="seg" id="f-range"></div></div>
-      <div class="filter"><div class="muted">Modes</div><div class="seg" id="f-modes"></div></div>
-      <div class="filter"><div class="muted">Count</div>
-        <button class="check" id="f-first" aria-pressed="false" title="Count only the first time each place was asked each day">First ask of the day only</button>
-      </div>
-      <div class="filter" id="f-day-wrap" hidden><div class="muted">Day</div><button id="f-day" title="Show every day again"></button></div>
-    </div>
   </header>
 
   <main>
     <section id="map-section">
       <div id="map-head">
-        <div class="seg" id="views"></div>
         <div class="seg small" id="view-rank" hidden></div>
         <span id="view-note" class="muted"></span>
       </div>

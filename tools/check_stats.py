@@ -1,7 +1,8 @@
 """Independent cross-check of stats numbers from a click log (written from the
 Log review reading rules, not from src/history.js).
 
-Usage: python -I tools/check_stats.py <log.jsonl>
+Usage: python -I tools/check_stats.py <log.jsonl> [--qtype locate|name] [--set world|us]
+(--qtype: click answers, the default, or typed ones; --set: one map set only.)
 Prints JSON. Lines without `tz` are assumed UTC-3 (the browser test pane).
 """
 import json
@@ -26,7 +27,7 @@ def mode_of(d):
     return m or 'easy'
 
 
-def main(path):
+def main(path, qtype='locate', set_id=None):
     lines = []
     with open(path, encoding='utf8') as f:
         for raw in f:
@@ -58,9 +59,10 @@ def main(path):
     marks = [d for d in lines if d.get('type') == 'mark']
     dropped = {(u['session'], u['of_seq']) for u in undos if u.get('of_seq') is not None}
     live = [d for d in answers if (d['session'], d.get('seq')) not in dropped]
-    # the stats page shows click answers about countries only (qtype "locate";
-    # typing mode is "name"; layer "location", not "capital")
-    live = [d for d in live if d.get('qtype', 'locate') == 'locate' and d.get('layer', 'location') == 'location']
+    # the stats page shows answers about countries (layer "location", not
+    # "capital"), click ones (qtype "locate") or typed ones ("name") apart
+    live = [d for d in live if d.get('qtype', 'locate') == qtype and d.get('layer', 'location') == 'location'
+            and (set_id is None or d.get('set', 'world') == set_id)]
 
     # guess marks: latest wins per session+round+target
     guess = {}
@@ -89,8 +91,10 @@ def main(path):
     for (s, r, t), ls in asks.items():
         last = ls[-1]
         mode = mode_of(last)
-        mx = MAX_TRIES.get(mode, 3)
-        if last.get('clicked') is None:
+        mx = last.get('tries') or MAX_TRIES.get(mode, 3)
+        # "I don't know": nothing clicked and nothing typed (a typed word that
+        # names no place is a wrong answer; so is a place step's `at`)
+        if last.get('clicked') is None and 'typed' not in last and 'at' not in last:
             res = 'idk'
         elif last.get('correct'):
             res = 'guess' if guess.get((s, r, t)) else str(last['attempt'])
@@ -166,6 +170,7 @@ def main(path):
 
     out = {
         'note': 'lines without tz assumed UTC%+d min' % ASSUMED_TZ_MIN,
+        'qtype': qtype, 'set': set_id or 'any',
         'asks': len(ask_list),
         'first_tries': first,
         'results': dict(sorted(results.items())),
@@ -184,4 +189,6 @@ def main(path):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1])
+    args = sys.argv[1:]
+    opt = lambda name, default: args[args.index(name) + 1] if name in args else default
+    main(args[0], qtype=opt('--qtype', 'locate'), set_id=opt('--set', None))

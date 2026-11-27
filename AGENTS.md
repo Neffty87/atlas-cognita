@@ -252,7 +252,7 @@ the working record. State here is dated; re-verify before relying on it.
   land, only the asked country outlined), Hard (pin); only Easy forgives
   a letter (`QUESTION_MODES`, `modeRules`). A green ring (`map.ripple`)
   marks a right answer on plain land. Lines carry `tries`. The progress
-  number is in Silkscreen. 159 browser tests pass. The stats page stays click-only (Tyler: later). 154 browser
+  number is in Silkscreen. 159 browser tests pass. The stats page stayed click-only until 2026-11-27. 154 browser
   tests pass (156 after round 2); checked by screenshot. **Next:** Tyler plays it and reacts;
   a Click | Type switch on the stats page when he asks.
 - **2026-11-21: capitals** (layer `capital`; `docs/decisions.md`,
@@ -510,6 +510,16 @@ tools/build_city_candidates.py`
   previews on the map. The menu has Home. `sketch/home.*` and
   `sketch/info.*` are frozen. 265 browser tests and 10 server tests pass.
   **A running server must be restarted** to serve the new pages.
+- **2026-11-27: stats page shows typed answers; dropdowns** (`docs/decisions.md`,
+  "Stats page: Type answers and dropdowns"). Click | Type at the top of the
+  column (state `qtype`; never pooled), What as a dropdown (only Countries
+  counts yet: `STATS_LAYERS`), the view, region and filters as dropdowns in
+  the menu's style (`.dd` now in app.css; stats-layout.js `fillDD`,
+  `drawPicks`; stats-page.js exposes `setQtype`, `setView`, `setRange`,
+  `toggleMode` on `window.geoStats`). No "First ask of the day" filter.
+  `check_stats.py --qtype name --set world` cross-checks typed numbers.
+  267 browser tests pass; checked by screenshot (dark, light, US set).
+  **Next:** the other quizzes on the stats page (Tyler: easy ones first).
 - **2026-11-27: US neighbours are backdrop** (`docs/decisions.md`, "US map:
   neighbours are backdrop only"). `"backdrop": true` on the US set's
   countries (build_us.py); map.js `idOf` / `isBackdrop`: a click on one is a
@@ -580,11 +590,12 @@ src/history.js          THE log reader (Stage 2): raw lines -> asks + rounds, ev
 src/stats.js            numbers for the stats page from asks/rounds (filter, summary, streaks,
                         by day/week/place/region/mode/hour, speed, mix-ups, rounds). No drawing.
 stats.html              the stats page, off the menu. src/stats-layout.js arranges it (column beside
-                        the map, Map | Time, region and filter icons) and loads src/stats-page.js,
+                        the map, Map | Time; the column's What / Click | Type / view / region /
+                        filters dropdowns) and loads src/stats-page.js,
                         which fills it; src/stats.css + src/stats-layout.css style it on top of
                         app.css. Map views are the VIEWS list in stats-page.js, which exports
                         `ready` (resolves to window.geoStats) for stats-layout.js to wait on.
-src/ui.js               el(), esc(), the number formats, and setRoundLook (the page attributes a round
+src/ui.js               el(), esc(), the number formats, CHEVRON, and setRoundLook (the page attributes a round
                         is drawn by: main.js for a round, the menu for its preview)
 src/names.js            typing mode: what was typed -> a place (normalising, ALIASES, AMBIGUOUS, one-letter typos);
                         createCapitalNames(set) for capitals (which capital, several per country),

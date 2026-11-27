@@ -32,6 +32,16 @@ const RANGES = [
   { id: 'today', label: 'Today', days: 1 },
 ];
 const MODES = [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']];
+// What the page can show: Countries (layer 'location'), clicked or typed. The
+// other quizzes are on the What dropdown but not counted yet (2026-11-27).
+export const STATS_LAYERS = ['location'];
+const QTYPES = ['locate', 'name'];
+// The words that differ between Click and Type answers (placeholders).
+const WORDS = {
+  locate: { right: 'right click', did: 'clicked', Did: 'Clicked', wrongs: 'wrong clicks', first: 'first click' },
+  name: { right: 'right answer', did: 'typed', Did: 'Typed', wrongs: 'wrong answers', first: 'first try' },
+};
+const words = () => WORDS[state.qtype] ?? WORDS.locate;
 const MIX_MIN = 3;  // a mix-up counts as a pattern from this many questions (Tyler, 2026-11-19)
 
 // The map's views, in one list. Stage 3 adds "strength" here (docs/decisions.md,
@@ -43,23 +53,23 @@ const MIX_MIN = 3;  // a mix-up counts as a pattern from this many questions (Ty
 // stronger the more a place is mixed up (strength).
 const VIEWS = [
   { id: 'rate', label: 'Recall', scale: 'recall', rankable: true, ends: ['worst', 'best'],
-    note: 'Share of asks got on the first click, from your worst place to your best.',
+    note: () => `Share of asks got on the ${words().first}, from your worst place to your best.`,
     value: (p) => (p.asked ? p.rate : null) },
   { id: 'speed', label: 'Speed', scale: 'recall', invert: true, rankable: true, ends: ['slowest', 'fastest'],
-    note: 'Median time until the right click, from your slowest place (red) to your fastest (green).',
+    note: () => `Median time until the ${words().right}, from your slowest place (red) to your fastest (green).`,
     value: (p) => p.medianMs },
   { id: 'mixups', label: 'Mix-ups', scale: 'mix', lines: true, rankFrom: 'rate', ends: ['worst', 'best'],
-    note: `Lines join places clicked for each other at least ${MIX_MIN} times (within the region); thicker is more often. Recall colours, fainter the fewer mix-ups a place has.`,
+    note: () => `Lines join places ${words().did} for each other at least ${MIX_MIN} times (within the region); thicker is more often. Recall colours, fainter the fewer mix-ups a place has.`,
     value: (p) => (p.asked ? p.rate : null),
     strength: (p) => mixCount.get(p.id) || 0 },
   { id: 'asked', label: 'Times asked', scale: 'amount', rank: true, ends: ['least', 'most'],
-    note: 'Ranked from least asked to most; equal counts share a colour.',
+    note: () => 'Ranked from least asked to most; equal counts share a colour.',
     value: (p) => p.asked || null },
 ];
 
 // ----- state -----
 
-const DEFAULT_STATE = { scope: 'world', range: 'all', modes: MODES.map(([m]) => m), firstOfDay: false,
+const DEFAULT_STATE = { layer: 'location', qtype: 'locate', scope: 'world', range: 'all', modes: MODES.map(([m]) => m),
                         view: 'rate', unit: 'asks', day: null, rank: {} };
 function loadState() {
   let raw = null;
@@ -78,7 +88,8 @@ function cleanState(raw) {
     const modes = MODES.map(([m]) => m).filter((m) => raw.modes.includes(m));
     if (modes.length) s.modes = modes;
   }
-  if (typeof raw.firstOfDay === 'boolean') s.firstOfDay = raw.firstOfDay;
+  if (STATS_LAYERS.includes(raw.layer)) s.layer = raw.layer;
+  if (QTYPES.includes(raw.qtype)) s.qtype = raw.qtype;
   if (VIEWS.some((v) => v.id === raw.view)) s.view = raw.view;
   if (raw.unit === 'asks' || raw.unit === 'minutes') s.unit = raw.unit;
   if (raw.rank && typeof raw.rank === 'object') {
@@ -161,8 +172,8 @@ function filterArgs({ withTime = true } = {}) {
       if (r?.days) since = dayFromNumber(dayNumber(today) - r.days + 1);
     }
   }
-  return { scope: state.scope, since, until, modes: state.modes.length === MODES.length ? null : state.modes,
-           firstOfDay: state.firstOfDay };
+  return { layer: state.layer, qtype: state.qtype, scope: state.scope, since, until,
+           modes: state.modes.length === MODES.length ? null : state.modes };
 }
 
 function seg(container, items, isOn, onPick) {
@@ -171,25 +182,10 @@ function seg(container, items, isOn, onPick) {
   }, label)));
 }
 
+// The page's own switches: By value / By rank over the map, Asks | Minutes.
+// What, the view, the region and the filters are the column's dropdowns
+// (stats-layout.js), which call the setters on window.geoStats.
 function buildFilters() {
-  seg($('#f-scope'), set.scopes.map((s) => [s.id, s.name]), (id) => id === state.scope, (id) => {
-    state.scope = id; selected = null; pair = null; setMapView(); update();
-  });
-  seg($('#f-range'), RANGES.map((r) => [r.id, r.label]), (id) => id === state.range && !state.day, (id) => {
-    state.range = id; state.day = null; update();
-  });
-  seg($('#f-modes'), MODES, (id) => state.modes.includes(id), (id) => {
-    const on = state.modes.includes(id);
-    if (on && state.modes.length === 1) return;  // keep at least one
-    state.modes = on ? state.modes.filter((m) => m !== id) : MODES.map(([m]) => m).filter((m) => m === id || state.modes.includes(m));
-    update();
-  });
-  $('#f-first').setAttribute('aria-pressed', String(state.firstOfDay));
-  $('#f-day-wrap').hidden = !state.day;
-  if (state.day) $('#f-day').textContent = dayLabel(state.day, { weekday: true }) + '  ×';
-  seg($('#views'), VIEWS.map((v) => [v.id, v.label]), (id) => id === state.view, (id) => {
-    state.view = id; saveState(); buildFilters(); renderMap();
-  });
   const view = VIEWS.find((v) => v.id === state.view);
   $('#view-rank').hidden = !view?.rankable;
   seg($('#view-rank'), [['value', 'By value'], ['rank', 'By rank']], (id) => (id === 'rank') === Boolean(state.rank[view.id]), (id) => {
@@ -242,7 +238,7 @@ function paintMap(view) {
 function renderMap() {
   const view = VIEWS.find((v) => v.id === state.view) ?? VIEWS[0];
   $('#mapwrap').dataset.scale = view.scale;
-  $('#view-note').textContent = view.note;
+  $('#view-note').textContent = view.note();
   map.batch(() => paintMap(view));
   const legend = $('#legend');
   // The key: words at the ends only (Tyler). Mix-ups show the Recall bar.
@@ -287,7 +283,7 @@ function drawMixLines() {
       .attr('class', on ? 'on' : null)
       .attr('stroke-width', 1.6 + 4.6 * (max > min ? (p.n - min) / (max - min) : 1))
       .on('mousemove', (e) => showTip(e, el('span', {}, b(p.n + ' '), `${nameOf(p.a)} ↔ ${nameOf(p.b)}`),
-        muted(`asked ${nameOf(p.a)}, clicked ${nameOf(p.b)}: ${p.ab} · the other way: ${p.ba}`)))
+        muted(`asked ${nameOf(p.a)}, ${words().did} ${nameOf(p.b)}: ${p.ab} · the other way: ${p.ba}`)))
       .on('mouseleave', hideTip)
       .on('click', () => pickPair(p));
   }
@@ -301,7 +297,7 @@ function placeLine(id) {
   if (!p) return [b(place.name), muted('outside this region')];
   if (!p.asked) return [b(place.name), muted('not asked yet')];
   return [b(place.name), muted(`Asked ${p.asked}`), muted(`Recall ${pct(p.rate)} (${p.first} of ${p.asked})`),
-          muted(`Median ${secs(p.medianMs)} to the right click`)];
+          muted(`Median ${secs(p.medianMs)} to the ${words().right}`)];
 }
 
 function onMapMove(e) {
@@ -353,19 +349,26 @@ function renderDetail() {
     el('button', { class: 'close', title: 'Close', onclick: () => pick(null) }, '×'),
     el('h2', {}, place.name),
     el('div', { class: 'muted' }, regionName(place.region)),
-    p && p.asked ? el('p', {}, `Asked ${p.asked} · Recall ${pct(p.rate)} (${p.first}) · median ${secs(p.medianMs)} to the right click`)
+    p && p.asked ? el('p', {}, `Asked ${p.asked} · Recall ${pct(p.rate)} (${p.first}) · median ${secs(p.medianMs)} to the ${words().right}`)
       : el('p', { class: 'muted' }, 'Not asked in this selection.'),
     p && p.asked ? el('p', {}, 'Last five: ', dots5(p.last5), '  ', muted('last asked ' + dayLabel(p.lastDay))) : null,
-    el('h3', {}, 'Clicked instead'), el('p', {}, list(p?.clickedInstead ?? [])),
-    el('h3', {}, 'Clicked when another was asked'), el('p', {}, list(p?.clickedFor ?? [])),
+    el('h3', {}, `${words().Did} instead`), el('p', {}, list(p?.clickedInstead ?? [])),
+    el('h3', {}, `${words().Did} when another was asked`), el('p', {}, list(p?.clickedFor ?? [])),
     el('h3', {}, 'Every ask'),
     el('ul', {}, hist.slice(0, 200).map((a) => el('li', {},
       el('span', { class: 'when' }, `${dayLabel(a.day)} ${clock(a.time, a.tz)}`),
       el('span', {}, dots5([a.outcome]), ' ', resultText(a),
-        a.wrong.length ? muted(' · ' + a.wrong.map((w) => (w ? nameOf(w) : '?')).join(', ')) : null,
+        a.wrong.length ? muted(' · ' + wrongWords(a).join(', ')) : null,
+        a.clicks.some((c) => c.typo) ? muted(' · typo forgiven') : null,
         muted(` · ${modeName(a.mode)}${isWhole(set.scopes.find((s) => s.id === a.scope)) ? ', ' + scopeName(a.scope) : ''}`))))),
   );
   box.hidden = false;
+}
+
+// What was clicked or typed instead, in order: a place's name; typed text
+// that named no place, in quotes; "?" for "I don't know".
+function wrongWords(a) {
+  return a.clicks.filter((c) => !c.correct).map((c) => (c.clicked ? nameOf(c.clicked) : c.typed ? `“${c.typed}”` : '?'));
 }
 
 function dots5(outcomes) {
@@ -565,7 +568,7 @@ function renderRegions() {
       el('td', { class: 'num' }, r.perPlace.toFixed(1)),
       el('td', {}, el('span', { class: 'ratebar' }, el('i', { style: `width: ${Math.round((r.rate ?? 0) * 100)}%` })), pct(r.rate)),
       el('td', { class: 'num' }, secs(r.medianMs)))))),
-    el('p', { class: 'note muted' }, 'Median time: until the right click, wrong clicks before it included.'));
+    el('p', { class: 'note muted' }, `Median time: until the ${words().right}, ${words().wrongs} before it included.`));
 }
 
 function renderHours() {
@@ -681,7 +684,7 @@ function renderMixups() {
       .attr('x', labelW + k * cell + 1).attr('y', labelH + r * cell + 1).attr('width', cell - 2).attr('height', cell - 2).attr('rx', 2)
       .style('--a', n ? (0.15 + 0.85 * (n / max)).toFixed(3) : null);
     if (a === c) return;
-    rect.on('mousemove', (e) => showTip(e, b(String(n)), `asked ${nameOf(a)}`, `clicked ${nameOf(c)}`))
+    rect.on('mousemove', (e) => showTip(e, b(String(n)), `asked ${nameOf(a)}`, `${words().did} ${nameOf(c)}`))
       .on('mouseleave', hideTip)
       .on('click', () => { const p = mixPairs.find((x) => (x.a === a && x.b === c) || (x.a === c && x.b === a)); if (p) { pickPair(p); $('#map-section').scrollIntoView({ behavior: 'smooth' }); } });
   }));
@@ -696,7 +699,7 @@ function renderMixups() {
     }
   }
   const rows = [...partners].map(([id, list]) => ({ id, list, n: d3.sum(list, (x) => x.n) })).sort((x, y) => y.n - x.n);
-  plot.append(el('p', { class: 'note muted' }, 'Stronger blue: more often. Rows are the place asked, columns the place clicked. Click a square to see the pair on the map.'));
+  plot.append(el('p', { class: 'note muted' }, `Stronger blue: more often. Rows are the place asked, columns the place ${words().did}. Click a square to see the pair on the map.`));
   plot.append(el('details', { class: 'by-country' },
     el('summary', {}, `By ${set.noun.one} (${rows.length})`),
     el('ul', {}, rows.map((r) => el('li', {}, b(nameOf(r.id)), ` ${r.n}: `,
@@ -880,8 +883,6 @@ function update() {
 
 async function boot() {
   $('#back').onclick = () => { location.href = 'index.html' + location.search; };
-  $('#f-first').onclick = () => { state.firstOfDay = !state.firstOfDay; update(); };
-  $('#f-day').onclick = () => { state.day = null; update(); };
   for (const btn of document.querySelectorAll('#days-unit button')) {
     btn.onclick = () => { state.unit = btn.dataset.unit; saveState(); buildFilters(); renderDays(); };
   }
@@ -916,7 +917,6 @@ async function boot() {
   today = localParts(Date.now()).day;
   setMapView();
   update();
-  $('#views button[aria-pressed="true"]')?.focus({ preventScroll: true });
 
   let lastW = innerWidth;
   new ResizeObserver(() => {
@@ -929,9 +929,21 @@ async function boot() {
   return window.geoStats = { set, map, get history() { return history; }, get cur() { return cur; }, get placeStats() { return placeStats; }, state,
     // For the layout sketches (sketch/stats-layout.js):
     get selected() { return selected; }, get pair() { return pair; }, get mixPairs() { return mixPairs; }, get today() { return today; },
-    views: VIEWS, filterArgs, pick, pickPair, pickGroup, renderCharts, onChange: (fn) => listeners.push(fn),
+    views: VIEWS, ranges: RANGES, modes: MODES, layers: STATS_LAYERS, words,
+    filterArgs, pick, pickPair, pickGroup, renderCharts, onChange: (fn) => listeners.push(fn),
+    // The column's dropdowns (stats-layout.js) set what's shown through these.
     setDay: (day) => { state.day = day; update(); },
-    setScope: (id) => { state.scope = id; selected = null; pair = null; setMapView(); update(); } };
+    setScope: (id) => { state.scope = id; selected = null; pair = null; setMapView(); update(); },
+    setQtype: (q) => { if (!QTYPES.includes(q)) return; state.qtype = q; selected = null; pair = null; update(); },
+    setView: (id) => { if (!VIEWS.some((v) => v.id === id)) return; state.view = id; saveState(); buildFilters(); renderMap(); },
+    setRange: (id) => { state.range = id; state.day = null; update(); },
+    // Turns a mode on or off; at least one stays on.
+    toggleMode: (id) => {
+      const on = state.modes.includes(id);
+      if (on && state.modes.length === 1) return;
+      state.modes = MODES.map(([m]) => m).filter((m) => (m === id ? !on : state.modes.includes(m)));
+      update();
+    } };
 }
 
 // Settles once the page is drawn, with window.geoStats (null if the map set

@@ -15,29 +15,7 @@
 #menu .step { margin-bottom: 20px; }
 #menu .step > h2.caption { margin: 0 0 7px; font-size: 11px; display: flex; align-items: center; }
 
-/* What: a dropdown kept plain: one thin outline round the pick; open, the
-   list hangs from it inside the same outline, the pick's own bottom edge the
-   line between them. No filled rows: the pick in blue, the row under the
-   mouse or the keyboard a faint tint. */
-.dd { position: relative; }
-.dd-trigger, .dd-trigger:hover:not(:disabled) {
-  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 6px 10px; background: none; color: var(--ink); border: 1px solid var(--rule);
-}
-.dd-trigger:hover:not(:disabled), .dd.open .dd-trigger { border-color: var(--ink-mid); }
-.dd-name { display: block; }
-.dd-chev { color: var(--ink-mid); }
-.dd-chev svg { transform: rotate(90deg); display: block; }
-.dd.open .dd-chev svg { transform: rotate(-90deg); }
-.dd-list {
-  position: absolute; left: 0; right: 0; top: 100%; z-index: 6;
-  background: var(--paper); border: 1px solid var(--ink-mid); border-top: 0; padding: 4px 0;
-}
-.dd-list button, .dd-list button:hover:not(:disabled), .dd-list button.pressed {
-  display: block; width: 100%; border: 0; background: none; color: var(--ink); padding: 6px 10px;
-}
-.dd-list button.pressed { color: var(--look-here); }
-.dd-list button:hover:not(:disabled), .dd-list button:focus-visible { background: var(--cal-empty); outline: none; }
+/* What: the dropdown (.dd, app.css). */
 
 /* Where: a tree, like a file browser. A folder's chevron sits after its
    name; what's inside is indented, no guide line. */

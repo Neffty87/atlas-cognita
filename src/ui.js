@@ -25,6 +25,9 @@ export const esc = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.char
 
 export const capitalise = (w) => w.charAt(0).toUpperCase() + w.slice(1);
 
+// The chevron the dropdowns and the menu's tree use (app.css turns it).
+export const CHEVRON = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"><path d="M6 3.5 10.5 8 6 12.5"/></svg>';
+
 // The page attributes app.css and tokens.css draw a round by: data-map="plain"
 // (no borders), data-layer (not countries), data-points="hidden" and
 // body[data-q="name"] (typing). main.js sets them for a round and its end

@@ -2344,6 +2344,50 @@ group('US states: a round on the game page', () => {
       eq([g.set.id, g.state.scope, doc().querySelectorAll('.island-panel').length], ['us', 'all', 2]);
     } finally { frame.remove(); }
   });
+  test('the stats page: Click | Type, and dropdowns for What, the view, the region and the filters (2026-11-27)', async () => {
+    try { localStorage.removeItem('atlas-cognita.stats'); } catch { /* not remembered */ }
+    await openPage('../stats.html?set=world', () => frame.contentWindow?.geoStats);
+    try {
+      const g = frame.contentWindow.geoStats;
+      ok(g, 'the stats page did not start');
+      const open = async (name) => { $f(`#dd-${name} .dd-trigger`).click(); await wait(20); };
+      const items = (name) => [...doc().querySelectorAll(`#dd-${name} .dd-list button`)];
+      // What: every quiz World has; only Countries can be picked yet.
+      await open('what');
+      eq(items('what').map((b) => [b.dataset.key, b.disabled]),
+        [['location', false], ['capital', true], ['flag', true], ['city', true]]);
+      await open('what');
+      // Type: typed answers only.
+      $f('#col-qtype [data-qtype="name"]').click();
+      await wait(30);
+      eq([g.state.qtype, g.filterArgs().qtype, g.cur.asks.every((a) => a.qtype === 'name')], ['name', 'name', true]);
+      // The view: a pick shuts the list.
+      await open('view');
+      items('view').find((b) => b.dataset.key === 'speed').click();
+      await wait(30);
+      eq([g.state.view, $f('#dd-view .dd-name').textContent, $f('#dd-view .dd-list').hidden], ['speed', 'Speed', true]);
+      // The region.
+      await open('region');
+      items('region').find((b) => b.dataset.key === 'europe').click();
+      await wait(30);
+      eq([g.state.scope, $f('#dd-region .dd-name').textContent], ['europe', 'Europe']);
+      // The filters: time and modes, no "first ask of the day"; the list stays open.
+      await open('filter');
+      eq([...doc().querySelectorAll('#dd-filter .dd-cap')].map((c) => c.textContent), ['Time', 'Modes']);
+      ok(!/first ask/i.test($f('#dd-filter').textContent), 'first ask of the day is still a filter');
+      items('filter').find((b) => b.dataset.key === 'mode-easy').click();
+      await wait(30);
+      eq([g.state.modes, $f('#dd-filter .dd-list').hidden, $f('#dd-filter .dd-trigger').classList.contains('on')],
+        [['normal', 'hard'], false, true]);
+      // A click outside shuts it.
+      $f('#level').click();
+      await wait(20);
+      eq($f('#dd-filter .dd-list').hidden, true);
+    } finally {
+      frame.remove();
+      try { localStorage.removeItem('atlas-cognita.stats'); } catch { /* not remembered */ }
+    }
+  });
 });
 
 // ----- flags (layer "flag", 2026-11-22: Seterra's two modes, no map) -----

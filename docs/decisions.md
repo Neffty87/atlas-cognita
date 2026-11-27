@@ -15,6 +15,13 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   Info page's wording (all of it, `sketch/info.html`); the repo URL for the
   GitHub link (Info); whether the game opens on the home page.
 
+- **Stats page: Type answers and dropdowns (2026-11-27):** the column's
+  new top (What + Click | Type in the bar, view and region side by side,
+  filters under them), dropping the region's big title and the globe and
+  filter icons, the Type wording ("typed", "right answer", "first try"),
+  and whether Click and Type should ever be shown pooled. See "Stats page:
+  Type answers and dropdowns".
+
 - **Pause tracking (2026-11-26):** wording, and whether it stays on
   after a reload (it does for now); see "Pause tracking".
 
@@ -3019,3 +3026,43 @@ treats a click on a backdrop place as a click on the sea (`idOf`), Hard's
 buffer never reaches one (`nearest`), panels and insets do the same, and
 the cursor stays an arrow over them (`.place.backdrop`). World territories
 are unchanged: a click on one is still a wrong click.
+
+## Stats page: Type answers and dropdowns (Tyler, 2026-11-27)
+
+Tyler: make the stats page show all of the data, easy parts first; the
+first is typing mode for countries. Also dropdowns in the menu's style for
+the views and for What, and the filter and the region "in the design
+language of the dropdown". No "First ask of the day" filter.
+
+Built:
+
+- **Click | Type** beside What, at the top of the column. Type shows only
+  typed answers about countries (qtype `name`), Click only clicked ones; the
+  two are never pooled (a typed answer and a click are different skills).
+  The choice is remembered with the rest of the page's state (`qtype`).
+  history.js already read typed answers; nothing there changed. Words that
+  said "click" follow the switch: "typed instead", "the right answer",
+  "the first try"; a typed word that named no place is shown in quotes in a
+  place's list of asks, and a forgiven typo is noted.
+- **What** is a dropdown (Countries / Capitals / Flags / Cities, those the
+  set has). Only Countries can be picked; the others are greyed out with
+  "Not on the stats page yet" (`STATS_LAYERS` in stats-page.js).
+- **The view** (Recall, Speed, Mix-ups, Times asked) is a dropdown, beside
+  **the region**, a dropdown too. The region's big title and the globe
+  button are gone (the dropdown says the region).
+- **Filters** is a full-width dropdown under them: its trigger says what's
+  shown ("All time · all modes"), in blue when it narrows anything; its list
+  has Time and Modes, stays open while picking, and shuts on a click
+  outside, Esc or Tab out. A day picked on the calendar shows as "Only 26
+  Nov" at the top of Time; any time clears it. The blue line under the
+  title is gone (the trigger says it).
+- **First ask of the day** is off the page. `applyFilter` still takes
+  `firstOfDay` (the Stage 3 tracker may want it); a remembered `firstOfDay`
+  is dropped.
+- The dropdown's look (`.dd`) moved from menu.css to app.css so both pages
+  share it; the stats column's are a little smaller (13 px). The chevron is
+  `CHEVRON` in ui.js. Keys as on the rest of the page: Tab, Enter or Space,
+  plus Up / Down inside an open list and Esc to shut it.
+- `tools/check_stats.py` takes `--qtype name` and `--set world`; on Tyler's
+  log (copy) the typed numbers match the page: 1,793 asks, 1,433 first
+  tries, the same results and per-mode split.
