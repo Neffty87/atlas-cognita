@@ -488,7 +488,7 @@ export function createMenu({ set: pageSet, loadSet, choice, pausedLayers = new S
     $('#menu-info').classList.toggle('on', state.info);
   };
   $('#menu-play').onclick = () => onPlay({ set: state.where.set, scope: state.where.scope });
-  $('#menu-stats').onclick = () => onStats(state.where.set);
+  $('#menu-stats').onclick = () => onStats();
   $('#menu-home').onclick = () => onHome();
   const settings = $('#menu-settings');
   $('#menu-settings-btn').onclick = () => {

@@ -12,7 +12,7 @@ import './storage.js';  // moves the old storage keys first
 import * as S from './stats.js';
 import { dayNumber, dayFromNumber } from './history.js';
 import { el, pct, secs, num, CHEVRON } from './ui.js';
-import { isWhole } from './sets.js';
+import { isWhole, SETS } from './sets.js';
 import { LAYERS, quizOf } from './quizzes.js';
 import { QTYPE_LABEL } from './questions.js';
 
@@ -179,23 +179,43 @@ function listKeys(name) {
       all[(i + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length]?.focus({ preventScroll: true });
     }
     if (e.key === 'Escape') { e.preventDefault(); setPop(null); partsOf(name).triggers.at(-1).focus({ preventScroll: true }); }
+    // Right opens a folder (North America), Left shuts it.
+    const t = document.activeElement;
+    if (t?.toggleFolder && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && (e.key === 'ArrowRight') === (t.dataset.folder === 'shut')) {
+      e.preventDefault();
+      t.toggleFolder();
+    }
   });
 }
 
-// Fills a list: items are { key, label, on, disabled, title, tick, pick } or
-// { caption }. A pick shuts the list unless `stay` (the filters, where
-// several are set in a row). The keyboard stays where it was.
+// Fills a list: items are { key, label, on, disabled, title, tick, pick,
+// level, folder: { open, toggle } } or { caption }. A pick shuts the list
+// unless `stay` (the filters, where several are set in a row); a click on a
+// folder's chevron opens or shuts it, and the list stays. The keyboard stays
+// where it was.
 function fillList(name, items, { stay = false } = {}) {
   const { list, triggers } = partsOf(name);
   const focused = list.contains(document.activeElement) ? document.activeElement.dataset.key : null;
-  list.replaceChildren(...items.map((it) => (it.caption ? el('div', { class: 'dd-cap' }, it.caption)
-    : el('button', { class: it.on ? 'pressed' : null, role: 'option', 'aria-selected': String(Boolean(it.on)),
-      'data-key': it.key, title: it.title ?? null, disabled: it.disabled ?? false,
-      onclick: () => {
+  list.replaceChildren(...items.map((it) => {
+    if (it.caption) return el('div', { class: 'dd-cap' }, it.caption);
+    const label = el('span', {}, it.label);
+    if (it.folder) {
+      label.append(el('span', { class: 'chev' + (it.folder.open ? ' open' : ''), title: it.folder.open ? 'Close' : 'Open' }));
+      $('.chev', label).innerHTML = CHEVRON;
+    }
+    const b = el('button', { class: [it.on ? 'pressed' : '', it.level ? 'lvl' + it.level : ''].join(' ').trim() || null,
+      role: 'option', 'aria-selected': String(Boolean(it.on)),
+      'data-key': it.key, 'data-folder': it.folder ? (it.folder.open ? 'open' : 'shut') : null,
+      'aria-expanded': it.folder ? String(it.folder.open) : null, title: it.title ?? null, disabled: it.disabled ?? false,
+      onclick: (e) => {
+        if (it.folder && e.target.closest('.chev')) { it.folder.toggle(); return; }
         if (!stay) setPop(null);
         it.pick();
         if (!stay) triggers.at(-1).focus({ preventScroll: true });
-      } }, el('span', {}, it.label), it.tick ? el('span', { class: 'tick' }, it.on ? '✓' : '') : null))));
+      } }, label, it.tick ? el('span', { class: 'tick' }, it.on ? '✓' : '') : null);
+    if (it.folder) b.toggleFolder = it.folder.toggle;
+    return b;
+  }));
   if (focused) $(`[data-key="${focused}"]`, list)?.focus({ preventScroll: true });
 }
 
@@ -230,8 +250,42 @@ function filterLine() {
   const line = on.join(' · ');
   sec('col-on').replaceChildren(line.charAt(0).toUpperCase() + line.slice(1),
     ...(st.day ? [' · ', el('button', { class: 'linkish', onclick: () => g.setDay(null) }, 'show every day')] : []));
-  sec('col-region').title = 'Region: ' + scopeName(st.scope);
+  sec('col-region').title = 'Region: ' + placeName();
 }
+
+// The region list: World's regions; a set that sits inside one of them (the
+// United States, under North America: SETS `under`) is a row one level
+// down, shown when its folder is open (like the menu's Where). Picking a row
+// of another set reloads the page on that set (geoStats.openSet), so the US
+// states' numbers are never mixed into World's.
+let folderOpen = null;  // null: open when the pick is inside it
+function regionItems() {
+  const st = g.state, set = g.set, world = SETS[0].id;
+  if (!g.worldScopes.length) {  // World's regions couldn't be read: this set's own
+    return set.scopes.map((sc) => ({ key: sc.id, label: sc.name, on: sc.id === st.scope, pick: () => { if (sc.id !== st.scope) g.setScope(sc.id); } }));
+  }
+  const here = (setId, scopeId) => set.id === setId && st.scope === scopeId;
+  const go = (setId, scopeId) => () => {
+    folderOpen = null;
+    if (here(setId, scopeId)) return;
+    if (setId === set.id) g.setScope(scopeId); else g.openSet(setId, scopeId);
+  };
+  const items = [];
+  for (const sc of g.worldScopes) {
+    const kids = SETS.filter((s) => s.under?.set === world && s.under.scope === sc.id);
+    const open = kids.length > 0 && (folderOpen ?? (here(world, sc.id) || kids.some((k) => set.id === k.id)));
+    items.push({ key: `${world}:${sc.id}`, label: sc.name, on: here(world, sc.id), pick: go(world, sc.id),
+      folder: kids.length ? { open, toggle: () => { folderOpen = !open; drawPicks(); } } : null });
+    if (open) {
+      for (const k of kids) items.push({ key: `${k.id}:${k.under.as}`, label: k.label ?? k.name, level: 1, on: here(k.id, k.under.as), pick: go(k.id, k.under.as) });
+    }
+  }
+  return items;
+}
+// The column's title: the region, or the set's name where it sits under
+// World's ("United States").
+const placeName = () => (g.set.id === SETS[0].id ? scopeName(g.state.scope)
+  : SETS.find((s) => s.id === g.set.id)?.label ?? scopeName(g.state.scope));
 
 function drawPicks() {
   const st = g.state, set = g.set;
@@ -244,9 +298,8 @@ function drawPicks() {
   const view = g.views.find((v) => v.id === st.view) ?? g.views[0];
   setTrigger('view', view.label);
   fillList('view', g.views.map((v) => ({ key: v.id, label: v.label, on: v.id === st.view, pick: () => { if (v.id !== st.view) g.setView(v.id); } })));
-  sec('col-title').textContent = scopeName(st.scope);
-  fillList('region', set.scopes.map((sc) => ({ key: sc.id, label: sc.name, on: sc.id === st.scope,
-    pick: () => { if (sc.id !== st.scope) g.setScope(sc.id); } })));
+  sec('col-title').textContent = placeName();
+  fillList('region', regionItems());
   fillList('time', [
     ...(st.day ? [{ key: 'day', label: `Only ${dayLabel(st.day)}`, on: true, title: 'Picked on the calendar; pick a time to see every day', pick: () => {} }] : []),
     ...g.ranges.map((r) => ({ key: 'range-' + r.id, label: RANGE_WORDS[r.id] ?? r.label, on: !st.day && r.id === st.range,
@@ -364,7 +417,7 @@ function column() {
   const scope = g.state.scope, view = g.state.view;
   drawPicks();
   const place = g.selected && g.set.byId.get(g.selected);
-  sec('col-back').replaceChildren(...(place ? [el('button', { class: 'back', onclick: () => g.pick(null) }, `‹ Back to ${scopeName(scope)}`)] : []));
+  sec('col-back').replaceChildren(...(place ? [el('button', { class: 'back', onclick: () => g.pick(null) }, `‹ Back to ${placeName()}`)] : []));
   const level = sec('level');
   level.hidden = Boolean(place);
   if (place) return;

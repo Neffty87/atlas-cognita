@@ -522,6 +522,13 @@ tools/build_city_candidates.py`
   `setRange`, `toggleMode` on `window.geoStats`. No "First ask of the day" filter.
   `check_stats.py --qtype name --set world` cross-checks typed numbers.
   267 browser tests pass; checked by screenshot (dark, light, US set).
+  Then (same day): the stats page opens on World (`?set=` only; the menu's
+  Stats opens plain stats.html); the region list is a tree with United
+  States under North America (`regionItems`, `geoStats.openSet` reloads on
+  that set, carrying the filters); Rolling Recall is 420 px tall, draws the
+  4 best and 4 worst places plus "..." (the rest) in a one-region scope, and
+  its scale starts under the lowest line (`docs/decisions.md`, "Stats page:
+  the United States, and Rolling Recall by country").
   **Next:** the other quizzes on the stats page (Tyler: easy ones first).
 - **2026-11-27: US neighbours are backdrop** (`docs/decisions.md`, "US map:
   neighbours are backdrop only"). `"backdrop": true` on the US set's

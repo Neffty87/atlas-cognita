@@ -101,6 +101,12 @@ body[data-cscreen="time"] #view-rank { display: none !important; }
 #col .dd-list { padding: 3px 0; }
 #col .dd-list button { display: flex; justify-content: space-between; gap: 8px; padding: 4px 9px; font-size: 13px; text-align: left; }
 #col .dd-list .tick { color: var(--look-here); }
+#col .dd-list button.lvl1 { padding-left: 25px; }
+/* A folder's chevron after its name, as on the menu's Where. */
+#col .dd-list .chev { display: inline-flex; vertical-align: -1px; margin-left: 7px; padding: 0 2px; color: var(--ink-mid); }
+#col .dd-list .chev svg { transition: transform 120ms; }
+#col .dd-list .chev.open svg { transform: rotate(90deg); }
+#col .dd-list button.pressed .chev { color: inherit; }
 #col .dd-cap { padding: 6px 9px 2px; font-size: 11px; color: var(--ink-mid); }
 #col .dd-cap:first-child { padding-top: 3px; }
 #col-head { position: relative; z-index: 5; display: flex; align-items: center; gap: 2px; margin-top: 12px; }

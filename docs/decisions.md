@@ -3102,3 +3102,41 @@ for the US), all time, Click and Type, Easy and Normal but not Hard
 blue icons now mean "not the fresh start", so at the defaults nothing is
 blue; with all three modes on it says "All modes". What was already
 remembered in a browser stays as it was.
+
+## Stats page: the United States, and Rolling Recall by country (Tyler, 2026-11-27)
+
+Tyler: add the United States; its numbers must not count in North
+America's or World's. The US states' page is reached only from World's
+region list, where North America has the same small folder as the menu's
+Where, with United States inside. And Rolling Recall: in a region, lines for
+its countries, as World has lines for its regions; 40 lines is too many, so
+the 4 best and 4 worst countries and one line for the rest, named "..." at
+the right. The graph taller, and its scale starting a little under the
+lowest value shown.
+
+Built:
+
+- **Opens on World.** The stats page reads only its own address (`?set=`),
+  not the set the menu last played; the menu's Stats button opens plain
+  `stats.html`, and the page's Menu button goes back to plain `index.html`.
+- **Region list as a tree.** World's regions, with North America a folder
+  (chevron after the name; a click on the chevron opens or shuts it, Right
+  and Left too; open when the pick is inside). United States is one level
+  down. Picking it reloads the page on the US set (`geoStats.openSet`),
+  carrying the view, time, Click | Type and modes; the title says "United
+  States". On the US page the same list leads back to World's regions.
+  The US states' answers are their own map set (`set: "us"` in the log), so
+  they were never in World's or North America's numbers, and still aren't.
+- **Rolling Recall** (on the Time screen for Recall): 420 px tall (was 280).
+  A scope with several regions (World; the US's four) keeps a faint line per
+  region. A one-region scope draws its 4 best and 4 worst places by Recall
+  (of those asked 10 times or more; all of them when 8 or fewer) and one
+  line for every other place together, labelled "..." (its tooltip says
+  "Other countries"). The scale starts at the tenth under the lowest value
+  of any line shown, less 5 points, and has a line every 10%.
+- **Seen on Tyler's log (copy):** World's scale starts at 30%. In each
+  region it still starts at 0%, because a bottom-4 country's line (on its
+  few asks, about 7 at a time) really does go that low: Latvia's starts at
+  about 14% in Europe. Open: whether the scale should follow the region's
+  own line instead and let low country lines run off the bottom, or the
+  country lines should be smoother.

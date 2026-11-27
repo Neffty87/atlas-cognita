@@ -1201,8 +1201,10 @@ async function openHome() {
   if (await whenSaved($('#menu-note'), 'so the home page would miss them')) location.href = 'home.html';
 }
 
-async function openStats(setId = set.id) {
-  if (await whenSaved($('#menu-note'), 'so the stats would miss them')) location.href = `stats.html?set=${encodeURIComponent(setId)}`;
+// The stats page opens on World (Tyler, 2026-11-27: the US states' stats
+// are reached from its region list).
+async function openStats() {
+  if (await whenSaved($('#menu-note'), 'so the stats would miss them')) location.href = 'stats.html';
 }
 
 // Play on another map set (a region the menu's Where offers from it): the

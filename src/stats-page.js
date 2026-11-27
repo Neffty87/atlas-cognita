@@ -9,7 +9,7 @@ import './storage.js';  // moves the old storage keys first
 import { createMap } from './map.js';
 import { createPanels } from './panels.js';
 import { createStore } from './store.js';
-import { loadSet, placesInScope, chosenSet, isWhole } from './sets.js';
+import { loadSet, placesInScope, isWhole, SETS } from './sets.js';
 import { loadSettings, applySettings } from './settings.js';
 import { viewOf, mainShapes, drawnElsewhere } from './layout.js';
 import { readLog, localParts, dayNumber, dayFromNumber } from './history.js';
@@ -18,9 +18,14 @@ import { el, pct, secs, num } from './ui.js';
 
 const d3 = window.d3;
 const $ = (sel, root = document) => root.querySelector(sel);
-const SET_NAME = chosenSet();
+// The map set: World, unless the address asks for another (Tyler,
+// 2026-11-27: the US states' stats are reached only from the region list,
+// under North America; the set the menu last played doesn't count here).
+const asked = new URLSearchParams(location.search).get('set');
+const SET_NAME = SETS.some((s) => s.id === asked) ? asked : SETS[0].id;
 // What the page shows is remembered per map set (World's under the old key).
-const STATE_KEY = SET_NAME === 'world' ? 'atlas-cognita.stats' : `atlas-cognita.stats.${SET_NAME}`;
+const stateKey = (id) => (id === 'world' ? 'atlas-cognita.stats' : `atlas-cognita.stats.${id}`);
+const STATE_KEY = stateKey(SET_NAME);
 applySettings(loadSettings());
 
 const RANGES = [
@@ -108,6 +113,7 @@ function saveState() {
 }
 
 let state = loadState();
+let worldScopes = [];  // World's scopes, for the region list's tree
 let set, map, panels, history, today;
 let cur = { asks: [], rounds: [] };   // filtered
 let placeStats = new Map();
@@ -728,31 +734,51 @@ function renderRolling() {
   const regional = set.scopes.find((sc) => sc.id === state.scope)?.regions;
   const series = [{ key: 'all', name: regional ? scopeName(state.scope) : 'All', w: wAll,
     pts: S.rolling(asks, wAll).map((p) => ({ i: p.k, v: p.v, day: asks[p.k].day })) }];
+  // A faint line for part of the asks (from 10 of them), on the same
+  // ask-by-ask axis; it holds its value until the end.
+  const partLine = (key, name, list, label = null) => {
+    if (list.length < 10) return;
+    const w = S.rollingWindow(list.length, 40);
+    const pts = S.rolling(list, w).map((p) => ({ i: pos.get(list[p.k]), v: p.v, day: list[p.k].day }));
+    const last = pts[pts.length - 1];
+    if (last.i < n - 1) pts.push({ ...last, i: n - 1, held: true });  // holds until the end
+    series.push({ key, name, label, w, pts });
+  };
   const regionOf = new Map(set.places.map((p) => [p.id, p.region]));
   const regions = [...new Set(placesInScope(set, state.scope).map((p) => p.region))];
+  let parts = 'region';
   if (regions.length > 1) {
-    for (const r of regions) {
-      const list = asks.filter((a) => regionOf.get(a.target) === r);
-      if (list.length < 10) continue;
-      const w = S.rollingWindow(list.length, 40);
-      const pts = S.rolling(list, w).map((p) => ({ i: pos.get(list[p.k]), v: p.v, day: list[p.k].day }));
-      const last = pts[pts.length - 1];
-      if (last.i < n - 1) pts.push({ ...last, i: n - 1, held: true });  // holds until the end
-      series.push({ key: r, name: regionName(r), w, pts });
-    }
+    for (const r of regions) partLine(r, regionName(r), asks.filter((a) => regionOf.get(a.target) === r));
+  } else {
+    // One region (Tyler, 2026-11-27): its 4 best and 4 worst places by
+    // Recall here (asked 10 times or more), and one line for all the rest
+    // together, named "..." at the right.
+    parts = set.noun.one;
+    const ranked = [...placeStats.values()].filter((p) => p.asked >= 10)
+      .sort((a, b2) => b2.rate - a.rate || b2.asked - a.asked);
+    const picked = ranked.length > 8 ? [...ranked.slice(0, 4), ...ranked.slice(-4)] : ranked;
+    const ids = new Set(picked.map((p) => p.id));
+    for (const p of picked) partLine(p.id, p.name, asks.filter((a) => a.target === p.id));
+    if (picked.length) partLine('rest', `Other ${set.noun.many}`, asks.filter((a) => !ids.has(a.target)), '...');
   }
   if (!series.some((s) => s.key === rollFocus)) rollFocus = 'all';
-  const wRegion = d3.max(series.slice(1), (s) => s.w);
-  note.textContent = `Recall over your last ${wAll} asks, ask by ask` + (wRegion ? `; each region over its last ${wRegion} or fewer` : '')
+  const wPart = d3.max(series.slice(1), (s) => s.w);
+  note.textContent = `Recall over your last ${wAll} asks, ask by ask` + (wPart ? `; each ${parts} over its last ${wPart} or fewer` : '')
+    + (series.some((s) => s.key === 'rest') ? `; "..." is every other ${set.noun.one} together` : '')
     + '. Click a line or a name to follow it.';
 
   plot.replaceChildren();
-  const W = Math.max(plot.clientWidth, 300), H = 280, m = { t: 10, r: 130, b: 24, l: 44 };
+  // Taller than the other charts (Tyler, 2026-11-27); the scale starts a
+  // little under the lowest value shown, at a tenth.
+  const W = Math.max(plot.clientWidth, 300), H = 420, m = { t: 10, r: 130, b: 24, l: 44 };
+  const low = d3.min(series, (s) => d3.min(s.pts, (p) => p.v)) ?? 0;
+  const lo = Math.max(0, Math.floor((low - 0.05) * 10) / 10);
   const svg = d3.select(plot).append('svg').attr('width', W).attr('height', H);
   const x = d3.scaleLinear().domain([0, Math.max(1, n - 1)]).range([m.l + 6, W - m.r]);
-  const y = d3.scaleLinear().domain([0, 1]).range([H - m.b, m.t]);
-  svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat(''));
-  svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat(d3.format('.0%')).tickSizeOuter(0)).call((g) => g.select('.domain').remove());
+  const y = d3.scaleLinear().domain([lo, 1]).range([H - m.b, m.t]);
+  const ticks = Math.min(10, Math.round((1 - lo) * 10)) || 1;
+  svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(ticks).tickSize(-(W - m.l - m.r)).tickFormat(''));
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(ticks).tickFormat(d3.format('.0%')).tickSizeOuter(0)).call((g) => g.select('.domain').remove());
   // A mark where each day starts; dates where there's room.
   let prevDay = null, lastLabel = -99;
   asks.forEach((a, k) => {
@@ -806,7 +832,7 @@ function renderRolling() {
     const last = s.pts[s.pts.length - 1];
     return { s, y: y(last.v), x: x(last.i) };
   }).sort((p, q) => p.y - q.y);
-  labels.forEach((l, i) => { l.ly = i ? Math.max(l.y, labels[i - 1].ly + 13) : l.y; });
+  labels.forEach((l, i) => { l.ly = i ? Math.max(l.y, labels[i - 1].ly + 13) : Math.max(l.y, m.t + 4); });
   const over = labels.length ? labels[labels.length - 1].ly - (H - m.b) : 0;
   if (over > 0) labels.forEach((l) => { l.ly -= over; });
   const lx = W - m.r + 14;
@@ -814,7 +840,7 @@ function renderRolling() {
     svg.append('path').attr('class', 'roll-leader').attr('d', `M${l.x + 4},${l.y}L${lx - 8},${l.y}L${lx - 2},${l.ly}`);
     svg.append('text')
       .attr('class', 'roll-label' + (l.s.key === 'all' ? ' all' : '') + (l.s.key === rollFocus && l.s.key !== 'all' ? ' on' : ''))
-      .attr('x', lx).attr('y', l.ly + 4).text(l.s.name)
+      .attr('x', lx).attr('y', l.ly + 4).text(l.s.label ?? l.s.name)
       .on('click', () => focus(l.s.key));
   }
 }
@@ -888,7 +914,7 @@ function update() {
 }
 
 async function boot() {
-  $('#back').onclick = () => { location.href = 'index.html' + location.search; };
+  $('#back').onclick = () => { location.href = 'index.html'; };
   for (const btn of document.querySelectorAll('#days-unit button')) {
     btn.onclick = () => { state.unit = btn.dataset.unit; saveState(); buildFilters(); renderDays(); };
   }
@@ -899,6 +925,11 @@ async function boot() {
     return null;
   }
   if (!set.scopes.some((s) => s.id === state.scope)) state.scope = set.scopes[0].id;
+  // World's regions, for the region list (fetched when this is another set).
+  if (set.id === 'world') worldScopes = set.scopes;
+  else {
+    try { worldScopes = (await (await fetch(`data/sets/${SETS[0].id}/places.json`)).json()).scopes; } catch { /* the list does without */ }
+  }
   map = createMap($('#map'), { places: set.places, shapes: mainShapes(set), lakes: set.lakes });
   document.body.toggleAttribute('data-insets', drawnElsewhere(set).length > 0);  // the key moves out of their corner
   map.onClick((id) => pick(id));
@@ -939,6 +970,14 @@ async function boot() {
     filterArgs, pick, pickPair, pickGroup, renderCharts, onChange: (fn) => listeners.push(fn),
     // The column's dropdowns (stats-layout.js) set what's shown through these.
     setDay: (day) => { state.day = day; update(); },
+    // Another map set's stats (the region list: United States under North
+    // America, or back to World's regions): the page reloads with that set,
+    // showing `scope` with everything else as it is here.
+    worldScopes, openSet: (id, scope) => {
+      const { day, ...keep } = state;
+      try { localStorage.setItem(stateKey(id), JSON.stringify({ ...keep, scope })); } catch { /* not remembered */ }
+      location.href = `stats.html?set=${encodeURIComponent(id)}`;
+    },
     setScope: (id) => { state.scope = id; selected = null; pair = null; setMapView(); update(); },
     // Turns Click or Type on or off; at least one stays on.
     toggleQtype: (q) => {

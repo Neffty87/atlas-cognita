@@ -2345,6 +2345,30 @@ group('US states: a round on the game page', () => {
       eq([g.set.id, g.state.scope, doc().querySelectorAll('.island-panel').length], ['us', 'all', 2]);
     } finally { frame.remove(); }
   });
+  test('the stats page opens on World; the United States is reached from North America in the region list (2026-11-27)', async () => {
+    const before = localStorage.getItem('atlas-cognita.set');
+    localStorage.setItem('atlas-cognita.set', 'us');  // the menu last played the US: the stats page still opens on World
+    await openPage('../stats.html', () => frame.contentWindow?.geoStats);
+    try {
+      let g = frame.contentWindow.geoStats;
+      eq([g.set.id, g.worldScopes.length > 1], ['world', true]);
+      $f('#col-region').click();
+      await wait(20);
+      const keys = () => [...doc().querySelectorAll('#list-region button')].map((b) => b.dataset.key);
+      ok(!keys().includes('us:all'), 'United States shows before North America is opened');
+      $f('#list-region [data-key="world:north-america"] .chev').click();
+      await wait(20);
+      eq([keys().indexOf('us:all') === keys().indexOf('world:north-america') + 1, $f('#list-region').hidden], [true, false]);
+      $f('#list-region [data-key="us:all"]').click();
+      for (let i = 0; i < 100 && frame.contentWindow?.geoStats?.set?.id !== 'us'; i++) await wait(50);
+      g = frame.contentWindow.geoStats;
+      eq([g?.set.id, $f('#col-title').textContent, frame.contentWindow.location.search], ['us', 'United States', '?set=us']);
+    } finally {
+      frame.remove();
+      if (before === null) localStorage.removeItem('atlas-cognita.set'); else localStorage.setItem('atlas-cognita.set', before);
+      try { localStorage.removeItem('atlas-cognita.stats'); localStorage.removeItem('atlas-cognita.stats.us'); } catch { /* not remembered */ }
+    }
+  });
   test('the stats page: What and the view as dropdowns; region, time and filters (Click | Type in them) as lists (2026-11-27)', async () => {
     try { localStorage.removeItem('atlas-cognita.stats'); } catch { /* not remembered */ }
     await openPage('../stats.html?set=world', () => frame.contentWindow?.geoStats);
@@ -2372,7 +2396,7 @@ group('US states: a round on the game page', () => {
       // The region, from the globe.
       await open('region');
       eq($f(list.region).hidden, false);
-      await pickIn('region', 'europe');
+      await pickIn('region', 'world:europe');
       eq([g.state.scope, $f('#col-title').textContent, $f(list.region).hidden], ['europe', 'Europe', true]);
       // The time, from the clock: a pick shuts the list.
       await open('time');
