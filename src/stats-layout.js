@@ -427,8 +427,9 @@ function column() {
   level.replaceChildren(head, ...(n ? mapColumn(scope, view) : []));
 }
 
-// By mode, under every view (round 5: the one part of the old Time column
-// worth keeping, so it moved here).
+// By mode, in every view (round 5: the one part of the old Time column
+// worth keeping, so it moved here); above the regions and places, under
+// Over time (Tyler, 2026-11-27).
 function modeRows(view) {
   const keys = mixKeys();
   const modes = Object.keys(MODE_NAMES).map((m) => ({ m, asks: g.cur.asks.filter((a) => a.mode === m) })).filter((x) => x.asks.length)
@@ -448,12 +449,12 @@ function mapColumn(scope, view) {
   };
   const placeRow = (p, v, val) => ({ label: p.name, v, val, on: g.selected === p.id, click: () => g.pick(p.id) });
   if (view === 'rate') {
-    out.push(...part('Over time', spark(rollingRecall(g.cur.asks), { view })));
+    out.push(...part('Over time', spark(rollingRecall(g.cur.asks), { view })), ...modeRows(view));
     if (world) out.push(...part('Regions', rows(regionRows((r, asks) => { const v = measure('rate', asks); return { v, frac: v, val: pct(v) }; }))));
     const list = ps.slice().sort((a, b2) => (a.asked ? 0 : 1) - (b2.asked ? 0 : 1) || S.troubleOrder(a, b2));
     out.push(...part(world ? 'Worst places' : placesWord(), rows((world ? list.slice(0, 8) : list).map((p) => ({ ...placeRow(p, p.rate, p.asked ? `${p.first} of ${p.asked}` : 'not asked'), frac: p.rate })))));
   } else if (view === 'speed') {
-    out.push(...part('Over time', spark(rollingMedian(g.cur.asks), { view })));
+    out.push(...part('Over time', spark(rollingMedian(g.cur.asks), { view })), ...modeRows(view));
     if (world) out.push(...part('Regions', rows(ofMax(regionRows((r, asks) => { const v = measure('speed', asks); return { v, val: secs(v) }; })))));
     const list = ps.slice().sort((a, b2) => (b2.medianMs ?? -1) - (a.medianMs ?? -1));
     out.push(...part(world ? 'Slowest places' : placesWord(), rows(ofMax((world ? list.slice(0, 8) : list).map((p) => placeRow(p, p.medianMs, p.medianMs === null ? 'not asked' : secs(p.medianMs)))))));
@@ -484,7 +485,7 @@ function mapColumn(scope, view) {
     const list = ps.slice().sort((a, b2) => b2.asked - a.asked);
     out.push(...part(world ? 'Most asked' : placesWord(), rows(ofMax((world ? list.slice(0, 8) : list).map((p) => placeRow(p, p.asked, num(p.asked)))))));
   }
-  out.push(...modeRows(view));
+  if (view !== 'rate' && view !== 'speed') out.unshift(...modeRows(view));  // first, above the lists (Tyler, 2026-11-27)
   return out;
 }
 

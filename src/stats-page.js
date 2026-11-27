@@ -750,10 +750,11 @@ function renderRolling() {
   const series = [{ key: 'all', name: regional ? scopeName(state.scope) : 'All', w: wAll,
     pts: roll(asks, wAll).map((p) => ({ i: p.k, v: p.v, c: p.c, day: asks[p.k].day })) }];
   if (!series[0].pts.length) { note.textContent = ''; return emptyNote(plot); }
-  // A faint line for part of the asks (from 10 of them), on the same
+  // A faint line for part of the asks (from ROLL_FROM of them, when the line
+  // starts; 10 until 2026-11-27, which left Hard with none), on the same
   // ask-by-ask axis; it holds its value until the end.
   const partLine = (key, name, list, label = null) => {
-    if (count(list) < 10) return;
+    if (count(list) < S.ROLL_FROM) return;
     const w = ROLL_PART;
     const pts = roll(list, w).map((p) => ({ i: pos.get(list[p.k]), v: p.v, c: p.c, day: list[p.k].day }));
     const last = pts[pts.length - 1];
@@ -767,19 +768,19 @@ function renderRolling() {
     for (const r of regions) partLine(r, regionName(r), asks.filter((a) => regionOf.get(a.target) === r));
   } else {
     // One region (Tyler, 2026-11-27): its 4 best and 4 worst places (by
-    // Recall, or by median time; asked 10 times or more), and one line for
+    // Recall, or by median time; asked 5 times or more), and one line for
     // all the rest together, named "..." at the right.
-    // Recall: the places never missed here (100%, asked 10 times or more)
+    // Recall: the places never missed here (100%, asked 5 times or more)
     // are one line of their own, also "..." (Tyler, 2026-11-27); the best 4
     // are the best of the others.
     parts = set.noun.one;
     const many = (k) => `${k} ${k === 1 ? set.noun.one : set.noun.many}`;
     let ranked, perfect = [];
     if (kind === 'speed') {
-      ranked = [...placeStats.values()].filter((p) => p.medianMs !== null && count(asks.filter((a) => a.target === p.id)) >= 10)
+      ranked = [...placeStats.values()].filter((p) => p.medianMs !== null && count(asks.filter((a) => a.target === p.id)) >= S.ROLL_FROM)
         .sort((a, b2) => a.medianMs - b2.medianMs || b2.asked - a.asked);
     } else {
-      const asked = [...placeStats.values()].filter((p) => p.asked >= 10);
+      const asked = [...placeStats.values()].filter((p) => p.asked >= S.ROLL_FROM);
       perfect = asked.filter((p) => p.rate === 1);
       ranked = asked.filter((p) => p.rate < 1).sort((a, b2) => b2.rate - a.rate || b2.asked - a.asked);
     }

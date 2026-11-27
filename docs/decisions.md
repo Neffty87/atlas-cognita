@@ -3205,3 +3205,12 @@ asks come; the first points rest on few asks, so they jump more.
   3 s; `FADE_MS.typed` in main.js). Countries and Cities Type Hard both.
   Click Hard keeps 3 s (`FADE_MS.locate`). The fade itself still takes 1 s
   (app.css `.faded`).
+
+Then (Tyler asked why Hard had no faint lines): a region's or a place's
+line needed 10 asks, and in Hard no country had 10 yet (at most 9 in
+Europe, 4 in Africa). Now a line, the 4 best / 4 worst and the "never
+missed" group need 5 (`ROLL_FROM`), where a line starts anyway. Africa in
+Hard still has none (no country asked 5 times there yet).
+
+**By mode** in the column moved up: under Over time (Recall, Speed), first
+otherwise, above the regions and places lists (Tyler).
