@@ -53,6 +53,16 @@ body.stats-page .place.askable:hover { stroke: var(--selected-line); stroke-widt
 #mapwrap[data-scale="slow"] .v { --v-fill: color-mix(in srgb, var(--slow-hi) calc(var(--a) * 100%), var(--slow-lo)); }
 #mapwrap[data-scale="mix"] .v { --v-fill: color-mix(in oklab, var(--r-fill) calc(var(--s) * 100%), var(--map-land)); }
 #mapwrap .place.v, #mapwrap .dot.v .mark { fill: var(--v-fill); }
+/* Capitals' and cities' dots (2026-11-27): coloured like the places, and
+   picked by a click. Cities' at the game's hovered size (they're the only
+   colour on plain land); capitals' grow when hovered or picked. */
+#mapwrap .point.v .mark { fill: var(--v-fill); }
+#mapwrap .point.nodata .mark { fill: var(--no-data); }
+body.stats-page .point .hit { pointer-events: all; cursor: pointer; }
+:root[data-layer="city"] #mapwrap .point .mark,
+body.stats-page .point:hover .mark, #mapwrap .point.selected .mark { transform: scale(var(--map-point-big)); }
+#mapwrap .point.selected .mark { stroke: var(--selected-line); stroke-width: 2px; }
+#mapwrap .point.partner .mark { stroke: var(--mixup-line); stroke-width: 1.6px; }
 
 #mix-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
 #mix-lines path { fill: none; stroke: var(--mixup-line); stroke-linecap: round; stroke-opacity: 0.75; pointer-events: stroke; cursor: pointer; }

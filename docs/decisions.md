@@ -22,6 +22,11 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   title). See
   "Stats page: Type answers and dropdowns".
 
+- **Stats page: Capitals and Cities (2026-11-27):** the wording (names in
+  lists, "km off", "not placed"), capitals' dot size (a single capital's dot
+  takes its country's colour), the close-up panels on the stats map. See
+  "Stats page: Capitals and Cities".
+
 - **Pause tracking (2026-11-26):** wording, and whether it stays on
   after a reload (it does for now); see "Pause tracking".
 
@@ -3260,3 +3265,65 @@ Then (Tyler): **back to joined** (sloped) main lines: steps looked better on
 little data, but he mostly looks at lots of data, where joined reads
 better. The faint lines still step. The hidden-play grey is fainter (16%
 of the mid ink, was 35%).
+
+## Stats page: Capitals and Cities (Tyler, 2026-11-27)
+
+Tyler: add Capitals and Cities to the stats page, with Countries as the
+model. The builder listed the places where they differ and a call for each;
+Tyler's answers, then what was built.
+
+Tyler's calls:
+- **Capitals on the map:** each country filled with its capitals pooled,
+  and every capital's dot coloured too, by its own numbers (so South
+  Africa's three dots can differ from each other and from the country).
+- **Cities' mix-ups:** another city's dot clicked, another city typed, or a
+  Click Hard click landing within reach of another city. The right city
+  with the wrong country is a wrong answer, not a mix-up.
+- **Capitals Hard counts once:** naming and placing are one question.
+- **A quiz a region doesn't have** (Cities on the US states) is greyed on
+  the What list but can still be clicked; the click goes to a region that
+  has it.
+- Builder's other calls, not objected to: saving Capitals and Cities
+  starts now (Flags stay unsaved); Speed in Capitals Hard times the name
+  only; capitals' mix-ups are between countries; no new view for
+  distances (they show in a place's list of asks).
+
+Built:
+- **The log.** `capital` and `city` answers are saved (`PAUSED_LAYERS` is
+  Flags only). A capitals line about a country with several capitals says
+  which capital its question ended up about (`capital`: e.g.
+  `"ZAF~cape-town"`), since Normal and Hard name them in any order. A
+  placing click stays a `place` line.
+- **The reader** (history.js) folds a `place` line into its question:
+  named right and placed within reach keeps the name's result; too far or
+  skipped is a miss; no place line yet is "left". An ask gets `placed`,
+  `placeAt`, `placeMs`; Speed (`correctMs`) is the time to the right name,
+  and none for a question that failed at placing. A capitals ask is counted
+  under the capital named (`target` = the line's `capital`, else its slot).
+  Capitals' in-round mix-ups match by country (`answerOf`).
+- **The page.** What: Countries, Capitals, Cities (Flags greyed, "Not on the
+  stats page yet"). Capitals: countries filled with their capitals pooled,
+  each capital a dot of its own (`pt:` ids on the map, so a dot and its
+  country colour apart), one colour scale over both; a click on a dot picks
+  that capital, on a country its first capital; the tip over a country with
+  several lists each. Mix-up lines join capitals; names are the capital's
+  ("Kampala", or "Kampala (Uganda)" for what was clicked instead; the
+  country's own name when it has several). Capitals have no Click | Type in
+  the filters (the mode decides it). Cities: the land is plain and can't be
+  picked; the dots are coloured, at the game's hovered size. Lists say
+  "capitals" / "cities" for the places. A place's list of asks gives
+  distances: "2,017 km off" for a Cities Click Hard click, "placed 120 km
+  off" or "not placed" for Capitals Hard.
+- **Elsewhere.** On the US states, Cities is greyed but opens World's North
+  America on Cities. In Cities, the region tree's United States is greyed
+  and opens on its Countries (States). The Time calendar's lighter grey now
+  also counts days played only in other quizzes.
+- `tools/check_stats.py --layer capital|city --qtype all` cross-checks:
+  on the scratch log the page and the checker agree for Capitals (18 asks,
+  11 first tries), Cities (26, 17) and Countries (2492, 1249). The checker
+  now counts a mix-up once per question, like the page.
+
+Placeholders (Waiting on Tyler): the words above; capitals' dots at the
+resting size (a single capital's dot has its country's colour, so it shows
+mostly as its ring); the close-up panels (Rome, Kinshasa) shown as in the
+game.

@@ -21,7 +21,10 @@ function rate(first, asked) { return asked ? first / asked : null; }
 // Time until the right click: the ask's whole time when it ended right
 // (wrong clicks before it included), else null. A miss's time spent is
 // a.ms (until the last wrong click or "I don't know").
+// Capitals Hard: until the name is right (placing is timed apart, placeMs),
+// and only when the capital was then placed (else the question failed).
 export function correctMs(a) {
+  if (a.placed === false) return null;
   return a.clicks.length && a.clicks[a.clicks.length - 1].correct ? a.ms : null;
 }
 
@@ -45,19 +48,29 @@ export function stretch(values) {
 export const scopePlaces = placesInScope;
 
 // filter: { scope, since (a day, inclusive), until (a day, inclusive),
-//           modes (array, null = all), firstOfDay (bool), layer,
-//           qtype (one, or an array: click and typed answers pooled) }
-// Asks are kept by the place asked, whatever round it was asked in; rounds
-// are those with at least one kept ask (see below).
+//           modes (array, null = all), firstOfDay (bool),
+//           layer (the quiz; null = every quiz),
+//           qtype (one, or an array: click and typed answers pooled; null = all) }
+// Asks are kept by the target asked (a place, a capital, a city), whatever
+// round it was asked in; rounds are those with at least one kept ask (see below).
 export function applyFilter(history, set, filter = {}) {
   const { scope = null, since = null, until = null, modes = null, firstOfDay = false,
           layer = 'location', qtype = 'locate' } = filter;
-  const places = scope ? new Set(placesInScope(set, scope).map((p) => p.id)) : null;
-  const qtypes = Array.isArray(qtype) ? qtype : [qtype];
+  const inScope = new Map();  // layer -> the ids its scope covers
+  const inPlace = (a) => {
+    if (!scope) return true;
+    if (!inScope.has(a.layer)) {
+      let ids;
+      try { ids = new Set(placesInScope(set, scope, a.layer).map((p) => p.id)); } catch { ids = new Set(); }
+      inScope.set(a.layer, ids);
+    }
+    return inScope.get(a.layer).has(a.target);
+  };
+  const qtypes = qtype === null ? null : Array.isArray(qtype) ? qtype : [qtype];
   const inTime = (x) => (!since || x.day >= since) && (!until || x.day <= until);
   const inMode = (x) => !modes || modes.includes(x.mode);
-  const asks = history.asks.filter((a) => a.set === set.id && a.layer === layer && qtypes.includes(a.qtype)
-    && (!places || places.has(a.target)) && inTime(a) && inMode(a) && (!firstOfDay || a.firstOfDay));
+  const asks = history.asks.filter((a) => a.set === set.id && (layer === null || a.layer === layer)
+    && (!qtypes || qtypes.includes(a.qtype)) && inPlace(a) && inTime(a) && inMode(a) && (!firstOfDay || a.firstOfDay));
   // Rounds as seen through the filter (Tyler, 2026-11-19: a region means its
   // countries, whatever round they were asked in). A round keeps only its
   // asks that pass. If that's all of them it keeps its own size and playing
@@ -149,16 +162,20 @@ function topCounts(ids) {
 // failed, rate, last5 (outcomes, oldest first), medianMs (time until the
 // right click, asks that ended right),
 // lastTime, lastDay, clickedInstead [{id, n}], clickedFor [{id, n}] }.
-export function byPlace(asks, places) {
+// `places` may be any targets with an id, name and region (capitals,
+// cities). answerOf(id): what is clicked for a target (a capital's country),
+// so clickedFor lists the asks where that was clicked instead.
+export function byPlace(asks, places, { answerOf = (id) => id } = {}) {
   const out = new Map(places.map((p) => [p.id, {
     id: p.id, name: p.name, region: p.region, asked: 0, first: 0, failed: 0, rate: null,
     last5: [], medianMs: null, lastTime: null, lastDay: null, clickedInstead: [], clickedFor: [],
   }]));
-  const lists = new Map();  // id -> { ms, instead, forOthers }, filled as the asks go by
+  const lists = new Map();  // id -> { ms, instead }, filled as the asks go by
   const listsOf = (id) => {
-    if (!lists.has(id)) lists.set(id, { ms: [], instead: [], forOthers: [] });
+    if (!lists.has(id)) lists.set(id, { ms: [], instead: [] });
     return lists.get(id);
   };
+  const forOthers = new Map();  // a clicked id -> the targets it was clicked for
   for (const a of asks) {
     const p = out.get(a.target);
     if (!p) continue;
@@ -172,15 +189,15 @@ export function byPlace(asks, places) {
     if (correctMs(a) !== null) mine.ms.push(correctMs(a));
     for (const id of new Set(a.wrong)) {  // a place clicked twice in one question counts once
       mine.instead.push(id);
-      if (id) listsOf(id).forOthers.push(a.target);
+      if (id) { if (!forOthers.has(id)) forOthers.set(id, []); forOthers.get(id).push(a.target); }
     }
   }
   for (const p of out.values()) {
-    const l = lists.get(p.id) ?? { ms: [], instead: [], forOthers: [] };
+    const l = lists.get(p.id) ?? { ms: [], instead: [] };
     p.rate = rate(p.first, p.asked);
     p.medianMs = median(l.ms);
     p.clickedInstead = topCounts(l.instead);
-    p.clickedFor = topCounts(l.forOthers);
+    p.clickedFor = topCounts(forOthers.get(answerOf(p.id)) ?? []);
   }
   return out;
 }

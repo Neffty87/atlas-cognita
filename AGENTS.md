@@ -549,6 +549,18 @@ tools/build_city_candidates.py`
   after 1.5 s in typing rounds (`FADE_MS.typed`); click Hard keeps 3 s.
   268 browser tests pass.
 
+- **2026-11-27: Capitals and Cities on the stats page, and saved**
+  (`docs/decisions.md`, "Stats page: Capitals and Cities"). `PAUSED_LAYERS`
+  is Flags only. Capitals lines name the capital their question ended up
+  about (`capital`); history.js folds `place` lines into their question
+  (too far = miss) and counts a capitals ask under the named capital.
+  stats-page.js: `STATS_LAYERS` location/capital/city; per quiz targets
+  (`targetById`, `targetsIn`), capitals' dots as `pt:<id>` on the map,
+  countries filled with their capitals pooled (`countryStats`), mix-ups by
+  country (`mixAsks`); `geoStats.setLayer`, `setHas`, naming helpers for
+  stats-layout.js. `check_stats.py --layer capital|city --qtype all`.
+  278 browser tests and 10 server tests pass.
+
 ## Working agreement
 
 Same as `personal-web`: Tyler owns look, feel, wording and naming; Claude owns
@@ -794,6 +806,11 @@ with a script.
   **Reader rule: a missing `type` means `answer`; skip any unknown type.**
   - `answer`: may carry `near: true` (counted through a buffer) and
     `via: "panel"` (clicked in an island panel).
+  - `place` (capitals Hard, 2026-11-22; read since 2026-11-27): the click
+    placing the capital, same target as its answer lines; folded into that
+    question (too far or skipped: a miss).
+  - `capital` on a capitals line (2026-11-27): the capital the question
+    ended up about, when not its slot's (`"ZAF~cape-town"`); count it there.
   - `undo` (v2): `{..., target, of_seq, of_ts}`. **Drop the answer line
     with the same session and `seq` = `of_seq`.** An undone answer is
     redone with a new line, same attempt number.

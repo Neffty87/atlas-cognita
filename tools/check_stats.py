@@ -1,8 +1,14 @@
 """Independent cross-check of stats numbers from a click log (written from the
 Log review reading rules, not from src/history.js).
 
-Usage: python -I tools/check_stats.py <log.jsonl> [--qtype locate|name] [--set world|us]
-(--qtype: click answers, the default, or typed ones; --set: one map set only.)
+Usage: python -I tools/check_stats.py <log.jsonl> [--layer location|capital|city]
+       [--qtype locate|name|all] [--set world|us]
+(--layer: the quiz, Countries by default; --qtype: click answers, the default,
+typed ones, or all of them (as the stats page shows Capitals); --set: one map
+set only.)
+Capitals (2026-11-27): a "place" line (Hard) belongs to its question (placed
+too far is a miss, none yet is left); a line's `capital` says which capital
+its question is about; mix-ups are between countries.
 Prints JSON. Lines without `tz` are assumed UTC-3 (the browser test pane).
 """
 import json
@@ -27,7 +33,12 @@ def mode_of(d):
     return m or 'easy'
 
 
-def main(path, qtype='locate', set_id=None):
+def answer_of(layer, target):
+    """What answers a target: a capital's country (ZAF~cape-town -> ZAF)."""
+    return target.split('~')[0] if layer == 'capital' and target else target
+
+
+def main(path, qtype='locate', set_id=None, layer='location'):
     lines = []
     with open(path, encoding='utf8') as f:
         for raw in f:
@@ -54,15 +65,20 @@ def main(path, qtype='locate', set_id=None):
         uniq.append(d)
     lines = uniq
 
-    answers = [d for d in lines if d.get('type', 'answer') == 'answer']
+    # the stats page shows one quiz (layer) at a time, click answers (qtype
+    # "locate"), typed ones ("name") or both
+    def keep(d):
+        return ((qtype == 'all' or d.get('qtype', 'locate') == qtype) and d.get('layer', 'location') == layer
+                and (set_id is None or d.get('set', 'world') == set_id))
+    answers = [d for d in lines if d.get('type', 'answer') == 'answer' and keep(d)]
     undos = [d for d in lines if d.get('type') == 'undo']
     marks = [d for d in lines if d.get('type') == 'mark']
     dropped = {(u['session'], u['of_seq']) for u in undos if u.get('of_seq') is not None}
     live = [d for d in answers if (d['session'], d.get('seq')) not in dropped]
-    # the stats page shows answers about countries (layer "location", not
-    # "capital"), click ones (qtype "locate") or typed ones ("name") apart
-    live = [d for d in live if d.get('qtype', 'locate') == qtype and d.get('layer', 'location') == 'location'
-            and (set_id is None or d.get('set', 'world') == set_id)]
+    placing = {}
+    for d in lines:
+        if d.get('type') == 'place' and keep(d) and (d['session'], d.get('seq')) not in dropped:
+            placing[(d['session'], d['round'], d['target'])] = d   # the latest counts
 
     # guess marks: latest wins per session+round+target
     guess = {}
@@ -74,14 +90,14 @@ def main(path, qtype='locate', set_id=None):
     for d in live:
         asks[(d['session'], d['round'], d['target'])].append(d)
 
+    # what each question is about: its slot, or the capital its last line names
+    about = {k: ls[-1].get('capital') or k[2] for k, ls in asks.items()}
     # wrong clicks per round: place clicked wrongly -> set of targets
     wrong_for = defaultdict(lambda: defaultdict(set))
-    for d in live:
-        if d.get('clicked') is not None and not d.get('correct'):
-            wrong_for[(d['session'], d['round'])][d['clicked']].add(d['target'])
-    round_targets = defaultdict(set)
-    for (s, r, t) in asks:
-        round_targets[(s, r)].add(t)
+    for k, ls in asks.items():
+        for d in ls:
+            if d.get('clicked') is not None and not d.get('correct'):
+                wrong_for[(k[0], k[1])][d['clicked']].add(about[k])
 
     results = Counter()
     first = 0
@@ -102,7 +118,12 @@ def main(path, qtype='locate', set_id=None):
             res = 'miss'
         else:
             res = 'left'
-        mix = bool(wrong_for[(s, r)].get(t, set()) - {t}) and t in round_targets[(s, r)]
+        # capitals Hard: the name, then the place
+        if layer == 'capital' and mode == 'hard' and last.get('qtype') == 'name' and res in ('1', '2', '3'):
+            pl = placing.get((s, r, t))
+            res = 'left' if pl is None else res if pl.get('correct') else 'miss'
+        t = about[(s, r, t)]
+        mix = bool(wrong_for[(s, r)].get(answer_of(layer, t), set()) - {t})
         ft = res == '1' and not mix
         results[res] += 1
         first += ft
@@ -127,7 +148,7 @@ def main(path, qtype='locate', set_id=None):
                    if p.get('askable') and (regs is None or p['region'] in regs))
 
     rounds = defaultdict(list)
-    for d in answers:
+    for d in answers + list(placing.values()):
         rounds[(d['session'], d['round'])].append(d)
     live_by_round = defaultdict(list)
     for d in live:
@@ -148,7 +169,7 @@ def main(path, qtype='locate', set_id=None):
             play_ms += max(rm)
             play_ms_alt += max(rm)
         else:
-            play_ms += sum(min(d.get('ms') or 0, 60000) for d in live_by_round.get(k, []))
+            play_ms += sum(min(d.get('ms') or 0, 60000) for d in live_by_round.get(k, []) + [d for d in ls if d.get('type') == 'place'])
             play_ms_alt += sum(min(d.get('ms') or 0, 60000) for d in ls)
 
     # streak
@@ -162,15 +183,16 @@ def main(path, qtype='locate', set_id=None):
         prev = dt
 
     # mix-up pairs (both ways round)
+    # once per question, like the page (a place clicked twice counts once)
     pairs = Counter()
-    for d in live:
-        if d.get('clicked') is not None and not d.get('correct'):
-            pairs[tuple(sorted((d['target'], d['clicked'])))] += 1
+    for k, ls in asks.items():
+        for c in {d['clicked'] for d in ls if d.get('clicked') is not None and not d.get('correct')}:
+            pairs[tuple(sorted((answer_of(layer, about[k]), c)))] += 1
     top = sorted(pairs.items(), key=lambda kv: (-kv[1], kv[0]))[:5]
 
     out = {
         'note': 'lines without tz assumed UTC%+d min' % ASSUMED_TZ_MIN,
-        'qtype': qtype, 'set': set_id or 'any',
+        'layer': layer, 'qtype': qtype, 'set': set_id or 'any',
         'asks': len(ask_list),
         'first_tries': first,
         'results': dict(sorted(results.items())),
@@ -191,4 +213,4 @@ def main(path, qtype='locate', set_id=None):
 if __name__ == '__main__':
     args = sys.argv[1:]
     opt = lambda name, default: args[args.index(name) + 1] if name in args else default
-    main(args[0], qtype=opt('--qtype', 'locate'), set_id=opt('--set', None))
+    main(args[0], qtype=opt('--qtype', 'locate'), set_id=opt('--set', None), layer=opt('--layer', 'location'))

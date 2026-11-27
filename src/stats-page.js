@@ -9,12 +9,13 @@ import './storage.js';  // moves the old storage keys first
 import { createMap } from './map.js';
 import { createPanels } from './panels.js';
 import { createStore } from './store.js';
-import { loadSet, placesInScope, isWhole, SETS } from './sets.js';
+import { loadSet, placesInScope, isWhole, SETS, LAYER_FILES, capitalOf, capitalsOf } from './sets.js';
 import { loadSettings, applySettings } from './settings.js';
 import { viewOf, mainShapes, drawnElsewhere } from './layout.js';
-import { readLog, localParts, dayNumber, dayFromNumber } from './history.js';
+import { readLog, localParts, dayNumber, dayFromNumber, answerOf as answerOfLayer } from './history.js';
 import * as S from './stats.js';
-import { el, pct, secs, num } from './ui.js';
+import { el, pct, secs, num, capitalise, setRoundLook } from './ui.js';
+import { quizOf } from './quizzes.js';
 
 const d3 = window.d3;
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -37,9 +38,10 @@ const RANGES = [
   { id: 'today', label: 'Today', days: 1 },
 ];
 const MODES = [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']];
-// What the page can show: Countries (layer 'location'), clicked or typed. The
-// other quizzes are on the What dropdown but not counted yet (2026-11-27).
-export const STATS_LAYERS = ['location'];
+// What the page can show (the What dropdown): Countries (layer 'location'),
+// clicked or typed; Capitals and Cities (2026-11-27). Flags are on the
+// dropdown but not counted yet (no map to show them on).
+export const STATS_LAYERS = ['location', 'capital', 'city'];
 const QTYPES = ['locate', 'name'];
 // The words that differ between Click and Type answers, and both pooled
 // (placeholders).
@@ -48,7 +50,8 @@ const WORDS = {
   name: { right: 'right answer', did: 'typed', Did: 'Typed', wrongs: 'wrong answers', first: 'first try', went: 'a wrong answer named' },
   both: { right: 'right answer', did: 'clicked or typed', Did: 'Clicked or typed', wrongs: 'wrong answers', first: 'first try', went: 'a wrong answer named' },
 };
-const words = () => (state.qtypes.length > 1 ? WORDS.both : WORDS[state.qtypes[0]] ?? WORDS.locate);
+// Capitals pool both (the mode decides: Easy clicks, Normal and Hard type).
+const words = () => (isCap() || state.qtypes.length > 1 ? WORDS.both : WORDS[state.qtypes[0]] ?? WORDS.locate);
 const MIX_MIN = 3;  // a mix-up counts as a pattern from this many questions (Tyler, 2026-11-19)
 
 // The map's views, in one list. Stage 3 adds "strength" here (docs/decisions.md,
@@ -68,7 +71,7 @@ const VIEWS = [
   { id: 'mixups', label: 'Mix-ups', scale: 'mix', lines: true, rankFrom: 'rate', ends: ['worst', 'best'],
     note: () => `Lines join places ${words().did} for each other at least ${MIX_MIN} times (within the region); thicker is more often. Recall colours, fainter the fewer mix-ups a place has.`,
     value: (p) => (p.asked ? p.rate : null),
-    strength: (p) => mixCount.get(p.id) || 0 },
+    strength: (id) => mixCount.get(id) || 0 },
   { id: 'asked', label: 'Times asked', scale: 'amount', rank: true, ends: ['least', 'most'],
     note: () => 'Ranked from least asked to most; equal counts share a colour.',
     value: (p) => p.asked || null },
@@ -116,10 +119,14 @@ let state = loadState();
 let worldScopes = [];  // World's scopes, for the region list's tree
 let set, map, panels, history, today;
 let cur = { asks: [], rounds: [] };   // filtered
-let placeStats = new Map();
+let placeStats = new Map();   // per target of the quiz shown (a place, a capital, a city)
+let countryStats = new Map(); // capitals: per country, its capitals pooled (the country's fill)
 let mixCount = new Map();
 let mixPairs = [];
-let selected = null;   // a place id
+let mixAsks = [];             // cur.asks as mix-ups see them (capitals: by country)
+let mixScope = new Set();     // the ids mix-ups may join in this region
+let layersOf = {};            // set id -> the quizzes it has (the What list, the region tree)
+let selected = null;   // a target id
 let pair = null;       // { a, b } picked in the mix-ups list; the layout sketch adds ids (a group of 3+)
 const shown = { places: 25, mixups: 12, rounds: 12 };
 let placeSort = { key: 'trouble', dir: 1 };
@@ -127,9 +134,94 @@ let placeSort = { key: 'trouble', dir: 1 };
 // sketch/stats-layout.js listens (2026-11-20); the page itself doesn't.
 const listeners = [];
 
+// ----- the quiz shown (Countries, Capitals, Cities; 2026-11-27) -----
+// Countries are the model. Capitals: each capital is a target (sets.js
+// capitalTargets: the country's id, or "ZAF~cape-town" for another of
+// several), answered by its country. The map fills each country with its
+// capitals pooled and colours each capital's dot by its own numbers (Tyler,
+// 2026-11-27); a mix-up is between countries, drawn capital to capital.
+// Cities: dots of their own on plain land; mix-ups are city to city.
+
+const isCap = () => state.layer === 'capital';
+const isCity = () => state.layer === 'city';
+const PT = 'pt:';  // capitals' dots have ids of their own, so a dot and its country colour apart
+let targetById = new Map();  // the quiz's targets over the whole set: { id, name, aside, region, answer, at }
+
+function rowOf(q, t) {
+  const e = q.entry(set, t);
+  return { id: t.id, name: e.name, aside: e.aside, region: t.region, answer: t.answer ?? t.id,
+           at: t.capital?.at ?? t.at ?? t.anchor };
+}
+function indexTargets() {
+  const q = quizOf(state.layer);
+  const whole = set.scopes.find(isWhole) ?? set.scopes[0];
+  targetById = new Map(q.targets(set, whole.id).map((t) => [t.id, rowOf(q, t)]));
+}
+// What the quiz asks in a scope, as rows for stats.byPlace.
+const targetsIn = (scopeId) => quizOf(state.layer).targets(set, scopeId).map((t) => targetById.get(t.id) ?? rowOf(quizOf(state.layer), t));
+const answerOfT = (id) => answerOfLayer(state.layer, id);
+const mixIdOf = (id) => (isCap() ? answerOfT(id) : id);  // a target's id in mix-ups
+const UNIT = { capital: { one: 'capital', many: 'capitals' }, city: { one: 'city', many: 'cities' } };
+const unitWord = () => UNIT[state.layer] ?? set.noun;          // what the numbers are about
+const mixUnit = () => (isCap() ? set.noun : unitWord());       // what mix-ups join
+// The dots a quiz draws: every capital, or every city, of the set.
+function pointsOf() {
+  if (isCap()) return [...targetById.values()].map((t) => ({ id: PT + t.id, lonLat: t.at }));
+  if (isCity()) return [...targetById.values()].map((t) => ({ id: t.id, lonLat: t.at }));
+  return [];
+}
+// The map's ids that show a target: its country and its dot (capitals), else its own.
+const mapIdsOf = (id) => (isCap() ? [answerOfT(id), PT + id] : [id]);
+// The target a map id (a click, a hover) stands for: a dot's, a country's
+// own (Countries), a capital's country's first capital.
+function targetAt(id) {
+  if (!id) return null;
+  if (id.startsWith(PT)) return id.slice(PT.length);
+  if (targetById.has(id)) return id;
+  return isCap() ? [...targetById.values()].find((t) => t.answer === id)?.id ?? null : null;
+}
+// Something clicked or typed instead, or a side of a mix-up: a place or a
+// city; for capitals a country, named by its capital ("Kampala", or with
+// `long` "Kampala (Uganda)"), or by itself when it has several.
+function otherName(id, { long = false } = {}) {
+  if (!id) return '?';
+  if (isCap()) {
+    const country = set.byId.get(id)?.name ?? id;
+    const caps = capitalsOf(set, id);
+    if (caps.length !== 1) return country;
+    return long ? `${caps[0].name} (${country})` : caps[0].name;
+  }
+  if (isCity()) return set.cityById.get(id)?.name ?? id;
+  return set.byId.get(id)?.name ?? id;
+}
+// Where a side of a mix-up is (its line's end): a place's middle, a capital, a city.
+function anchorOf(id) {
+  if (isCap()) return capitalOf(set, id)?.at ?? set.byId.get(id)?.anchor ?? null;
+  if (isCity()) return set.cityById.get(id)?.at ?? null;
+  return set.byId.get(id)?.anchor ?? null;
+}
+const regionOfId = (id) => targetById.get(id)?.region ?? set.byId.get(id)?.region ?? set.cityById?.get(id)?.region;
+const inMixScope = (id) => mixScope.has(id);
+const kmOff = (a, b2) => `${num(Math.round(d3.geoDistance(a, b2) * 6371))} km`;
+
+// The page drawn for the quiz: the round look (app.css: capitals hide the
+// countries' own dots, cities turn the land's clicks off), its dots, the
+// panels it has (layout.js).
+function applyLayer() {
+  if (!quizOf(state.layer).has(set) || !STATS_LAYERS.includes(state.layer)) state.layer = 'location';
+  setRoundLook({ layer: state.layer });
+  indexTargets();
+  const pts = pointsOf();
+  map.setPoints(pts);
+  map.setPointHitRadius(isCap() ? 6 : isCity() ? 12 : null);
+  panels.setPoints(pts);
+  setMapView();
+}
+
 // ----- small helpers (el, pct, secs, num: ui.js) -----
 
-const nameOf = (id) => set.byId.get(id)?.name ?? id;
+const nameOf = (id) => targetById.get(id)?.name ?? set.byId.get(id)?.name ?? id;  // a target
+const labelOf = (id) => { const t = targetById.get(id); return t?.aside ? `${t.name}, ${t.aside}` : nameOf(id); };
 function mins(ms) {
   const m = Math.round(ms / 60000);
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
@@ -184,7 +276,7 @@ function filterArgs({ withTime = true } = {}) {
       if (r?.days) since = dayFromNumber(dayNumber(today) - r.days + 1);
     }
   }
-  return { layer: state.layer, qtype: state.qtypes, scope: state.scope, since, until,
+  return { layer: state.layer, qtype: isCap() ? null : state.qtypes, scope: state.scope, since, until,
            modes: state.modes.length === MODES.length ? null : state.modes };
 }
 
@@ -214,35 +306,41 @@ function setMapView() {
   const scope = set.scopes.find((s) => s.id === state.scope) ?? set.scopes[0];
   map.setView(viewOf(set, scope, placesInScope(set, scope.id).map((p) => p.id)));
   map.setZoomable(true);
-  panels.show(scope.id);  // island panels and insets
+  panels.show(scope.id, true, state.layer);  // island panels and insets (capitals: their close-ups too)
 }
 
 // The view's colours on every place, in one batch (map.batch).
+// What gets a colour: each target where it shows (a country, a capital's
+// dot, a city's dot); for capitals each country too, its capitals pooled.
+// One scale over all of them.
 function paintMap(view) {
   map.clearMarks();
   map.clearStyles();
-  const stats = [...placeStats.values()];
-  const values = stats.map(view.value).filter((v) => v !== null && v !== undefined);
+  const fills = [...placeStats.values()].map((p) => ({ p, id: isCap() ? PT + p.id : p.id, mix: mixIdOf(p.id) }));
+  for (const p of countryStats.values()) fills.push({ p, id: p.id, mix: p.id });
+  const values = fills.map((f) => view.value(f.p)).filter((v) => v !== null && v !== undefined);
   const byRank = view.rank || (view.rankable && state.rank[view.id]) || (view.rankFrom && state.rank[view.rankFrom]);
   const ranks = S.denseRank(values), range = S.stretch(values);
   const at = byRank ? (v) => ranks.get(v) : range.at;
-  const strength = view.strength && S.stretch(stats.map(view.strength));
-  for (const p of stats) {
+  const strength = view.strength && S.stretch(fills.map((f) => view.strength(f.mix)));
+  for (const { p, id, mix } of fills) {
     const v = view.value(p);
-    if (v === null || v === undefined) { map.mark(p.id, 'nodata'); continue; }
+    if (v === null || v === undefined) { map.mark(id, 'nodata'); continue; }
     let a = at(v);
     if (view.invert) a = 1 - a;  // lower is better (speed): best is green
-    map.mark(p.id, 'v');
+    map.mark(id, 'v');
     if (view.scale === 'recall' || view.scale === 'mix') {  // red→yellow, then yellow→green
-      map.mark(p.id, a >= 0.5 ? 'half-hi' : 'half-lo');
+      map.mark(id, a >= 0.5 ? 'half-hi' : 'half-lo');
       a = a >= 0.5 ? (a - 0.5) * 2 : a * 2;
     }
-    map.setStyle(p.id, '--a', a.toFixed(3));
-    if (strength) map.setStyle(p.id, '--s', (0.25 + 0.75 * (strength.hi > 0 ? view.strength(p) / strength.hi : 0)).toFixed(3));
+    map.setStyle(id, '--a', a.toFixed(3));
+    if (strength) map.setStyle(id, '--s', (0.25 + 0.75 * (strength.hi > 0 ? view.strength(mix) / strength.hi : 0)).toFixed(3));
   }
   if (selected) {
-    map.mark(selected, 'selected');
-    for (const { id } of [...(placeStats.get(selected)?.clickedInstead ?? []), ...(placeStats.get(selected)?.clickedFor ?? [])].slice(0, 6)) map.mark(id, 'partner');
+    for (const id of mapIdsOf(selected)) map.mark(id, 'selected');
+    const p = placeStats.get(selected);
+    const partners = [...(p?.clickedInstead ?? []).map(({ id }) => [id]), ...(p?.clickedFor ?? []).map(({ id }) => mapIdsOf(id))].slice(0, 6);
+    for (const ids of partners) for (const id of ids) map.mark(id, 'partner');
   }
   if (pair) for (const id of pair.ids ?? [pair.a, pair.b]) map.mark(id, 'selected');
 }
@@ -267,15 +365,15 @@ function drawMixLines() {
   if (!view?.lines) return;
   // On a region's map, only pairs inside the region (the list below has all).
   const regional = set.scopes.find((s) => s.id === state.scope)?.regions;
-  const top = mixPairs.filter((p) => !regional || (placeStats.has(p.a) && placeStats.has(p.b))).slice(0, 60);
+  const top = mixPairs.filter((p) => !regional || (inMixScope(p.a) && inMixScope(p.b))).slice(0, 60);
   const max = d3.max(top, (p) => p.n) || 1, min = d3.min(top, (p) => p.n) || 1;
   // Straight lines (Tyler). A pair whose short way round the globe crosses
   // the map's edge gets two pieces: out of one edge, back in at the other.
   const center = map.center;
   const rel = (lon) => ((((lon - center) % 360) + 540) % 360) - 180;  // -180..180 from the middle
-  const pieces = (A, B) => {
-    const [la, pa] = [rel(A.anchor[0]), A.anchor[1]], [lb, pb] = [rel(B.anchor[0]), B.anchor[1]];
-    const a = map.project(A.anchor), b2 = map.project(B.anchor);
+  const pieces = (A, B) => {  // two [lon, lat]
+    const [la, pa] = [rel(A[0]), A[1]], [lb, pb] = [rel(B[0]), B[1]];
+    const a = map.project(A), b2 = map.project(B);
     if (!a || !b2) return [];
     if (Math.abs(la - lb) <= 180) return [[a, b2]];
     const sideA = la > 0 ? 1 : -1;  // A leaves through this edge, B comes in at the other
@@ -286,7 +384,7 @@ function drawMixLines() {
   };
   const g = svg.append('g');
   for (const p of top) {
-    const A = set.byId.get(p.a), B = set.byId.get(p.b);
+    const A = anchorOf(p.a), B = anchorOf(p.b);
     const d = A && B && pieces(A, B).map(([u, v]) => `M${u[0]},${u[1]}L${v[0]},${v[1]}`).join('');
     if (!d) continue;
     const on = pair && (pair.ids ? pair.ids.includes(p.a) && pair.ids.includes(p.b) : pair.a === p.a && pair.b === p.b);
@@ -294,22 +392,41 @@ function drawMixLines() {
       .attr('d', d)
       .attr('class', on ? 'on' : null)
       .attr('stroke-width', 1.6 + 4.6 * (max > min ? (p.n - min) / (max - min) : 1))
-      .on('mousemove', (e) => showTip(e, el('span', {}, b(p.n + ' '), `${nameOf(p.a)} ↔ ${nameOf(p.b)}`),
-        muted(`asked ${nameOf(p.a)}, ${words().did} ${nameOf(p.b)}: ${p.ab} · the other way: ${p.ba}`)))
+      .on('mousemove', (e) => showTip(e, el('span', {}, b(p.n + ' '), `${otherName(p.a)} ↔ ${otherName(p.b)}`),
+        muted(`asked ${otherName(p.a)}, ${words().did} ${otherName(p.b)}: ${p.ab} · the other way: ${p.ba}`)))
       .on('mouseleave', hideTip)
       .on('click', () => pickPair(p));
   }
 }
 
+function statLines(p) {
+  if (!p) return [muted('outside this region')];
+  if (!p.asked) return [muted('not asked yet')];
+  return [muted(`Asked ${p.asked}`), muted(`Recall ${pct(p.rate)} (${p.first} of ${p.asked})`),
+          muted(`Median ${secs(p.medianMs)} to the ${words().right}`)];
+}
+
+// The tip for a map id: a place, a capital's dot or country, a city.
 function placeLine(id) {
+  if (isCap() && !id.startsWith(PT)) {  // a country: its capital, or its several
+    const place = set.byId.get(id);
+    if (!place) return null;
+    const caps = [...targetById.values()].filter((t) => t.answer === id);
+    if (!caps.length) return [b(place.name), muted('no capital asked')];
+    if (caps.length === 1) return [b(labelOf(caps[0].id)), ...statLines(placeStats.get(caps[0].id))];
+    const pooled = countryStats.get(id);
+    return [b(place.name), muted(pooled?.asked ? `${caps.length} capitals: Recall ${pct(pooled.rate)} (${pooled.first} of ${pooled.asked})` : `${caps.length} capitals, not asked yet`),
+      ...caps.map((t) => { const p = placeStats.get(t.id); return muted(`${t.name}: ${p?.asked ? `${pct(p.rate)} (${p.first} of ${p.asked})` : p ? 'not asked' : 'outside this region'}`); })];
+  }
+  if (isCap() || isCity()) {
+    const tid = targetAt(id);
+    return tid ? [b(labelOf(tid)), ...statLines(placeStats.get(tid))] : null;
+  }
   const p = placeStats.get(id);
   const place = set.byId.get(id);
   if (!place) return null;
   if (!place.askable) return [b(place.name), muted('not asked (a territory)')];
-  if (!p) return [b(place.name), muted('outside this region')];
-  if (!p.asked) return [b(place.name), muted('not asked yet')];
-  return [b(place.name), muted(`Asked ${p.asked}`), muted(`Recall ${pct(p.rate)} (${p.first} of ${p.asked})`),
-          muted(`Median ${secs(p.medianMs)} to the ${words().right}`)];
+  return [b(place.name), ...statLines(p)];
 }
 
 function onMapMove(e) {
@@ -319,8 +436,9 @@ function onMapMove(e) {
   if (lines) showTip(e, ...lines); else hideTip();
 }
 
+// A target (or a map id standing for one), or null.
 function pick(id) {
-  selected = id && set.byId.get(id)?.askable ? id : null;
+  selected = targetAt(id);
   pair = null;
   renderMap();
   renderDetail();
@@ -353,34 +471,48 @@ function renderDetail() {
   const box = $('#detail');
   if (!selected) { box.hidden = true; return; }
   const p = placeStats.get(selected);
-  const place = set.byId.get(selected);
+  const place = targetById.get(selected) ?? { name: nameOf(selected), region: regionOfId(selected) };
   const hist = S.placeHistory(cur.asks, selected);
-  const list = (items) => items.length
-    ? items.slice(0, 6).map(({ id, n }) => `${nameOf(id)} ×${n}`).join(', ') : 'none';
+  const list = (items, name) => items.length
+    ? items.slice(0, 6).map(({ id, n }) => `${name(id)} ×${n}`).join(', ') : 'none';
   box.replaceChildren(
     el('button', { class: 'close', title: 'Close', onclick: () => pick(null) }, '×'),
     el('h2', {}, place.name),
-    el('div', { class: 'muted' }, regionName(place.region)),
+    el('div', { class: 'muted' }, [place.aside, regionName(place.region)].filter(Boolean).join(' · ')),
     p && p.asked ? el('p', {}, `Asked ${p.asked} · Recall ${pct(p.rate)} (${p.first}) · median ${secs(p.medianMs)} to the ${words().right}`)
       : el('p', { class: 'muted' }, 'Not asked in this selection.'),
     p && p.asked ? el('p', {}, 'Last five: ', dots5(p.last5), '  ', muted('last asked ' + dayLabel(p.lastDay))) : null,
-    el('h3', {}, `${words().Did} instead`), el('p', {}, list(p?.clickedInstead ?? [])),
-    el('h3', {}, `${words().Did} when another was asked`), el('p', {}, list(p?.clickedFor ?? [])),
+    el('h3', {}, `${words().Did} instead`), el('p', {}, list(p?.clickedInstead ?? [], (id) => otherName(id, { long: true }))),
+    el('h3', {}, `${words().Did} when another was asked`), el('p', {}, list(p?.clickedFor ?? [], nameOf)),
     el('h3', {}, 'Every ask'),
     el('ul', {}, hist.slice(0, 200).map((a) => el('li', {},
       el('span', { class: 'when' }, `${dayLabel(a.day)} ${clock(a.time, a.tz)}`),
       el('span', {}, dots5([a.outcome]), ' ', resultText(a),
         a.wrong.length ? muted(' · ' + wrongWords(a).join(', ')) : null,
         a.clicks.some((c) => c.typo) ? muted(' · typo forgiven') : null,
-        muted(` · ${state.qtypes.length > 1 ? (a.qtype === 'name' ? 'Type, ' : 'Click, ') : ''}${modeName(a.mode)}${isWhole(set.scopes.find((s) => s.id === a.scope)) ? ', ' + scopeName(a.scope) : ''}`))))),
+        offWords(a),
+        muted(` · ${!isCap() && state.qtypes.length > 1 ? (a.qtype === 'name' ? 'Type, ' : 'Click, ') : ''}${modeName(a.mode)}${isWhole(set.scopes.find((s) => s.id === a.scope)) ? ', ' + scopeName(a.scope) : ''}`))))),
   );
   box.hidden = false;
 }
 
-// What was clicked or typed instead, in order: a place's name; typed text
-// that named no place, in quotes; "?" for "I don't know".
+// What was clicked or typed instead, in order: a place's name (capitals:
+// "Kampala (Uganda)"); typed text that named no place, in quotes; how far a
+// click on the spot landed (Cities Click Hard); "?" for "I don't know".
 function wrongWords(a) {
-  return a.clicks.filter((c) => !c.correct).map((c) => (c.clicked ? nameOf(c.clicked) : c.typed ? `“${c.typed}”` : '?'));
+  const to = targetById.get(a.target)?.at;
+  return a.clicks.filter((c) => !c.correct).map((c) => (c.clicked ? otherName(c.clicked, { long: true })
+    : c.typed ? `“${c.typed}”` : c.at && to ? `${kmOff(c.at, to)} off` : '?'));
+}
+// Distances: a right click on the spot (Cities Click Hard), and placing a
+// capital (Hard): how far, or not placed.
+function offWords(a) {
+  const to = targetById.get(a.target)?.at;
+  const right = a.clicks.find((c) => c.correct && c.at);
+  const parts = [];
+  if (right && to) parts.push(`${kmOff(right.at, to)} off`);
+  if (a.placed === false) parts.push(a.placeAt && to ? `placed ${kmOff(a.placeAt, to)} off` : 'not placed');
+  return parts.length ? muted(' · ' + parts.join(', ')) : null;
 }
 
 function dots5(outcomes) {
@@ -568,11 +700,11 @@ function renderModes() {
 
 function renderRegions() {
   const plot = $('#c-regions .plot');
-  const places = placesInScope(set, state.scope);
+  const places = targetsIn(state.scope);
   const rows = S.byRegion(cur.asks, places, placeStats);
   if (!cur.asks.length) return emptyNote(plot);
   plot.replaceChildren(el('table', { class: 'data' },
-    el('thead', {}, el('tr', {}, el('th', {}, 'Region'), el('th', { class: 'num' }, 'Asks'), el('th', { class: 'num' }, `Asks per ${set.noun.one}`),
+    el('thead', {}, el('tr', {}, el('th', {}, 'Region'), el('th', { class: 'num' }, 'Asks'), el('th', { class: 'num' }, `Asks per ${unitWord().one}`),
       el('th', {}, 'Recall'), el('th', { class: 'num' }, 'Median time'))),
     el('tbody', {}, rows.map((r) => el('tr', {},
       el('td', {}, regionName(r.region)),
@@ -612,7 +744,7 @@ function renderSpeed() {
 }
 
 const PLACE_COLS = [
-  { key: 'name', label: 'Place', get: (p) => p.name, cmp: (a, b) => a.name.localeCompare(b.name) },
+  { key: 'name', label: 'Place', get: (p) => labelOf(p.id), cmp: (a, b) => a.name.localeCompare(b.name) },
   { key: 'region', label: 'Region', get: (p) => regionName(p.region), cmp: (a, b) => a.region.localeCompare(b.region) },
   { key: 'asked', label: 'Asked', num: true, get: (p) => p.asked, cmp: (a, b) => b.asked - a.asked },
   { key: 'rate', label: 'Recall', get: (p) => p.rate, cmp: (a, b) => (a.rate ?? 2) - (b.rate ?? 2) },
@@ -639,13 +771,13 @@ function renderPlaces() {
     el('p', { class: 'note muted' }, `Sorted by ${col ? col.label.toLowerCase() : 'trouble: most failures first'}. Click a place to see it on the map. `,
       placeSort.key !== 'trouble' ? el('button', { class: 'more', onclick: () => { placeSort = { key: 'trouble', dir: 1 }; renderPlaces(); } }, 'Trouble first') : null),
     el('table', { class: 'data' },
-      el('thead', {}, el('tr', {}, PLACE_COLS.map(head))),
+      el('thead', {}, el('tr', {}, PLACE_COLS.map((c) => head(c.key === 'name' ? { ...c, label: capitalise(unitWord().one) } : c)))),
       el('tbody', {}, shownRows.map((p) => el('tr', {
         class: 'pick' + (p.id === selected ? ' on' : ''), tabindex: '0',
         onclick: () => { pick(p.id); $('#map-section').scrollIntoView({ behavior: 'smooth' }); },
         onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(p.id); } },
       },
-        el('td', {}, p.name), el('td', {}, regionName(p.region)), el('td', { class: 'num' }, p.asked || '–'),
+        el('td', {}, labelOf(p.id)), el('td', {}, regionName(p.region)), el('td', { class: 'num' }, p.asked || '–'),
         el('td', {}, p.asked ? [el('span', { class: 'ratebar' }, el('i', { style: `width: ${Math.round(p.rate * 100)}%` })), pct(p.rate)] : '–'),
         el('td', {}, dots5(p.last5)), el('td', { class: 'num' }, secs(p.medianMs)),
         el('td', {}, p.lastDay ? dayLabel(p.lastDay) : 'never'))))),
@@ -661,16 +793,16 @@ function renderMixups() {
   const partners = new Map();
   for (const p of mixPairs) {
     for (const [x, y] of [[p.a, p.b], [p.b, p.a]]) {
-      if (!placeStats.has(x)) continue;  // only places in this region
+      if (!inMixScope(x)) continue;  // only places in this region
       if (!partners.has(x)) partners.set(x, []);
       partners.get(x).push({ id: y, n: p.n });
     }
   }
   const rows = [...partners].map(([id, list]) => ({ id, list, n: d3.sum(list, (x) => x.n) })).sort((x, y) => y.n - x.n);
   plot.replaceChildren(
-    el('p', { class: 'note muted' }, `By ${set.noun.one}: how often it was mixed up, and with what (asked one, ${words().did} the other, either way round; ${MIX_MIN} times or more).`),
-    el('ul', { class: 'by-country' }, rows.map((r) => el('li', {}, b(nameOf(r.id)), ` ${r.n}: `,
-      muted(r.list.map((x) => `${nameOf(x.id)} ${x.n}`).join(', '))))));
+    el('p', { class: 'note muted' }, `By ${mixUnit().one}: how often it was mixed up, and with what (asked one, ${words().did} the other, either way round; ${MIX_MIN} times or more).`),
+    el('ul', { class: 'by-country' }, rows.map((r) => el('li', {}, b(otherName(r.id)), ` ${r.n}: `,
+      muted(r.list.map((x) => `${otherName(x.id)} ${x.n}`).join(', '))))));
 }
 
 // Rolling Recall (Tyler, 2026-11-19) and rolling median time (2026-11-27):
@@ -716,11 +848,10 @@ function renderRolling() {
     if (last.i < n - 1) pts.push({ ...last, i: n - 1, held: true });  // holds until the end
     series.push({ key, name, label, w, pts });
   };
-  const regionOf = new Map(set.places.map((p) => [p.id, p.region]));
-  const regions = [...new Set(placesInScope(set, state.scope).map((p) => p.region))];
+  const regions = [...new Set(targetsIn(state.scope).map((p) => p.region))];
   let parts = 'region';
   if (regions.length > 1) {
-    for (const r of regions) partLine(r, regionName(r), asks.filter((a) => regionOf.get(a.target) === r));
+    for (const r of regions) partLine(r, regionName(r), asks.filter((a) => regionOfId(a.target) === r));
   } else {
     // One region (Tyler, 2026-11-27): its 4 best and 4 worst places (by
     // Recall, or by median time; asked 5 times or more), and one line for
@@ -728,8 +859,8 @@ function renderRolling() {
     // Recall: the places never missed here (100%, asked 5 times or more)
     // are one line of their own, also "..." (Tyler, 2026-11-27); the best 4
     // are the best of the others.
-    parts = set.noun.one;
-    const many = (k) => `${k} ${k === 1 ? set.noun.one : set.noun.many}`;
+    parts = unitWord().one;
+    const many = (k) => `${k} ${k === 1 ? unitWord().one : unitWord().many}`;
     let ranked, perfect = [];
     if (kind === 'speed') {
       ranked = [...placeStats.values()].filter((p) => p.medianMs !== null && count(asks.filter((a) => a.target === p.id)) >= S.ROLL_FROM)
@@ -749,7 +880,7 @@ function renderRolling() {
     const rest = asks.filter((a) => !ids.has(a.target));
     if (picked.length || perfect.length) {
       const k = new Set(rest.map((a) => a.target)).size;
-      partLine('rest', `${k} other ${k === 1 ? set.noun.one : set.noun.many}`, rest, '...');
+      partLine('rest', `${k} other ${k === 1 ? unitWord().one : unitWord().many}`, rest, '...');
     }
   }
   if (!series.some((s) => s.key === rollFocus)) rollFocus = 'all';
@@ -757,8 +888,8 @@ function renderRolling() {
   note.textContent = `${kind === 'speed' ? 'Median time to the ' + words().right : 'Recall'} over your last ${wAll} ${unit}, ask by ask`
     + (wPart ? `; each ${parts} over its last ${wPart}` : '')
     + `. A line starts at the ${S.ROLL_FROM}th, over all of them so far, until it has enough`
-    + (series.some((s) => s.key === 'perfect') ? `; the top "..." is every ${set.noun.one} never missed here` : '')
-    + (series.some((s) => s.key === 'rest') ? `; ${series.some((s) => s.key === 'perfect') ? 'the other "..."' : '"..."'} is every other ${set.noun.one} together` : '')
+    + (series.some((s) => s.key === 'perfect') ? `; the top "..." is every ${unitWord().one} never missed here` : '')
+    + (series.some((s) => s.key === 'rest') ? `; ${series.some((s) => s.key === 'perfect') ? 'the other "..."' : '"..."'} is every other ${unitWord().one} together` : '')
     + '. Hover a name to see its line; click a line or a name to follow it.';
 
   plot.replaceChildren();
@@ -919,8 +1050,15 @@ function update() {
   today = localParts(Date.now()).day;
   buildFilters();
   cur = S.applyFilter(history, set, filterArgs());
-  placeStats = S.byPlace(cur.asks, placesInScope(set, state.scope));
-  mixPairs = S.mixUps(cur.asks, { min: MIX_MIN }).bothWays;
+  const targets = targetsIn(state.scope);
+  placeStats = S.byPlace(cur.asks, targets, { answerOf: answerOfT });
+  // Capitals: each country, its capitals pooled; mix-ups between countries.
+  mixAsks = isCap() ? cur.asks.map((a) => ({ ...a, target: answerOfT(a.target) })) : cur.asks;
+  countryStats = isCap()
+    ? S.byPlace(mixAsks, [...new Set(targets.map((t) => t.answer))].map((id) => set.byId.get(id)).filter(Boolean))
+    : new Map();
+  mixScope = new Set(targets.map((t) => mixIdOf(t.id)));
+  mixPairs = S.mixUps(mixAsks, { min: MIX_MIN }).bothWays;
   mixCount = new Map();
   for (const p of mixPairs) for (const id of [p.a, p.b]) mixCount.set(id, (mixCount.get(id) ?? 0) + p.n);
   if (selected && !placeStats.has(selected)) selected = null;
@@ -949,7 +1087,7 @@ async function boot() {
   }
   map = createMap($('#map'), { places: set.places, shapes: mainShapes(set), lakes: set.lakes });
   document.body.toggleAttribute('data-insets', drawnElsewhere(set).length > 0);  // the key moves out of their corner
-  map.onClick((id) => pick(id));
+  map.onClick((id) => pick(id));  // a place, a dot (capitals, cities), or the sea
   map.onZoom(drawMixLines);
   panels = createPanels({ main: map, set, container: $('#panels'), areas: $('#panel-areas'), onClick: (id) => pick(id) });
   $('#mapwrap').addEventListener('mousemove', onMapMove);
@@ -968,8 +1106,18 @@ async function boot() {
     $('#loaded').textContent = `${num(c.lines)} log lines` + (c.repeats ? ` · ${c.repeats} repeats left out` : '')
       + (c.undone ? ` · ${c.undone} undone` : '') + ` · read ${clock(Date.now(), null)}`;
   }
+  // Which quizzes the other map sets have (the What list and the region
+  // tree grey out where a quiz isn't), from their layer files.
+  layersOf = { [set.id]: new Set(['location', ...Object.keys(set.layers)]) };
+  await Promise.all(SETS.filter((s) => s.id !== set.id).map(async (s) => {
+    const have = new Set(['location']);
+    await Promise.all(LAYER_FILES.map(async (id) => {
+      try { if ((await fetch(`data/sets/${s.id}/layers/${id}.json`, { method: 'HEAD' })).ok) have.add(id); } catch { /* not there */ }
+    }));
+    layersOf[s.id] = have;
+  }));
   today = localParts(Date.now()).day;
-  setMapView();
+  applyLayer();
   update();
 
   let lastW = innerWidth;
@@ -985,14 +1133,25 @@ async function boot() {
     get selected() { return selected; }, get pair() { return pair; }, get mixPairs() { return mixPairs; }, get today() { return today; },
     views: VIEWS, ranges: RANGES, modes: MODES, layers: STATS_LAYERS, words, defaults: DEFAULT_STATE,
     filterArgs, pick, pickPair, pickGroup, renderCharts, onChange: (fn) => listeners.push(fn),
+    // The quiz shown, for the column (stats-layout.js): names, regions and
+    // places of targets and of mix-ups' sides, which a quiz decides.
+    nameOf, labelOf, otherName, regionOf: regionOfId, anchorOf, inMixScope, mixIdOf, unit: unitWord, mixUnit,
+    target: (id) => targetById.get(id) ?? null, get mixAsks() { return mixAsks; },
+    // Whether a map set has a quiz (a set's layer files).
+    setHas: (setId, layer) => layersOf[setId]?.has(layer) ?? layer === 'location',
+    setLayer: (id) => {
+      if (!STATS_LAYERS.includes(id) || !quizOf(id).has(set) || id === state.layer) return;
+      state.layer = id; selected = null; pair = null; rollFocus = 'all';
+      applyLayer(); update();
+    },
     // The column's dropdowns (stats-layout.js) set what's shown through these.
     setDay: (day) => { state.day = day; update(); },
     // Another map set's stats (the region list: United States under North
     // America, or back to World's regions): the page reloads with that set,
-    // showing `scope` with everything else as it is here.
-    worldScopes, openSet: (id, scope) => {
+    // showing `scope` (and `layer`, if given) with everything else as it is here.
+    worldScopes, openSet: (id, scope, layer = state.layer) => {
       const { day, ...keep } = state;
-      try { localStorage.setItem(stateKey(id), JSON.stringify({ ...keep, scope })); } catch { /* not remembered */ }
+      try { localStorage.setItem(stateKey(id), JSON.stringify({ ...keep, scope, layer })); } catch { /* not remembered */ }
       location.href = `stats.html?set=${encodeURIComponent(id)}`;
     },
     setScope: (id) => { state.scope = id; selected = null; pair = null; setMapView(); update(); },

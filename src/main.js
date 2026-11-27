@@ -28,8 +28,10 @@
 // country, with every capital marked as a dot (map.setPoints, not
 // clickable). Normal: the country is shown with every capital marked,
 // type its capital. Hard: the country is shown, type its capital, then
-// click where it is (the place step, game.js). Their answers are NOT saved
-// yet (PAUSED_LAYERS): Tyler is trying it out, and says when to start.
+// click where it is (the place step, game.js). Saved since 2026-11-27
+// (Tyler: "go ahead", with the stats page); a placing click is a line of type
+// "place", and a line about a country with several capitals names the one
+// it ended up about (`capital`, see logEvent).
 //
 // Flags (layer "flag"; Tyler, 2026-11-22): Seterra's two modes, and neither
 // uses the map (a deliberate exception to PLAN.md's "the map is the
@@ -46,7 +48,8 @@
 // borders, answered dots locked; Normal: no borders); Hard: no dots, click
 // its spot, judged by ground distance (cityAt). Type: a city's dot is blue
 // (Hard: the only dot, on plain land); type the city and its country in one box
-// (names.js, createCityNames). Feedback names the country. Not saved yet.
+// (names.js, createCityNames). Feedback names the country. Saved since
+// 2026-11-27.
 
 import { readKey, writeKey } from './storage.js';  // (importing it moves the old storage keys first)
 import { createMap, MAP_SETTINGS } from './map.js';
@@ -75,7 +78,8 @@ const TINTS = ['tint-1', 'tint-2', 'tint-3', 'tint-miss'];
 // Layers whose answers aren't written to the log (Tyler, 2026-11-21:
 // "pause data collection on capitals until I tell you"). The round works
 // as usual; only store.save is skipped. Empty this to start saving.
-const PAUSED_LAYERS = new Set(['capital', 'flag', 'city']);
+// Capitals and Cities are saved since 2026-11-27 (they're on the stats page).
+const PAUSED_LAYERS = new Set(['flag']);
 // A round's answers are saved unless its layer is paused or the player has
 // paused tracking (Settings, "Pause tracking"; Tyler, 2026-11-26).
 const unsaved = (layer) => PAUSED_LAYERS.has(layer) || view.trackingPaused;
@@ -159,6 +163,17 @@ function capitalShown(t, r = round) {
   if (!r?.question.typed) return t.capital;         // Easy: the one it asks
   const i = r.chosen?.[t.id] ?? capitalsLeft(t, r)[0] ?? t.capitalIndex;
   return capitalsOf(set, answerId(t))[i];
+}
+// The capital a line is about, when it isn't its slot's own: { capital }
+// or {} (log lines, logEvent). Whichever was named, else the one shown.
+function capitalField(targetId) {
+  if (!round || !quiz().several || !round.question.typed) return {};
+  const t = round.queue.find((u) => u.id === targetId);
+  if (!t?.capital) return {};
+  const cid = answerId(t);
+  const i = round.chosen?.[t.id] ?? capitalsLeft(t)[0] ?? t.capitalIndex;
+  const id = capitalTargetId(cid, capitalsOf(set, cid)[i], i);
+  return id === t.id ? {} : { capital: id };
 }
 // Typed capitals, after the first of several: "Name its other capital".
 const capitalsPrompt = (t) => words().several(set.noun, capitalsOf(set, answerId(t)).length, capitalsLeft(t).length);
@@ -496,9 +511,11 @@ function lineBase(type) {
 
 const lineOf = new WeakMap();  // answer event -> the log line written for it
 
-// A place step's line is type "place" (capitals Hard): readers skip it for
-// now, as they do any type they don't know. To settle before capitals are
-// saved: how the stats read the two steps of one question.
+// A place step's line is type "place" (capitals Hard); history.js folds it
+// into its question (placed too far: a miss). Capitals typed rounds name
+// any of a country's capitals in any order, so a line whose question ended
+// up about another capital than its slot's says which (`capital`: that
+// capital's target id; the stats count the question under it).
 function logEvent(ev) {
   const line = {
     ...lineBase(ev.step === 'place' ? 'place' : 'answer'),
@@ -510,6 +527,7 @@ function logEvent(ev) {
     ...(ev.typo ? { typo: true } : {}),
     ...(ev.pin ? { pin: ev.pin } : {}),
     ...(ev.at ? { at: ev.at } : {}),
+    ...capitalField(ev.target),
   };
   save(line);
   lineOf.set(ev, line);

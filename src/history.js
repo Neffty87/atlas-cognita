@@ -8,9 +8,13 @@
 // An ask is one place asked once in one round, with all its clicks:
 //   { key, session, round, roundKey, time, ts, tz, day, hour,
 //     set, layer, qtype, scope, mode, replay, target,
-//     clicks: [{ clicked, correct, attempt, ms, near, via, typed, typo }],
+//     clicks: [{ clicked, correct, attempt, ms, near, via, typed, typo, at }],
 //                  (typed: what was typed, in typing mode, else null; clicked
-//                  is then the place it named, or null for none)
+//                  is then the place it named, or null for none; at: [lon, lat]
+//                  of a click judged by where it landed, Cities Click Hard)
+//                  Capitals: `target` is the capital the question ended up
+//                  about (a line's `capital`, else its slot), `clicked` a
+//                  country (the one clicked, or whose capital was typed)
 //     result,      1 | 2 | 3 (right on that try) | 'miss' (ran out of tries)
 //                  | 'idk' ("I don't know" / Skip) | 'guess' (right, marked a
 //                  guess: a failure) | 'left' (walked away mid-question)
@@ -22,13 +26,20 @@
 //                  or typed text that named no place)
 //     ms,          time on the question (sum of its clicks' ms)
 //     firstMs,     the first click's ms
+//     placed,      capitals Hard's place step: true (within reach), false
+//                  (too far, or skipped: the question is a miss), null (none)
+//     placeAt, placeMs  where a placing click too far landed, and its time
 //     near, panel, firstOfDay, left }
 // A round: { key, session, id, set, layer, qtype, scope, mode, replay, time,
 //   end, day, size, asks, finished, playMs }.
 
-import { MODES, MODE_IN_V1 } from './game.js';
+import { MODES, MODE_IN_V1, modeRules } from './game.js';
 
-const KNOWN = new Set(['answer', 'undo', 'mark']);
+const KNOWN = new Set(['answer', 'undo', 'mark', 'place']);
+
+// What answers a target: its own id, or (a capital) its country's
+// (capitals' target ids are the country's, or "ZAF~cape-town": sets.js).
+export const answerOf = (layer, id) => (layer === 'capital' && id ? id.split('~')[0] : id);
 export const IDLE_CAP_MS = 60000;  // a click counts at most this long when time is worked out from clicks
 
 // Time spent on some asks, from their clicks, each capped at IDLE_CAP_MS (so
@@ -36,7 +47,10 @@ export const IDLE_CAP_MS = 60000;  // a click counts at most this long when time
 // without round_ms, and for the part of a round a filter keeps.
 export function clickMs(asks) {
   let ms = 0;
-  for (const a of asks) for (const c of a.clicks) ms += Math.min(c.ms, IDLE_CAP_MS);
+  for (const a of asks) {
+    for (const c of a.clicks) ms += Math.min(c.ms, IDLE_CAP_MS);
+    if (a.placeMs) ms += Math.min(a.placeMs, IDLE_CAP_MS);
+  }
   return ms;
 }
 
@@ -107,12 +121,15 @@ export function readLog(raw, { scopeSizes = null, dayStartHour = 0 } = {}) {
     if (Number.isFinite(l.round_ms)) r.roundMs = Math.max(r.roundMs ?? 0, l.round_ms);
   }
 
-  // 4. Answers grouped into asks.
+  // 4. Answers grouped into asks. A place line (capitals Hard, the click
+  // placing the capital) belongs to its question: the latest one counts.
   const byAsk = new Map();
+  const placeOf = new Map();
   for (const l of lines) {
-    if (l.type !== 'answer') continue;
+    if (l.type !== 'answer' && l.type !== 'place') continue;
     if (l.seq !== undefined && undone.has(`${l.session}|${l.seq}`)) { counts.undone += 1; continue; }
     const k = `${l.session}|${l.round}|${l.target}`;
+    if (l.type === 'place') { placeOf.set(k, l); continue; }
     if (!byAsk.has(k)) byAsk.set(k, []);
     byAsk.get(k).push(l);
   }
@@ -132,20 +149,30 @@ export function readLog(raw, { scopeSizes = null, dayStartHour = 0 } = {}) {
     // capitals Hard round, which writes `at`).
     else if ((last.clicked === null || last.clicked === undefined) && last.typed === undefined && last.at === undefined) result = 'idk';
     else result = last.attempt >= maxAttempts ? 'miss' : 'left';
+    // Capitals Hard: a name got right still has to be placed (Tyler,
+    // 2026-11-27: one question, counted once). Too far, or skipped, is a
+    // miss, as in the game; no place line yet is a question left.
+    const place = placeOf.get(key) ?? null;
+    const layer = f.layer ?? 'location';
+    if (modeRules(f.qtype, f.mode, layer).place && typeof result === 'number') {
+      if (!place) result = 'left';
+      else if (!place.correct) result = 'miss';
+    }
     const { day, hour } = localParts(f.time, f.tz, dayStartHour);
     asks.push({
       key, session: f.session, round: f.round, roundKey: `${f.session}|${f.round}`,
       time: f.time, ts: f.ts, tz: f.tz ?? null, day, hour,
-      set: f.set, layer: f.layer, qtype: f.qtype, scope: f.scope, mode: f.mode, replay: false,
-      target: f.target,
+      set: f.set, layer, qtype: f.qtype, scope: f.scope, mode: f.mode, replay: false,
+      target: last.capital ?? f.target,
       clicks: ls.map((l) => ({ clicked: l.clicked ?? null, correct: Boolean(l.correct), attempt: l.attempt,
                                ms: l.ms ?? 0, near: Boolean(l.near), via: l.via ?? null,
-                               typed: l.typed ?? null, typo: Boolean(l.typo) })),
+                               typed: l.typed ?? null, typo: Boolean(l.typo), at: l.at ?? null })),
       result, mixedWith: [],
       wrong: ls.filter((l) => !l.correct).map((l) => l.clicked ?? null),
       ms: ls.reduce((s, l) => s + (l.ms ?? 0), 0),
       firstMs: f.ms ?? null,
       near: ls.some((l) => l.near), panel: ls.some((l) => l.via === 'panel'),
+      placed: place ? Boolean(place.correct) : null, placeAt: place?.at ?? null, placeMs: place?.ms ?? 0,
       firstOfDay: false,
       left: f.left ?? null,
     });
@@ -177,12 +204,20 @@ export function readLog(raw, { scopeSizes = null, dayStartHour = 0 } = {}) {
     }
     r.playMs = info.roundMs ?? clickMs(r.asks);
 
-    // A place wrongly clicked for another place in the same round is mixed up.
-    const inRound = new Map(r.asks.map((a) => [a.target, a]));
+    // A place wrongly clicked for another place in the same round is mixed up
+    // (capitals: a country clicked, or named by its capital, for another
+    // capital mixes up that country's capitals asked in the round).
+    const inRound = new Map();
+    for (const a of r.asks) {
+      const k = answerOf(a.layer, a.target);
+      if (!inRound.has(k)) inRound.set(k, []);
+      inRound.get(k).push(a);
+    }
     for (const a of r.asks) {
       for (const id of a.wrong) {
-        const other = inRound.get(id);
-        if (other && other !== a && !other.mixedWith.includes(a.target)) other.mixedWith.push(a.target);
+        for (const other of inRound.get(id) ?? []) {
+          if (other !== a && !other.mixedWith.includes(a.target)) other.mixedWith.push(a.target);
+        }
       }
     }
     for (const a of r.asks) a.replay = r.replay;

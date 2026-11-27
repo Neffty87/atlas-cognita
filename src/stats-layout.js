@@ -3,8 +3,8 @@
 // stats.html's sections into place, then loads stats-page.js, which fills
 // them as usual, and draws the column and the Time screen from its numbers
 // (window.geoStats). Map | Time and the view live on the page. The
-// column's bar has two dropdowns in the menu's style (2026-11-27): What (only
-// Countries counts yet) and the view. Under it, the region's name with a
+// column's bar has two dropdowns in the menu's style (2026-11-27): What
+// (Countries, Capitals, Cities; Flags not yet) and the view. Under it, the region's name with a
 // globe, a clock and a filter button; they open lists in the same style
 // (the clock holds the time, the filters Click | Type and the modes).
 
@@ -32,10 +32,10 @@ function dayLabel(day) {
 const ratebar = (r) => el('span', { class: 'ratebar' }, el('i', { style: `width:${Math.round((r ?? 0) * 100)}%` }));
 
 let g = null;  // window.geoStats, once the page has booted
-const nameOf = (id) => g.set.byId.get(id)?.name ?? id;
+const nameOf = (id) => g.otherName(id);  // a side of a mix-up (capitals: a country, named by its capital)
 const scopeName = (id) => g.set.scopes.find((s) => s.id === id)?.name ?? id;
-const placesWord = () => g.set.noun.many.charAt(0).toUpperCase() + g.set.noun.many.slice(1);  // "Countries", "States"
-const pairsHere = () => g.mixPairs.filter((p) => g.placeStats.has(p.a) && g.placeStats.has(p.b));
+const placesWord = () => g.unit().many.charAt(0).toUpperCase() + g.unit().many.slice(1);  // "Countries", "States", "Capitals"
+const pairsHere = () => g.mixPairs.filter((p) => g.inMixScope(p.a) && g.inMixScope(p.b));
 
 // ----- the page -----
 // Two screens of the same shape, Map and Time: a column of numbers beside a
@@ -189,7 +189,8 @@ function listKeys(name) {
 
 // Fills a list: items are { key, label, on, disabled, title, tick, pick,
 // level, folder: { open, toggle } } or { caption }. A pick shuts the list
-// unless `stay` (the filters, where several are set in a row); a click on a
+// unless `stay` (the filters, where several are set in a row); `unavail`: not
+// here, greyed but still clickable (it goes where it is); a click on a
 // folder's chevron opens or shuts it, and the list stays. The keyboard stays
 // where it was.
 function fillList(name, items, { stay = false } = {}) {
@@ -202,7 +203,7 @@ function fillList(name, items, { stay = false } = {}) {
       label.append(el('span', { class: 'chev' + (it.folder.open ? ' open' : ''), title: it.folder.open ? 'Close' : 'Open' }));
       $('.chev', label).innerHTML = CHEVRON;
     }
-    const b = el('button', { class: [it.on ? 'pressed' : '', it.level ? 'lvl' + it.level : ''].join(' ').trim() || null,
+    const b = el('button', { class: [it.on ? 'pressed' : '', it.level ? 'lvl' + it.level : '', it.unavail ? 'unavail' : ''].join(' ').trim() || null,
       role: 'option', 'aria-selected': String(Boolean(it.on)),
       'data-key': it.key, 'data-folder': it.folder ? (it.folder.open ? 'open' : 'shut') : null,
       'aria-expanded': it.folder ? String(it.folder.open) : null, title: it.title ?? null, disabled: it.disabled ?? false,
@@ -235,7 +236,7 @@ function filterLine() {
   const same = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
   const time = st.day ? [`Only ${dayLabel(st.day)}`, true] : [RANGE_WORDS[st.range] ?? st.range, st.range !== d.range];
   const filters = [
-    [st.qtypes.length > 1 ? 'clicked and typed answers' : st.qtypes[0] === 'name' ? 'typed answers' : 'clicked answers', !same(st.qtypes, d.qtypes)],
+    ...(st.layer === 'capital' ? [] : [[st.qtypes.length > 1 ? 'clicked and typed answers' : st.qtypes[0] === 'name' ? 'typed answers' : 'clicked answers', !same(st.qtypes, d.qtypes)]]),
     [st.modes.length === g.modes.length ? 'all modes' : andWords(st.modes.map((m) => MODE_NAMES[m])) + ' only', !same(st.modes, d.modes)],
   ];
   sec('col-time').classList.toggle('on', time[1]);
@@ -250,7 +251,8 @@ function filterLine() {
 // United States, under North America: SETS `under`) is a row one level
 // down, shown when its folder is open (like the menu's Where). Picking a row
 // of another set reloads the page on that set (geoStats.openSet), so the US
-// states' numbers are never mixed into World's.
+// states' numbers are never mixed into World's. A set without the quiz shown
+// (no cities in the United States) is greyed, and opens on Countries.
 let folderOpen = null;  // null: open when the pick is inside it
 function regionItems() {
   const st = g.state, set = g.set, world = SETS[0].id;
@@ -258,11 +260,14 @@ function regionItems() {
     return set.scopes.map((sc) => ({ key: sc.id, label: sc.name, on: sc.id === st.scope, pick: () => { if (sc.id !== st.scope) g.setScope(sc.id); } }));
   }
   const here = (setId, scopeId) => set.id === setId && st.scope === scopeId;
+  const has = (setId) => g.setHas(setId, st.layer);
   const go = (setId, scopeId) => () => {
     folderOpen = null;
     if (here(setId, scopeId)) return;
-    if (setId === set.id) g.setScope(scopeId); else g.openSet(setId, scopeId);
+    if (setId === set.id) g.setScope(scopeId); else g.openSet(setId, scopeId, has(setId) ? st.layer : 'location');
   };
+  const unavail = (setId, label) => (has(setId) ? {} : {
+    unavail: true, title: `No ${quizOf(st.layer).label(set.noun).toLowerCase()} for ${label}: opens its map` });
   const items = [];
   for (const sc of g.worldScopes) {
     const kids = SETS.filter((s) => s.under?.set === world && s.under.scope === sc.id);
@@ -270,7 +275,10 @@ function regionItems() {
     items.push({ key: `${world}:${sc.id}`, label: sc.name, on: here(world, sc.id), pick: go(world, sc.id),
       folder: kids.length ? { open, toggle: () => { folderOpen = !open; drawPicks(); } } : null });
     if (open) {
-      for (const k of kids) items.push({ key: `${k.id}:${k.under.as}`, label: k.label ?? k.name, level: 1, on: here(k.id, k.under.as), pick: go(k.id, k.under.as) });
+      for (const k of kids) {
+        items.push({ key: `${k.id}:${k.under.as}`, label: k.label ?? k.name, level: 1, on: here(k.id, k.under.as), pick: go(k.id, k.under.as),
+          ...unavail(k.id, k.label ?? k.name) });
+      }
     }
   }
   return items;
@@ -280,14 +288,31 @@ function regionItems() {
 const placeName = () => (g.set.id === SETS[0].id ? scopeName(g.state.scope)
   : SETS.find((s) => s.id === g.set.id)?.label ?? scopeName(g.state.scope));
 
+// Where a quiz this set lacks can be seen: the set this one sits under
+// (World's North America, for the United States), or one under this one.
+function elsewhere(layer) {
+  const set = g.set, me = SETS.find((s) => s.id === set.id);
+  const other = SETS.find((s) => s.id !== set.id && g.setHas(s.id, layer));
+  if (!other) return null;
+  const scope = me?.under?.set === other.id ? me.under.scope : other.under?.set === set.id ? other.under.as : null;
+  return { set: other, scope, label: other.label ?? other.name };
+}
+
 function drawPicks() {
   const st = g.state, set = g.set;
-  // What: every quiz this set has; only the ones the page counts can be picked.
+  // What: every quiz this set or another has; Flags can't be picked yet. A
+  // quiz this set lacks (Cities on the US states) is greyed, and a click
+  // goes to a region that has it (Tyler, 2026-11-27).
   setTrigger('what', quizOf(st.layer).label(set.noun));
-  fillList('what', LAYERS.filter((id) => quizOf(id).has(set)).map((id) => ({
-    key: id, label: quizOf(id).label(set.noun), on: id === st.layer,
-    disabled: !g.layers.includes(id), title: g.layers.includes(id) ? null : 'Not on the stats page yet', pick: () => {},
-  })));
+  fillList('what', LAYERS.filter((id) => quizOf(id).has(set) || SETS.some((s) => g.setHas(s.id, id))).map((id) => {
+    const counted = g.layers.includes(id), here = quizOf(id).has(set);
+    const there = counted && !here ? elsewhere(id) : null;
+    return {
+      key: id, label: quizOf(id).label(set.noun), on: id === st.layer, disabled: !counted || (!here && !there), unavail: Boolean(there),
+      title: !counted ? 'Not on the stats page yet' : there ? `Not for ${placeName()}: opens ${there.label}${there.scope ? ', ' + (g.worldScopes.find((sc) => sc.id === there.scope)?.name ?? there.scope) : ''}` : null,
+      pick: () => { if (here) g.setLayer(id); else if (there) g.openSet(there.set.id, there.scope, id); },
+    };
+  }));
   const view = g.views.find((v) => v.id === st.view) ?? g.views[0];
   setTrigger('view', view.label);
   fillList('view', g.views.map((v) => ({ key: v.id, label: v.label, on: v.id === st.view, pick: () => { if (v.id !== st.view) g.setView(v.id); } })));
@@ -298,10 +323,12 @@ function drawPicks() {
     ...g.ranges.map((r) => ({ key: 'range-' + r.id, label: RANGE_WORDS[r.id] ?? r.label, on: !st.day && r.id === st.range,
       pick: () => { if (st.day || r.id !== st.range) g.setRange(r.id); } })),
   ]);
+  // Capitals have no Click | Type: each mode is one of them (Easy clicks the
+  // country, Normal and Hard type the capital), so the modes say it.
   fillList('filter', [
-    { caption: 'Question' },
-    ...Object.entries(QTYPE_LABEL).map(([q, label]) => ({ key: 'q-' + q, label, on: st.qtypes.includes(q), tick: true,
-      title: st.qtypes.length === 1 && st.qtypes[0] === q ? 'At least one stays on' : null, pick: () => g.toggleQtype(q) })),
+    ...(st.layer === 'capital' ? [] : [{ caption: 'Question' },
+      ...Object.entries(QTYPE_LABEL).map(([q, label]) => ({ key: 'q-' + q, label, on: st.qtypes.includes(q), tick: true,
+        title: st.qtypes.length === 1 && st.qtypes[0] === q ? 'At least one stays on' : null, pick: () => g.toggleQtype(q) }))]),
     { caption: 'Modes' },
     ...g.modes.map(([m, label]) => ({ key: 'mode-' + m, label, on: st.modes.includes(m), tick: true,
       title: st.modes.length === 1 && st.modes[0] === m ? 'At least one mode stays on' : null, pick: () => g.toggleMode(m) })),
@@ -321,7 +348,7 @@ function setTables(on) {
 const keyOf = (a, b2) => (a < b2 ? a + '|' + b2 : b2 + '|' + a);
 function mixKeys() { return new Set(pairsHere().map((p) => keyOf(p.a, p.b))); }
 // An ask with a wrong click that belongs to a mix-up pattern (3+ times).
-function isMixAsk(a, keys) { return a.wrong.some((c) => c && keys.has(keyOf(a.target, c))); }
+function isMixAsk(a, keys) { return a.wrong.some((c) => c && keys.has(keyOf(g.mixIdOf(a.target), c))); }
 // Mix-ups a place is part of, either way round (pairs seen 3+ times).
 function mixCountOf(id) { return pairsHere().reduce((s, p) => s + (p.a === id || p.b === id ? p.n : 0), 0); }
 
@@ -334,7 +361,7 @@ function mixCountOf(id) { return pairsHere().reduce((s, p) => s + (p.a === id ||
 let groupCache = { cur: null, groups: [] };
 function mixGroups() {
   if (groupCache.cur === g.cur) return groupCache.groups;
-  const all = S.mixUps(g.cur.asks, { min: 1 }).bothWays.filter((p) => g.placeStats.has(p.a) && g.placeStats.has(p.b));
+  const all = S.mixUps(g.mixAsks, { min: 1 }).bothWays.filter((p) => g.inMixScope(p.a) && g.inMixScope(p.b));
   const w = new Map(all.map((p) => [keyOf(p.a, p.b), p.n]));
   const n = (a, b2) => w.get(keyOf(a, b2)) ?? 0;
   const nodes = [...new Set(all.filter((p) => p.n >= 3).flatMap((p) => [p.a, p.b]))];
@@ -369,7 +396,7 @@ function mixGroups() {
 // Zoom the map to a group's places (anchors at zoom 1, padded).
 function zoomTo(ids) {
   const m = g.map, [W, H] = m.size;
-  const pts = ids.map((id) => m.baseXY(g.set.byId.get(id).anchor)).filter(Boolean);
+  const pts = ids.map((id) => g.anchorOf(id)).filter(Boolean).map((at) => m.baseXY(at)).filter(Boolean);
   if (!pts.length || !W) return;
   const pad = 50 + Math.max(...ids.map((id) => m.sizeOf(id) ?? 0)) / 2;
   const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
@@ -399,7 +426,7 @@ const ofMax = (items) => { const m = Math.max(...items.map((x) => x.v ?? 0), 0) 
 
 function asksByRegion() {
   const m = new Map();
-  for (const a of g.cur.asks) { const r = g.set.byId.get(a.target)?.region; if (!m.has(r)) m.set(r, []); m.get(r).push(a); }
+  for (const a of g.cur.asks) { const r = g.regionOf(a.target); if (!m.has(r)) m.set(r, []); m.get(r).push(a); }
   return m;
 }
 const regionScopes = () => g.set.scopes.filter((s) => s.regions?.length === 1);
@@ -409,7 +436,7 @@ const regionScopes = () => g.set.scopes.filter((s) => s.regions?.length === 1);
 function column() {
   const scope = g.state.scope, view = g.state.view;
   drawPicks();
-  const place = g.selected && g.set.byId.get(g.selected);
+  const place = g.selected;
   sec('col-back').replaceChildren(...(place ? [el('button', { class: 'back', onclick: () => g.pick(null) }, `‹ Back to ${placeName()}`)] : []));
   const level = sec('level');
   level.hidden = Boolean(place);
@@ -428,7 +455,7 @@ function choiceLine() {
   const part = (text, list) => el('button', { class: 'linkish', title: list === 'time' ? 'Change the time' : 'Change the filters',
     onclick: () => setPop(list, { focus: true }) }, text);
   const parts = [
-    part(QTYPE_KEYS.filter((q) => st.qtypes.includes(q)).map((q) => QTYPE_LABEL[q]).join('/'), 'filter'),
+    ...(st.layer === 'capital' ? [] : [part(QTYPE_KEYS.filter((q) => st.qtypes.includes(q)).map((q) => QTYPE_LABEL[q]).join('/'), 'filter')]),
     part(Object.keys(MODE_NAMES).filter((m) => st.modes.includes(m)).map((m) => MODE_NAMES[m]).join('/'), 'filter'),
   ];
   if (st.day) parts.push(part(`Only ${dayLabel(st.day)}`, 'time'));
@@ -480,7 +507,7 @@ function mapColumn(scope, view) {
     if (world) {
       const pairs = pairsHere();
       out.push(...part('Regions', rows(ofMax(regionRows((r) => {
-        const v = pairs.reduce((s, p) => s + (g.set.byId.get(p.a)?.region === r || g.set.byId.get(p.b)?.region === r ? p.n : 0), 0);
+        const v = pairs.reduce((s, p) => s + (g.regionOf(p.a) === r || g.regionOf(p.b) === r ? p.n : 0), 0);
         return { v, val: num(v) };
       })))));
     } else {
@@ -490,7 +517,7 @@ function mapColumn(scope, view) {
   } else {
     if (world) out.push(...part('Regions', rows(ofMax(regionRows((r, asks, sc) => {
       const count = ps.filter((p) => p.region === r).length;
-      return { v: asks.length, val: num(asks.length), title: `${(asks.length / (count || 1)).toFixed(1)} asks per ${g.set.noun.one}` };
+      return { v: asks.length, val: num(asks.length), title: `${(asks.length / (count || 1)).toFixed(1)} asks per ${g.unit().one}` };
     })))));
     const list = ps.slice().sort((a, b2) => b2.asked - a.asked);
     out.push(...part(world ? 'Most asked' : placesWord(), rows(ofMax((world ? list.slice(0, 8) : list).map((p) => placeRow(p, p.asked, num(p.asked)))))));
@@ -578,8 +605,8 @@ const hideTip = () => { tip().hidden = true; };
 
 // The calendar ignores the time filter (always the last year, like the stats
 // page's); a click on a day shows only that day everywhere. A day played
-// only in modes or question types the filters hide is grey, so it doesn't
-// look unplayed (Tyler, 2026-11-27).
+// only in modes, question types or quizzes the filters hide is grey, so it
+// doesn't look unplayed (Tyler, 2026-11-27).
 function drawCalendar(view) {
   const box = sec('t-cal'), plot = $('.plot', box);
   $('h2', box).textContent = calTitle(view);
@@ -590,7 +617,7 @@ function drawCalendar(view) {
   for (const a of all.asks) { if (!byDay.has(a.day)) byDay.set(a.day, []); byDay.get(a.day).push(a); }
   const shownAsks = new Set(all.asks);
   const hiddenByDay = new Map();
-  for (const a of S.applyFilter(g.history, g.set, { ...args, modes: null, qtype: ['locate', 'name'] }).asks) {
+  for (const a of S.applyFilter(g.history, g.set, { ...args, modes: null, qtype: null, layer: null }).asks) {
     if (!shownAsks.has(a)) hiddenByDay.set(a.day, (hiddenByDay.get(a.day) ?? 0) + 1);
   }
   const tNum = dayNumber(g.today), monday = tNum - ((tNum + 3) % 7), weeks = 53, start = monday - (weeks - 1) * 7;
@@ -635,7 +662,7 @@ function drawCalendar(view) {
       .attr('x', left + w * (cell + gap)).attr('y', top + row * (cell + gap)).attr('width', cell).attr('height', cell).attr('rx', 2)
       .on('mousemove', (e) => showTip(e, new Date(d.day + 'T12:00:00Z').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }),
         d.asks.length ? `${calTitle(view).split(',')[0].replace(' by day', '')}: ${fmtView(view, d.v)}` : d.hidden ? 'nothing in these filters' : 'not played',
-        [d.asks.length ? `${num(d.asks.length)} asks` : '', d.hidden ? `${num(d.hidden)} more in modes or answers not shown` : ''].filter(Boolean).join(' · ')))
+        [d.asks.length ? `${num(d.asks.length)} asks` : '', d.hidden ? `${num(d.hidden)} more in quizzes, modes or answers not shown` : ''].filter(Boolean).join(' · ')))
       .on('mouseleave', hideTip)
       .on('click', () => { if (d.asks.length) g.setDay(g.state.day === d.day ? null : d.day); });
   });

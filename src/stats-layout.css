@@ -108,6 +108,7 @@ body[data-cscreen="time"] #view-rank { display: none !important; }
 #col .dd-list button { display: flex; justify-content: space-between; gap: 8px; padding: 4px 9px; font-size: 13px; text-align: left; }
 #col .dd-list .tick { color: var(--look-here); }
 #col .dd-list button.lvl1 { padding-left: 25px; }
+#col .dd-list button.unavail { opacity: 0.45; }  /* not for this map, but a click goes where it is */
 /* A folder's chevron after its name, as on the menu's Where. */
 #col .dd-list .chev { display: inline-flex; vertical-align: -1px; margin-left: 7px; padding: 0 2px; color: var(--ink-mid); }
 #col .dd-list .chev svg { transition: transform 120ms; }
