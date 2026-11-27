@@ -19,7 +19,7 @@ Reads the built data/sets/<set>/ files and Natural Earth's populated places
 (for capitals, downloaded once into .cache/natural-earth/). Writes
 data/sets/<set>/pins.json:
 
-  { "set": "world", "minKm": 50,
+  { "set": "world", "minKm": 75,
     "pins": { "<id>": { "fixed": false, "maxKm": 412.0,
                         "points": [[lon, lat, km], ...] }, ... } }
 
@@ -43,7 +43,7 @@ from build_data import fetch, ROOT  # noqa: E402
 SET = sys.argv[1] if len(sys.argv) > 1 else "world"
 OUT = os.path.join(ROOT, "data", "sets", SET)
 
-MIN_KM = 50          # a pin at least this far from every other place (Tyler: 75, then 50)
+MIN_KM = 75          # a pin at least this far from every other place (Tyler: 75, then 50, then 75 again)
 POINTS = 60          # random spots kept per country (picked from when asked)
 GRID = 3000          # about this many trial spots over each country's land
 STEP_KM = 4          # borders are cut into pieces this long for measuring

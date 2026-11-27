@@ -1475,15 +1475,15 @@ group('typing: pins (data/sets/world/pins.json)', () => {
     eq(missing, []);
     eq(Object.values(world.pins).filter((p) => p.fixed && p.points.length !== 1).length, 0);
   });
-  test('random pins are at least 50 km from every other place; places without such a spot are fixed', () => {
-    const near = Object.entries(world.pins).filter(([, p]) => !p.fixed && p.points.some((q) => q[2] < 50)).map(([id]) => id);
+  test('random pins are at least 75 km from every other place; places without such a spot are fixed', () => {
+    const near = Object.entries(world.pins).filter(([, p]) => !p.fixed && p.points.some((q) => q[2] < 75)).map(([id]) => id);
     eq(near, []);
     for (const id of ['VAT', 'MCO', 'SMR', 'LIE', 'AND', 'SGP', 'LUX']) ok(world.pins[id].fixed, id + ' is not fixed');
     for (const id of ['FRA', 'BRA', 'NGA']) ok(!world.pins[id].fixed, id + ' is fixed');
   });
   test("a big country's pins keep away from the small states inside it", () => {
     const far = (big, small) => Math.min(...world.pins[big].points.map((q) => km(q, world.pins[small].points[0])));
-    ok(far('ITA', 'VAT') >= 50 && far('ITA', 'SMR') >= 50 && far('ZAF', 'LSO') >= 50, 'a pin sits by a small state');
+    ok(far('ITA', 'VAT') >= 75 && far('ITA', 'SMR') >= 75 && far('ZAF', 'LSO') >= 75, 'a pin sits by a small state');
   });
   test('each pin is on its own country', () => {
     const f = new Map(world.shapes.features.map((x) => [x.id, x]));

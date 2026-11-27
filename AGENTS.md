@@ -240,7 +240,7 @@ the working record. State here is dated; re-verify before relying on it.
   a box in the bar. Menu row "Question: Click | Type". Easy forgives one
   letter; keys are Alt + the usual letter; World rounds zoom to each
   question (3x, or 8x for small places). Hard's pins come from
-  `data/sets/world/pins.json` (`tools/build_pins.py`: 50 km from every
+  `data/sets/world/pins.json` (`tools/build_pins.py`: 75 km from every
   other place, else one fixed spot), picked inside the region's frame.
   Round 2 (same day): Hard colours nothing during the round, no hover in
   typing rounds. After a miss the answer is the heading. The bottom bar
@@ -538,6 +538,10 @@ tools/build_city_candidates.py`
   click on the sea, no buffer reaches it, arrow cursor. 266 browser tests
   pass (with the default theme: a saved Warm theme fails one capitals
   colour test).
+
+- **2026-11-27: Typing Hard's pin gap is 75 km again** (was 50;
+  `docs/decisions.md`, "Pin gap back to 75 km"). Fixed pins: World 35, US 7.
+  268 browser tests pass.
 
 ## Working agreement
 

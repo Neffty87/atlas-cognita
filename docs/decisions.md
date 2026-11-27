@@ -1287,7 +1287,7 @@ Built:
   raised a place over its neighbours (map.js), which drew its outline.
   Places, dots and panel islands take no pointer events in typing rounds
   (app.css); zoom and drag still work.
-- **Pin gap 50 km** (was 75): 16 countries now have a fixed pin (city
+- **Pin gap 50 km** (was 75; back to 75 on 2026-11-27, "Pin gap back to 75 km"): 16 countries now have a fixed pin (city
   states and microstates, Luxembourg, Singapore, Palestine, Gambia,
   Brunei, Bahrain, Saint Kitts and Nevis, Israel, Kosovo, Slovenia,
   Montenegro). 60 spots kept per country (was 40).
@@ -1680,7 +1680,7 @@ Waiting on Tyler (placeholders):
   (all at least 10 px at 1024 x 700). No zoom in click rounds (as in
   regions); typing rounds can be zoomed by hand.
 - **Typing Hard:** D.C., Rhode Island and Delaware have one fixed pin each
-  (no spot 50 km from every other state).
+  (no spot 50 km from every other state; 7 states at 75 km since 2026-11-27).
 - The menu's line "US states · pick a region" with one region.
 
 188 browser tests pass (12 new). Checked by screenshot at 1360 x 800 (round,
@@ -3159,3 +3159,16 @@ Built:
   stats-layout.js's own speed chart is gone. Its scale starts at 0 and
   stops at the whole second over the highest line plus 10% (5 s steps
   over 20 s).
+
+## Pin gap back to 75 km (Tyler, 2026-11-27)
+
+- **Typing Hard's pins are at least 75 km from every other place again**
+  (`MIN_KM` in build_pins.py; was 50 since 2026-11-21, 75 before that).
+  Pins rebuilt for World and the US.
+- **More fixed pins** (no spot 75 km from every other place, so one pin at
+  the most open spot, the same every time): World 35 (was 16; new: Rwanda,
+  Lebanon, Moldova, Dominica, Togo, Antigua and Barbuda, Eswatini, Saint
+  Lucia, Armenia, Equatorial Guinea, North Macedonia, Belgium, Burundi,
+  Djibouti, Saint Vincent and the Grenadines, Switzerland, Kuwait,
+  Slovakia, Bhutan), US 7 (was 3; new: Vermont, Maryland, Connecticut,
+  New Hampshire).
