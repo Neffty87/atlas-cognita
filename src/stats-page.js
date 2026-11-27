@@ -722,8 +722,8 @@ function renderMixups() {
 // the value over the last N asks (Recall) or right answers (time), ask by
 // ask, for everything in the selection (ink, always) and for parts of it
 // (faint; steps, since a part's value holds until its next ask): each region
-// where the scope has several, else the 4 best and 4 worst places and the
-// rest together ("..."). Which one: the view (Speed draws time, the others
+// where the scope has several, else the 4 best and 4 worst places, the
+// places never missed together, and the rest together (both "..."). Which one: the view (Speed draws time, the others
 // Recall). Hover a name to light its line; click a line or its name to focus
 // it: it turns blue and the readout follows it. Click it again, or All, to
 // go back to All.
@@ -778,21 +778,39 @@ function renderRolling() {
     // One region (Tyler, 2026-11-27): its 4 best and 4 worst places (by
     // Recall, or by median time; asked 10 times or more), and one line for
     // all the rest together, named "..." at the right.
+    // Recall: the places never missed here (100%, asked 10 times or more)
+    // are one line of their own, also "..." (Tyler, 2026-11-27); the best 4
+    // are the best of the others.
     parts = set.noun.one;
-    const ranked = kind === 'speed'
-      ? [...placeStats.values()].filter((p) => p.medianMs !== null && count(asks.filter((a) => a.target === p.id)) >= 10)
-        .sort((a, b2) => a.medianMs - b2.medianMs || b2.asked - a.asked)
-      : [...placeStats.values()].filter((p) => p.asked >= 10).sort((a, b2) => b2.rate - a.rate || b2.asked - a.asked);
+    const many = (k) => `${k} ${k === 1 ? set.noun.one : set.noun.many}`;
+    let ranked, perfect = [];
+    if (kind === 'speed') {
+      ranked = [...placeStats.values()].filter((p) => p.medianMs !== null && count(asks.filter((a) => a.target === p.id)) >= 10)
+        .sort((a, b2) => a.medianMs - b2.medianMs || b2.asked - a.asked);
+    } else {
+      const asked = [...placeStats.values()].filter((p) => p.asked >= 10);
+      perfect = asked.filter((p) => p.rate === 1);
+      ranked = asked.filter((p) => p.rate < 1).sort((a, b2) => b2.rate - a.rate || b2.asked - a.asked);
+    }
     const picked = ranked.length > 8 ? [...ranked.slice(0, 4), ...ranked.slice(-4)] : ranked;
-    const ids = new Set(picked.map((p) => p.id));
+    const ids = new Set([...picked, ...perfect].map((p) => p.id));
+    if (perfect.length) {
+      const pids = new Set(perfect.map((p) => p.id));
+      partLine('perfect', `${many(perfect.length)} at 100%`, asks.filter((a) => pids.has(a.target)), '...');
+    }
     for (const p of picked) partLine(p.id, p.name, asks.filter((a) => a.target === p.id));
-    if (picked.length) partLine('rest', `Other ${set.noun.many}`, asks.filter((a) => !ids.has(a.target)), '...');
+    const rest = asks.filter((a) => !ids.has(a.target));
+    if (picked.length || perfect.length) {
+      const k = new Set(rest.map((a) => a.target)).size;
+      partLine('rest', `${k} other ${k === 1 ? set.noun.one : set.noun.many}`, rest, '...');
+    }
   }
   if (!series.some((s) => s.key === rollFocus)) rollFocus = 'all';
   const wPart = d3.max(series.slice(1), (s) => s.w);
   note.textContent = `${kind === 'speed' ? 'Median time to the ' + words().right : 'Recall'} over your last ${wAll} ${unit}, ask by ask`
     + (wPart ? `; each ${parts} over its last ${wPart} or fewer` : '')
-    + (series.some((s) => s.key === 'rest') ? `; "..." is every other ${set.noun.one} together` : '')
+    + (series.some((s) => s.key === 'perfect') ? `; the top "..." is every ${set.noun.one} never missed here` : '')
+    + (series.some((s) => s.key === 'rest') ? `; ${series.some((s) => s.key === 'perfect') ? 'the other "..."' : '"..."'} is every other ${set.noun.one} together` : '')
     + '. Hover a name to see its line; click a line or a name to follow it.';
 
   plot.replaceChildren();

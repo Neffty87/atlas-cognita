@@ -3172,3 +3172,19 @@ Built:
   Djibouti, Saint Vincent and the Grenadines, Switzerland, Kuwait,
   Slovakia, Bhutan), US 7 (was 3; new: Vermont, Maryland, Connecticut,
   New Hampshire).
+
+### Rolling charts, round 3 (Tyler, 2026-11-27)
+
+- A hovered name's line is **blue** (it was ink, white on the dark theme).
+- **Places never missed** (100% here, asked 10 times or more) are one line,
+  labelled "..." like the rest; hovering it says "11 countries at 100%".
+  The 4 best lines are the best of the others. The other "..." says how many
+  it holds ("26 other countries"). Recall only; Speed has no "perfect".
+- **Why a place's line moves in even steps** (Tyler asked about Uganda):
+  a place's line is its Recall over its last few asks, and the window is
+  half its asks (5 to 40: `rollingWindow(n, 40)`). Uganda asked 16 times
+  (Easy and Normal) has a window of 8, so its value is always some number of
+  8 (12.5% steps); asked 20 times, of 10 (10% steps). The steps are real
+  values on a short window, not rounding. Open: a smoother line for places
+  with few asks (for example a longer window, or all of a place's asks so
+  far until it has enough).

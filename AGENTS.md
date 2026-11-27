@@ -530,7 +530,8 @@ tools/build_city_candidates.py`
   its scale starts under the lowest line (`docs/decisions.md`, "Stats page:
   the United States, and Rolling Recall by country"). Rolling median time (Speed)
   is the same chart (`renderRolling` draws either, by the view); hovering a
-  name lights its line.
+  name lights its line (blue). In Recall, places never missed are one "..."
+  line of their own; the other "..." is the rest.
   **Next:** the other quizzes on the stats page (Tyler: easy ones first).
 - **2026-11-27: US neighbours are backdrop** (`docs/decisions.md`, "US map:
   neighbours are backdrop only"). `"backdrop": true` on the US set's
