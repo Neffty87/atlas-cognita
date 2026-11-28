@@ -589,6 +589,15 @@ tools/build_city_candidates.py`
   `.github/workflows/release.yml` builds Windows + Mac (universal, ad-hoc
   signed) into a draft release. 286 browser tests pass; the built app was
   checked over its debugging port (pages, US set, saving, stats).
+  Same day: every commit's email rewritten to the noreply address (old
+  history kept locally under `refs/original/`), **public repo
+  https://github.com/Neffty87/atlas-cognita** (remote `origin`, branch
+  `master`), tag `v0.1.0` built both installers on a draft release for
+  Tyler to publish. Tyler's app is installed (`%LOCALAPPDATA%\Atlas
+  Cognita\`); the Desktop and Start-menu shortcuts open it, nothing runs
+  play.bat (don't rerun `tools/make_shortcuts.ps1`: it would point them
+  back). A `refs/codex/...` checkpoint ref holds a visual-inspiration
+  image: push branches and tags by name, never `--all` / `--mirror`.
 
 ## Working agreement
 
