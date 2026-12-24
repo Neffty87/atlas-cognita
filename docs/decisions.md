@@ -3557,3 +3557,8 @@ from the game, but the menu loads the page a second time.
 The mock-ups `sketch/screens-2.*`, `screens-3.*`, `settings.*`, and
 `example.js` rearranged the live pages, so they no longer work as they did
 (see commit ec26cdc).
+
+**The local server refused requests in a burst** (found while testing the
+example, which loads the page twice): it queued only five. Of 300 requests in
+bursts of 60, 109 were refused; with a queue of 128, none. Only the browser
+versions (play.bat, playtest.bat, tests) use that server, not the app.

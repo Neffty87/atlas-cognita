@@ -186,6 +186,10 @@ class Server(http.server.ThreadingHTTPServer):
     # bind a port that is already serving (2026-11-21: two on one port, both
     # running). Ask for the port to ourselves instead.
     allow_reuse_address = False
+    # How many connections may wait to be picked up. Python's 5 is too few for
+    # a page of modules with another in a frame beside it: Windows refuses the
+    # rest, and a file goes missing (2026-12-23).
+    request_queue_size = 128
 
     def server_bind(self):
         if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):  # Windows

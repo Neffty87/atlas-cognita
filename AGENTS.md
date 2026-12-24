@@ -806,10 +806,10 @@ with a script.
   `window.testResults` is `{ passed, failed, failures }`. Quicker in three
   parts side by side, each on its own server: `?part=1/3` on 5181, `2/3` on
   5185 (`atlas-cognita-tests-2`), `3/3` on 5186 (`atlas-cognita-tests-3`).
-  `?only=flags` runs the groups with that in their name. "the game did not
-  start" can be the browser pane: now and then a page there waits forever
-  on a file the server has sent (seen on untouched master too, 2026-12-23).
-  Rerun that group with `?only=` before believing it.
+  `?only=flags` runs the groups with that in their name. Load failures
+  ("the game did not start", "did not load") were the server refusing
+  connections (a queue of 5) until 2026-12-23; it now queues 128
+  (`request_queue_size` in serve.py), so look into one if it comes back.
 - Rebuild data: `python tools/build_data.py` (fails loudly unless 197 askable
   places all have shapes), then `python tools/build_pins.py` (about 30 s).
   US states: `python -I tools/build_us.py` (51 places), then

@@ -97,6 +97,23 @@ class ServeTest(unittest.TestCase):
         with self.assertRaises(OSError):
             serve.Server(("127.0.0.1", self.port), serve.Handler).server_close()
 
+    def test_a_burst_of_requests_is_not_refused(self):  # a page of modules, and one in a frame
+        go, got = threading.Event(), []
+
+        def one():
+            go.wait()
+            try:
+                got.append(self.request("GET", "/src/tokens.css")[0])
+            except OSError as e:
+                got.append(type(e).__name__)
+        threads = [threading.Thread(target=one) for _ in range(60)]
+        for t in threads:
+            t.start()
+        go.set()
+        for t in threads:
+            t.join()
+        self.assertEqual(got, [200] * 60)
+
     # ----- files -----
 
     def test_game_files_are_served(self):
