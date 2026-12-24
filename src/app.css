@@ -58,24 +58,24 @@ button:hover:not(:disabled) kbd, button.pressed kbd { color: inherit; }
 /* ----- the section menu (src/side.js): a strip at the left edge of every page
    but the start page, that opens over the page; not during a round ----- */
 
-body:has(> #side) { padding-left: 56px; }
+body:has(> #side) { padding-left: 44px; }
 #side {
-  position: fixed; left: 0; top: 0; bottom: 0; z-index: 15; width: 56px; overflow: hidden;
+  position: fixed; left: 0; top: 0; bottom: 0; z-index: 15; width: 44px; overflow: hidden;
   display: flex; flex-direction: column; padding: 12px 0;
   background: var(--paper); border-right: 1px solid var(--rule);
   transition: width 140ms ease-out;
 }
-#side:is(:hover, :has(:focus-visible)) { width: 200px; }
+#side:is(:hover, :has(:focus-visible)) { width: 160px; }
 #side a {
-  flex: none; position: relative; display: flex; align-items: center; gap: 16px; height: 48px; padding-left: 17px;
-  color: var(--ink-mid); text-decoration: none; font-size: 16px; white-space: nowrap;
+  flex: none; position: relative; display: flex; align-items: center; gap: 13px; height: 38px; padding-left: 13px;
+  color: var(--ink-mid); text-decoration: none; font-size: 14px; white-space: nowrap;
 }
 #side a:hover, #side a[aria-current] { color: var(--ink); }
 #side a:focus { outline: none; }
 #side a:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
 #side a[aria-current]::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--look-here); }
 #side a[aria-current] svg { color: var(--look-here); }
-#side svg { flex: none; width: 22px; height: 22px; }
+#side svg { flex: none; width: 18px; height: 18px; }
 #side span { opacity: 0; transition: opacity 140ms; }
 #side:is(:hover, :has(:focus-visible)) span { opacity: 1; }
 #side [data-section="settings"] { margin-top: auto; }
@@ -105,6 +105,7 @@ body[data-screen="game"] > #side { display: none; }
 /* The pointer: after the arrow of Bibata Modern Classic, the cursor theme in
    Tyler's Emacs (GPL-3.0; our own path, nothing copied). */
 #ex-pointer { position: fixed; left: 0; top: 0; z-index: 12; width: 28px; height: 38px; background: var(--white); clip-path: polygon(0 0, 100% 66%, 56% 73%, 0 100%); }
+:root[data-example] #cursor-box { margin-left: 16px; }   /* clear of that pointer, bigger than Windows' own (Tyler, 2026-12-23) */
 #ex-pointer::after { content: ""; position: absolute; inset: 0; background: var(--grey-14); clip-path: polygon(9% 13%, 82% 64%, 51% 68%, 9% 87%); }
 
 /* ----- the map ----- */
@@ -352,9 +353,9 @@ body[data-paused] #panels, body[data-paused] #panel-areas { filter: blur(16px); 
 #keys button { border: 0; padding: 5px 7px; }
 @media (max-width: 900px) {
   #bar { gap: 12px; padding: 0 8px; }
-  /* A typing round's bar holds the box too: the keys keep only [Alt+Z] etc. (titles say what they do). */
-  body[data-q="name"] #keys .word { display: none; }
-  body[data-q="name"] #keys kbd { margin-right: 0; }
+  /* A typing round's bar holds the box too: the keys keep only [Alt+Z] etc. (titles say what they do), but not while paused: which Exit is which. */
+  body[data-q="name"]:not([data-paused]) #keys .word { display: none; }
+  body[data-q="name"]:not([data-paused]) #keys kbd { margin-right: 0; }
 }
 
 /* ----- the box that follows the mouse: only the name to click ----- */
@@ -407,7 +408,7 @@ button.check:hover:not(:disabled)::before { color: inherit; }
   border-color: var(--rule);
 }
 @media (max-width: 720px) {
-  #end { position: fixed; inset: 0 0 42px 56px; width: auto; border-width: 0; z-index: 5; }
+  #end { position: fixed; inset: 0 0 42px 44px; width: auto; border-width: 0; z-index: 5; }
 }
 #end .caption { margin-bottom: 14px; }
 /* The score is the biggest thing (Tyler, 2026-12-23). The % is in the text

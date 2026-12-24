@@ -48,7 +48,8 @@ put the mouse on it to see their names. It goes away during a round.
 
 Tiny countries are dots. In World rounds you can scroll to zoom and drag to
 move (in typing rounds, in every region). **Ctrl+S** skips. **Esc** pauses,
-and then **Ctrl+X** leaves the round. The keys are the same in Click and
+and then **Ctrl+X** leaves the round, or **Ctrl+D** leaves it without
+saving its answers. The keys are the same in Click and
 Type rounds.
 
 ## Trying out changes

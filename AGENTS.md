@@ -628,7 +628,7 @@ adding a button to the round, give it a `data-key` (see the top of
 `src/main.js`); the key shows on the button and pressing it clicks the
 visible button that has it. Current keys: Ctrl+Z (undo; also Backspace in click rounds), Ctrl+S
 (Skip; "I don't know" until 2026-11-25), Esc (pause / resume), Ctrl+I (island
-panels, where a region has them), Ctrl+X (Exit, shown only while paused, in
+panels, where a region has them), Ctrl+X (Exit) and Ctrl+D (Exit without saving; both shown only while paused, in
 Undo and Skip's place; M until 2026-11-25). **The menu and end screen have no keys** (Tyler doesn't want them);
 they work with Tab / Shift+Tab instead, with a focus ring when moving by
 keyboard. End screen: buttons in visual order, Tab wraps inside the panel,

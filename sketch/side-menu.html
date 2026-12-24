@@ -2,7 +2,7 @@
 <html lang="en" data-theme="system">
 <head>
   <meta charset="utf-8">
-  <title>Mock-up: symbols, menu size, mouse</title>
+  <title>Mock-up: menu symbols</title>
   <script>
     try { document.documentElement.dataset.theme = JSON.parse(localStorage.getItem('atlas-cognita.settings')).theme || 'system'; } catch {}
   </script>
@@ -10,15 +10,11 @@
   <link rel="stylesheet" href="../src/app.css">
   <link rel="stylesheet" href="side-menu.css">
 </head>
-<!-- Mock-up (2026-12-23): styles for the side menu's symbols, its size, and
-     the mouse with its label in the example. The picks are drawn on the real
-     menu below. Not part of the game. -->
+<!-- Mock-up, round 2 (2026-12-23): thin-line symbols for the side menu, with a
+     simpler house and a less pointy arrow. The picks are drawn on the real
+     menu below. Not part of the game. (Round 1 is in git at b23b26a.) -->
 <body>
-  <header>
-    <div class="group"><h2 class="caption">Symbols</h2><div id="symbols" class="cards"></div></div>
-    <div class="group"><h2 class="caption">Size</h2><div id="sizes" class="cards"></div></div>
-    <div class="group"><h2 class="caption">Mouse and label</h2><div id="mice" class="cards"></div></div>
-  </header>
+  <header></header>
   <iframe id="live" src="../index.html?set=world" title="The menu with the picks"></iframe>
   <script type="module" src="side-menu.js"></script>
 </body>

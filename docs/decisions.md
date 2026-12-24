@@ -13,11 +13,9 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   (`ASKED` in `src/example.js`), the names of the facts under the example
   (Tries, Map, Shown, ...), "Asked" in the colour key, the settings page's
   words and order.
-- **Symbols, menu size, mouse and label (2026-12-23):** to pick on
-  `sketch/side-menu.html`.
-- **Leaving a round midway (2026-12-23):** Tyler is considering not saving
-  it. In the playtest log 19 of 144 rounds were left, 308 of 5,825 answers.
-  Not changed.
+- **Menu symbols (2026-12-23):** Tyler keeps the thin line symbols but finds
+  the house overdetailed and the arrow pointy. Simpler ones to pick on
+  `sketch/side-menu.html` (round 2). The game still has the old two.
 - **Explanations on the Stats page (2026-12-23):** which notes to cut.
 - **End screen (2026-12-23):** built (option A). Placeholders: "Right, but
   mixed up", what was answered instead beside each miss.
@@ -3589,3 +3587,14 @@ versions (play.bat, playtest.bat, tests) use that server, not the app.
   (Wikipedia, "Equal Earth projection"; equal-earth.com refused the request).
 - The mouse over its label happens only in the example, whose drawn pointer is
   28 x 38 px. Tyler's own is the standard Windows arrow, which clears the label.
+
+### Symbols round 1, and leaving a round (Tyler, 2026-12-23)
+
+- The current line symbols over heavy, solid, pixel, and atlas ones; thin
+  lines liked. **Menu size: small** (44 px, opens to 160; symbols 18 px).
+- **The label moves** 16 px right in the example, clear of its drawn pointer.
+  Only there: in the game the mouse is Windows' own, which doesn't touch it.
+- **Exit without saving** (Ctrl+D, while paused, once something is saved):
+  the round gets the same `remove` line as the end screen's button. Plain
+  Exit keeps the answers, as before.
+- Info's caption lost its sentence about the blue circles.

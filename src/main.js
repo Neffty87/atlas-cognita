@@ -517,7 +517,7 @@ function save(line) {
   store.save(line);
 }
 
-// The end screen's "Remove from history": the log is append-only, so the
+// The end screen's "Remove from history", and "Exit without saving": the log is append-only, so the
 // round gets a `remove` line and readers leave it out (history.js); putting
 // it back is another. Tracking paused since then doesn't stop either. What
 // was first asked today in this round no longer was.
@@ -998,6 +998,7 @@ function setPaused(on) {
   document.body.toggleAttribute('data-paused', on);
   $('#paused').hidden = !on;
   $('#quit').hidden = !on;
+  $('#quit-unsaved').hidden = !on || !round.saved.length;   // nothing saved: the same as Exit
   $('#undo').hidden = on;
   $('#idk').hidden = on;
   const b = $('#pause');
@@ -1307,6 +1308,7 @@ async function boot() {
   $('#undo').onclick = onUndo;
   $('#pause').onclick = onPause;
   $('#quit').onclick = showMenu;
+  $('#quit-unsaved').onclick = () => { removeRound(true); showMenu(); };
   $('#panels-toggle').onclick = () => setPanelsOn(!panelsOn);
   $('#panels').addEventListener('mouseleave', () => { $('#cursor-box').hidden = true; });
   $('#to-menu').onclick = showMenu;

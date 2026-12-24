@@ -870,6 +870,19 @@ group('settings: the page, and the game following it', () => {
     b.click();
     eq(b.textContent, first);
     eq(lines.map((l) => [l.type, l.value, l.round === lines[0].round]), [['answer', undefined, true], ['remove', true, true], ['remove', false, true]]);
+    // Exit without saving: only while paused, once something was saved.
+    lines.length = 0;
+    geo.startRound('europe', null, 'easy', 'locate', 'location');
+    const out = G('#quit-unsaved');
+    G('#pause').click();
+    eq([G('#quit').hidden, out.hidden], [false, true]);
+    G('#pause').click();
+    G('#idk').click();
+    eq(out.hidden, true);
+    G('#pause').click();
+    eq(out.hidden, false);
+    out.click();
+    eq([game.contentDocument.body.dataset.screen, lines.map((l) => [l.type, l.value])], ['menu', [['answer', undefined], ['remove', true]]]);
     geo.showMenu();
     P('[data-toggle="trackingPaused"]').click();
     await until(() => !G('#menu-unsaved').hidden, 'the game did not hear of it');
@@ -3513,7 +3526,7 @@ group('home page', () => {
     const shown = () => W().getComputedStyle($f('#side')).display !== 'none';
     const left = () => $f('#play').getBoundingClientRect().left;
     const side = (id) => $f(`#side [data-section="${id}"]`);
-    eq([shown(), left(), side('play').getAttribute('aria-current')], [true, 56, 'page']);
+    eq([shown(), left(), side('play').getAttribute('aria-current')], [true, 44, 'page']);
     // Tab goes on from Play to the strip, and round to the column again.
     const tab = () => doc().dispatchEvent(new (W().KeyboardEvent)('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
     $f('#menu-play').focus();
@@ -3527,7 +3540,7 @@ group('home page', () => {
     geo.store.save = () => {};
     $f('#answer').value = 'France';
     $f('#answer').dispatchEvent(new (W().KeyboardEvent)('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
-    eq([doc().body.dataset.screen, shown(), left()], ['end', true, 56]);
+    eq([doc().body.dataset.screen, shown(), left()], ['end', true, 44]);
     eq($f('#end-remove').hidden, false);
     side('play').click();
     eq(doc().body.dataset.screen, 'menu');
