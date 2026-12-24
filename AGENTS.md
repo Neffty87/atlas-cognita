@@ -13,8 +13,8 @@ the working record. State here is dated; re-verify before relying on it.
   export (`src/export.js`). Then, picked from mock-ups: the end screen, the
   mid-round example beside the menu, the side menu on every page, and a
   settings page ("Round 3 verdict, built"); a round can be
-  removed from the history on the end screen (a `remove` line). Installer
-  built with all of it 2026-12-23 (still 0.1.0, not released). **Keep explanations out of the
+  removed from the history on the end screen (a `remove` line). Released
+  with all of it as v0.1.1 (2026-12-23), merged into `master`. **Keep explanations out of the
   screens** (Tyler): labels only, unless something can't be understood
   without a sentence.
 - **2026-12-23: zooming made smooth** (`docs/decisions.md`, "Zooming made
