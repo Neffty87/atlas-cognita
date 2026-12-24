@@ -24,9 +24,10 @@ export const TOGGLES = [
   { id: 'trackingPaused', attr: 'data-tracking', when: 'paused' },
 ];
 
+// Outlines and labels off since 2026-12-23 (Tyler); what someone saved stays.
 export const DEFAULT_SETTINGS = {
   theme: 'system',
-  outlines: true, graticule: true, latLabels: true, lonLabels: true, muted: false, trackingPaused: false,
+  outlines: false, graticule: true, latLabels: false, lonLabels: false, muted: false, trackingPaused: false,
 };
 
 // Anything missing or not understood falls back to its default.

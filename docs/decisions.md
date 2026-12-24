@@ -3606,3 +3606,7 @@ versions (play.bat, playtest.bat, tests) use that server, not the app.
   Mori's rankings together; against Kearney's top 75 alone, four differ, not
   the three Tyler swapped: in are Cape Town, Nairobi, Lagos, and Fukuoka
   (Mori's), out are Düsseldorf, Lima, Bogotá, and Hangzhou. So it says four.
+
+**Defaults (Tyler, 2026-12-23):** country outlines, latitude labels, and
+longitude labels are off for anyone who hasn't saved settings, and after
+Reset; saved settings stay as they are. "Numbers" is "labels" on the page.

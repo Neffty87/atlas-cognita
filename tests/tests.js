@@ -728,12 +728,13 @@ function fakeStorage(start = {}) {
 }
 
 group('settings', () => {
-  test('defaults: follow Windows, everything shown', () => {
-    eq(loadSettings(fakeStorage()), { theme: 'system', outlines: true, graticule: true, latLabels: true, lonLabels: true, muted: false, trackingPaused: false });
+  test('defaults: follow Windows; no outlines or lat/long labels; what was saved wins', () => {
+    eq(loadSettings(fakeStorage()), { theme: 'system', outlines: false, graticule: true, latLabels: false, lonLabels: false, muted: false, trackingPaused: false });
+    eq(loadSettings(fakeStorage({ [SETTINGS_KEY]: '{"outlines":true}' })).outlines, true);
   });
   test('settings are saved and read back', () => {
     const st = fakeStorage();
-    const mine = { ...DEFAULT_SETTINGS, theme: 'dark', outlines: false, lonLabels: false };
+    const mine = { ...DEFAULT_SETTINGS, theme: 'dark', outlines: true, lonLabels: true };
     ok(saveSettings(mine, st));
     eq(loadSettings(st), mine);
   });
@@ -751,11 +752,12 @@ group('settings', () => {
   });
   test('applied as attributes: data-theme, and data-…="off" for each hidden element', () => {
     const el = document.createElement('div');
-    applySettings({ ...DEFAULT_SETTINGS, theme: 'light', graticule: false, latLabels: false }, el);
+    const allOn = { ...DEFAULT_SETTINGS, outlines: true, latLabels: true, lonLabels: true };
+    applySettings({ ...allOn, theme: 'light', graticule: false, latLabels: false }, el);
     eq(el.getAttribute('data-theme'), 'light');
     eq([el.getAttribute('data-graticule'), el.getAttribute('data-lat-labels')], ['off', 'off']);
     eq([el.hasAttribute('data-outlines'), el.hasAttribute('data-lon-labels')], [false, false]);
-    applySettings(DEFAULT_SETTINGS, el);
+    applySettings(allOn, el);
     eq(TOGGLES.filter((t) => el.hasAttribute(t.attr)), []);
     applySettings({ ...DEFAULT_SETTINGS, muted: true }, el);
     eq(el.getAttribute('data-colours'), 'muted');   // a toggle that's off by default sets its value when on
@@ -797,9 +799,11 @@ group('settings: the page, and the game following it', () => {
   test('each switch is applied and saved, and an open game follows', async () => {
     localStorage.removeItem(SETTINGS_KEY);
     localStorage.removeItem('atlas-cognita.panels');
-    await openGame();
     await openPage();
-    eq(switches(), [['muted', 'false'], ['outlines', 'true'], ['graticule', 'true'], ['latLabels', 'true'], ['lonLabels', 'true'], ['panels', 'true'], ['trackingPaused', 'false']]);
+    const start = switches();
+    for (const id of ['outlines', 'latLabels', 'lonLabels']) P(`[data-toggle="${id}"]`).click();   // on, to see them go
+    await openGame();
+    eq(start, [['muted', 'false'], ['outlines', 'false'], ['graticule', 'true'], ['latLabels', 'false'], ['lonLabels', 'false'], ['panels', 'true'], ['trackingPaused', 'false']]);
     eq(root().getAttribute('data-theme'), 'system');
     const sea = css('.sphere', 'fill');
     ok(css('.place.askable', 'stroke') !== sea, 'outlines should differ from the sea');
@@ -899,7 +903,7 @@ group('settings: the page, and the game following it', () => {
       ok(P('[data-theme-pick="light"]').classList.contains('pressed'), 'the Light button is not shown as picked');
       P('#reset').click();
       eq([cleanSettings(JSON.parse(localStorage.getItem(SETTINGS_KEY))), localStorage.getItem('atlas-cognita.panels')], [DEFAULT_SETTINGS, 'on']);
-      eq(switches().map(([, on]) => on), ['false', 'true', 'true', 'true', 'true', 'true', 'false']);
+      eq(switches().map(([, on]) => on), ['false', 'false', 'true', 'false', 'false', 'true', 'false']);
     } finally {
       restore();
     }
