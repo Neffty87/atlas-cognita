@@ -1,0 +1,86 @@
+/* Mock-ups for sketch/screens.html. The strip on top is the sketch's own. */
+body { flex-direction: column; }
+#strip { flex: none; display: flex; align-items: center; gap: 16px; height: 48px; padding: 0 16px; border-bottom: 2px dashed var(--look-here); font-size: 12px; }
+#strip button { padding: 4px 9px; }
+#note { flex: 1; margin: 0; line-height: 1.35; color: var(--ink-mid); }
+#stage { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+.fill { position: absolute; inset: 0; }
+canvas { display: block; width: 100%; height: 100%; }
+.split { position: absolute; inset: 0 0 42px 0; display: grid; grid-template-columns: 340px minmax(0, 1fr); }
+.split > .side { border-right: 1px solid var(--rule); padding: 20px 24px; overflow: auto; }
+.pic { position: relative; min-width: 0; overflow: hidden; }
+.pic.fill { position: absolute; }
+.pic > canvas { position: absolute; inset: 0; }
+.foot { position: absolute; left: 0; right: 0; bottom: 0; height: 42px; display: flex; align-items: center; gap: 18px; padding: 0 16px; border-top: 1px solid var(--rule); background: var(--paper); font-size: 13px; }
+.foot .push { margin-left: auto; }
+.foot button { border: 0; }
+.foot button.primary { border: 1px solid var(--ink); }
+.big { font: 76px/0.9 var(--font-big); margin: 14px 0 10px; }
+/* The pixel font's % looks like an X. */
+.big small { font: 34px/1 var(--font-text); margin-left: 6px; }
+.line { margin: 0 0 18px; }
+.stack { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 6px; }
+.stack .primary { grid-column: 1 / -1; padding: 9px 12px; }
+.stack button { text-align: center; white-space: nowrap; padding-inline: 4px; }
+.side h3 { margin: 24px 0 4px; font-size: 13px; display: flex; justify-content: space-between; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li { display: flex; gap: 8px; align-items: baseline; padding: 5px 0; border-top: 1px solid var(--rule); }
+.rows .r { margin-left: auto; color: var(--ink-mid); white-space: nowrap; }
+.sq { width: 9px; height: 9px; flex: none; align-self: center; }
+.halo { text-shadow: 0 0 2px var(--paper), 0 0 5px var(--paper), 0 0 9px var(--paper), 0 0 14px var(--paper); }
+.tl { position: absolute; left: 24px; top: 20px; }
+.tr { position: absolute; right: 24px; top: 20px; text-align: right; }
+.tag { position: absolute; transform: translate(-50%, -50%); font-size: 12px; font-weight: 600; white-space: nowrap; }
+/* This round beside the usual: two bars on one scale. */
+.cmp { display: grid; grid-template-columns: 88px 1fr 40px; gap: 6px 10px; align-items: center; margin: 0 0 20px; font-size: 13px; }
+.cmp i { display: block; height: 10px; background: var(--ink-mid); }
+.cmp i.now { background: var(--ink); }
+.cmp span:nth-child(3n) { text-align: right; }
+
+/* choosing a game */
+.choose .side { display: flex; flex-direction: column; gap: 18px; }
+.choose .cap { margin: 0 0 6px; }
+.list button { display: flex; justify-content: space-between; width: 100%; border: 0; padding: 5px 8px; }
+.list button.pressed .n, .list button:hover .n { color: inherit; }
+.list .n { color: var(--ink-mid); }
+.choose .play { margin-top: auto; padding: 11px; text-align: center; }
+.links { display: flex; gap: 16px; font-size: 12px; color: var(--ink-mid); }
+.example { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); width: min(620px, 78%); }
+.example .frame { position: relative; aspect-ratio: 16 / 9; border: 1px solid var(--ink-mid); overflow: hidden; }
+.example .q { position: absolute; top: 10px; left: 0; right: 0; text-align: center; font-size: 17px; }
+.example h2 { margin: 0 0 12px; font-size: 22px; }
+.example ul { margin: 16px 0 0; padding: 0; list-style: none; }
+.example li { padding: 6px 0; border-top: 1px solid var(--rule); }
+.ready { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; gap: 14px; }
+.ready h2 { font: 76px/0.95 var(--font-big); margin: 0; }
+.ready p { margin: 0; font-size: 16px; }
+.ready button { padding: 13px 54px; font-size: 18px; margin-top: 10px; }
+.dim > canvas { opacity: 0.55; }
+.key { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.key i { width: 120px; height: 9px; background: linear-gradient(90deg, var(--excel-red), var(--excel-yellow), var(--excel-green)); }
+
+/* the start page */
+.title { font: 76px/0.95 var(--font-big); margin: 0 0 24px; font-weight: normal; }
+.bl { position: absolute; left: 28px; bottom: 70px; }
+.go { display: grid; justify-items: start; gap: 2px; }
+.go button { border: 0; font-size: 26px; line-height: 1.15; padding: 4px 8px 4px 0; }
+.go button small { font-size: 14px; color: var(--ink-mid); margin-left: 12px; }
+.go button:hover { background: none; color: var(--look-here); }
+.go .first { font-size: 34px; }
+.pick { position: absolute; left: 28px; bottom: 66px; right: 28px; display: flex; align-items: end; gap: 34px; }
+.pick .seg button { padding: 7px 12px; }
+.pick .primary { margin-left: auto; padding: 14px 44px; font-size: 18px; }
+.rail { position: absolute; inset: 0 auto 0 0; width: 190px; border-right: 1px solid var(--rule); padding: 22px 0; display: flex; flex-direction: column; }
+.rail b { font: 22px/1 var(--font-big); padding: 0 20px 26px; }
+.rail button { border: 0; font-size: 17px; padding: 8px 20px; }
+.rail .foot2 { margin-top: auto; padding: 0 20px; font-size: 12px; color: var(--ink-mid); line-height: 1.6; }
+.board { position: absolute; inset: 0 0 0 190px; padding: 26px 40px; overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 0 48px; align-content: start; }
+.board .cont { grid-column: 1 / -1; display: flex; align-items: center; gap: 24px; padding-bottom: 24px; border-bottom: 1px solid var(--rule); margin-bottom: 22px; }
+.board .cont h2 { font: 44px/1 var(--font-big); margin: 6px 0 0; }
+.board .cont .primary { margin-left: auto; padding: 12px 40px; font-size: 17px; }
+.board table { width: 100%; border-collapse: collapse; }
+.board td, .board th { padding: 8px 8px 8px 0; border-top: 1px solid var(--rule); text-align: right; font-weight: normal; }
+.board th { border: 0; color: var(--ink-mid); font-size: 12px; }
+.board td:first-child, .board th:first-child { text-align: left; }
+.board td button { border: 0; padding: 2px 6px; }
+.board .mini { height: 200px; margin-bottom: 14px; }

@@ -8,6 +8,9 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   to: the zoom of each area (`sketch/zoom.html`), how the other names look
   and read ("or Ivory Coast"), where the home map sits, Export's place and
   wording. See "Changes after a month of play".
+- **Three screens to pick from (2026-12-23):** `sketch/screens.html`: the
+  end screen, choosing a game (a friend took the preview for the game), and
+  the start page as a hub; A, B, and C each, made-up numbers. Mock-ups only.
 
 - **App icon (2026-11-27):** a line globe in ink on paper
   (`tools/build_icon.py` → `src-tauri/app-icon.png`, then `cargo tauri icon
