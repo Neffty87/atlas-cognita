@@ -424,6 +424,7 @@ button.check:hover:not(:disabled)::before { color: inherit; }
 #misses ul { list-style: none; padding: 0; margin: 0; }
 #misses li { display: flex; align-items: baseline; padding: 5px 0; border-top: 1px solid var(--rule); }
 #misses .tint-swatch { flex: none; }
+#end-remove { margin-top: 28px; color: var(--ink-mid); border-color: var(--rule); }
 #misses .note { margin-left: auto; padding-left: 12px; text-align: right; }
 .tint-swatch {
   display: inline-block; width: 10px; height: 10px;

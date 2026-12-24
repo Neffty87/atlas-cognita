@@ -1,0 +1,16 @@
+/* Mock-up only (sketch/side-menu.html). */
+body { display: flex; flex-direction: column; height: 100vh; margin: 0; overflow: hidden; }
+header { flex: none; display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 8px 14px 10px; border-bottom: 1px solid var(--ink-mid); }
+header h2 { margin: 0 0 6px; }
+.cards { display: flex; align-items: stretch; gap: 6px; }
+.card { display: grid; gap: 5px; padding: 6px 7px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); text-align: left; font-size: 12px; align-content: space-between; }
+.card:hover:not(:disabled) { background: var(--paper); color: var(--ink); border-color: var(--ink); }
+.card.on, .card.on:hover:not(:disabled) { border-color: var(--look-here); box-shadow: inset 0 0 0 1px var(--look-here); }
+.icons { display: flex; gap: 5px; height: 24px; align-items: center; }
+.icons svg { width: 22px; height: 22px; }
+.sizes-pic { display: flex; align-items: center; height: 24px; }
+.sizes-pic i { display: block; height: 24px; border: 1px solid var(--ink-mid); }
+.mouse-pic { position: relative; width: 108px; height: 46px; background: var(--map-land-hover); overflow: hidden; }
+.mouse-pic .tag { position: absolute; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); padding: 3px 8px; font: 600 13px/1.3 var(--font-text); }
+.mouse-pic .ptr { position: absolute; left: 8px; top: 2px; }
+#live { flex: 1; min-height: 0; width: 100%; border: 0; }

@@ -12,8 +12,11 @@ the working record. State here is dated; re-verify before relying on it.
   Ctrl keys everywhere; the % counts a miss at once; home map centred;
   export (`src/export.js`). Then, picked from mock-ups: the end screen, the
   mid-round example beside the menu, the side menu on every page, and a
-  settings page ("Round 3 verdict, built"). The desktop app hasn't been
-  rebuilt with these.
+  settings page ("Round 3 verdict, built"); a round can be
+  removed from the history on the end screen (a `remove` line). The desktop
+  app hasn't been rebuilt with these. **Keep explanations out of the
+  screens** (Tyler): labels only, unless something can't be understood
+  without a sentence.
 
 - **Stage 1 is built and verified**; Tyler is playing it. Do not
   start Stage 2 without his go-ahead.

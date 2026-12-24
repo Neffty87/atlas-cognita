@@ -65,6 +65,12 @@ def main(path, qtype='locate', set_id=None, layer='location'):
         uniq.append(d)
     lines = uniq
 
+    # a round removed on the end screen is left out; the latest line wins
+    gone = {}
+    for d in sorted((d for d in lines if d.get('type') == 'remove'), key=lambda d: (d['ts'], d.get('seq') or 0)):
+        gone[(d['session'], d['round'])] = d.get('value') is not False
+    lines = [d for d in lines if not gone.get((d.get('session'), d.get('round')))]
+
     # the stats page shows one quiz (layer) at a time, click answers (qtype
     # "locate"), typed ones ("name") or both
     def keep(d):

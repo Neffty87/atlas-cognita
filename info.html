@@ -35,11 +35,10 @@
       <div>
         <figure>
           <svg id="projection" viewBox="0 0 640 320" role="img" aria-label="The world on the Equal Earth projection, with circles of equal size on the ground"></svg>
-          <figcaption>Equal Earth, centred on 10°E. Every blue circle covers the same area on the ground, and on the map too.</figcaption>
+          <figcaption><b>Equal Earth</b> (Bojan Šavrič, Tom Patterson and Bernhard Jenny, 2018) is an equal-area projection:
+            countries keep their true sizes against each other. That bends their shapes, so it was drawn to look like the
+            familiar Robinson map. The blue circles are all the same size on the ground.</figcaption>
         </figure>
-        <p><b>Equal Earth</b> (Bojan Šavrič, Tom Patterson and Bernhard Jenny, 2018) is an equal-area projection:
-          countries keep their true sizes against each other, so Greenland is not as big as Africa.
-          Each region is the same projection turned to its own centre and fitted to the window.</p>
       </div>
     </section>
 
@@ -58,16 +57,16 @@
       <h2 class="caption">Built with</h2>
       <dl>
         <dt>Drawing</dt><dd><a href="https://d3js.org/" target="_blank" rel="noopener">D3</a> 7.9 (ISC licence)</dd>
-        <dt>Type</dt><dd>Silkscreen and VT323 (SIL Open Font License), Cascadia Mono</dd>
+        <dt>Type</dt><dd>Silkscreen (SIL Open Font License), Cascadia Mono</dd>
         <dt>Colours</dt><dd><a href="https://www.radix-ui.com/colors" target="_blank" rel="noopener">Radix Colors</a> (MIT); Excel's red, yellow and green for Recall</dd>
-        <dt>Running</dt><dd>A small Python server on this computer; no accounts, nothing sent anywhere</dd>
+        <dt>Running</dt><dd><a href="https://tauri.app/" target="_blank" rel="noopener">Tauri</a> 2 (MIT or Apache 2.0), as a desktop app; no accounts, nothing sent anywhere</dd>
       </dl>
     </section>
 
     <section>
       <h2 class="caption">Your data</h2>
-      <p>Answers are saved to <code>log/clicks.jsonl</code> in the game's folder, one line per click.
-        <b>Pause tracking</b> in Settings plays rounds without saving them.</p>
+      <p>The app saves your answers on this computer, in <code id="log-path">%APPDATA%\com.atlas-cognita.game\clicks.jsonl</code>.
+        Flags rounds aren't saved yet.</p>
     </section>
 
     <section>

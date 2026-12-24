@@ -33,6 +33,7 @@ const N = {
   states: placesInScope(us, us.scopes[0].id).filter((p) => p.id !== 'US-DC').length,   // D.C. is named on its own
   lakes: world.lakes?.features.length ?? 0,
 };
+if (/Mac/.test(navigator.platform)) document.querySelector('#log-path').textContent = '~/Library/Application Support/com.atlas-cognita.game/clicks.jsonl';
 for (const el of document.querySelectorAll('[data-n]')) el.textContent = N[el.dataset.n];
 
 // The figure: Equal Earth with Tissot's circles (all the same size on the

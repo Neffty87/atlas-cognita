@@ -13,6 +13,12 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   (`ASKED` in `src/example.js`), the names of the facts under the example
   (Tries, Map, Shown, ...), "Asked" in the colour key, the settings page's
   words and order.
+- **Symbols, menu size, mouse and label (2026-12-23):** to pick on
+  `sketch/side-menu.html`.
+- **Leaving a round midway (2026-12-23):** Tyler is considering not saving
+  it. In the playtest log 19 of 144 rounds were left, 308 of 5,825 answers.
+  Not changed.
+- **Explanations on the Stats page (2026-12-23):** which notes to cut.
 - **End screen (2026-12-23):** built (option A). Placeholders: "Right, but
   mixed up", what was answered instead beside each miss.
 
@@ -837,6 +843,8 @@ is written. Everything else is a reading rule, to live in `src/history.js`.
 2. A missing `type` means `answer`; skip unknown types.
 3. v1 modes: normal (or missing) = easy, hard = normal (`MODE_IN_V1`).
 4. An `undo` drops the answer with the same session and `seq` = `of_seq`.
+   A `remove` line (2026-12-23) leaves its whole round out; the latest one
+   wins (`value: false` puts it back).
 5. v1 `mark` lines: latest wins; a right answer marked as a guess is a
    failure.
 6. An ask = the answer lines for one target in one round, in `seq` (or
@@ -3562,3 +3570,22 @@ The mock-ups `sketch/screens-2.*`, `screens-3.*`, `settings.*`, and
 example, which loads the page twice): it queued only five. Of 300 requests in
 bursts of 60, 109 were refused; with a queue of 128, none. Only the browser
 versions (play.bat, playtest.bat, tests) use that server, not the app.
+
+### After trying round 3 (Tyler, 2026-12-23)
+
+- **Too much subtext**, "a running theme throughout this project, where you
+  have provided information about things that just don't need an explanation".
+  The settings page has none now. Rule for new screens: a label only; add a
+  sentence only when the thing can't be understood without it.
+- Settings: "Keys" is "Shortcuts"; the example is Oceania, which has island
+  panels, so that switch shows.
+- **Remove from history**, at the foot of the end screen. The log stays
+  append-only: it writes a `remove` line, readers leave the round out, and the
+  same button puts it back. The Full log export still holds the lines.
+- **Info** speaks for the app: Tauri, not the Python server; where the app
+  keeps the answers; flags aren't saved; VT323 is no longer used. One caption
+  under the map. Equal Earth doesn't preserve shape (no equal-area map does);
+  it was modelled on the Robinson map's look, so the caption says that
+  (Wikipedia, "Equal Earth projection"; equal-earth.com refused the request).
+- The mouse over its label happens only in the example, whose drawn pointer is
+  28 x 38 px. Tyler's own is the standard Windows arrow, which clears the label.

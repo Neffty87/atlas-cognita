@@ -90,6 +90,9 @@ Every answer is saved as a line in `clicks.jsonl`, on your computer only:
 - **Windows:** `%APPDATA%\com.atlas-cognita.game\clicks.jsonl`
 - **Mac:** `~/Library/Application Support/com.atlas-cognita.game/clicks.jsonl`
 
+**Remove from history**, at the bottom of the end screen, leaves that round
+out of your stats (the button puts it back too).
+
 Back that file up if you care about your history; uninstalling the app
 leaves it alone. Settings (theme, toggles, last pick) are kept by the app
 separately.

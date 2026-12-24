@@ -427,6 +427,7 @@ function startRound(scopeId, targets = null, roundMode = mode, roundQtype = qtyp
     replay: Boolean(targets),  // only "Replay misses" passes its own places
   });
   round.pins = {};
+  round.saved = [];   // its lines sent to the log
   round.chosen = {};  // capitals: target id -> the number of the capital named for it
   // Flags, Click: the grid holds every flag in the region (a replay too, so
   // the misses aren't found by elimination), shuffled apart from the queue
@@ -511,7 +512,30 @@ function logEvent(ev) {
 // Every log line goes through here: a paused layer's lines, and every line
 // while tracking is paused, are dropped.
 function save(line) {
-  if (!EXAMPLE && !unsaved(line.layer)) store.save(line);
+  if (EXAMPLE || unsaved(line.layer)) return;
+  if (round) round.saved.push(line);
+  store.save(line);
+}
+
+// The end screen's "Remove from history": the log is append-only, so the
+// round gets a `remove` line and readers leave it out (history.js); putting
+// it back is another. Tracking paused since then doesn't stop either. What
+// was first asked today in this round no longer was.
+function removeRound(gone) {
+  store.save({ ...lineBase('remove'), value: gone });
+  round.removed = gone;
+  for (const l of round.saved) {
+    if (!l.first_today) continue;
+    const key = askKey(l.set, l.layer, l.qtype, l.target);
+    if (gone) seenToday.delete(key); else seenToday.add(key);
+  }
+  renderRemove();
+}
+function renderRemove() {
+  const b = $('#end-remove');
+  b.hidden = !round.saved.length;
+  b.textContent = round.removed ? TEXT.endPutBack : TEXT.endRemove;
+  b.onclick = () => removeRound(!round.removed);
 }
 
 // Colour answered places by how they came out. In easy mode they're all
@@ -1142,6 +1166,7 @@ function renderEnd() {
   $('#end-stats').onclick = () => openStats(
     { set: round.set, layer: roundLayer(), qtype: round.question.id, scope: round.scope, mode: round.mode });
   $('#end-note').hidden = true;
+  renderRemove();
   $('#again').onclick = () => startRound(round.scope, null, round.mode, round.question.id, roundLayer());
 }
 

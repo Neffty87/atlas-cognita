@@ -853,6 +853,32 @@ group('settings: the page, and the game following it', () => {
     eq(lines.map((l) => [l.type, l.clicked]), [['answer', null]]);
     geo.showMenu();
   });
+  test('the end screen: Remove from history writes one line, Put back another; nothing to remove when nothing was saved', async () => {
+    const geo = game.contentWindow.geo;
+    const lines = [];
+    geo.store.save = (line) => { lines.push(line); };
+    const play = () => {
+      geo.startRound('europe', geo.set.places.filter((p) => p.id === 'FRA'), 'normal', 'name', 'location');
+      G('#answer').value = 'France';
+      G('#answer').dispatchEvent(new (game.contentWindow.KeyboardEvent)('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      eq(game.contentDocument.body.dataset.screen, 'end');
+    };
+    play();
+    const b = G('#end-remove'), first = b.textContent;
+    b.click();
+    ok(b.textContent !== first, 'the button does not say it can be put back');
+    b.click();
+    eq(b.textContent, first);
+    eq(lines.map((l) => [l.type, l.value, l.round === lines[0].round]), [['answer', undefined, true], ['remove', true, true], ['remove', false, true]]);
+    geo.showMenu();
+    P('[data-toggle="trackingPaused"]').click();
+    await until(() => !G('#menu-unsaved').hidden, 'the game did not hear of it');
+    play();
+    eq(b.hidden, true);
+    geo.showMenu();
+    P('[data-toggle="trackingPaused"]').click();
+    await until(() => G('#menu-unsaved').hidden, 'the game did not hear of it');
+  });
   test('the settings are remembered after a reload; Reset puts the defaults back', async () => {
     try {
       await openPage();
@@ -1205,6 +1231,14 @@ group('history: reading the log', () => {
     eq(a.clicks.length, 1);
     eq(a.result, 1);
     ok(a.firstTry);
+  });
+  test('a removed round is left out whole, its undos too; put back, it counts again; other rounds and sessions stay', () => {
+    const lines = [wrongLine({ target: 'FRA', round: 'r-1' }), logLine({ target: 'DEU', round: 'r-1' }), logLine({ target: 'ITA', round: 'r-2' }),
+                   logLine({ target: 'ESP', round: 'r-1', session: 's-b' }), logLine({ type: 'remove', value: true, round: 'r-1', target: undefined })];
+    const r = readLog(lines);
+    eq([r.asks.map((a) => a.target).sort(), r.rounds.length, r.counts.removed, r.counts.skipped], [['ESP', 'ITA'], 2, 2, 0]);
+    const back = readLog([...lines, logLine({ type: 'remove', value: false, round: 'r-1', target: undefined })]);
+    eq([back.asks.length, back.rounds.length], [4, 3]);
   });
   test('v1 guess marks: the latest wins, and a right answer marked a guess is a failure', () => {
     const ans = v1Line({ target: 'FRA' });
@@ -3494,6 +3528,7 @@ group('home page', () => {
     $f('#answer').value = 'France';
     $f('#answer').dispatchEvent(new (W().KeyboardEvent)('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
     eq([doc().body.dataset.screen, shown(), left()], ['end', true, 56]);
+    eq($f('#end-remove').hidden, false);
     side('play').click();
     eq(doc().body.dataset.screen, 'menu');
     side('home').click();

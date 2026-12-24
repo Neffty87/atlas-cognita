@@ -41,6 +41,8 @@ export const TEXT = {
   endMissed: 'Missed',
   endTry: (n) => (n === 2 ? '2nd try' : '3rd try'),
   endMixed: 'Right, but mixed up',
+  endRemove: 'Remove from history',
+  endPutBack: 'Put back in history',
   // The other names that count (Tyler, 2026-12-23), beside the shown answer
   // and in the end screen's list: "or Ivory Coast".
   also: (names) => names.slice(0, 2).map((n) => `or ${n}`).join(' '),   // two at most: the Congo has five

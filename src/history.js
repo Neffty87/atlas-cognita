@@ -35,7 +35,7 @@
 
 import { MODES, MODE_IN_V1, modeRules } from './game.js';
 
-const KNOWN = new Set(['answer', 'undo', 'mark', 'place']);
+const KNOWN = new Set(['answer', 'undo', 'mark', 'place', 'remove']);
 
 // What answers a target: its own id, or (a capital) its country's
 // (capitals' target ids are the country's, or "ZAF~cape-town": sets.js).
@@ -89,7 +89,7 @@ function order(a, b) {
 }
 
 export function readLog(raw, { scopeSizes = null, dayStartHour = 0 } = {}) {
-  const counts = { lines: raw.length, skipped: 0, repeats: 0, undone: 0 };
+  const counts = { lines: raw.length, skipped: 0, repeats: 0, undone: 0, removed: 0 };
 
   // 1. Clean lines: known types only, each once, with a time.
   const seen = new Set();
@@ -104,6 +104,17 @@ export function readLog(raw, { scopeSizes = null, dayStartHour = 0 } = {}) {
     lines.push({ ...l, type, time, index, mode: modeOf(l) });
   });
   lines.sort(order);
+
+  // A round removed from the history (the end screen) is left out whole; the
+  // latest `remove` line wins, as it can be put back.
+  const removed = new Map();
+  for (const l of lines) if (l.type === 'remove') removed.set(`${l.session}|${l.round}`, l.value !== false);
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const l = lines[i];
+    if (!removed.get(`${l.session}|${l.round}`)) continue;
+    if (l.type === 'answer') counts.removed += 1;
+    lines.splice(i, 1);
+  }
 
   // 2. Undos take back the answer they point at; v1 guess marks, latest wins.
   const undone = new Set(lines.filter((l) => l.type === 'undo').map((l) => `${l.session}|${l.of_seq}`));

@@ -77,5 +77,5 @@ addEventListener('pageshow', (e) => { if (e.persisted) reload(); });
 mountSide('settings');
 applySettings(view);
 sync();
-// Easy keeps every answer, so all the colours show.
-createExample($('#shot')).show({ set: 'world', scope: 'europe', layer: 'location', qtype: 'locate', mode: 'easy' });
+// Easy keeps every answer, so all the colours show; Oceania has the island panels.
+createExample($('#shot')).show({ set: 'world', scope: 'oceania', layer: 'location', qtype: 'locate', mode: 'easy' });
