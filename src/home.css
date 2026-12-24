@@ -57,6 +57,8 @@ a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* ===== Info ===== */
 
 body.info-page { overflow: auto; }
+/* At its end the page just stops: no stretch and spring back (Tyler, 2026-12-23). */
+html:has(> body.info-page), body.info-page { overscroll-behavior: none; }
 .info { max-width: 1080px; margin: 0 auto; padding: 40px 28px 64px; }
 .info h1 { font: 64px/1 var(--font-big); margin: 0 0 32px; font-weight: normal; }
 .info section {

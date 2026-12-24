@@ -114,7 +114,11 @@ body[data-screen="game"] > #side { display: none; }
 #row { flex: 1; min-height: 0; display: flex; }
 #mapwrap { position: relative; flex: 1; min-width: 0; overflow: hidden; }
 #map { position: absolute; inset: 0; }
-svg.map { display: block; position: absolute; inset: 0; user-select: none; }
+svg.map { display: block; position: absolute; user-select: none; }
+/* Two pictures (map.js): the land, and over it the dots, points and pins, which
+   let the mouse through between them. */
+svg.map-marks { inset: 0; }
+svg.map-marks > g { pointer-events: auto; }
 .sphere { fill: var(--map-sea); }
 .graticule {
   fill: none;

@@ -874,13 +874,15 @@ group('settings: the page, and the game following it', () => {
     b.click();
     eq(b.textContent, first);
     eq(lines.map((l) => [l.type, l.value, l.round === lines[0].round]), [['answer', undefined, true], ['remove', true, true], ['remove', false, true]]);
-    // Exit without saving: only while paused, once something was saved.
+    // Exit without saving: always there while paused; with nothing saved it writes nothing.
     lines.length = 0;
     geo.startRound('europe', null, 'easy', 'locate', 'location');
     const out = G('#quit-unsaved');
     G('#pause').click();
-    eq([G('#quit').hidden, out.hidden], [false, true]);
-    G('#pause').click();
+    eq([G('#quit').hidden, out.hidden], [false, false]);
+    out.click();
+    eq([game.contentDocument.body.dataset.screen, lines.length], ['menu', 0]);
+    geo.startRound('europe', null, 'easy', 'locate', 'location');
     G('#idk').click();
     eq(out.hidden, true);
     G('#pause').click();
@@ -892,6 +894,13 @@ group('settings: the page, and the game following it', () => {
     await until(() => !G('#menu-unsaved').hidden, 'the game did not hear of it');
     play();
     eq(b.hidden, true);
+    lines.length = 0;
+    geo.startRound('europe', null, 'easy', 'locate', 'location');   // not saved at all: offered too
+    G('#idk').click();
+    G('#pause').click();
+    eq(out.hidden, false);
+    out.click();
+    eq([game.contentDocument.body.dataset.screen, lines.length], ['menu', 0]);
     geo.showMenu();
     P('[data-toggle="trackingPaused"]').click();
     await until(() => G('#menu-unsaved').hidden, 'the game did not hear of it');
@@ -3580,6 +3589,76 @@ group('export (2026-12-23)', () => {
     let sent = null;
     const said = await saveFile('a.csv', 'x', { invoke: async (cmd, args) => { sent = [cmd, args]; return 'C:/Downloads/a.csv'; } });
     eq([sent, said], [['export_save', { name: 'a.csv', text: 'x' }], 'Saved C:/Downloads/a.csv']);
+  });
+});
+
+group('smooth zooming (2026-12-23): the land is a picture, moved during a zoom and painted when it ends', () => {
+  let stage = null, map = null;
+  const land = () => stage.querySelector('.map-land'), root = () => stage.querySelector('.map-root');
+  const paintedAt = () => stage.querySelector('.zoom-layer').getAttribute('transform');
+  const at = (lonLat) => { const r = stage.getBoundingClientRect(), [x, y] = map.project(lonLat); return { clientX: r.left + x, clientY: r.top + y }; };
+  const wheel = (deltaY, spot, more = {}) => {
+    const e = new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true, ...at(spot), ...more });
+    root().dispatchEvent(e);
+    return e;
+  };
+  const ended = () => new Promise((done) => { let once = false; map.onZoomEnd(() => { if (!once) { once = true; done(); } }); });
+  // Where the land is drawn on screen, by the browser's own reckoning.
+  const drawnBox = (id) => { const r = stage.querySelector(`.areas [data-id="${id}"]`).getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; };
+  const same = (a, b, what) => ok(a.every((v, i) => Math.abs(v - b[i]) < 0.6), `${what}: ${a.map((v) => v.toFixed(1))} and ${b.map((v) => v.toFixed(1))}`);
+  const PARIS = [2.35, 48.86];
+
+  test('set up a map that zooms', () => {
+    stage = document.createElement('div');
+    stage.style.cssText = 'position:fixed;left:0;top:0;width:900px;height:500px;z-index:9';   // on screen: elementFromPoint needs it
+    document.body.append(stage);
+    map = createMap(stage, { places: world.places, shapes: world.shapes });
+    map.setView(world.scopes[0]);
+    map.setZoomable(true);
+  });
+  test('a wheel or trackpad zoom moves the picture; it is painted once, at the end, in the same spot', async () => {
+    const before = paintedAt(), end = ended();
+    for (let i = 0; i < 10; i++) wheel(-20, PARIS);
+    wheel(-3, PARIS, { ctrlKey: true });   // a pinch comes as Ctrl + wheel
+    ok(map.k > 1.3, 'it did not zoom: ' + map.k);
+    eq(paintedAt(), before);
+    ok(land().style.transform, 'the picture did not move');
+    const moved = drawnBox('FRA');
+    await end;
+    eq(land().style.transform, '');
+    ok(paintedAt() !== before, 'the land was not painted at the end');
+    same(moved, drawnBox('FRA'), 'France, moved and painted');
+  });
+  test('stretched too far, or short of an edge, it is painted before the end', async () => {
+    map.resetZoom();
+    const end = ended(), before = paintedAt();
+    for (let i = 0; i < 12; i++) wheel(-100, PARIS);   // over 3x
+    ok(paintedAt() !== before, 'still the first picture at ' + map.k);
+    await end;
+    map.zoomAt(PARIS, 8);
+    const out = ended();
+    for (let i = 0; i < 20; i++) {
+      wheel(60, PARIS);
+      const r = land().getBoundingClientRect(), s = stage.getBoundingClientRect();
+      ok(r.left <= s.left + 1 && r.top <= s.top + 1 && r.right >= s.right - 1 && r.bottom >= s.bottom - 1, 'a bare edge at ' + map.k);
+    }
+    await out;
+  });
+  test('a click while the zoom is still settling counts as the country there', async () => {
+    map.zoomAt(PARIS, 4);
+    const got = [], end = ended();
+    map.onClick((id) => got.push(id));
+    wheel(-20, PARIS);
+    const spot = at(PARIS);
+    document.elementFromPoint(spot.clientX, spot.clientY).dispatchEvent(new MouseEvent('click', { bubbles: true, ...spot }));
+    eq(got, ['FRA']);
+    await end;
+  });
+  test('a pinch never zooms the page, even when the map can zoom no further', () => {
+    map.resetZoom();
+    ok(wheel(50, PARIS, { ctrlKey: true }).defaultPrevented, 'the browser would zoom the page');
+    eq(map.k, 1);
+    stage.remove();
   });
 });
 

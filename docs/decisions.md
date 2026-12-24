@@ -3610,3 +3610,33 @@ versions (play.bat, playtest.bat, tests) use that server, not the app.
 **Defaults (Tyler, 2026-12-23):** country outlines, latitude labels, and
 longitude labels are off for anyone who hasn't saved settings, and after
 Reset; saved settings stay as they are. "Numbers" is "labels" on the page.
+
+### Zooming made smooth (2026-12-23)
+
+Tyler: zoom was all right in the browser but "basically unusable" in the app,
+and he'll mostly use a trackpad. Measured in a test copy of the app (World,
+Click Easy, 1440 x 830 at 2x, 120 Hz):
+
+- **Cause:** every step of a zoom painted the whole land again, about 100 ms
+  on the graphics chip, nearly all of it the outlines (without them, 8 ms).
+  The game's own code was 2 ms of it. A mouse wheel sends a step now and then; a
+  trackpad sends 60 or more a second, so they queued up: the map ran 1 s
+  behind a swipe and 2 s behind a pinch.
+- **Tried and dropped:** simpler outlines (50-80 ms), leaving out islets under
+  2 px (no gain), one path for all outlines (slower), hiding what is off
+  screen (no gain).
+- **Now:** the land is a picture that is moved and stretched while the
+  fingers move and painted sharp when they stop (0.15 s after the last step),
+  or on the way when it is stretched past 3x, shrunk past half, or would
+  leave an edge bare. It looks slightly soft while zooming in.
+- The degree labels aren't worked out while both are off.
+- The gestures are as they were: two fingers up and down, a pinch, or the
+  wheel zoom; a drag moves.
+
+### Exit without saving always there; no stretch at the page's end (Tyler, 2026-12-23)
+
+- **Exit without saving** shows whenever a round is paused. It was hidden
+  while nothing had been saved, which with Pause tracking on is the whole
+  round, and looked like a fault. With nothing saved it writes nothing.
+- **Info and Settings stop at their ends**, without the web view's stretch
+  and spring back (`overscroll-behavior: none`, home.css).

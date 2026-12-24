@@ -369,6 +369,8 @@ addEventListener('pageshow', (e) => { if (e.persisted && map) readSettings(); })
 // ----- degrees along the edges, and the lat/long under the mouse -----
 
 function redrawTicks() {
+  placeBoard();
+  if (!view.latLabels && !view.lonLabels) return;   // hidden (app.css): this runs at every step of a zoom
   const hud = $('#hud-tl');
   const top = $('#hud').hidden ? 14 : hud.offsetTop + hud.offsetHeight + 6;
   // No latitude labels where an island panel covers the left edge.
@@ -378,7 +380,6 @@ function redrawTicks() {
     .filter((r) => r.left - m.left < 40)
     .map((r) => [r.top - m.top, r.bottom - m.top]);
   drawTicks($('#ticks'), map, { top, leftGaps });
-  placeBoard();
 }
 
 // The flag board starts below the question and the progress.
@@ -998,7 +999,7 @@ function setPaused(on) {
   document.body.toggleAttribute('data-paused', on);
   $('#paused').hidden = !on;
   $('#quit').hidden = !on;
-  $('#quit-unsaved').hidden = !on || !round.saved.length;   // nothing saved: the same as Exit
+  $('#quit-unsaved').hidden = !on;   // always offered, even with nothing saved yet, when it does what Exit does (Tyler, 2026-12-23)
   $('#undo').hidden = on;
   $('#idk').hidden = on;
   const b = $('#pause');
@@ -1308,7 +1309,7 @@ async function boot() {
   $('#undo').onclick = onUndo;
   $('#pause').onclick = onPause;
   $('#quit').onclick = showMenu;
-  $('#quit-unsaved').onclick = () => { removeRound(true); showMenu(); };
+  $('#quit-unsaved').onclick = () => { if (round.saved.length) removeRound(true); showMenu(); };
   $('#panels-toggle').onclick = () => setPanelsOn(!panelsOn);
   $('#panels').addEventListener('mouseleave', () => { $('#cursor-box').hidden = true; });
   $('#to-menu').onclick = showMenu;

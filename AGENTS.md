@@ -13,10 +13,18 @@ the working record. State here is dated; re-verify before relying on it.
   export (`src/export.js`). Then, picked from mock-ups: the end screen, the
   mid-round example beside the menu, the side menu on every page, and a
   settings page ("Round 3 verdict, built"); a round can be
-  removed from the history on the end screen (a `remove` line). The desktop
-  app hasn't been rebuilt with these. **Keep explanations out of the
+  removed from the history on the end screen (a `remove` line). Installer
+  built with all of it 2026-12-23 (still 0.1.0, not released). **Keep explanations out of the
   screens** (Tyler): labels only, unless something can't be understood
   without a sentence.
+- **2026-12-23: zooming made smooth** (`docs/decisions.md`, "Zooming made
+  smooth"). In the app the land was painted again at every step of a zoom
+  (about 100 ms each, nearly all of it the outlines, on the graphics chip).
+  `map.js` now has two pictures in `.map-root`: `.map-land` (moved and
+  stretched by CSS during a gesture, painted at its end: `moveLand`,
+  `paintLand`) and `.map-marks` (dots, points, pins). **Don't change the
+  land's look or the order of its paths during a zoom**: any such change
+  paints it again.
 
 - **Stage 1 is built and verified**; Tyler is playing it. Do not
   start Stage 2 without his go-ahead.
@@ -785,6 +793,12 @@ with a script.
   and use the DevTools protocol, but never save test lines there (or copy
   the file aside first and put it back). Commits use
   `272967116+Neffty87@users.noreply.github.com` (repo config).
+- **Timing the app itself:** build a copy with another `identifier` (its own
+  data folder, so never Tyler's log), `cargo tauri build --no-bundle --config
+  <file>` with `CARGO_TARGET_DIR` under `.cache/`; start it with the DevTools
+  port as above and send `Input.dispatchMouseEvent` wheel events (a pinch is
+  Ctrl + wheel). A script timing in the page misses the graphics chip's
+  work; time the frames, or take a trace.
 - **Port 5180 is Tyler's** (play.bat, real log). Claude's `atlas-cognita`
   config in `.claude/launch.json` runs on **5181 with a scratch log**
   (`--log .cache/preview-log.jsonl`). Never point a Claude-run server at

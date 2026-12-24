@@ -25,6 +25,16 @@
 // Points nearly on top of each other on screen are nudged apart
 // (spreadPoints), just enough that both show; overlapping is fine. A point
 // moved further than a dot's width gets a hairline (.leader) home.
+//
+// Zooming and dragging (2026-12-23). Painting the land is slow: its outlines
+// alone take a graphics chip about 90 ms on a sharp screen, so painting it at
+// every step of a zoom made the app run at 9 frames a second and fall
+// seconds behind a trackpad. So the land is a picture of its own
+// (.map-land), painted a bit past the window's edges; while a zoom or drag is
+// going on the picture is only moved and stretched, and it is painted
+// again, sharp, when the zoom ends (moveLand, paintLand). Dots, points and
+// pins are few and keep their size on screen: they are on a second picture on
+// top (.map-marks), redrawn at every step.
 
 export const MAP_SETTINGS = {
   dotBelowPx: 10,      // an area whose size (square root of its area) is below this gets a dot
@@ -41,6 +51,8 @@ export const MAP_SETTINGS = {
                        // just enough to show there are two; overlap is fine (Tyler, 2026-11-27: 8 was too much, 3 too little)
   padding: 16,         // space around a fitted view, in pixels
   clickSlopPx: 4,      // a drag shorter than this still counts as a click
+  overscan: 0.5,       // how far past each edge the land is painted, as a part of the window's size, so a drag has land to show
+  stretch: [0.5, 3],   // the land's picture is stretched between these during a zoom; past them it's painted again
   // Marks that draw an outline (in the stylesheets), lowest first: a place
   // with one is drawn over its neighbours so the whole outline shows.
   outlineClasses: ['tint-1', 'tint-2', 'tint-3', 'tint-miss', 'wrong', 'partner', 'asked', 'reveal', 'selected'],
@@ -64,8 +76,13 @@ export function createMap(container, { places, shapes, lakes = null, settings = 
   const zoomListeners = []; // called after every redraw: zoom, drag, resize, new view
   const endListeners = [];  // called when a zoom or drag has finished (or a view was set)
 
-  const svg = d3.select(container).append('svg').attr('class', 'map');
-  const zoomLayer = svg.append('g').attr('class', 'zoom-layer');
+  // root takes the mouse for both pictures: the land, and the marks over it.
+  const root = d3.select(container).append('div').attr('class', 'map-root')
+    .style('position', 'absolute').style('inset', '0').style('overflow', 'hidden');
+  const land = root.append('svg').attr('class', 'map map-land').style('position', 'absolute');
+  const svg = root.append('svg').attr('class', 'map map-marks').style('position', 'absolute')
+    .style('pointer-events', 'none');   // the mouse goes through, except on a mark (app.css)
+  const zoomLayer = land.append('g').attr('class', 'zoom-layer');
   const sphere = zoomLayer.append('path').attr('class', 'sphere');
   const graticule = zoomLayer.append('path').attr('class', 'graticule'); // shown only if the look gives it a colour
   const areaLayer = zoomLayer.append('g').attr('class', 'areas');
@@ -113,19 +130,77 @@ export function createMap(container, { places, shapes, lakes = null, settings = 
     .clickDistance(settings.clickSlopPx)
     .on('zoom', (event) => {
       transform = event.transform;
-      zoomLayer.attr('transform', transform);
+      moveLand();
+      if (event.sourceEvent?.type === 'wheel') setMoving(true);
       drawDots();
       drawPoints();
       drawPin();
       placeRipples();
       for (const fn of zoomListeners) fn(transform);
     })
-    .on('end', () => { for (const fn of endListeners) fn(transform); });
+    .on('end', () => {
+      paintLand();
+      setMoving(false);
+      for (const fn of endListeners) fn(transform);
+    });
   let zoomable = false;
 
-  svg.on('click', (event) => {
-    const id = idOf(event.target);
-    const xy = d3.pointer(event, svg.node());
+  // ----- the land's picture -----
+
+  let painted = null;   // the transform the land was last painted at (null: its shapes changed since)
+  let margin = [0, 0];  // how far past the window it is painted, in pixels
+
+  function paintLand() {
+    if (painted === transform) return;
+    painted = transform;
+    zoomLayer.attr('transform', transform);
+    land.style('transform', null);
+  }
+
+  // Show the land at the current transform by moving the picture there is, or
+  // by painting it if that one is stretched too far or doesn't reach.
+  function moveLand() {
+    if (!painted) return paintLand();
+    const s = transform.k / painted.k;
+    const x = transform.x - s * painted.x, y = transform.y - s * painted.y;
+    const [least, most] = settings.stretch ?? MAP_SETTINGS.stretch;
+    const [mx, my] = margin;
+    const reaches = x - s * mx <= 0 && y - s * my <= 0 && x + s * (width + mx) >= width && y + s * (height + my) >= height;
+    if (s < least || s > most || !reaches) return paintLand();
+    land.style('transform', `translate(${x}px, ${y}px) scale(${s})`);
+  }
+
+  // The land's svg is as big as the window plus its margin, and its
+  // coordinates are the window's, so everything above works in screen pixels.
+  function sizeLand() {
+    const part = zoomable ? settings.overscan ?? MAP_SETTINGS.overscan : 0;
+    margin = [Math.round(width * part), Math.round(height * part)];
+    const [mx, my] = margin, w = width + 2 * mx, h = height + 2 * my;
+    land.attr('width', w).attr('height', h).attr('viewBox', `${-mx} ${-my} ${w} ${h}`)
+      .style('left', -mx + 'px').style('top', -my + 'px')
+      .style('transform-origin', `${mx}px ${my}px`)
+      .style('will-change', zoomable ? 'transform' : null);
+  }
+
+  // While the wheel or trackpad zooms, countries slide under a still pointer:
+  // the land ignores it, or each one it passes would light up
+  // and have the land painted again. A drag carries the land with the
+  // pointer, so it needs nothing.
+  let moving = false;
+  function setMoving(on) {
+    if (moving === on) return;
+    moving = on;
+    land.style('pointer-events', on ? 'none' : null);
+  }
+
+  root.on('click', (event) => {
+    let target = event.target;
+    if (target === root.node()) {   // clicked while the land ignored the pointer: see what is there
+      setMoving(false);
+      target = document.elementFromPoint(event.clientX, event.clientY);
+    }
+    const id = idOf(target);
+    const xy = d3.pointer(event, root.node());
     for (const fn of listeners) fn(id, event, xy);
   });
 
@@ -143,6 +218,7 @@ export function createMap(container, { places, shapes, lakes = null, settings = 
     width = Math.max(1, Math.round(r.width));
     height = Math.max(1, Math.round(r.height));
     svg.attr('width', width).attr('height', height).attr('viewBox', `0 0 ${width} ${height}`);
+    sizeLand();
   }
 
   // Points along the edge of a lon/lat box, so the box can be fitted after projecting.
@@ -185,7 +261,8 @@ export function createMap(container, { places, shapes, lakes = null, settings = 
       base.set(f.id, { x: xy[0], y: xy[1], size: Math.sqrt(Math.abs(path.area(f))) });
     }
     zoom.extent([[0, 0], [width, height]]).translateExtent([[0, 0], [width, height]]);
-    svg.call(zoom.transform, d3.zoomIdentity); // also redraws the dots
+    painted = null;                             // new shapes: the picture there is won't do
+    root.call(zoom.transform, d3.zoomIdentity); // also redraws the dots
   }
 
   // Opt-in (the sketch pages use it; the game doesn't yet): instead of fitting
@@ -229,10 +306,15 @@ export function createMap(container, { places, shapes, lakes = null, settings = 
 
   function setZoomable(on) {
     zoomable = on;
-    if (on) svg.call(zoom);
-    else {
-      svg.call(zoom.transform, d3.zoomIdentity);
-      svg.on('.zoom', null);
+    if (width) sizeLand();
+    if (on) {
+      root.call(zoom);
+      // d3 lets a wheel go when the map can zoom no further, and a browser
+      // would then zoom the whole page (a pinch) instead.
+      root.on('wheel.page', (event) => event.preventDefault(), { passive: false });
+    } else {
+      root.call(zoom.transform, d3.zoomIdentity);
+      root.on('.zoom', null).on('.page', null);
     }
   }
 
@@ -241,18 +323,18 @@ export function createMap(container, { places, shapes, lakes = null, settings = 
   function lookAt(lonLat, xy, k) {
     const b = projection && projection(lonLat);
     if (!b) return;
-    svg.call(zoom.transform, d3.zoomIdentity.translate(xy[0] - k * b[0], xy[1] - k * b[1]).scale(k));
+    root.call(zoom.transform, d3.zoomIdentity.translate(xy[0] - k * b[0], xy[1] - k * b[1]).scale(k));
   }
 
   // Opt-in (sketch pages): set the zoom directly, optionally animated (ms).
   function setTransform({ x, y, k }, ms = 0) {
     const t = d3.zoomIdentity.translate(x, y).scale(k);
-    if (ms) svg.transition().duration(ms).call(zoom.transform, t);
-    else svg.call(zoom.transform, t);
+    if (ms) root.transition().duration(ms).call(zoom.transform, t);
+    else root.call(zoom.transform, t);
   }
 
   function resetZoom() {
-    svg.call(zoom.transform, d3.zoomIdentity);
+    root.call(zoom.transform, d3.zoomIdentity);
   }
 
   // Zoom by k with a place in the middle of the screen.
@@ -260,7 +342,7 @@ export function createMap(container, { places, shapes, lakes = null, settings = 
     const b = base.get(id);
     if (!b) return;
     const t = d3.zoomIdentity.translate(width / 2, height / 2).scale(k).translate(-b.x, -b.y);
-    svg.call(zoom.transform, zoom.constrain()(t, [[0, 0], [width, height]], zoom.translateExtent()));
+    root.call(zoom.transform, zoom.constrain()(t, [[0, 0], [width, height]], zoom.translateExtent()));
   }
 
   // Zoom by k with [lon, lat] in the middle of the screen (kept inside the
@@ -274,7 +356,7 @@ export function createMap(container, { places, shapes, lakes = null, settings = 
     if (!b) return;
     k = Math.max(1, Math.min(settings.maxZoom, k));
     const t = d3.zoomIdentity.translate(width / 2, height / 2).scale(k).translate(-b[0], -b[1]);
-    svg.call(zoom.transform, zoom.constrain()(t, [[0, 0], [width, height]], zoom.translateExtent()));
+    root.call(zoom.transform, zoom.constrain()(t, [[0, 0], [width, height]], zoom.translateExtent()));
   }
 
   // Ground distance (km) covered by one screen pixel at [lon, lat], at zoom k.
@@ -698,7 +780,7 @@ export function createMap(container, { places, shapes, lakes = null, settings = 
   new ResizeObserver(onResize).observe(container);
 
   return {
-    element: svg.node(),
+    element: land.node(),
     setView, setZoomable, resetZoom, ensureVisible, ensureVisibleAt, zoomAround, zoomAt, zoomAtBase, kmPerPx, lookAt, setTransform, setPin, ripple,
     setPoints, resolvePoint, setPointShape, setPointHitRadius, setPointSpread,
     get points() { return points.map((p) => ({ id: p.id, lonLat: p.lonLat.slice() })); },
