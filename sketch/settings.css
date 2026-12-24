@@ -1,0 +1,25 @@
+/* sketch/settings.html, on top of the Info page's look (src/home.css). */
+.info.set { max-width: 1400px; padding: 40px 48px 64px; display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 0 64px; }
+.set h1 { margin-top: 0; }
+.set section { grid-template-columns: 110px minmax(0, 1fr); }
+.set section > div { display: grid; gap: 14px; }
+.set .row { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+.set .row p, .set section p { margin: 2px 0 0; font-size: 12px; color: var(--ink-mid); line-height: 1.45; }
+.set .row > :last-child { flex: none; }
+.set .seg button { padding: 6px 12px; }
+/* The game's own [x], with its words to the left. */
+.set button.tick { width: auto; border: 0; padding: 0 2px; color: var(--ink-mid); font-size: 15px; background: none; }
+.set button.tick::before { content: "[ ]"; white-space: pre; }
+.set button.tick[aria-checked="true"]::before { content: "[x]"; color: var(--look-here); }
+.set .row:has(.tick) { cursor: pointer; }
+.set .row:has(.tick):hover b { color: var(--look-here); }
+.set .row b { font-weight: 600; }
+.set dl { grid-template-columns: 110px 1fr; }
+.set dt { color: var(--ink); }
+.set dd { color: var(--ink-mid); }
+.set .two { display: flex; gap: 6px; }
+.set-show { position: sticky; top: 40px; align-self: start; }
+.set-show .caption { margin: 0 0 10px; }
+.set-show .shot { border: 1px solid var(--ink-mid); overflow: clip; aspect-ratio: 1120 / 760; position: relative; }
+.set-show iframe { position: absolute; left: 0; top: 0; width: 1120px; height: 760px; border: 0; transform-origin: 0 0; pointer-events: none; }
+@media (max-width: 1000px) { .info.set { grid-template-columns: 1fr; } .set-show { position: static; order: -1; margin-bottom: 32px; } }

@@ -1,0 +1,28 @@
+/* sketch/screens-3.html: its strip of switches, and the side menu. */
+body { flex-direction: column; }
+#strip { flex: none; display: flex; align-items: center; gap: 32px; height: 44px; padding: 0 16px; border-bottom: 2px dashed var(--look-here); font-size: 12px; white-space: nowrap; }
+#strip > span { display: flex; align-items: center; gap: 10px; color: var(--ink-mid); }
+#strip button { padding: 4px 9px; }
+#stage { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+#page { position: absolute; inset: 0 0 0 56px; width: calc(100% - 56px); height: 100%; border: 0; }
+#stage.bare #page { left: 0; width: 100%; }
+#stage.bare #side { display: none; }
+
+#side { position: absolute; inset: 0 auto 0 0; width: 56px; z-index: 2; overflow: hidden; display: flex; flex-direction: column; padding: 12px 0; background: var(--paper); border-right: 1px solid var(--rule); }
+#side button { flex: none; display: flex; align-items: center; gap: 16px; width: 100%; height: 48px; padding: 0 0 0 17px; border: 0; background: none; color: var(--ink-mid); font-size: 16px; white-space: nowrap; }
+#side button svg { flex: none; width: 22px; height: 22px; }
+#side button:hover { background: none; color: var(--ink); }
+#side button { position: relative; }
+#side button.here { color: var(--ink); }
+#side button.here::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--look-here); }
+#side button.here svg { color: var(--look-here); }
+#side button:focus-visible { outline-offset: -3px; }
+#side .low { margin-top: auto; }
+#side .name { opacity: 0; }
+#stage[data-menu="hover"] #side { transition: width 140ms ease-out; }
+#stage[data-menu="hover"] #side .name { transition: opacity 140ms; }
+#stage[data-menu="hover"] #side:is(:hover, :has(:focus-visible)) { width: 200px; }
+#stage[data-menu="hover"] #side:is(:hover, :has(:focus-visible)) .name { opacity: 1; }
+#stage[data-menu="click"] #side .name { display: none; }
+#stage[data-menu="click"] #side button:hover { background: var(--cal-empty); }
+@media (prefers-reduced-motion: reduce) { #stage #side, #stage #side .name { transition: none; } }

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Screens, round 3 · Atlas Cognita</title>
+  <link rel="stylesheet" href="../src/tokens.css">
+  <link rel="stylesheet" href="../src/app.css">
+  <link rel="stylesheet" href="screens-3.css">
+</head>
+<!-- Round 3 (Tyler, 2026-12-23): choosing a game with a bigger mid-round
+     example, the side menu with symbols, and a settings page, all in one so
+     they can be clicked through. The real pages run inside; Play plays. -->
+<body>
+  <header id="strip">
+    <span>Menu <span class="seg" data-set="menu"></span></span>
+    <span>Symbols <span class="seg" data-set="symbols"></span></span>
+    <span>Text under the example <span class="seg" data-set="text"></span></span>
+  </header>
+  <main id="stage"><nav id="side" aria-label="Sections"></nav><iframe id="page" title="The game"></iframe></main>
+  <script type="module" src="screens-3.js"></script>
+</body>
+</html>

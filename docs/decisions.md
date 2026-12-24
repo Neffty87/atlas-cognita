@@ -8,9 +8,11 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   to: the zoom of each area (`sketch/zoom.html`), how the other names look
   and read ("or Ivory Coast"), where the home map sits, Export's place and
   wording. See "Changes after a month of play".
-- **Choosing a game, and a section menu (2026-12-23):**
-  `sketch/screens-2.html`, A, B, and C each, over the real pages. Mock-ups
-  only. See "Round 1 verdict" under "Changes after a month of play".
+- **Choosing a game, side menu, settings page (2026-12-23):**
+  `sketch/screens-3.html`, all in one. To pick: menu opens on hover or
+  symbols only; line or pixel symbols; the text under the example (A, B,
+  C). To react to: the example places (`ASKED` in `sketch/example.js`), the
+  settings page's contents and words. Mock-ups only. See "Round 2 verdict".
 - **End screen (2026-12-23):** built (option A). Placeholders: "Right, but
   mixed up", what was answered instead beside each miss.
 
@@ -3500,3 +3502,26 @@ at the left edge.
 
 **`playtest.bat`:** the app is installed, so Tyler needed a browser version
 to try changes in: port 5205, a history of its own.
+
+### Round 2 verdict, round 3 (Tyler, 2026-12-23)
+
+- **Choosing a game: A**, with changes: the example a "very common standard
+  example"; shown mid-round, "so you can see the difference between what
+  countries are colored"; bigger; the text under it better to look at.
+- **Section menu: C** (the strip at the left edge). Asked for symbols
+  instead of numbers, in two versions: one that opens on hover, and one
+  where you only click the symbols.
+- **Settings: a real, full page**, not a pop-up.
+
+Round 3, `sketch/screens-3.html` (with `sketch/settings.html`):
+- The example is a real round in a small screen, 45% through, so Easy keeps
+  every colour, Normal the last one, and Hard its last one fading. It is
+  fast-forwarded with `game.js`'s own rules (`sketch/example.js`): the moves
+  never reach the page's saving, and the frame can't write the log. Asked:
+  Brazil, Egypt, India, France, the United States, Australia, Texas; for
+  cities London, Cairo, Tokyo, Paris, New York, Rio, Sydney. Dots are drawn
+  bigger than in a round.
+- Text: A facts in columns, B the old thumbnail's pixel tags, C a colour key.
+- Settings page: the pop-up's settings, plus island close-ups, Export, the
+  keys, and Reset, beside a live example. If built, the pop-ups on the menu
+  and the home page go.
