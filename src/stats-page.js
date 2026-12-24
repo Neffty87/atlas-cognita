@@ -5,6 +5,7 @@
 // No keys (like the menu): Tab / Shift+Tab, Enter or Space. Layout, words,
 // colours and the thresholds below are placeholders (Tyler's call).
 
+import { toCsv, toJsonLines, saveFile } from './export.js';
 import './storage.js';  // moves the old storage keys first
 import { createMap } from './map.js';
 import { createPanels } from './panels.js';
@@ -94,7 +95,16 @@ const DEFAULT_STATE = { layer: 'location', qtypes: ['locate', 'name'], scope: 'w
 function loadState() {
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(STATE_KEY)); } catch { /* not remembered */ }
-  return cleanState(raw);
+  return cleanState({ ...raw, ...fromRound() });
+}
+// Opened from a round's end screen (Tyler, 2026-12-23): its quiz, region,
+// question type and mode, over all time. Taken out of the address, so a
+// reload doesn't undo a filter changed since.
+function fromRound() {
+  if (!PARAMS.has('mode')) return {};
+  const p = Object.fromEntries(['layer', 'qtype', 'scope', 'mode'].map((k) => [k, PARAMS.get(k)]));
+  window.history.replaceState(null, '', `stats.html${SET_NAME === SETS[0].id ? '' : `?set=${SET_NAME}`}`);
+  return { layer: p.layer, scope: p.scope, qtypes: [p.qtype], modes: [p.mode], range: 'all' };
 }
 // What was remembered, each field checked: anything missing, damaged or
 // since removed (a view, a mode) falls back to its default, so an old entry
@@ -126,6 +136,7 @@ function saveState() {
 let state = loadState();
 let worldScopes = [];  // World's scopes, for the region list's tree
 let set, map, panels, history, today;
+let rawLines = [];     // the log as read, for Export
 let cur = { asks: [], rounds: [] };   // filtered
 let placeStats = new Map();   // per target of the quiz shown (a place, a capital, a city)
 let countryStats = new Map(); // capitals: per country, its capitals pooled (the country's fill)
@@ -1115,6 +1126,7 @@ async function boot() {
       $('#loaded').textContent = "Couldn't read the log: " + err.message;
     }
   }
+  rawLines = lines;
   const sizes = Object.fromEntries(set.scopes.map((s) => [s.id, placesInScope(set, s.id).length]));
   history = readLog(lines, { scopeSizes: sizes });
   const c = history.counts;
@@ -1148,7 +1160,7 @@ async function boot() {
     // For the layout sketches (sketch/stats-layout.js):
     get selected() { return selected; }, get pair() { return pair; }, get mixPairs() { return mixPairs; }, get today() { return today; },
     views: VIEWS, ranges: RANGES, modes: MODES, layers: STATS_LAYERS, words, defaults: DEFAULT_STATE,
-    filterArgs, pick, pickPair, pickGroup, renderCharts, onChange: (fn) => listeners.push(fn),
+    exportData, filterArgs, pick, pickPair, pickGroup, renderCharts, onChange: (fn) => listeners.push(fn),
     // The quiz shown, for the column (stats-layout.js): names, regions and
     // places of targets and of mix-ups' sides, which a quiz decides.
     nameOf, labelOf, otherName, regionOf: regionOfId, anchorOf, inMixScope, mixIdOf, unit: unitWord, mixUnit,
@@ -1189,6 +1201,18 @@ async function boot() {
       state.modes = MODES.map(([m]) => m).filter((m) => (m === id ? !on : state.modes.includes(m)));
       update();
     } };
+}
+
+// Export (the bar's button): every answer ever saved, whatever the filters
+// show. kind: 'csv' (one row per question) or 'log' (the game's own lines).
+async function exportData(kind) {
+  const name = `atlas-cognita-${today}`;
+  if (kind === 'log') return saveFile(`${name}.jsonl`, toJsonLines(rawLines));
+  const sets = new Map([[set.id, set]]);
+  for (const id of new Set(history.asks.map((a) => a.set))) {
+    if (!sets.has(id) && SETS.some((s) => s.id === id)) sets.set(id, await loadSet(id));
+  }
+  return saveFile(`${name}.csv`, toCsv(history.asks, sets));
 }
 
 // Settles once the page is drawn, with window.geoStats (null if the map set

@@ -22,6 +22,8 @@ import { QUIZZES, LAYERS, quizOf } from '../src/quizzes.js';
 import { QUIZ_TEXT, TEXT, textOf } from '../src/quiz-text.js';
 import { readLog, localParts, dayNumber, clickMs } from '../src/history.js';
 import { fakeLog } from '../src/fake-log.js';
+import { toCsv, toJsonLines, saveFile } from '../src/export.js';
+import { zoomAtSpot, zoomToFit, ZOOM_AREAS } from '../src/zoom.js';
 import { applyFilter, summary as statsSummary, byDay, byWeek, byPlace, troubleOrder, mixUps, byMode,
          correctMs, denseRank, stretch, rolling, rollingWindow, rollingMedian, byRegion } from '../src/stats.js';
 
@@ -1029,7 +1031,7 @@ group('a round on the game page', () => {
     ok(p.el.querySelector(`.panel-map path.place[data-id="${first}"]`).classList.contains('tint-1'), 'not coloured in the panel');
   });
   test('I hides and shows the panels', async () => {
-    const press = () => doc().dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', { key: 'i' }));
+    const press = () => doc().dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', { key: 'i', ctrlKey: true }));
     press();
     eq(doc().querySelectorAll('.island-panel').length, 0);
     press();
@@ -1583,11 +1585,11 @@ group('typing: a round on the game page', () => {
     eq($f('#th-q').textContent, 'Name this country');   // the preview follows
     $f('#menu-qtype [data-qtype="locate"]').click();
   });
-  test('Normal: the country is blue, the box has the focus, keys say Alt, no mouse box', async () => {
+  test('Normal: the country is blue, the box has the focus, keys say Ctrl, no mouse box', async () => {
     await start('europe', ['DEU', 'FRA', 'ESP'], 'normal');
     eq([$f('#answer').hidden, doc().activeElement, doc().body.dataset.q], [false, $f('#answer'), 'name']);
     ok($f(`#map path.place[data-id="${target().id}"]`).classList.contains('asked'), 'the asked country is not marked');
-    eq([$f('#idk kbd').textContent, $f('#idk .word').textContent], ['Alt+S', 'Skip']);
+    eq([$f('#idk kbd').textContent, $f('#idk .word').textContent], ['Ctrl+S', 'Skip']);
     eq([$f('#mode-tag').textContent, $f('#tries'), $f('#score').textContent], ['Type · Normal', null, '–']);
     eq($f('#prompt').textContent, 'Name this country');
     ok(!$f('#hud').textContent.includes(target().name), 'the answer shows on screen');
@@ -1603,14 +1605,15 @@ group('typing: a round on the game page', () => {
     eq(geo().round.history[0].event.typed, first.name.toUpperCase());
     eq($f('#answer').value, '');
   });
-  test('a near miss uses a try in Normal; Undo puts the text back; Alt+D is "I don\'t know"', async () => {
+  test('a near miss uses a try in Normal; Undo puts the text back; Ctrl+S is "I don\'t know"', async () => {
     const t = target();
     type(t.name.slice(0, -1));
     eq([geo().round.attempt, $f('#feedback').textContent], [2, 'Close: check the spelling.']);
-    eq($f('#score').textContent, '100%');
+    eq($f('#score').textContent, '50%');   // a wrong answer counts at once (Tyler, 2026-12-23)
     $f('#undo').click();
+    eq($f('#score').textContent, '100%');
     eq([geo().round.attempt, $f('#answer').value, doc().activeElement], [1, t.name.slice(0, -1), $f('#answer')]);
-    key({ key: 's', code: 'KeyS', altKey: true });
+    key({ key: 's', code: 'KeyS', ctrlKey: true });
     eq([geo().round.phase, doc().activeElement], ['revealed', $f('#answer')]);
     eq([$f('#prompt .answer').textContent, $f('#feedback').textContent], [t.name, `Type ${t.name} to go on.`]);
     type('Nope');
@@ -1711,25 +1714,27 @@ group('typing: a round on the game page', () => {
     const [x, y] = geo().map.project(world.byId.get('UKR').anchor);
     ok(!doc().elementFromPoint(r.left + x, r.top + y).closest('.place'), 'a place is under the mouse');
   });
-  test('a World typing round zooms so the country takes a set share of the screen, less in open ocean', async () => {
-    const depth = async (id, mode) => { await start('world', [id], mode); return Math.round(geo().map.k * 10) / 10; };
-    const share = (id) => {
-      const [x0, y0, x1, y1] = geo().map.boxOf(id), [w, h] = geo().map.size;
-      return Math.max((x1 - x0) / w, (y1 - y0) / h) * geo().map.k;
-    };
-    await depth('BRA', 'normal');
-    ok(Math.abs(share('BRA') - 0.25) < 0.01 || geo().map.k === 1.5, `Brazil takes ${share('BRA')}`);
-    eq([await depth('BEL', 'normal'), await depth('MCO', 'normal'), await depth('BRN', 'normal')], [8, 8, 8]);
-    ok(await depth('FSM', 'normal') < 4, 'Micronesia is zoomed in too far');
-    ok(await depth('KIR', 'normal') < 3, 'Kiribati is zoomed in too far');
-    await depth('RUS', 'normal');
+  test('a World typing round zooms by where the question is, not by which country it is', async () => {
+    const depth = async (id, mode) => { await start('world', [id], mode); return geo().map.k; };
+    const near = (a, b) => ok(Math.abs(a / b - 1) < 0.1, `${a.toFixed(2)}x beside ${b.toFixed(2)}x`);
+    for (const mode of ['normal', 'hard']) {   // a speck and its big neighbour
+      near(await depth('VAT', mode), await depth('ITA', mode));
+      near(await depth('LUX', mode), await depth('BEL', mode));
+      near(await depth('SGP', mode), await depth('MYS', mode));
+    }
+    await depth('RUS', 'normal');              // shown whole, however big
     const [x0, y0, x1, y1] = geo().map.boxOf('RUS'), t = geo().map.transform, [w, h] = geo().map.size;
     ok(x0 * t.k + t.x >= 0 && x1 * t.k + t.x <= w && y0 * t.k + t.y >= 0 && y1 * t.k + t.y <= h, "Russia's main piece is not all on screen");
-    // Hard: at most 3x (8x for a speck); less when the random pin lands far from other land (Brazil's middle)
-    const bra = await depth('BRA', 'hard');
-    ok(bra <= 3 && bra >= 1.5, `Brazil (Hard) at ${bra}x`);
-    eq(await depth('MCO', 'hard'), 8);
-    ok(await depth('FSM', 'hard') <= 3, 'Micronesia (Hard) is zoomed in too far');
+  });
+  test('after a miss the other names that count are shown, and are taken', async () => {
+    await start('africa', ['CIV', 'TCD'], 'normal');
+    while (target().id !== 'CIV') type(target().name);
+    key({ key: 's', ctrlKey: true });
+    eq($f('#prompt').textContent, "Côte d'Ivoire or Ivory Coast");
+    type('Ivory Coast');
+    ok(target()?.id !== 'CIV', 'Ivory Coast was not taken');
+    while (geo().round.phase !== 'done') type(target().name);
+    ok($f('#misses').textContent.includes('or Ivory Coast'), $f('#misses').textContent);
   });
   test('a region typing round can zoom, and goes back to the whole region for the next question', async () => {
     await start('europe', ['DEU', 'FRA'], 'normal');
@@ -1740,13 +1745,13 @@ group('typing: a round on the game page', () => {
     type(target().name);
     eq(geo().map.k, 1);
   });
-  test('in Oceania Hard, a pin on an island in a panel shows there and on the main map; Alt+I hides the panels', async () => {
+  test('in Oceania Hard, a pin on an island in a panel shows there and on the main map; Ctrl+I hides the panels', async () => {
     await start('oceania', ['TON'], 'hard');
     ok(doc().querySelector('.island-panel .enlarged circle.pin'), 'no pin in the panel');
     eq(doc().querySelectorAll('#map circle.pin').length, 1);
-    key({ key: 'i', code: 'KeyI', altKey: true });
+    key({ key: 'i', code: 'KeyI', ctrlKey: true });
     eq([doc().querySelectorAll('.island-panel').length, doc().querySelectorAll('#map circle.pin').length], [0, 1]);
-    key({ key: 'i', code: 'KeyI', altKey: true });
+    key({ key: 'i', code: 'KeyI', ctrlKey: true });
   });
   test('in Oceania Normal, a speck of an island asked gets a dot in its panel too', async () => {
     await start('oceania', ['TUV', 'FJI'], 'normal');
@@ -1770,17 +1775,17 @@ group('typing: a round on the game page', () => {
     await wait(600);   // typing rounds fade after 1.5 s (click rounds 3 s)
     ok(el.classList.contains('faded'), 'not faded after 1.5 s');
   });
-  test('Esc pauses and resumes; Alt+X exits, only while paused', async () => {
+  test('Esc pauses and resumes; Ctrl+X exits, only while paused', async () => {
     await start('europe', ['DEU', 'FRA'], 'normal');
     key({ key: 'Escape', code: 'Escape' });
     ok(geo().round.pausedAt !== null, 'not paused');
     key({ key: 'Escape', code: 'Escape' });
     eq(geo().round.pausedAt, null);
-    eq($f('#quit kbd').textContent, 'Alt+X');
-    key({ key: 'x', code: 'KeyX', altKey: true });
+    eq($f('#quit kbd').textContent, 'Ctrl+X');
+    key({ key: 'x', code: 'KeyX', ctrlKey: true });
     eq(doc().body.dataset.screen, 'game');   // not paused: no Exit
     key({ key: 'Escape', code: 'Escape' });
-    key({ key: 'x', code: 'KeyX', altKey: true });
+    key({ key: 'x', code: 'KeyX', ctrlKey: true });
     eq(doc().body.dataset.screen, 'menu');
   });
   test('end screen: a mix-up reads "typed for"; the pin and the box are gone', async () => {
@@ -2400,7 +2405,7 @@ group('US states: a round on the game page', () => {
       geo().startRound('all', ['US-AK', 'US-HI'].map((id) => us.byId.get(id)), 'normal', 'locate');
       await wait(80);
       eq([doc().querySelectorAll('.island-panel').length, $f('#panels-toggle').hidden], [2, true]);
-      doc().dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', { key: 'i', bubbles: true }));
+      doc().dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', { key: 'i', ctrlKey: true, bubbles: true }));
       await wait(30);
       eq(doc().querySelectorAll('.island-panel').length, 2);
       for (let k = 0; k < 2; k++) {
@@ -2857,7 +2862,7 @@ group('flags: a round on the game page', () => {
     await start('africa', ['TCD', 'SEN'], 'name');
     type(target().id === 'TCD' ? 'Romania' : 'Mali');
     ok($f('.flag-other'), 'no flag beside');
-    frame.contentDocument.dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', { key: 'z', code: 'KeyZ', altKey: true, bubbles: true }));
+    frame.contentDocument.dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', { key: 'z', code: 'KeyZ', ctrlKey: true, bubbles: true }));
     await wait(20);
     eq([Boolean($f('.flag-other')), geo().round.attempt], [false, 1]);
     frame.remove();
@@ -3433,9 +3438,50 @@ group('home page', () => {
   });
 });
 
+group('export (2026-12-23)', () => {
+  const line = (o) => ({ v: 2, type: 'answer', ts: '2026-12-01T12:00:00Z', tz: -180, session: 's-x', round: 'r-1', set: 'world', layer: 'location',
+                         qtype: 'name', scope: 'africa', mode: 'normal', tries: 2, ms: 1500, left: 1, first_today: true, ...o });
+  const lines = [line({ seq: 1, target: 'CIV', clicked: null, typed: '=1+1, "x"', correct: false, attempt: 1 }),
+                 line({ seq: 2, target: 'CIV', clicked: 'CIV', typed: 'Ivory Coast', correct: true, attempt: 2, ts: '2026-12-01T12:00:02Z' })];
+  test('the spreadsheet has one row per question, with names, local time and safe cells', () => {
+    const [head, row, end] = toCsv(readLog(lines).asks, new Map([['world', world]])).split('\r\n');
+    ok(head.startsWith('\ufeffdate,time,map,quiz'), head);
+    eq(row, '2026-12-01,09:00:00,World,Countries,Africa,Type,normal,Côte d\'Ivoire,no,2nd try,"\'=1+1, ""x""; Ivory Coast",3.0,no,s-x|r-1');
+    eq(end, '');
+  });
+  test('the full log comes back as it went in; in the app it goes through export_save', async () => {
+    eq(parseLog(toJsonLines(lines)), lines);
+    let sent = null;
+    const said = await saveFile('a.csv', 'x', { invoke: async (cmd, args) => { sent = [cmd, args]; return 'C:/Downloads/a.csv'; } });
+    eq([sent, said], [['export_save', { name: 'a.csv', text: 'x' }], 'Saved C:/Downloads/a.csv']);
+  });
+});
+
+group('zoom by area (2026-12-23)', () => {
+  test('each area has its own zoom, and it changes gradually between them', () => {
+    for (const a of ZOOM_AREAS) ok(Math.abs(zoomAtSpot(a.at) / a.k - 1) < 0.25, `${a.name}: ${zoomAtSpot(a.at)} for ${a.k}`);
+    for (let lon = -180; lon < 180; lon += 3) {
+      for (let lat = -50; lat <= 70; lat += 10) {
+        const jump = zoomAtSpot([lon + 1, lat]) / zoomAtSpot([lon, lat]);
+        ok(jump > 0.8 && jump < 1.25, `a jump of ${jump.toFixed(2)} at ${lon}, ${lat}`);
+      }
+    }
+  });
+  test('a country too big for the window is zoomed out until it fits', () => {
+    eq(zoomToFit([5, 48], 0.5), 1.2);
+    eq(zoomToFit([5, 48], 0.01), zoomAtSpot([5, 48]));
+  });
+});
+
 let passed = 0;
 const failures = [];
-for (const g of groups) {
+// ?part=2/3 runs every third group, starting with the second, so the page can
+// run in parts side by side. Each part needs a server of its own (another
+// port: the groups share what the browser remembers and the scratch log).
+const [part, parts] = (new URLSearchParams(location.search).get('part') ?? '1/1').split('/').map(Number);
+// ?only=flags runs just the groups with that in their name.
+const only = new URLSearchParams(location.search).get('only') ?? '';
+for (const g of groups.filter((g, i) => i % parts === part - 1 && g.name.includes(only))) {
   const list = document.createElement('ul');
   const heading = document.createElement('h2');
   heading.textContent = g.name;

@@ -35,19 +35,24 @@ maps and data come from. The menu's **Home** comes back here.
 3. After the last miss, or if you press **Skip** (S), the answer
    shows in blue and the line at the top says which region it's in. Click
    it to go on.
-4. **Undo** (Z or Backspace) takes back the last click. **Pause** (P)
+4. **Undo** (Ctrl+Z) takes back the last answer. **Pause** (Esc)
    stops the clock and hides the map.
 5. In North America and Oceania, small panels show the tiny island
-   countries bigger; click them there or on the main map. **I** hides the
+   countries bigger; click them there or on the main map. **Ctrl+I** hides the
    panels.
 6. At the end, **Replay misses** runs the ones you didn't get first time,
    plus any you clicked by mistake for another country.
 
 Tiny countries are dots. In World rounds you can scroll to zoom and drag to
-move (in typing rounds, in every region). **Esc** pauses; **M** (Alt+M in
-typing rounds) or **Menu** leaves a round.
+move (in typing rounds, in every region). **Ctrl+S** skips. **Esc** pauses,
+and then **Ctrl+X** leaves the round. The keys are the same in Click and
+Type rounds.
 
 ## Stats
+
+**Export**, at the top of the stats page, saves everything you've answered:
+a spreadsheet with one row per question, or the full log as a backup. The
+app puts it in your Downloads folder.
 
 **Stats** on the menu opens a page of how it's going, read from your log:
 - **The map**, coloured by Recall (how often you get a place on the first

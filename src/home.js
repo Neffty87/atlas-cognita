@@ -21,8 +21,7 @@ const d3 = window.d3;
 // The map's placing (Tyler, rounds 3 and 4).
 const MAP_ZOOM = 0.97;     // × the zoom that fills the map's height (round 1 drifted at 1.04)
 const MAP_TOP_GAP = 26;    // px between the window's top and the top of the world
-const MAP_WEST_NUDGE = 8;  // degrees west of the turn that cuts the least land
-const WORLD_CENTRE = 10;   // the World scope's centre longitude (places.json): the search starts here
+const MAP_CENTRE = 10.5;    // longitude in the middle: the edges meet at 169.5°W, in the Bering Strait
 
 // ----- data -----
 
@@ -51,10 +50,11 @@ const drawn = set.shapes.features.map((f) => thin(f, 2));
 const lakes = (set.lakes?.features ?? []).map((f) => thin(f, 2));
 const graticule = d3.geoGraticule10();
 const sphere = { type: 'Sphere' };
-// The land that decides where the map is centred: pieces of at least about
+// The land the map is centred on: pieces of at least about
 // 40,000 km² (Cuba, Hokkaido and Tasmania count; Hawaii and Fiji don't).
 const bigLand = [];
 for (const f of drawn) {
+  if (f.id === 'ATA') continue;   // Antarctica runs all the way round
   const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
   for (const p of polys) {
     if (d3.geoArea({ type: 'Polygon', coordinates: p }) < 1e-3) continue;
@@ -106,7 +106,7 @@ function settingsPanel() {
   box.setAttribute('aria-label', 'Settings');
   box.innerHTML = `
     <div class="setting"><div class="muted">Theme</div>
-      <div class="seg">${[['system', 'Auto', 'Follow Windows'], ['light', 'Light', ''], ['dark', 'Dark', '']]
+      <div class="seg">${[['system', 'Auto', 'Follow Windows'], ['light', 'Light', ''], ['dark', 'Dark', ''], ['warm', 'Warm', 'Light, on a soft yellow paper']]
         .map(([v, l, t]) => `<button data-theme-pick="${v}"${t ? ` title="${t}"` : ''}>${l}</button>`).join('')}</div></div>
     ${TOGGLE_GROUPS.map(([h, ts]) => `<div class="setting"><div class="muted">${h}</div>
       ${ts.map(([id, l]) => `<button class="check" data-toggle="${id}">${l}</button>`).join('')}</div>`).join('')}`;
@@ -227,7 +227,8 @@ function mountPlate(root) {
   }
 
   const projection = d3.geoEqualEarth();
-  let ctx, w, h, path, hovered = null, dirty = true, centre = WORLD_CENTRE;
+  let ctx, w, h, path, hovered = null, dirty = true;
+  const centre = MAP_CENTRE;
   let keepClear = [];   // the title's and the entries' boxes: no degrees behind them
   const clear = (x, y) => !keepClear.some((r) => x > r.left - 40 && x < r.right + 20 && y > r.top - 8 && y < r.bottom + 8);
 
@@ -241,10 +242,13 @@ function mountPlate(root) {
     projection.scale(projection.scale() * Math.max(w / (x1 - x0), h / (y1 - y0)) * MAP_ZOOM).translate([w / 2, h / 2]);
     const top = d3.geoPath(projection).bounds(sphere)[0][1];
     projection.translate([w / 2, h / 2 + MAP_TOP_GAP - top]);
-    // ...so it is turned to cut off the least big land (open Pacific goes;
-    // small islands may), then nudged west so it sits a little to the right.
-    centre = bestCentre() - MAP_WEST_NUDGE;
-    projection.rotate([-centre, 0]);
+    // ...so the cut runs down the Bering Strait, where it splits no land,
+    // and the map is moved sideways until the open sea left of the Americas
+    // is as wide as the sea right of Asia and New Zealand.
+    projection.rotate([-MAP_CENTRE, 0]);
+    const xs = bigLand.map((pt) => projection(pt)[0]);
+    const [tx, ty] = projection.translate();
+    projection.translate([tx + (w - Math.min(...xs) - Math.max(...xs)) / 2, ty]);
     path = d3.geoPath(projection, ctx);
     const mr = canvas.getBoundingClientRect();
     keepClear = [$('.plate-title', box), $('.plate-nav', box)].map((e) => {
@@ -253,24 +257,6 @@ function mountPlate(root) {
     });
     dirty = true;
   }
-  // The turn (40°W to 40°E) that leaves the least big land off the sides,
-  // then, of those, the one with the land most evenly placed.
-  function bestCentre() {
-    let best = WORLD_CENTRE, bestScore = Infinity;
-    for (let c = -40; c <= 40; c += 1) {
-      projection.rotate([-c, 0]);
-      let off = 0, lo = Infinity, hi = -Infinity;
-      for (const pt of bigLand) {
-        const x = projection(pt)[0];
-        if (x < 0 || x > w) off += 1;
-        else { if (x < lo) lo = x; if (x > hi) hi = x; }
-      }
-      const score = off * 1000 + Math.abs(lo - (w - hi));
-      if (score < bestScore) { bestScore = score; best = c; }
-    }
-    return best;
-  }
-
   function draw() {
     ctx.fillStyle = C.sea; ctx.fillRect(0, 0, w, h);
     ctx.beginPath(); path(graticule); ctx.strokeStyle = C.grat;

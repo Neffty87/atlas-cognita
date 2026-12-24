@@ -52,6 +52,31 @@ fn log_read(log: tauri::State<Log>) -> Result<String, String> {
     }
 }
 
+/// Save an exported file into the Downloads folder, beside any earlier one
+/// ("name (2).csv"), and give its path. Only the game's own export names.
+#[tauri::command]
+fn export_save(app: tauri::AppHandle, name: String, text: String) -> Result<String, String> {
+    let (stem, ext) = name.rsplit_once('.').ok_or("no file type")?;
+    let plain = stem.chars().all(|c| c.is_ascii_alphanumeric() || c == '-');
+    if stem.is_empty() || !plain || !(ext == "csv" || ext == "jsonl") {
+        return Err("not an export name".into());
+    }
+    let dir = app.path().download_dir().map_err(err)?;
+    for n in 1..1000 {
+        let file = if n == 1 { name.clone() } else { format!("{stem} ({n}).{ext}") };
+        let path = dir.join(file);
+        match OpenOptions::new().write(true).create_new(true).open(&path) {
+            Ok(mut f) => {
+                f.write_all(text.as_bytes()).map_err(err)?;
+                return Ok(path.display().to_string());
+            }
+            Err(e) if e.kind() == ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(err(e)),
+        }
+    }
+    Err("too many exports with this name".into())
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
@@ -60,7 +85,7 @@ fn main() {
             app.manage(Log { path: dir.join("clicks.jsonl"), lock: Mutex::new(()) });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![log_append, log_read])
+        .invoke_handler(tauri::generate_handler![log_append, log_read, export_save])
         .run(tauri::generate_context!())
         .expect("Atlas Cognita could not start");
 }

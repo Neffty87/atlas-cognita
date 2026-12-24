@@ -449,6 +449,17 @@ export function score(round) {
   };
 }
 
+// First-try accuracy as it stands now (the bar): the question on screen
+// counts as wrong from its first wrong answer, not only once it's over
+// (Tyler, 2026-12-23). null before anything counts.
+export function liveAccuracy(round) {
+  const s = score(round);
+  const missed = round.phase === 'asking'
+    && (round.attempt > 1 || (round.step === 'place' && round.answerResult !== 1));
+  const counted = s.answered + (missed ? 1 : 0);
+  return { firstTry: s.firstTry, counted, accuracy: counted ? s.firstTry / counted : null };
+}
+
 export function elapsed(round, now) {
   return (round.endedAt ?? round.pausedAt ?? now) - round.startedAt;
 }

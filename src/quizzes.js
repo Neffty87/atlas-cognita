@@ -23,12 +23,14 @@
 //               place's name, a capital's (`capital`: the one shown, for a
 //               country with several), a city's ("Osaka, Japan" when typed)
 //   entry(set, t, { capital })  how a list names it: { name, aside } ("Rome", "Italy")
+//   also(set, t, { capital })  the other names a typed answer may use ("Ivory
+//               Coast"), shown with the answer after a miss and on the end screen
 //   image(set, t)  a picture of it (a flag's url), or null
 //   tag         which words the bar's mode tag has, in order: label, how
 //               (Click / Type), level (Easy / Normal / Hard)
 
 import { placesInScope, capitalOf, capitalsOf, flagOf } from './sets.js';
-import { createNames, createCapitalNames, createCityNames, nameKey } from './names.js';
+import { createNames, createCapitalNames, createCityNames, nameKey, ALIASES } from './names.js';
 import { answerId } from './questions.js';
 
 const capitalise = (w) => w.charAt(0).toUpperCase() + w.slice(1);
@@ -68,6 +70,7 @@ const countries = {
   reader: (set) => createNames(set.places),
   name: (set, t) => t.name,
   entry: (set, t) => ({ name: t.name, aside: null }),
+  also: (set, t) => ALIASES[t.id] ?? [],
   image: () => null,
   tag: ['how', 'level'],
 };
@@ -88,6 +91,11 @@ export const QUIZZES = {
     reader: (set) => createCapitalNames(set),
     name: (set, t, { capital = null } = {}) => (capital ?? t.capital ?? capitalOf(set, t.id))?.name ?? t.name,
     entry: (set, t, { capital = null } = {}) => ({ name: (capital ?? t.capital ?? capitalOf(set, t.id))?.name ?? t.name, aside: t.name }),
+    // Only a country's first capital has other spellings (capital.json).
+    also: (set, t, { capital = null } = {}) => {
+      const first = capitalOf(set, answerId(t));
+      return first && (capital ?? t.capital ?? first).name === first.name ? first.aliases ?? [] : [];
+    },
     tag: ['label', 'level'],
   },
   // Flags (2026-11-22): no map; a target is its country.
@@ -115,6 +123,7 @@ export const QUIZZES = {
     reader: (set) => createCityNames(set),
     name: (set, c, { typed = false } = {}) => (typed ? cityLabel(set, c) : c.name),
     entry: (set, c) => (cityLabel(set, c) === c.name ? { name: c.name, aside: null } : { name: c.name, aside: countryName(set, c.country) }),
+    also: (set, c) => c.aliases ?? [],
     tag: ['label', 'how', 'level'],
   },
 };

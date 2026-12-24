@@ -56,6 +56,13 @@ function buildC() {
       el('button', { 'data-screen': id, onclick: () => setScreen(id) }, label))),
     el('span', { class: 'spacer' }),
     el('button', { id: 'c-tables', 'aria-pressed': 'false', onclick: () => setTables(!tablesOpen) }, 'Tables'),
+    // Export: everything saved, as a spreadsheet or as the log itself.
+    el('div', { class: 'dd', id: 'c-export' },
+      el('button', { 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: () => setExport($('#c-export-list').hidden) }, 'Export'),
+      el('div', { id: 'c-export-list', class: 'dd-list', role: 'menu', hidden: true },
+        [['csv', 'Spreadsheet (CSV)'], ['log', 'Full log (JSON lines)']].map(([kind, label]) =>
+          el('button', { role: 'menuitem', onclick: () => runExport(kind) }, label)),
+        el('p', { id: 'c-export-said', class: 'muted', role: 'status' }))),
     sec('back'),
   );
   // The column: What and the view in the bar on top; the region's name with
@@ -105,6 +112,19 @@ function buildC() {
   });
   setScreen(cScreen, { first: true });
 }
+
+function setExport(open) {
+  $('#c-export-list').hidden = !open;
+  $('#c-export > button').setAttribute('aria-expanded', String(open));
+  if (open) $('#c-export-said').textContent = '';
+}
+async function runExport(kind) {
+  const said = $('#c-export-said');
+  said.textContent = 'Saving…';
+  try { said.textContent = await g.exportData(kind); } catch (err) { said.textContent = `Couldn't save it: ${err.message ?? err}`; }
+}
+document.addEventListener('click', (e) => { if ($('#c-export') && !e.target.closest('#c-export')) setExport(false); }, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#c-export')) setExport(false); });
 
 function setScreen(id, { first = false } = {}) {
   cScreen = id;

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zoom tuning · Atlas Cognita</title>
+  <link rel="stylesheet" href="../src/tokens.css">
+  <link rel="stylesheet" href="../src/app.css">
+  <link rel="stylesheet" href="zoom.css">
+  <script src="../vendor/d3.min.js"></script>
+</head>
+<!-- World typing rounds' zoom (src/zoom.js), every country at once. A slider
+     per area of the world; Copy gives the list to paste into the game. -->
+<body>
+  <aside id="side">
+    <h1>Zoom</h1>
+    <p class="muted">What a World typing round shows for each country. Move an area's slider and its countries follow. The zoom goes by place, not by country, so it can't give an answer away.</p>
+    <div class="seg" id="mode"><button data-v="normal">Easy, Normal</button><button data-v="hard">Hard</button></div>
+    <div id="areas"></div>
+    <div class="row"><button id="copy" class="primary">Copy my settings</button><button id="reset">Reset</button></div>
+    <p id="said" class="muted" role="status"></p>
+  </aside>
+  <main id="sheet"></main>
+  <div id="big" hidden><canvas></canvas><p></p></div>
+  <div id="measure" aria-hidden="true"></div>
+  <script type="module" src="zoom.js"></script>
+</body>
+</html>

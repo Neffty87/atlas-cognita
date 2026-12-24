@@ -5,6 +5,13 @@ the working record. State here is dated; re-verify before relying on it.
 
 ## Current state (2026-11-21)
 
+- **2026-12-23: Tyler's list after a month of play** (branch
+  `tweaks-december`; `docs/decisions.md`, "Changes after a month of play").
+  World typing zoom by area (`src/zoom.js`, tuned on `sketch/zoom.html`);
+  other accepted names shown after a miss; Stats button on the end screen;
+  Ctrl keys everywhere; the % counts a miss at once; home map centred;
+  export (`src/export.js`). The desktop app hasn't been rebuilt with these.
+
 - **Stage 1 is built and verified**; Tyler is playing it. Do not
   start Stage 2 without his go-ahead.
 - Works: data build (197 askable places), server with click log, map with
@@ -608,14 +615,14 @@ after each working step (see PLAN.md); never push or rewrite history unless
 asked. `log/clicks.jsonl` is Tyler's data: never commit it, never edit it.
 
 **In a round, every action other than clicking the map has a key.** In
-typing rounds the keys are Alt + the same letter (the box takes plain
-letters), Esc is still Pause, Enter answers, and Tab goes round the box
-and the bar's buttons (`wrapBarTab`). When
+every round, Click and Type alike, the keys are Ctrl + a letter (Cmd works
+too; since 2026-12-23), Esc is Pause, and in typing rounds Enter answers
+and Tab goes round the box and the bar's buttons (`wrapBarTab`). When
 adding a button to the round, give it a `data-key` (see the top of
 `src/main.js`); the key shows on the button and pressing it clicks the
-visible button that has it. Current keys: Z or Backspace (undo), S
-(Skip; "I don't know" until 2026-11-25), Esc (pause / resume), I (island
-panels, where a region has them), X (Exit, shown only while paused, in
+visible button that has it. Current keys: Ctrl+Z (undo; also Backspace in click rounds), Ctrl+S
+(Skip; "I don't know" until 2026-11-25), Esc (pause / resume), Ctrl+I (island
+panels, where a region has them), Ctrl+X (Exit, shown only while paused, in
 Undo and Skip's place; M until 2026-11-25). **The menu and end screen have no keys** (Tyler doesn't want them);
 they work with Tab / Shift+Tab instead, with a focus ring when moving by
 keyboard. End screen: buttons in visual order, Tab wraps inside the panel,
@@ -662,6 +669,8 @@ src/settings.js         theme (system/light/dark/warm), map toggles, muted colou
 src/storage.js          storage keys are atlas-cognita.*; moves old geo-trainer.* keys on first load;
                         readKey / writeKey for one remembered value (blocked storage: not remembered)
                         (imported first by every module that reads a key)
+src/zoom.js             World typing rounds: how far to zoom, by area (tuned on sketch/zoom.html)
+src/export.js           the stats page's Export: CSV rows (through history.js) and the raw log
 src/history.js          THE log reader (Stage 2): raw lines -> asks + rounds, every reading rule
                         ("Log review" in docs/decisions.md). Stats and the Stage 3 tracker use it.
 src/stats.js            numbers for the stats page from asks/rounds (filter, summary, streaks,
@@ -784,7 +793,13 @@ with a script.
   For long spans, `atlas-cognita-long` (5183) serves a 900-day synthetic log
   (`.cache/long-log.jsonl`; regenerate it if .cache was cleared).
 - Tests: http://127.0.0.1:5181/tests/ (preview config). Every line should say ok;
-  `window.testResults` is `{ passed, failed, failures }`.
+  `window.testResults` is `{ passed, failed, failures }`. Quicker in three
+  parts side by side, each on its own server: `?part=1/3` on 5181, `2/3` on
+  5185 (`atlas-cognita-tests-2`), `3/3` on 5186 (`atlas-cognita-tests-3`).
+  `?only=flags` runs the groups with that in their name. "the game did not
+  start" can be the browser pane: now and then a page there waits forever
+  on a file the server has sent (seen on untouched master too, 2026-12-23).
+  Rerun that group with `?only=` before believing it.
 - Rebuild data: `python tools/build_data.py` (fails loudly unless 197 askable
   places all have shapes), then `python tools/build_pins.py` (about 30 s).
   US states: `python -I tools/build_us.py` (51 places), then
@@ -897,8 +912,9 @@ with a script.
   when it's a speck there. Pins are picked per round at
   start (`pickPins`: `round.pins`, from `pinSpots`, inside the frame), so
   undo keeps them. World rounds zoom per question (`zoomToQuestion`,
-  `TYPING_ZOOM`: by the country's main piece, `map.boxOf`, limited by the
-  two nearest sizeable places, `map.baseDistanceTo`; Hard 3x/8x); region
+  `src/zoom.js`: by the area of the world the question is in, so it says
+  nothing about the country's size; Easy and Normal zoom out if the main
+  piece, `map.boxOf`, doesn't fit); region
   rounds can be zoomed by hand and go back to k = 1 for each question. `body[data-q="name"]`
   turns pointer events on places off (app.css); map and panel clicks are ignored; the mouse box is
   hidden. After a miss, typing the shown name moves on (not logged).

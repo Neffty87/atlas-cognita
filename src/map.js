@@ -610,12 +610,6 @@ export function createMap(container, { places, shapes, lakes = null, settings = 
     return box;
   }
 
-  // How far a point at zoom 1 is from a place, in pixels at zoom 1 (0 inside it).
-  function baseDistanceTo(id, xy) {
-    const o = outlineOf(id);
-    return o && o.rings.length ? distanceToRings(o.rings, xy) : Infinity;
-  }
-
   // How far a screen point is from a place, in screen pixels (0 inside it).
   function distanceTo(id, xy) {
     const o = outlineOf(id);
@@ -718,7 +712,7 @@ export function createMap(container, { places, shapes, lakes = null, settings = 
     idOf, isBackdrop,
     onZoom: (fn) => zoomListeners.push(fn),
     onZoomEnd: (fn) => endListeners.push(fn),
-    clickTargets, project, unproject, distanceTo, resolveClick, boxOf, baseDistanceTo,
+    clickTargets, project, unproject, distanceTo, resolveClick, boxOf,
     get zoomable() { return zoomable; },
     get pin() { return pin ? pin.slice() : null; },
     get center() { return view ? view.center || 0 : 0; },  // the projection's central longitude

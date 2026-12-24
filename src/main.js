@@ -16,9 +16,12 @@
 // sections, a tap of Shift for the next option). Each screen puts focus on
 // its most likely button when it opens.
 //
+// The keys are Ctrl + a letter in every round, click and type alike (Tyler,
+// 2026-12-23; before, a plain letter in click rounds and Alt + the letter in
+// typing rounds); Esc is Pause. On a Mac, Cmd works too.
+//
 // Typing rounds (question type "name", 2026-11-21) type into the box in the
-// bar, so the keys are Alt + the same letter (shown as [Alt+D]); Esc is
-// still Pause, and Enter answers. Tab moves between the box and the
+// bar, and Enter answers. Tab moves between the box and the
 // bar's buttons, wrapping around, and Undo, I don't know and Resume put
 // the focus back in the box.
 //
@@ -54,7 +57,7 @@
 import { readKey, writeKey } from './storage.js';  // (importing it moves the old storage keys first)
 import { createMap, MAP_SETTINGS } from './map.js';
 import { SETTINGS, MODES, MODE_NAMES, MODE_LABEL, MODE_IN_V1, roundChoice, newRound, click, skip, undo, canUndo, pause, resume,
-         current, score, elapsed, misses, askKey, outcome, endOutcome, shownResults,
+         current, score, liveAccuracy, elapsed, misses, askKey, outcome, endOutcome, shownResults,
          lockedPlaces, shuffled } from './game.js';
 import { questionFor, QTYPE_LABEL, answerId } from './questions.js';
 import { QUIZZES, LAYERS, quizOf, severalCapitals } from './quizzes.js';
@@ -70,6 +73,7 @@ import { viewOf, mainShapes, drawnElsewhere } from './layout.js';
 import { createPanels } from './panels.js';
 import { readLog, localParts } from './history.js';
 import { createMenu } from './menu.js';
+import { zoomAtSpot, zoomToFit } from './zoom.js';
 
 const $ = (sel) => document.querySelector(sel);
 const SET_NAME = chosenSet();
@@ -130,7 +134,7 @@ function loadLayer() {
 function setLayer(l) { layer = l; writeKey('layer', l); }
 function setQtype(q) { qtype = q; writeKey('question', q); }
 function setMode(m) { mode = m; writeKey('difficulty', m); }
-// A typing round is on screen (its keys need Alt; the map can't be clicked).
+// A typing round is on screen (the map can't be clicked).
 const typingRound = () => Boolean(round?.question.typed);
 const usesPin = () => typingRound() && round.settings.pin;
 // Capitals Hard, after the name: the capital is placed by a click.
@@ -227,7 +231,7 @@ function nowIso() {
 
 const KEY_NAMES = { Escape: 'Esc', ' ': 'Space' };
 
-// Set a button's text, after its key: [D] I don't know ([Alt+D] in typing rounds).
+// Set a button's text, after its key: [Ctrl+S] Skip.
 function setLabel(button, text) {
   const key = (button.dataset.key || '').split(' ')[0];
   button.dataset.label = text;
@@ -235,7 +239,7 @@ function setLabel(button, text) {
   if (key) {
     const kbd = document.createElement('kbd');
     const name = KEY_NAMES[key] || key.toUpperCase();
-    kbd.textContent = typingRound() && key.length === 1 ? 'Alt+' + name : name;
+    kbd.textContent = key.length === 1 ? 'Ctrl+' + name : name;
     button.append(kbd);
   }
   const word = document.createElement('span');
@@ -243,10 +247,6 @@ function setLabel(button, text) {
   word.textContent = text;
   button.append(word);
 }
-function relabelKeys() {
-  for (const b of document.querySelectorAll('#keys button[data-key]')) setLabel(b, b.dataset.label ?? b.textContent.trim());
-}
-
 // Tab inside an open panel cycles through its buttons instead of leaving it.
 function wrapTab(e) {
   const panel = document.querySelector('.panel:not([hidden])');
@@ -276,23 +276,14 @@ function onKey(e) {
   if (document.body.dataset.screen === 'menu') return;   // the menu's keys are src/menu.js's
   const typing = document.body.dataset.screen === 'game' && typingRound();
   if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey) return typing ? wrapBarTab(e) : wrapTab(e);
-  if (e.ctrlKey || e.metaKey || e.repeat) return;
-  let key;
-  if (typing) {
-    const box = $('#answer');
-    if (e.key === 'Escape') key = 'Escape';
-    else if (e.altKey) {
-      const letter = /^Key([A-Z])$/.exec(e.code);  // by position, so Alt never changes the letter
-      if (!letter) return;
-      key = letter[1].toLowerCase();
-    } else {
-      // A letter typed anywhere else goes into the box.
-      if (e.target !== box && e.key.length === 1 && !box.disabled) box.focus();
-      return;
-    }
-  } else {
-    if (e.altKey) return;
-    key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (e.altKey || e.repeat) return;   // (AltGr is Ctrl + Alt: it types letters, it's no shortcut)
+  const ctrl = e.ctrlKey || e.metaKey;
+  const box = $('#answer');
+  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (ctrl ? key.length !== 1 || e.shiftKey : key.length === 1 || (typing && key !== 'Escape')) {
+    // A letter typed anywhere else goes into the box.
+    if (typing && !ctrl && e.target !== box && key.length === 1 && !box.disabled) box.focus();
+    return;
   }
   for (const b of document.querySelectorAll('button[data-key]')) {
     if (b.disabled || b.offsetParent === null) continue;  // hidden or unusable
@@ -422,7 +413,6 @@ function showMenu() {
   round = null;
   setPin(null);
   setPoints(null);
-  relabelKeys();
   map.clearMarks();
   show('menu');
   map.setView(viewFor(set.scopes[0]));
@@ -467,7 +457,6 @@ function startRound(scopeId, targets = null, roundMode = mode, roundQtype = qtyp
   hoveredPoint = null;
   setPin(null);
   feedback('');
-  relabelKeys();
   $('#answer').value = '';
   // Capitals Easy and Normal: every capital in the region is a dot (a
   // replay too). Hard draws only the one being placed (syncPlacing).
@@ -726,27 +715,14 @@ function syncPlacing() {
   setPoints(placing() && t ? [{ id: answerId(t), lonLat: capitalShown(t).at }] : []);
 }
 
-// World typing rounds zoom to each new question (Tyler, 2026-11-22: the
-// asked country should take up about the same share of the screen each
-// time, with about the same amount of land around it):
-//   fit       the country's main piece spans this share of the window (its
-//             longer side, measured against the window's width or height)
-//   context   but no closer than keeps its two nearest sizeable neighbours
-//             (√area at least sizeableKm, territories included) on average
-//             within this share of the way from the middle to the nearer
-//             edge, so open ocean zooms out until there is land to go by
-//   min, max  the zoom stays between these
-// Centred on the main piece (a country drawn as a dot: its label point).
-// Hard keeps zooms that don't give the country's size away: `near`, or
-// `close` for a pin less than pinClearPx from another place at `near`
-// (a capital's pin: a country drawn as a dot at `near`), centred on the
-// pin, with the same context limit.
+// World typing rounds zoom to each new question by where on Earth it is, not
+// by which country it is (src/zoom.js: one zoom per area of the world, so it
+// never hints at the answer's size). Centred on the pin in Hard; else on the
+// country's main piece, zoomed out if the whole of it wouldn't fit (a
+// country drawn as a dot, or a city: its own point).
 // Region rounds don't zoom by themselves; you may zoom, and the map goes
 // back to the whole region when the question changes.
 // Only when the question changes, so a zoom of your own stays while you answer.
-const TYPING_ZOOM = { fit: 0.25, context: 0.36, sizeableKm: 100, min: 1.5, max: 8,
-                      hard: { near: 3, close: 8, pinClearPx: 8 } };
-let sizeable = null;  // ids of the places big enough to find your way by
 function zoomToQuestion() {
   const t = current(round);
   if (!t || !typingRound() || !map.zoomable || onBoard()) return;
@@ -757,48 +733,19 @@ function zoomToQuestion() {
     if (map.k !== 1) map.resetZoom();
     return;
   }
-  const z = TYPING_ZOOM;
-  const [w, h] = map.size;
-  const mid = answerId(t);   // the place on the map (a capital's country)
-  const dotAt = (k) => (map.sizeOf(mid) || 0) * k < MAP_SETTINGS.dotBelowPx;
-  let k, at;
   if (usesPin()) {
-    const [lon, lat, km] = round.pins[t.id];
-    at = map.baseXY([lon, lat]);
-    let small;
-    if (km === null || km === undefined) small = dotAt(z.hard.near);  // a capital's pin
-    else {
-      const kpp = map.kmPerPx([lon, lat], z.hard.near);
-      small = Boolean(kpp && km / kpp < z.hard.pinClearPx);
-    }
-    k = Math.min(small ? z.hard.close : z.hard.near, contextZoom(mid, at));
-  } else {
-    const box = map.boxOf(mid);
-    const share = box ? Math.max((box[2] - box[0]) / w, (box[3] - box[1]) / h) : 0;
-    const anchor = map.baseXY(t.anchor);
-    k = Math.min(share ? z.fit / share : z.max, contextZoom(mid, anchor));
-    k = Math.max(z.min, Math.min(z.max, k));
-    at = box && !dotAt(k) ? [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] : anchor;
+    const spot = round.pins[t.id].slice(0, 2);
+    return map.zoomAt(spot, zoomAtSpot(spot));
   }
-  map.zoomAtBase(at, Math.max(z.min, Math.min(z.max, k)));
-}
-
-// The closest zoom that keeps the two nearest sizeable places (not `id`)
-// near enough the middle (TYPING_ZOOM.context). xy: at zoom 1.
-function contextZoom(id, xy) {
-  if (!xy) return Infinity;
-  if (!sizeable) {
-    const d3 = window.d3, R = 6371;
-    sizeable = set.shapes.features
-      .filter((f) => Math.sqrt(d3.geoArea(f) * R * R) >= TYPING_ZOOM.sizeableKm && d3.geoArea(f) < 2 * Math.PI)
-      .map((f) => f.id);
-  }
-  const d = sizeable.filter((other) => other !== id).map((other) => map.baseDistanceTo(other, xy))
-    .sort((a, b) => a - b);
-  const avg = (d[0] + d[1]) / 2;
-  if (!(avg > 0)) return Infinity;
+  if (dotRound()) return map.zoomAt(t.at, zoomAtSpot(t.at));
+  const id = answerId(t);   // the place on the map (a capital's country)
+  const box = map.boxOf(id);
   const [w, h] = map.size;
-  return (TYPING_ZOOM.context * Math.min(w, h) / 2) / avg;
+  const share = box ? Math.max((box[2] - box[0]) / w, (box[3] - box[1]) / h) : 0;
+  const place = set.byId.get(id);
+  const k = zoomToFit(place.anchor, share);
+  const dot = (map.sizeOf(id) || 0) * k < MAP_SETTINGS.dotBelowPx;
+  map.zoomAtBase(box && !dot ? [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] : map.baseXY(place.anchor), k);
 }
 
 function focusBox() {
@@ -1112,25 +1059,31 @@ function moveCursorBox(e) {
   box.style.transform = `translate(${x}px, ${y}px)`;
 }
 
+// The other names that count for a target, after its answer (typing rounds).
+function alsoHtml(t) {
+  const also = TEXT.also(quiz().also(set, t, { capital: quiz().several ? capitalShown(t) : null }));
+  return also ? ` <span class="also">${esc(also)}</span>` : '';
+}
+
 function updateBar() {
   const target = current(round);
   if (target) {
     const name = answerOf(target), bold = `<b>${esc(name)}</b>`;
     $('#prompt').innerHTML = placing() && round.phase === 'asking' ? `Where is ${bold}? Click it.`
       : round.question.typed
-        ? (round.phase === 'revealed' ? `<span class="answer">${esc(name)}</span>`
+        ? (round.phase === 'revealed' ? `<span class="answer">${esc(name)}</span>${alsoHtml(target)}`
           : esc(quiz().several && severalCapitals(set, answerId(target)) ? capitalsPrompt(target)
             : round.question.prompt(target, { pin: usesPin(), noun: set.noun.one })))
         : esc(round.question.prompt(target, { answer: name, noun: set.noun.one })).replace(esc(name), bold);
     $('#cursor-target').textContent = name;
   }
-  const s = score(round);
+  const s = score(round), live = liveAccuracy(round);
   $('#progress').innerHTML = `<span class="n">${Math.min(round.index + 1, s.total)}</span><span class="of">/${s.total}</span>`;
   // The bar (Tyler's B, 2026-11-21): mode, first-try percentage, time on
   // the left (no tries shown: Tyler doesn't need them); the box in the
   // middle in typing rounds; the keys on the right.
-  $('#score').textContent = s.answered ? `${Math.round(s.accuracy * 100)}%` : '–';
-  $('#score').title = `Right on the first try, this round: ${s.firstTry} of ${s.answered}`;
+  $('#score').textContent = live.counted ? `${Math.round(live.accuracy * 100)}%` : '–';
+  $('#score').title = `Right on the first try, this round: ${live.firstTry} of ${live.counted}`;
   const paused = round.pausedAt !== null;
   $('#idk').disabled = round.phase !== 'asking' || paused;
   $('#undo').disabled = !canUndo(round);
@@ -1182,6 +1135,7 @@ function renderEnd() {
     const e = quiz().entry(set, p, { capital: quiz().several ? capitalShown(p) : null });
     const img = quiz().image(set, p);
     const what = (img ? `<img class="mini-flag" src="${esc(img)}" alt="">` : '') + esc(e.name)
+      + (round.question.typed ? alsoHtml(p) : '')
       + (e.aside ? ` <span class="muted">(${esc(e.aside)})</span>` : '');
     li.innerHTML = `<span class="tint-swatch tint-${swatch}"></span>${what} <span class="muted">${esc(note)}</span>`;
     list.appendChild(li);
@@ -1190,6 +1144,12 @@ function renderEnd() {
   $('#replay').hidden = !missed.length;
   setLabel($('#replay'), `Replay misses (${missed.length})`);
   $('#replay').onclick = () => startRound(round.scope, misses(round), round.mode, round.question.id, roundLayer());
+  // Its stats: this quiz, region, question type and mode (Tyler, 2026-12-23).
+  // Quizzes whose answers aren't saved (Flags) have none.
+  $('#end-stats').hidden = PAUSED_LAYERS.has(roundLayer());
+  $('#end-stats').onclick = () => openStats(
+    { set: round.set, layer: roundLayer(), qtype: round.question.id, scope: round.scope, mode: round.mode }, $('#end-note'));
+  $('#end-note').hidden = true;
   $('#again').onclick = () => startRound(round.scope, null, round.mode, round.question.id, roundLayer());
 }
 
@@ -1225,8 +1185,12 @@ async function openHome() {
 
 // The stats page opens on World (Tyler, 2026-11-27: the US states' stats
 // are reached from its region list).
-async function openStats() {
-  if (await whenSaved($('#menu-note'), 'so the stats would miss them')) location.href = 'stats.html';
+// `round` (the end screen): open it on that round's quiz, region, question
+// type and mode instead of what it last showed (stats-page.js reads these).
+async function openStats(round = null, note = $('#menu-note')) {
+  if (await whenSaved(note, 'so the stats would miss them')) {
+    location.href = 'stats.html' + (round ? '?' + new URLSearchParams(round) : '');
+  }
 }
 
 // Play on another map set (a region the menu's Where offers from it): the
@@ -1307,7 +1271,7 @@ async function boot() {
       },
     },
     onPlay: (where) => (where.set === set.id ? seenReady.then(() => startRound(where.scope)) : playElsewhere(where.set, where.scope)),
-    onStats: openStats,
+    onStats: () => openStats(),
     onHome: openHome,
   });
   $('#answer').addEventListener('keydown', (e) => {

@@ -4,6 +4,11 @@
 
 Placeholders, chosen only so the game runs. Each is easy to change.
 
+- **Changes after a month of play (2026-12-23):** built, for Tyler to react
+  to: the zoom of each area (`sketch/zoom.html`), how the other names look
+  and read ("or Ivory Coast"), where the home map sits, Export's place and
+  wording. See "Changes after a month of play".
+
 - **App icon (2026-11-27):** a line globe in ink on paper
   (`tools/build_icon.py` → `src-tauri/app-icon.png`, then `cargo tauri icon
   src-tauri/app-icon.png`). Also the release notes' wording
@@ -126,8 +131,8 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   X"; the asked country in the reveal blue without the pulse; the pin (a
   5 px blue dot; an asked dot drawn at 6 px); the alternate names
   (`ALIASES` in `src/names.js`); the small-island list
-  (`tools/build_pins.py`); the two World zoom depths (`TYPING_ZOOM` in
-  main.js: 3x, 8x for small places).
+  (`tools/build_pins.py`); the World zoom depths (by area since
+  2026-12-23, `src/zoom.js`).
 - **Pause look:** a 16 px blur; a revealed answer's blue still shows
   through as a blob.
 
@@ -3434,3 +3439,33 @@ the system browser) know about the app. The browser version and
 fresh (its own storage). Mac builds are ad-hoc signed (unsigned apps show
 as "damaged" on Apple Silicon); friends click **Open Anyway** in Privacy &
 Security once. The Mac build hasn't been tried on a Mac.
+
+## Changes after a month of play (Tyler, 2026-12-23)
+
+Tyler's list, in the order asked for: medium changes, small ones, then the
+new parts. Matters of taste are Tyler's: "check with me, particularly when
+there is not an objectively right answer". So the looks below are
+provisional, and the redesigns are mock-ups only.
+
+- **World typing zoom.** Tyler: it feels inconsistent, "particularly with
+  small countries, sometimes the zoom gives it away". Measured: Hard was 3x
+  for nearly everything and 8x for the tiny ones; Normal ran from 1.5x to
+  8x, with neighbours far apart (Myanmar 2x, Cambodia 8x). Now the zoom
+  comes from where the question is, not which country it is: 30 areas, each
+  with a zoom, blended so there are no jumps. Vatican City and Italy look
+  the same. A country too big for the window is zoomed out until it fits
+  (Easy and Normal; in Hard that would be a hint). `sketch/zoom.html` tunes
+  it. By area on purpose: a setting per country would bring the hint back.
+- **Other accepted names.** After a miss in a typing round, beside the
+  answer and in the end screen's list ("Côte d'Ivoire or Ivory Coast").
+- **End screen: Stats**, opening the stats page on that quiz, region,
+  question type, and mode, over all time. Not for Flags (not saved).
+- **Keys:** Ctrl + the letter in Click and Type rounds alike; plain letters
+  and Alt are gone. Backspace still undoes in click rounds.
+- **The % right** counts the question on screen as missed from its first
+  wrong answer. Undo takes that back.
+- **Home map:** the edges meet in the Bering Strait, so no land is split,
+  and the land is centred between the window's sides.
+- **Export**, on the stats page: a spreadsheet (one row per question) or
+  the full log. The app writes to Downloads and never overwrites.
+- **Warm** was missing from the home page's settings; added.

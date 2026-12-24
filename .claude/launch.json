@@ -44,6 +44,28 @@
       ],
       "port": 5184,
       "url": "http://127.0.0.1:5184"
+    },
+    {
+      "name": "atlas-cognita-tests-2",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "tools/serve.py",
+        "--log",
+        ".cache/tests-2-log.jsonl"
+      ],
+      "port": 5185,
+      "url": "http://127.0.0.1:5185"
+    },
+    {
+      "name": "atlas-cognita-tests-3",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "tools/serve.py",
+        "--log",
+        ".cache/tests-3-log.jsonl"
+      ],
+      "port": 5186,
+      "url": "http://127.0.0.1:5186"
     }
   ]
 }

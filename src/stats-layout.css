@@ -85,7 +85,7 @@ body[data-cscreen="time"] #view-rank { display: none !important; }
   display: flex; align-items: center; gap: 10px;
   height: 41px; box-sizing: border-box;
   padding: 0 16px; border-bottom: 1px solid var(--rule);
-  font-size: 13px; white-space: nowrap; overflow: hidden;
+  font-size: 13px; white-space: nowrap;  /* not clipped: Export's list hangs out of it */
 }
 #c-tabs > * { flex: none; }
 #c-tabs .spacer { flex: 1; }
@@ -138,3 +138,11 @@ button.title-btn:hover:not(:disabled) { background: none; color: var(--look-here
    Hawaii): the key and the rank switch go bottom-right instead. */
 body[data-insets] #legend { left: auto; right: 10px; }
 body[data-insets] #mapwrap #view-rank { left: auto; right: 10px; }
+
+/* Export, in the bar over the picture: a short list hanging from its button. */
+#c-export > button { padding: 3px 8px; font-size: 12px; }
+#c-tabs { position: relative; z-index: 7; }
+#c-export-list { white-space: normal; left: auto; right: 0; top: calc(100% + 4px); width: 230px; border-top: 1px solid var(--ink-mid); }
+#c-export-list button { display: block; width: 100%; padding: 5px 9px; font-size: 13px; text-align: left; }
+#c-export-said { margin: 0; padding: 5px 9px; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+#c-export-said:empty { display: none; }

@@ -40,6 +40,9 @@ export const TEXT = {
   youTyped: (text) => `You typed ${text}.`,
   tookBack: (what) => `Took back ${what}.`,
   goOnTyped: (answer) => `Type ${answer} to go on.`,
+  // The other names that count (Tyler, 2026-12-23), beside the shown answer
+  // and in the end screen's list: "or Ivory Coast".
+  also: (names) => (names.length ? `or ${names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names.at(-1)}` : names[0]}` : ''),
 };
 
 // Where a country is, for the line that shows it: its subregion, else the
