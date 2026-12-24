@@ -13,9 +13,6 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   (`ASKED` in `src/example.js`), the names of the facts under the example
   (Tries, Map, Shown, ...), "Asked" in the colour key, the settings page's
   words and order.
-- **Menu symbols (2026-12-23):** Tyler keeps the thin line symbols but finds
-  the house overdetailed and the arrow pointy. Simpler ones to pick on
-  `sketch/side-menu.html` (round 2). The game still has the old two.
 - **Explanations on the Stats page (2026-12-23):** which notes to cut.
 - **End screen (2026-12-23):** built (option A). Placeholders: "Right, but
   mixed up", what was answered instead beside each miss.
@@ -3598,3 +3595,14 @@ versions (play.bat, playtest.bat, tests) use that server, not the app.
   the round gets the same `remove` line as the end screen's button. Plain
   Exit keeps the answers, as before.
 - Info's caption lost its sentence about the blue circles.
+
+### Symbols and Info settled (Tyler, 2026-12-23)
+
+- **Symbols:** house B, arrow A, the simpler other three, today's line
+  (`src/side.js`; picked on `sketch/side-menu.html`).
+- **Info, Quizzes:** no how-to-play. A count, and only what is odd: the four
+  countries outside the UN's 193 members, and those with several capitals.
+- **Info, Cities:** names Kearney only. The list was made from Kearney's and
+  Mori's rankings together; against Kearney's top 75 alone, four differ, not
+  the three Tyler swapped: in are Cape Town, Nairobi, Lagos, and Fukuoka
+  (Mori's), out are Düsseldorf, Lima, Bogotá, and Hangzhou. So it says four.

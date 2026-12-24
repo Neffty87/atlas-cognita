@@ -27,8 +27,7 @@ const capitals = world.capitalTargets.filter((t) => t.askable);
 const N = {
   countries: countries.length,
   capitals: capitals.length,
-  several: new Set(capitals.filter((t) => t.capitalCount > 1).map((t) => t.answer)).size,
-  usFlags: Object.keys(us.layers.flag?.places ?? {}).length,
+  flags: Object.keys(world.layers.flag?.places ?? {}).length,
   cities: world.cities.length,
   states: placesInScope(us, us.scopes[0].id).filter((p) => p.id !== 'US-DC').length,   // D.C. is named on its own
   lakes: world.lakes?.features.length ?? 0,

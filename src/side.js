@@ -5,11 +5,12 @@
 
 import { loadSettings, applySettings } from './settings.js';
 
+// Thin and simple (Tyler's picks, 2026-12-23, sketch/side-menu.html).
 const ICONS = {
-  home: '<path d="M3 11 11 4l8 7M5.5 9.5V18h11V9.5M9.5 18v-5h3v5"/>',
-  play: '<path d="M6 4v14l12-7z"/>',
-  stats: '<path d="M3 18.5h16M5.5 15.5v-5M9.2 15.5V5M12.8 15.5V8.5M16.5 15.5v-3"/>',
-  settings: '<path d="M3 6h9M16 6h3M3 11h2M9 11h10M3 16h7M14 16h5"/><circle cx="14" cy="6" r="2"/><circle cx="7" cy="11" r="2"/><circle cx="12" cy="16" r="2"/>',
+  home: '<path d="M2.8 11 11 4.2 19.2 11M5.4 9.2v9h11.2v-9"/>',
+  play: '<path d="M6.5 5.7c0-1.1 1.2-1.8 2.1-1.2l8 5.3c.8.6.8 1.8 0 2.4l-8 5.3c-.9.6-2.1-.1-2.1-1.2z"/>',
+  stats: '<path d="M5 18v-5.5M11 18V4M17 18V9"/>',
+  settings: '<path d="M3 7.5h9M16.5 7.5H19M3 14.5h2.5M10 14.5h9"/><circle cx="14.2" cy="7.5" r="2.2"/><circle cx="7.8" cy="14.5" r="2.2"/>',
   info: '<circle cx="11" cy="11" r="8"/><path d="M11 10v5.2M11 6.6v1.2"/>',
 };
 export const SECTIONS = [
@@ -31,7 +32,7 @@ export function mountSide(here, { go = null } = {}) {
     a.href = s.href;
     a.dataset.section = s.id;
     if (s.id === here) a.setAttribute('aria-current', 'page');
-    a.innerHTML = `<svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">${ICONS[s.id]}</svg><span>${s.name}</span>`;
+    a.innerHTML = `<svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">${ICONS[s.id]}</svg><span>${s.name}</span>`;
     if (go) {
       a.addEventListener('click', (e) => {
         if (e.ctrlKey || e.metaKey || e.shiftKey) return;   // a new tab or window: as any link

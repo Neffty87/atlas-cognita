@@ -3515,7 +3515,15 @@ group('home page', () => {
     for (let i = 0; i < 100 && !infoReady(); i++) await wait(50);
     ok(infoReady(), 'Info did not open');
     const n = Object.fromEntries([...doc().querySelectorAll('[data-n]')].map((e) => [e.dataset.n, e.textContent]));
-    eq([n.countries, n.cities, n.states, n.usFlags], ['197', '75', '50', '51']);
+    eq([n.countries, n.capitals, n.flags, n.cities, n.states], ['197', '204', '197', '75', '50']);
+    // What it says about oddities matches the data.
+    const world = await loadSet('world'), said = $f('.info ul').textContent;
+    const count = {};
+    for (const t of world.capitalTargets.filter((x) => x.askable)) if (t.capitalCount > 1) count[world.byId.get(t.answer).name] = t.capitalCount;
+    eq(Object.entries(count).sort(), [['Bolivia', 2], ['Eswatini', 2], ['Netherlands', 2], ['Palestine', 2], ['South Africa', 3], ['Sri Lanka', 2]]);
+    for (const name of [...Object.keys(count), 'Kosovo', 'Palestine', 'Taiwan', 'Vatican City']) {
+      ok(said.includes(name) && world.places.some((p) => p.name === name && p.askable), name);
+    }
     ok($f('#projection path.tissot'), 'no projection figure');
     eq([...doc().querySelectorAll('#side a')].map((a) => [a.textContent, a.getAttribute('aria-current')]),
       [['Home', null], ['Play', null], ['Stats', null], ['Settings', null], ['Info', 'page']]);
