@@ -1,11 +1,12 @@
 // The stats page (stats.html): reads the click log through history.js,
 // counts with stats.js, and draws the map views and the charts. Writes
-// nothing to the log. Opened from the main menu; the Menu button goes back.
+// nothing to the log.
 //
 // No keys (like the menu): Tab / Shift+Tab, Enter or Space. Layout, words,
 // colours and the thresholds below are placeholders (Tyler's call).
 
-import { toCsv, toJsonLines, saveFile } from './export.js';
+import { exportPlay } from './export.js';
+import { mountSide } from './side.js';
 import './storage.js';  // moves the old storage keys first
 import { createMap } from './map.js';
 import { createPanels } from './panels.js';
@@ -37,6 +38,8 @@ const fakeOptions = () => ({ seed: Number(PARAMS.get('seed')) || 1, days: Number
 const stateKey = (id) => (id === 'world' ? 'atlas-cognita.stats' : `atlas-cognita.stats.${id}`) + (FAKE ? '.fake' : '');
 const STATE_KEY = stateKey(SET_NAME);
 applySettings(loadSettings());
+// (In the playground's frame, another section replaces the playground.)
+mountSide('stats', FAKE && window.top !== window ? { go: ({ href }) => { window.top.location.href = new URL(href, location.href).href; } } : {});
 
 const RANGES = [
   { id: 'all', label: 'All', days: null },
@@ -1089,8 +1092,6 @@ function update() {
 }
 
 async function boot() {
-  // (In the playground's frame, the menu replaces the playground.)
-  $('#back').onclick = () => { (FAKE && window.top !== window ? window.top : window).location.href = new URL('index.html', location.href).href; };
   for (const btn of document.querySelectorAll('#days-unit button')) {
     btn.onclick = () => { state.unit = btn.dataset.unit; saveState(); buildFilters(); renderDays(); };
   }
@@ -1205,15 +1206,7 @@ async function boot() {
 
 // Export (the bar's button): every answer ever saved, whatever the filters
 // show. kind: 'csv' (one row per question) or 'log' (the game's own lines).
-async function exportData(kind) {
-  const name = `atlas-cognita-${today}`;
-  if (kind === 'log') return saveFile(`${name}.jsonl`, toJsonLines(rawLines));
-  const sets = new Map([[set.id, set]]);
-  for (const id of new Set(history.asks.map((a) => a.set))) {
-    if (!sets.has(id) && SETS.some((s) => s.id === id)) sets.set(id, await loadSet(id));
-  }
-  return saveFile(`${name}.csv`, toCsv(history.asks, sets));
-}
+const exportData = (kind) => exportPlay(kind, { lines: rawLines, asks: history.asks, day: today, sets: [set] });
 
 // Settles once the page is drawn, with window.geoStats (null if the map set
 // couldn't be loaded). stats-layout.js waits on it.

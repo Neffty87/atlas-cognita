@@ -17,13 +17,16 @@ It opens on the **home page**: the world map with **Play**, **Stats**,
 **Settings** and **Info** (or press 1 to 4). Hover over one to see it on
 the map: Play colours the regions you can play, Stats colours every
 country by how often you get it right first time. **Info** says where the
-maps and data come from. The menu's **Home** comes back here.
+maps and data come from.
+
+Everywhere else, the **strip at the left edge** moves between the sections:
+put the mouse on it to see their names. It goes away during a round.
 
 1. On the menu, pick **What** (Countries, Capitals, Flags or Cities),
    **Where** (World or a region; North America opens to the United
    States), and **How** (Click or Type; Easy, Normal or Hard), then
-   **Play**. The picture beside it shows what the round will look like;
-   the blue (i) says it in words. Without a mouse: Tab moves between
+   **Play**. The example beside it shows that round partway through, with
+   what the colours mean and the rules under it. Without a mouse: Tab moves between
    those, a tap of Shift steps to the next option, Tab picks it.
    - **Easy:** three tries; answered countries stay coloured and can't be
      clicked again.
@@ -61,7 +64,7 @@ there never count in the app.
 a spreadsheet with one row per question, or the full log as a backup. The
 app puts it in your Downloads folder.
 
-**Stats** on the menu opens a page of how it's going, read from your log:
+**Stats** opens a page of how it's going, read from your log:
 - **The map**, coloured by Recall (how often you get a place on the first
   click, red to green from your worst to your best), times asked, speed
   (time until the right click, by value or by rank), or mix-ups (lines
@@ -74,6 +77,12 @@ app puts it in your Downloads folder.
   (your last 100 asks; click a region's line to follow it), results by
   mode, hour of the day, regions, answer speed, rounds, every place
   (trouble first, sortable) and a grid of your mix-ups.
+
+## Settings
+
+A page of its own: the theme, what the map shows, the island panels, pausing
+tracking, exporting your answers, and the list of keys. The example beside it
+shows each change.
 
 ## Your data
 

@@ -7,6 +7,7 @@
 // main.rs, export_save, which never overwrites); a browser downloads it.
 
 import { quizOf } from './quizzes.js';
+import { loadSet, SETS } from './sets.js';
 
 const COLUMNS = ['date', 'time', 'map', 'quiz', 'region', 'question', 'mode', 'asked', 'first_try', 'result',
                  'answers_given', 'seconds', 'replay', 'round'];
@@ -45,6 +46,19 @@ export function toCsv(asks, sets) {
 }
 
 export const toJsonLines = (lines) => lines.map((l) => JSON.stringify(l)).join('\n') + '\n';
+
+// Export on the stats page and the settings page: every answer ever saved.
+// kind: 'csv' (one row per question) or 'log' (the game's own lines). `sets`:
+// map sets already loaded; any other the asks need is loaded here.
+export async function exportPlay(kind, { lines, asks, day, sets = [] }) {
+  const name = `atlas-cognita-${day}`;
+  if (kind === 'log') return saveFile(`${name}.jsonl`, toJsonLines(lines));
+  const byId = new Map(sets.map((s) => [s.id, s]));
+  for (const id of new Set(asks.map((a) => a.set))) {
+    if (!byId.has(id) && SETS.some((s) => s.id === id)) byId.set(id, await loadSet(id));
+  }
+  return saveFile(`${name}.csv`, toCsv(asks, byId));
+}
 
 // Save text as a file. Gives where it went, in words.
 export async function saveFile(name, text, { invoke = globalThis.__TAURI__?.core?.invoke } = {}) {

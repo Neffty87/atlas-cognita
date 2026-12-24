@@ -10,7 +10,10 @@ the working record. State here is dated; re-verify before relying on it.
   World typing zoom by area (`src/zoom.js`, tuned on `sketch/zoom.html`);
   other accepted names shown after a miss; Stats button on the end screen;
   Ctrl keys everywhere; the % counts a miss at once; home map centred;
-  export (`src/export.js`). The desktop app hasn't been rebuilt with these.
+  export (`src/export.js`). Then, picked from mock-ups: the end screen, the
+  mid-round example beside the menu, the side menu on every page, and a
+  settings page ("Round 3 verdict, built"). The desktop app hasn't been
+  rebuilt with these.
 
 - **Stage 1 is built and verified**; Tyler is playing it. Do not
   start Stage 2 without his go-ahead.
@@ -626,17 +629,24 @@ panels, where a region has them), Ctrl+X (Exit, shown only while paused, in
 Undo and Skip's place; M until 2026-11-25). **The menu and end screen have no keys** (Tyler doesn't want them);
 they work with Tab / Shift+Tab instead, with a focus ring when moving by
 keyboard. End screen: buttons in visual order, Tab wraps inside the panel,
-focus on Replay misses, else Play again. Menu (Tyler's scheme, 2026-11-25):
-Tab moves between sections (What, Where, Question, Mode, (i), Play, Stats,
-Settings; Home comes before Stats since 2026-11-26), a tap of Shift alone steps to the next option in a section, Tab
+focus on Replay misses, else Play again; Tab goes on to the side menu. Menu (Tyler's scheme, 2026-11-25):
+Tab moves between sections (What, Where, Question, Mode, Play, then the side
+menu's links; since 2026-12-23), a tap of Shift alone steps to the next option in a section, Tab
 picks it and moves on, Enter picks it and stays, Esc goes back; focus
-starts on Play; a help line shows by the (i) while keys are in use.
+starts on Play; a help line shows above Play while keys are in use.
 
 ## Layout
 
 ```
 home.html               the home page, the server's "/": src/home.js draws the map (canvas), the four
-                        entries (keys 1-4), the numbers, the settings panel; src/home.css styles it and info.html
+                        entries (keys 1-4), the numbers; src/home.css styles it and info.html
+settings.html           the settings page (theme, map, island panels, pause tracking, Export, keys, reset), laid out like
+                        Info: src/settings-page.js + .css. Other open pages follow through the `storage` event
+src/side.js             the section menu: a strip of symbols at the left edge of every page but the home page, opens on
+                        hover, hidden during a round; mountSide(here, { go }). Looks: #side in app.css
+src/example.js          the small picture of a round (menu, settings page): partway() plays a round ahead,
+                        createExample(box).show(choice) frames index.html?example (main.js showExample:
+                        no menu, focus, clock or log)
 info.html               the Info page (quizzes, projection figure, sources, credit); src/info.js counts and draws
 index.html              the menu and the rounds: #menu column, #end column, map (+ #ticks, #hud, #menu-preview), bottom #bar
                         (#mode-tag #score #timer, #answer, #keys), saving warning
@@ -650,8 +660,8 @@ tools/make_shortcuts.ps1  makes the Desktop + Start menu "Atlas Cognita" shortcu
                         removes the old "Geography trainer" ones (rerun if the folder moves)
 src/main.js             boot, screens, wiring (map ↔ game ↔ store, menu); ?set=<name> picks the map set,
                         ?play=<scope> starts a round on load (Play on the other set)
-src/menu.js             the menu: What / Where (tree) / How, (i), Play, Stats, Settings popover, its keyboard,
-                        and the thumbnail preview of the round on its own maps (one per set)
+src/menu.js             the menu: What / Where (tree) / How, Play, its keyboard, and under the example
+                        the colour key and the rules (quiz-text.js facts)
 src/menu.css            the menu's styles (named values only; a test checks)
 src/map.js              draws a set with D3 (Equal Earth), dots + click areas, highlights. No questions.
                         batch(fn): many marks at once (one outline raise, one onChange per place)
@@ -670,7 +680,7 @@ src/storage.js          storage keys are atlas-cognita.*; moves old geo-trainer.
                         readKey / writeKey for one remembered value (blocked storage: not remembered)
                         (imported first by every module that reads a key)
 src/zoom.js             World typing rounds: how far to zoom, by area (tuned on sketch/zoom.html)
-src/export.js           the stats page's Export: CSV rows (through history.js) and the raw log
+src/export.js           Export (stats and settings pages; exportPlay): CSV rows (through history.js) and the raw log
 src/history.js          THE log reader (Stage 2): raw lines -> asks + rounds, every reading rule
                         ("Log review" in docs/decisions.md). Stats and the Stage 3 tracker use it.
 src/stats.js            numbers for the stats page from asks/rounds (filter, summary, streaks,
@@ -682,7 +692,7 @@ stats.html              the stats page, off the menu. src/stats-layout.js arrang
                         app.css. Map views are the VIEWS list in stats-page.js, which exports
                         `ready` (resolves to window.geoStats) for stats-layout.js to wait on.
 src/ui.js               el(), esc(), the number formats, CHEVRON, and setRoundLook (the page attributes a round
-                        is drawn by: main.js for a round, the menu for its preview)
+                        is drawn by, set by main.js)
 src/names.js            typing mode: what was typed -> a place (normalising, ALIASES, AMBIGUOUS, one-letter typos);
                         createCapitalNames(set) for capitals (which capital, several per country),
                         createCityNames(set) for cities (city + country in one box)
@@ -690,7 +700,7 @@ src/game.js             rounds: queue, attempts, "I don't know" (skip), undo, pa
                         misses, log-event fields. SETTINGS and MODES live here.
 src/quizzes.js          one object per quiz (layer): label, has(set), onMap, dots, several, targets,
                         target, mapId, points, reader, name, entry, image, tag. No DOM, no rules.
-src/quiz-text.js        every sentence a round says, per quiz (and the menu's task, thumbnail, tags)
+src/quiz-text.js        every sentence a round says, per quiz (and its rules as facts, for the menu)
 src/questions.js        question types: "locate" (click) and "name" (type; typed: true), per layer
                         (QUESTIONS for countries, CAPITAL_QUESTIONS; questionFor(layer, qtype))
 src/sets.js             loadSet(name) (+ pins.json and layers/<id>.json if there), placesInScope(set, scope,

@@ -50,7 +50,7 @@ const TABLE_IDS = ['c-places', 'c-regions', 'c-rounds', 'c-mixups', 'c-modes', '
 const MODE_NAMES = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 
 function buildC() {
-  // Over the picture: Map or Time (left), Tables and Menu (right).
+  // Over the picture: Map or Time (left), Tables and Export (right).
   const tabs = el('nav', { id: 'c-tabs', 'aria-label': 'Screens' },
     el('div', { class: 'seg', id: 'c-screens' }, [['map', 'Map'], ['time', 'Time']].map(([id, label]) =>
       el('button', { 'data-screen': id, onclick: () => setScreen(id) }, label))),
@@ -63,7 +63,6 @@ function buildC() {
         [['csv', 'Spreadsheet (CSV)'], ['log', 'Full log (JSON lines)']].map(([kind, label]) =>
           el('button', { role: 'menuitem', onclick: () => runExport(kind) }, label)),
         el('p', { id: 'c-export-said', class: 'muted', role: 'status' }))),
-    sec('back'),
   );
   // The column: What and the view in the bar on top; the region's name with
   // a globe and a filter button under it, each opening a list (dropdown

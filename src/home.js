@@ -5,14 +5,14 @@
 // lat/long under the mouse. Hovering or focusing an entry previews it on
 // the map: Stats colours the countries by first-try rate (Recall), Play
 // colours every region a round can be played in, Settings darkens the
-// lat/long lines. The settings are the game's own (src/settings.js).
+// lat/long lines.
 
 import './storage.js';  // moves the old storage keys first
 import { loadSet, placesInScope } from './sets.js';
 import { createStore } from './store.js';
 import { readLog, localParts } from './history.js';
 import { applyFilter, summary, byPlace } from './stats.js';
-import { loadSettings, saveSettings, applySettings } from './settings.js';
+import { loadSettings, applySettings } from './settings.js';
 import { num } from './ui.js';
 
 const $ = (s, root = document) => root.querySelector(s);
@@ -89,50 +89,11 @@ function readColours() {
   };
 }
 
-// ----- settings: the game's own -----
+// ----- settings: the game's own (changed on settings.html) -----
 
-let view = applySettings(loadSettings());
+const view = applySettings(loadSettings());
 readColours();
-const TOGGLE_GROUPS = [
-  ['Map', [['outlines', 'Country outlines'], ['graticule', 'Lat/long lines'], ['latLabels', 'Latitude labels'], ['lonLabels', 'Longitude labels']]],
-  ['Colours', [['muted', 'Muted colours']]],
-  ['Tracking', [['trackingPaused', 'Pause tracking']]],
-];
-function settingsPanel() {
-  const box = document.createElement('div');
-  box.className = 'panel home-settings';
-  box.id = 'home-settings';
-  box.setAttribute('role', 'group');
-  box.setAttribute('aria-label', 'Settings');
-  box.innerHTML = `
-    <div class="setting"><div class="muted">Theme</div>
-      <div class="seg">${[['system', 'Auto', 'Follow Windows'], ['light', 'Light', ''], ['dark', 'Dark', ''], ['warm', 'Warm', 'Light, on a soft yellow paper']]
-        .map(([v, l, t]) => `<button data-theme-pick="${v}"${t ? ` title="${t}"` : ''}>${l}</button>`).join('')}</div></div>
-    ${TOGGLE_GROUPS.map(([h, ts]) => `<div class="setting"><div class="muted">${h}</div>
-      ${ts.map(([id, l]) => `<button class="check" data-toggle="${id}">${l}</button>`).join('')}</div>`).join('')}`;
-  box.addEventListener('click', (e) => {
-    const b = e.target.closest('button');
-    if (b?.dataset.themePick) change({ theme: b.dataset.themePick });
-    if (b?.dataset.toggle) change({ [b.dataset.toggle]: !view[b.dataset.toggle] });
-  });
-  return box;
-}
-function syncSettings() {
-  for (const b of document.querySelectorAll('[data-theme-pick]')) {
-    const on = b.dataset.themePick === view.theme;
-    b.classList.toggle('pressed', on);
-    b.setAttribute('aria-pressed', String(on));
-  }
-  for (const b of document.querySelectorAll('[data-toggle]')) b.setAttribute('aria-pressed', String(view[b.dataset.toggle]));
-}
 let plate = null;
-function change(c) {
-  view = applySettings({ ...view, ...c });
-  saveSettings(view);
-  readColours();
-  syncSettings();
-  plate?.redraw();
-}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColours(); plate?.redraw(); });
 
 const big3 = (n) => String(n).padStart(3, '0');
@@ -186,7 +147,7 @@ function mountPlate(root) {
           <nav class="plate-nav" aria-label="Atlas Cognita">
             <a class="entry" href="index.html" data-peek="play" data-key="1"><span class="no">01</span><span class="name">Play</span></a>
             <a class="entry" href="stats.html" data-peek="stats" data-key="2"><span class="no">02</span><span class="name">Stats</span></a>
-            <button class="entry" data-peek="settings" data-key="3" aria-expanded="false" aria-controls="home-settings"><span class="no">03</span><span class="name">Settings</span></button>
+            <a class="entry" href="settings.html" data-peek="settings" data-key="3"><span class="no">03</span><span class="name">Settings</span></a>
             <a class="entry" href="info.html" data-peek="info" data-key="4"><span class="no">04</span><span class="name">Info</span></a>
           </nav>
         </div>
@@ -195,27 +156,6 @@ function mountPlate(root) {
     </div>`;
   const box = $('.plate', root);
   const canvas = $('canvas', box);
-
-  // Settings: the panel sits right after its button, so Tab goes from
-  // Settings into it and on to Info; Esc (or Settings again) closes it.
-  const setBtn = $('[data-peek="settings"]', box);
-  const panel = settingsPanel();
-  panel.hidden = true;
-  setBtn.after(panel);
-  const openSettings = (open, { focus = false } = {}) => {
-    panel.hidden = !open;
-    setBtn.setAttribute('aria-expanded', String(open));
-    setBtn.classList.toggle('open', open);
-    if (open && focus) panel.querySelector('button.pressed, button')?.focus();
-  };
-  setBtn.addEventListener('click', (e) => openSettings(panel.hidden, { focus: e.detail === 0 }));   // detail 0: Enter, Space or its number
-  addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !panel.hidden) { openSettings(false); setBtn.focus(); }
-  });
-  document.addEventListener('click', (e) => {
-    if (!panel.hidden && !e.target.closest('#home-settings, [data-peek="settings"]')) openSettings(false);
-  });
-  syncSettings();
 
   const ease = easer(['play', 'stats', 'settings', 'info']);
   for (const e of box.querySelectorAll('[data-peek]')) {
@@ -339,6 +279,7 @@ addEventListener('keydown', (e) => {
 let resizeT = 0;
 addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => plate.resize(), 120); });
 function loop() { plate.frame(); requestAnimationFrame(loop); }
-syncSettings();
+// Back to a page the browser kept: the settings and the numbers may have changed.
+addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
 requestAnimationFrame(loop);
 window.home = { N, log, plate };

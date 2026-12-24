@@ -55,6 +55,58 @@ button:hover:not(:disabled) kbd, button.pressed kbd { color: inherit; }
   font-weight: normal;
 }
 
+/* ----- the section menu (src/side.js): a strip at the left edge of every page
+   but the start page, that opens over the page; not during a round ----- */
+
+body:has(> #side) { padding-left: 56px; }
+#side {
+  position: fixed; left: 0; top: 0; bottom: 0; z-index: 15; width: 56px; overflow: hidden;
+  display: flex; flex-direction: column; padding: 12px 0;
+  background: var(--paper); border-right: 1px solid var(--rule);
+  transition: width 140ms ease-out;
+}
+#side:is(:hover, :has(:focus-visible)) { width: 200px; }
+#side a {
+  flex: none; position: relative; display: flex; align-items: center; gap: 16px; height: 48px; padding-left: 17px;
+  color: var(--ink-mid); text-decoration: none; font-size: 16px; white-space: nowrap;
+}
+#side a:hover, #side a[aria-current] { color: var(--ink); }
+#side a:focus { outline: none; }
+#side a:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
+#side a[aria-current]::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--look-here); }
+#side a[aria-current] svg { color: var(--look-here); }
+#side svg { flex: none; width: 22px; height: 22px; }
+#side span { opacity: 0; transition: opacity 140ms; }
+#side:is(:hover, :has(:focus-visible)) span { opacity: 1; }
+#side [data-section="settings"] { margin-top: auto; }
+body[data-screen="game"]:has(> #side) { padding-left: 0; }
+body[data-screen="game"] > #side { display: none; }
+@media (prefers-reduced-motion: reduce) { #side, #side span { transition: none; } }
+
+/* ----- the small picture of a round (src/example.js): the game page in a
+   frame, scaled to its box ----- */
+
+.shot { position: relative; aspect-ratio: 1120 / 640; border: 1px solid var(--ink-mid); overflow: clip; }
+.shot iframe {
+  position: absolute; left: 0; top: 0; border: 0; pointer-events: none;
+  transform: scale(var(--shot-scale)); transform-origin: 0 0; opacity: 0;
+}
+.shot iframe.on { opacity: 1; }
+/* In the picture itself: dots bigger, so their colours show; the last answer
+   of a Hard round halfway through its fade; the mouse on the place asked; a
+   typing round's box empty, with its cursor (the page has no focus). */
+:root[data-example] { --map-point-size: 1.9; --map-point-big: 2.9; }
+:root[data-example] .place.ex-hover:not(.tint-1, .tint-2, .tint-3, .tint-miss) { fill: var(--map-land-hover); }
+:root[data-example][data-map="plain"] .place.faded.tint-1 { fill: color-mix(in oklab, var(--answer-1) 45%, var(--map-land)); }
+:root[data-example][data-map="plain"] :is(.dot, .point).faded.tint-1 .mark { fill: var(--answer-1); opacity: 0.5; }
+:root[data-example] #answer { background: linear-gradient(var(--ink), var(--ink)) 9px 50% / 2px 17px no-repeat var(--paper); animation: ex-cursor 1.1s steps(1) infinite; }
+:root[data-example] #answer::placeholder { color: transparent; }
+@keyframes ex-cursor { 50% { background-size: 0 0; } }
+/* The pointer: after the arrow of Bibata Modern Classic, the cursor theme in
+   Tyler's Emacs (GPL-3.0; our own path, nothing copied). */
+#ex-pointer { position: fixed; left: 0; top: 0; z-index: 12; width: 28px; height: 38px; background: var(--white); clip-path: polygon(0 0, 100% 66%, 56% 73%, 0 100%); }
+#ex-pointer::after { content: ""; position: absolute; inset: 0; background: var(--grey-14); clip-path: polygon(9% 13%, 82% 64%, 51% 68%, 9% 87%); }
+
 /* ----- the map ----- */
 
 #play { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -320,7 +372,7 @@ body[data-paused] #panels, body[data-paused] #panel-areas { filter: blur(16px); 
   z-index: 10;
 }
 
-/* ----- panels: the end screen (a column) and the menu's settings (src/menu.css has the menu) ----- */
+/* ----- panels: the end screen (a column) and (src/menu.css has the menu) ----- */
 
 .panel {
   background: var(--paper);
@@ -355,7 +407,7 @@ button.check:hover:not(:disabled)::before { color: inherit; }
   border-color: var(--rule);
 }
 @media (max-width: 720px) {
-  #end { position: fixed; inset: 0 0 42px 0; width: auto; border-width: 0; z-index: 5; }
+  #end { position: fixed; inset: 0 0 42px 56px; width: auto; border-width: 0; z-index: 5; }
 }
 #end .caption { margin-bottom: 14px; }
 /* The score is the biggest thing (Tyler, 2026-12-23). The % is in the text

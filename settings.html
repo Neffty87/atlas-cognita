@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Settings · Atlas Cognita</title>
+  <script>
+    // The theme before the first paint, as the other pages do.
+    try { document.documentElement.dataset.theme = JSON.parse(localStorage.getItem('atlas-cognita.settings') ?? localStorage.getItem('geo-trainer.settings')).theme || 'system'; } catch {}
+  </script>
+  <link rel="stylesheet" href="src/tokens.css">
+  <link rel="stylesheet" href="src/app.css">
+  <link rel="stylesheet" href="src/home.css">
+  <link rel="stylesheet" href="src/settings-page.css">
+</head>
+<!-- The settings page (Tyler, 2026-12-23: a full page, not a pop-up), laid
+     out like Info, with a small round beside it that shows each change.
+     src/settings-page.js runs it. The words are placeholders for Tyler. -->
+<body class="info-page">
+  <main class="info set">
+    <div>
+      <h1>Settings</h1>
+
+      <section>
+        <h2 class="caption">Look</h2>
+        <div>
+          <div class="row"><span><b>Theme</b><p>Auto follows your computer.</p></span>
+            <div class="seg" role="group" aria-label="Theme"><button data-theme-pick="system">Auto</button><button data-theme-pick="light">Light</button><button data-theme-pick="dark">Dark</button><button data-theme-pick="warm">Warm</button></div></div>
+          <div class="row" data-toggle="muted"><span id="l-muted"><b>Muted colours</b><p>Softer greens, reds, and blues.</p></span></div>
+        </div>
+      </section>
+
+      <section>
+        <h2 class="caption">Map</h2>
+        <div>
+          <div class="row" data-toggle="outlines"><span id="l-outlines"><b>Country outlines</b></span></div>
+          <div class="row" data-toggle="graticule"><span id="l-graticule"><b>Latitude and longitude lines</b></span></div>
+          <div class="row" data-toggle="latLabels"><span id="l-latLabels"><b>Latitude numbers</b><p>Down the left edge.</p></span></div>
+          <div class="row" data-toggle="lonLabels"><span id="l-lonLabels"><b>Longitude numbers</b><p>Along the bottom edge.</p></span></div>
+          <div class="row" data-toggle="panels"><span id="l-panels"><b>Island panels</b><p>Close-ups of tiny islands, in North America and Oceania.</p></span></div>
+        </div>
+      </section>
+
+      <section>
+        <h2 class="caption">Your data</h2>
+        <div>
+          <div class="row" data-toggle="trackingPaused"><span id="l-trackingPaused"><b>Pause tracking</b><p>Rounds play as usual, but nothing is saved.</p></span></div>
+          <div class="row"><span><b>Export</b><p>Everything you've answered.</p></span>
+            <div class="two"><button data-export="csv" title="One row per question (CSV)">Spreadsheet</button><button data-export="log" title="The game's own file (JSON lines), as a backup">Full log</button></div></div>
+          <p id="said" class="muted" role="status" hidden></p>
+        </div>
+      </section>
+
+      <section>
+        <h2 class="caption">Keys</h2>
+        <dl>
+          <dt>Ctrl+Z</dt><dd>Undo</dd>
+          <dt>Ctrl+S</dt><dd>Skip</dd>
+          <dt>Ctrl+I</dt><dd>Island panels</dd>
+          <dt>Esc</dt><dd>Pause</dd>
+          <dt>Ctrl+X</dt><dd>Leave the round, while paused</dd>
+        </dl>
+      </section>
+
+      <section>
+        <h2 class="caption">Reset</h2>
+        <div>
+          <div class="row"><span><b>Back to the defaults</b><p>Only what's on this page. Your history stays.</p></span><button id="reset">Reset</button></div>
+        </div>
+      </section>
+    </div>
+
+    <aside>
+      <h2 class="caption">Example:</h2>
+      <div id="shot" class="shot"></div>
+    </aside>
+  </main>
+  <script type="module" src="src/settings-page.js"></script>
+</body>
+</html>

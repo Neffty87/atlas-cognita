@@ -54,7 +54,7 @@
 // (names.js, createCityNames). Feedback names the country. Saved since
 // 2026-11-27.
 
-import { readKey, writeKey } from './storage.js';  // (importing it moves the old storage keys first)
+import { KEY_PREFIX, readKey, writeKey } from './storage.js';  // (importing it moves the old storage keys first)
 import { createMap, MAP_SETTINGS } from './map.js';
 import { SETTINGS, MODES, MODE_NAMES, MODE_LABEL, MODE_IN_V1, roundChoice, newRound, click, skip, undo, canUndo, pause, resume,
          current, score, liveAccuracy, elapsed, misses, askKey, outcome, endOutcome, shownResults,
@@ -62,21 +62,27 @@ import { SETTINGS, MODES, MODE_NAMES, MODE_LABEL, MODE_IN_V1, roundChoice, newRo
 import { questionFor, QTYPE_LABEL, answerId } from './questions.js';
 import { QUIZZES, LAYERS, quizOf, severalCapitals } from './quizzes.js';
 import { TEXT, textOf } from './quiz-text.js';
-import { esc, capitalise, setRoundLook } from './ui.js';
+import { esc, setRoundLook } from './ui.js';
 import { createStore } from './store.js';
 import { loadSet, scopeOf, placesInScope, pinSpots, capitalOf, capitalsOf, capitalTargetId, chosenSet,
          rememberSet } from './sets.js';
 import { createFlagBoard } from './flags.js';
-import { THEMES, TOGGLES, loadSettings, saveSettings, applySettings } from './settings.js';
+import { SETTINGS_KEY, loadSettings, applySettings } from './settings.js';
 import { drawTicks } from './ticks.js';
 import { viewOf, mainShapes, drawnElsewhere } from './layout.js';
 import { createPanels } from './panels.js';
 import { readLog, localParts } from './history.js';
 import { createMenu } from './menu.js';
+import { mountSide } from './side.js';
+import { partway, fixed } from './example.js';
 import { zoomAtSpot, zoomToFit } from './zoom.js';
 
 const $ = (sel) => document.querySelector(sel);
 const SET_NAME = chosenSet();
+// ?example: this page is the small picture of a round beside the menu and on
+// the settings page (src/example.js). It reads and saves no answers, has no
+// menu, takes no focus and runs no clock.
+const EXAMPLE = new URLSearchParams(location.search).has('example');
 const QTYPES = ['locate', 'name'];  // click, type (the menu's Question row)
 const TINTS = ['tint-1', 'tint-2', 'tint-3', 'tint-miss'];
 // Layers whose answers aren't written to the log (Tyler, 2026-11-21:
@@ -104,7 +110,7 @@ let mode = loadMode();
 let qtype = loadQtype();
 let layer = loadLayer();
 let zoomedFor = null;    // the question World's typing zoom was last set for
-let view = applySettings(loadSettings());  // theme and map elements (menu, "Settings")
+let view = applySettings(loadSettings());  // theme and map elements (settings.html)
 
 // The chosen mode is remembered in this browser (a convenience only).
 // atlas-cognita.mode is the old two-mode key (geo-trainer.mode before the
@@ -247,17 +253,17 @@ function setLabel(button, text) {
   word.textContent = text;
   button.append(word);
 }
-// Tab inside an open panel cycles through its buttons instead of leaving it.
+// Tab on the end screen cycles through its buttons and the strip.
 function wrapTab(e) {
   const panel = document.querySelector('.panel:not([hidden])');
   if (!panel) return;
-  const items = [...panel.querySelectorAll('button')].filter((b) => !b.disabled && b.offsetParent !== null);
+  const items = [...panel.querySelectorAll('button'), ...document.querySelectorAll('#side a')]
+    .filter((b) => !b.disabled && b.getClientRects().length);   // (the strip is fixed: no offsetParent)
   if (!items.length) return;
   const first = items[0], last = items[items.length - 1];
   const at = document.activeElement;
-  if (!panel.contains(at)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
-  else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
-  else if (e.shiftKey && at === first) { e.preventDefault(); last.focus(); }
+  if (!items.includes(at)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+  else { e.preventDefault(); items[(items.indexOf(at) + (e.shiftKey ? -1 : 1) + items.length) % items.length].focus(); }
 }
 
 // In a typing round, Tab goes round the answer box and the bar's buttons.
@@ -348,37 +354,17 @@ function viewFor(scope) {
   return viewOf(set, scope, placesInScope(set, scope.id).map((p) => p.id));
 }
 
-// ----- settings (on the menu) -----
+// ----- settings (changed on settings.html, or in another window) -----
 
-function updateSettingsButtons() {
-  for (const b of document.querySelectorAll('[data-theme-pick]')) {
-    const on = b.dataset.themePick === view.theme;
-    b.classList.toggle('pressed', on);
-    b.setAttribute('aria-pressed', String(on));
-  }
-  for (const b of document.querySelectorAll('[data-toggle]')) {
-    b.setAttribute('aria-pressed', String(view[b.dataset.toggle]));
-  }
+function readSettings() {
+  view = applySettings(loadSettings());
+  panelsOn = loadPanelsOn();
+  showPanels();
+  menu?.refresh();   // its "not saved" note
 }
-
-function changeSettings(change) {
-  view = applySettings({ ...view, ...change });
-  saveSettings(view);
-  updateSettingsButtons();
-  if ('trackingPaused' in change) menu?.refresh();   // its "not saved" note
-}
-
-function setupSettings() {
-  for (const b of document.querySelectorAll('[data-theme-pick]')) {
-    if (THEMES.includes(b.dataset.themePick)) b.onclick = () => changeSettings({ theme: b.dataset.themePick });
-  }
-  for (const b of document.querySelectorAll('[data-toggle]')) {
-    if (TOGGLES.some((t) => t.id === b.dataset.toggle)) {
-      b.onclick = () => changeSettings({ [b.dataset.toggle]: !view[b.dataset.toggle] });
-    }
-  }
-  updateSettingsButtons();
-}
+const SETTING_KEYS = [null, SETTINGS_KEY, KEY_PREFIX + 'panels'];   // null: everything was cleared
+addEventListener('storage', (e) => { if (set && map && SETTING_KEYS.includes(e.key)) readSettings(); });
+addEventListener('pageshow', (e) => { if (e.persisted && map) readSettings(); });   // back to a kept page
 
 // ----- degrees along the edges, and the lat/long under the mouse -----
 
@@ -400,11 +386,6 @@ function placeBoard() {
   const tl = $('#hud-tl'), tr = $('#hud-tr');
   if ($('#hud').hidden) { $('#flags').style.top = ''; return; }
   $('#flags').style.top = Math.max(tl.offsetTop + tl.offsetHeight, tr.offsetTop + tr.offsetHeight) + 12 + 'px';
-}
-
-// The settings name the set's places ("State outlines").
-function labelSettings() {
-  $('[data-toggle="outlines"]').textContent = `${capitalise(set.noun.one)} outlines`;
 }
 
 function showMenu() {
@@ -530,7 +511,7 @@ function logEvent(ev) {
 // Every log line goes through here: a paused layer's lines, and every line
 // while tracking is paused, are dropped.
 function save(line) {
-  if (!unsaved(line.layer)) store.save(line);
+  if (!EXAMPLE && !unsaved(line.layer)) store.save(line);
 }
 
 // Colour answered places by how they came out. In easy mode they're all
@@ -600,6 +581,7 @@ function fadeLatest(shown, all) {
   const key = id === undefined ? null : `${round.id}|${round.finished.length}|${id}`;
   if (key !== fade.key) {
     clearTimeout(fade.timer);
+    if (EXAMPLE) return (fade = { key, done: true, timer: null }) && id;   // the picture: partway through its fade
     fade = { key, done: false, timer: key && setTimeout(() => { fade.done = true; if (round?.phase === 'asking') syncMarks(); }, typingRound() ? FADE_MS.typed : FADE_MS.locate) };
   }
   return fade.done ? id : null;
@@ -751,7 +733,7 @@ function zoomToQuestion() {
 
 function focusBox() {
   const box = $('#answer');
-  if (typingRound() && !box.hidden && !box.disabled) box.focus();
+  if (!EXAMPLE && typingRound() && !box.hidden && !box.disabled) box.focus();
 }
 
 // under: the place under the pointer (null for the sea). In hard mode a
@@ -1101,7 +1083,7 @@ function fmtTime(ms) {
 function updateTimer() {
   if (round) $('#timer').textContent = fmtTime(elapsed(round, performance.now()));
 }
-function startTimer() { stopTimer(); timerId = setInterval(updateTimer, 250); }
+function startTimer() { stopTimer(); if (!EXAMPLE) timerId = setInterval(updateTimer, 250); }
 function stopTimer() { clearInterval(timerId); }
 
 function endRound() {
@@ -1158,7 +1140,7 @@ function renderEnd() {
   // Quizzes whose answers aren't saved (Flags) have none.
   $('#end-stats').hidden = PAUSED_LAYERS.has(roundLayer());
   $('#end-stats').onclick = () => openStats(
-    { set: round.set, layer: roundLayer(), qtype: round.question.id, scope: round.scope, mode: round.mode }, $('#end-note'));
+    { set: round.set, layer: roundLayer(), qtype: round.question.id, scope: round.scope, mode: round.mode });
   $('#end-note').hidden = true;
   $('#again').onclick = () => startRound(round.scope, null, round.mode, round.question.id, roundLayer());
 }
@@ -1188,20 +1170,21 @@ async function whenSaved(note, why) {
   return true;
 }
 
-// The home page (home.html, 2026-11-26), once this page's clicks are saved.
-async function openHome() {
-  if (await whenSaved($('#menu-note'), 'so the home page would miss them')) location.href = 'home.html';
+// Another section (the strip, the title), once this page's clicks are saved.
+const noteHere = () => (document.body.dataset.screen === 'end' ? $('#end-note') : $('#menu-note'));
+async function leaveFor(href) {
+  if (await whenSaved(noteHere(), 'so they could be lost')) location.href = href;
+}
+function onSection({ id, href }) {
+  if (id !== 'play') return leaveFor(href);
+  if (document.body.dataset.screen === 'end') showMenu();
+  else $('#menu-play').focus();
 }
 
-// The stats page opens on World (Tyler, 2026-11-27: the US states' stats
-// are reached from its region list).
-// `round` (the end screen): open it on that round's quiz, region, question
-// type and mode instead of what it last showed (stats-page.js reads these).
-async function openStats(round = null, note = $('#menu-note')) {
-  if (await whenSaved(note, 'so the stats would miss them')) {
-    location.href = 'stats.html' + (round ? '?' + new URLSearchParams(round) : '');
-  }
-}
+// The end screen's Stats: the stats page on that round's quiz, region,
+// question type and mode instead of what it last showed (stats-page.js reads
+// these).
+const openStats = (round) => leaveFor('stats.html?' + new URLSearchParams(round));
 
 // Play on another map set (a region the menu's Where offers from it): the
 // page reloads with that set, remembered for next time, and starts the round.
@@ -1209,6 +1192,42 @@ async function playElsewhere(setId, scopeId) {
   if (!(await whenSaved($('#menu-note'), 'and would be lost'))) return;
   rememberSet(setId);
   location.href = `${location.pathname}?set=${encodeURIComponent(setId)}&play=${encodeURIComponent(scopeId)}`;
+}
+
+// ----- the picture of a round (?example; src/example.js) -----
+
+// Draws the round of this choice partway through: in a click round, the
+// pointer on the place asked; in a typing round, the empty box with its cursor
+// (app.css draws both, as the page has no focus).
+function showExample({ scope, layer: l, qtype: q, mode: m }) {
+  startRound(scope, null, m, q, l);
+  const ask = partway(round, performance.now());
+  if (round.gridOrder) { round.gridOrder.sort((a, b) => fixed(a) - fixed(b)); if (!typingRound()) board.grid(round.gridOrder); }
+  zoomedFor = null;
+  syncMarks();
+  zoomToQuestion();
+  updateBar();
+  const pointer = $('#ex-pointer') ?? document.body.appendChild(Object.assign(document.createElement('div'), { id: 'ex-pointer' }));
+  pointer.hidden = true;
+  if (typingRound() && !placing()) return;
+  const id = answerId(ask);
+  let x, y;
+  if (onBoard()) {
+    const cell = document.querySelector(`.flag-cell[data-id="${ask.id}"]`);
+    cell.scrollIntoView({ block: 'center' });
+    const r = cell.getBoundingClientRect();
+    [x, y] = [r.left + r.width * 0.6, r.top + r.height * 0.55];
+  } else {
+    const r = $('#map').getBoundingClientRect();
+    const spot = map.project(dotRound() ? ask.at : ask.anchor ?? set.byId.get(id).anchor);
+    const beside = dotRound() && !round.settings.hidePoints ? 5 : 0;   // the dot stays in view
+    [x, y] = [r.left + spot[0] + beside, r.top + spot[1] + beside];
+    if (!dotRound()) map.mark(id, 'ex-hover');
+    hoverPoint(id);
+  }
+  pointer.style.transform = `translate(${x}px, ${y}px)`;
+  pointer.hidden = false;
+  moveCursorBox({ clientX: x, clientY: y });
 }
 
 // ----- boot -----
@@ -1249,10 +1268,8 @@ async function boot() {
     board.onPick(onFlagPick);
   }
   new ResizeObserver(redrawTicks).observe($('#hud-tl'));  // the question grew or shrank
-  setupSettings();
   // Key hints on the page's own buttons (the menu adds its own below).
   for (const b of document.querySelectorAll('button[data-key]')) setLabel(b, b.textContent.trim());
-  labelSettings();
 
   $('#map').addEventListener('mousemove', moveCursorBox);
   $('#map').addEventListener('mouseleave', () => { $('#cursor-box').hidden = true; });
@@ -1268,6 +1285,13 @@ async function boot() {
   $('#panels-toggle').onclick = () => setPanelsOn(!panelsOn);
   $('#panels').addEventListener('mouseleave', () => { $('#cursor-box').hidden = true; });
   $('#to-menu').onclick = showMenu;
+  if (EXAMPLE) {
+    document.documentElement.dataset.example = '';
+    map.setView(viewFor(set.scopes[0]));   // the island panels need one before the first round
+    window.geo = { set, map, get round() { return round; }, example: showExample };
+    return;
+  }
+  mountSide('play', { go: onSection });
   if (!quizOf(layer).has(set)) layer = 'location';
   const seenReady = loadSeenToday();
   menu = createMenu({
@@ -1281,8 +1305,7 @@ async function boot() {
       },
     },
     onPlay: (where) => (where.set === set.id ? seenReady.then(() => startRound(where.scope)) : playElsewhere(where.set, where.scope)),
-    onStats: () => openStats(),
-    onHome: openHome,
+    onHome: () => leaveFor('home.html'),
   });
   $('#answer').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); onTyped(); }

@@ -1,15 +1,12 @@
 // Every sentence a round says, per quiz (src/quizzes.js), in one place:
 // the feedback after a click or a typed answer, the line that shows the
-// answer, and the menu's description of a round. Wording is Tyler's call
+// answer, and a round's rules on the menu. Wording is Tyler's call
 // (placeholders are listed in docs/decisions.md). Plain strings: main.js
 // and the menu put them on screen.
 //
 // Each quiz's text has, besides the shared lines (TEXT):
-//   task(noun, qtype, mode)     the menu's (i): what a round gives and asks
-//   thumb(c, b)    the menu thumbnail's question ({ n, typed, rules, name: the
-//                  sample's }; b(text) makes a part bold)
-//   tags(rules, typed)  the round's rules as the menu's tags (ruleTags)
-//   boxHint        the thumbnail's typing box
+//   facts(rules, typed)  the round's rules, [label, value], under the menu's
+//                  example (ruleFacts)
 //   rightClick(c)  after a right click ({ set, target, typed, km })
 //   wrongClick(c)  after a click on another target ({ set, id, clicked })
 //   rightTyped(c)  after a right typed answer ({ set, target, m, text, answer })
@@ -57,33 +54,28 @@ function whereIs(set, place) {
   return set.scopes.find((sc) => sc.regions?.length === 1 && sc.regions[0] === place.region)?.name || 'the blue';
 }
 
-// The rules as tags, always in this order and these words, read from the
-// game's own rules: tries · borders · what's marked · spelling · how near
-// counts · colours (Easy keeps every answer; Hard on plain land shows the
-// latest, then fades it; the rest show only the latest). Each quiz says
-// which of them it has.
-function ruleTags(rules, typed, { borders = true, marked = null, near = false, colours = undefined } = {}) {
-  const tags = [`${rules.maxAttempts} tries`];
-  if (borders) tags.push(rules.borders ? 'Borders' : 'No borders');
-  if (marked) tags.push(marked);
-  if (typed) tags.push(rules.forgiveTypo ? 'One typo OK' : 'Exact spelling');
-  if (near) tags.push('Near misses OK');
-  if (rules.place || (rules.placeKm && !typed)) tags.push(`Within ${rules.placeKm} km`);
+// The rules as facts for the menu, [label, value], always in this order, read
+// from the game's own rules: tries · borders · what's marked · spelling · how
+// near counts · colours (Easy keeps every answer; Hard on plain land shows the
+// latest, then fades it; the rest show only the latest). Each quiz says which
+// of them it has.
+function ruleFacts(rules, typed, { borders = true, marked = null, near = false, colours = undefined } = {}) {
+  const facts = [['Tries', String(rules.maxAttempts)]];
+  if (borders) facts.push(['Map', rules.borders ? 'Borders' : 'No borders']);
+  if (marked) facts.push(marked);
+  if (typed) facts.push(['Spelling', rules.forgiveTypo ? 'One typo OK' : 'Exact']);
+  if (near) facts.push(['Clicking', 'Near misses OK']);
+  if (rules.place || (rules.placeKm && !typed)) facts.push(['Clicking', `Within ${rules.placeKm} km`]);
   const c = colours !== undefined ? colours
     : rules.lockAnswered ? 'Answers stay' : rules.fadeLatest ? 'Last answer fades' : 'Last answer stays';
-  if (c) tags.push(c);
-  return tags;
+  if (c) facts.push(['Colours', c]);
+  return facts;
 }
 
 const countries = {
-  boxHint: 'Name, then Enter',
-  thumb: ({ n, typed, name }, b) => (typed ? `Name this ${n.one}` : `Click on ${b(name)}`),
-  tags: (rules, typed) => ruleTags(rules, typed, {
-    marked: typed && rules.pin ? 'Random pin' : null, near: Boolean(rules.bufferPx) && !typed,
+  facts: (rules, typed) => ruleFacts(rules, typed, {
+    marked: typed && rules.pin ? ['Shown', 'Random pin'] : null, near: Boolean(rules.bufferPx) && !typed,
   }),
-  task: (n, qtype, mode) => (qtype === 'locate' ? `A ${n.one} is named. Click it on the map.`
-    : mode === 'hard' ? `A pin is shown on plain land. Type the ${n.one} it's in.`
-    : `A ${n.one} is shown in blue. Type its name.`),
   rightClick: () => '',
   wrongClick: ({ clicked }) => `That's ${clicked.name}.`,
   rightTyped: ({ m, answer }) => (m.typo ? `Right: it's spelled ${answer}.` : ''),
@@ -102,12 +94,7 @@ export const QUIZ_TEXT = {
 
   capital: {
     ...countries,
-    thumb: ({ n, typed, rules, name }, b) => (typed ? (rules.place ? 'Name the capital, then place it' : 'Name this capital')
-      : `${b(name)}: click its ${n.one}`),
-    tags: (rules, typed) => ruleTags(rules, typed, { marked: rules.points ? 'Capitals shown' : 'No capitals' }),
-    task: (n, qtype, mode) => (qtype === 'locate' ? `A capital is named. Click its ${n.one}.`
-      : mode === 'hard' ? `A ${n.one} is shown. Type its capital, then click where it is.`
-      : `A ${n.one} is shown. Type its capital.`),
+    facts: (rules, typed) => ruleFacts(rules, typed, { marked: ['Capitals', rules.points ? 'Shown' : 'Hidden'] }),
     // Capitals Easy, a country with several: which one this is.
     rightClick: ({ set, target, typed }) => {
       const cap = !typed && target.capital;
@@ -152,9 +139,7 @@ export const QUIZ_TEXT = {
 
   flag: {
     ...countries,
-    thumb: ({ n, typed, name }, b) => (typed ? `Name this flag's ${n.one}` : `Click the flag of ${b(name)}`),
-    tags: (rules, typed) => ruleTags(rules, typed, { borders: false, colours: typed ? null : 'Answers fade' }),
-    task: (n, qtype) => (qtype === 'locate' ? `A ${n.one} is named. Click its flag.` : `A flag is shown. Type its ${n.one}.`),
+    facts: (rules, typed) => ruleFacts(rules, typed, { borders: false, colours: typed ? null : 'Answers fade' }),
     wrongClick: ({ clicked }) => `That's the flag of ${clicked.name}.`,
     wrongTyped: (c) => (c.m.kind === 'other' ? `No: ${c.set.byId.get(c.id).name}'s flag is beside it.` : countries.wrongTyped(c)),
     shown: ({ said }) => [`${said} Its flag is outlined: click it to go on.`.trim(), 'reveal'],
@@ -162,13 +147,9 @@ export const QUIZ_TEXT = {
 
   city: {
     ...countries,
-    boxHint: 'City, Country',
-    thumb: ({ typed, name }, b) => (typed ? 'Name this city and its country' : `Click on ${b(name)}`),
-    tags: (rules, typed) => ruleTags(rules, typed, {
-      marked: rules.hidePoints ? (typed ? 'Only its dot' : 'No dots') : 'Cities shown',
+    facts: (rules, typed) => ruleFacts(rules, typed, {
+      marked: ['Cities', !rules.hidePoints ? 'Shown' : typed ? 'Only the one asked' : 'Hidden'],
     }),
-    task: (n, qtype, mode) => (qtype === 'name' ? 'A city is shown. Type it and its country.'
-      : mode === 'hard' ? 'A city is named. Click where it is.' : 'A city is named. Click its dot.'),
     // A right click names the city's country, to learn the link.
     rightClick: ({ set, target, km }) => `${cityLabel(set, target)}.` + (km !== null ? ` ${Math.round(km)} km off.` : ''),
     wrongClick: ({ set, clicked }) => `That's ${cityLabel(set, clicked)}.`,

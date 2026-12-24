@@ -1,0 +1,25 @@
+/* The settings page (settings.html), on top of the Info page's look
+   (home.css). Named values only (a test checks). */
+
+.info.set { max-width: 1400px; padding: 40px 48px 64px; display: grid; grid-template-columns: minmax(400px, 560px) minmax(0, 1fr); gap: 0 clamp(32px, 4.5vw, 64px); }
+.set section { grid-template-columns: 110px minmax(0, 1fr); }
+.set section > div { display: grid; gap: 14px; }
+.set .row { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+.set .row > :last-child:not(span) { flex: none; }
+.set .row b { font-weight: 600; }
+.set section p { margin: 2px 0 0; font-size: 12px; line-height: 1.45; color: var(--ink-mid); }
+.set .seg button { padding: 6px 12px; }
+/* A switch: the game's own [x], its words to the left; the whole row takes the click. */
+.set [data-toggle] { cursor: pointer; }
+.set [data-toggle]:hover b { color: var(--look-here); }
+.set button.tick, .set button.tick:hover:not(:disabled) { border: 0; padding: 0 2px; background: none; color: var(--ink-mid); font-size: 15px; }
+.set button.tick::before { content: "[ ]"; white-space: pre; }
+.set button.tick[aria-checked="true"]::before { content: "[x]"; color: var(--look-here); }
+.set dl { grid-template-columns: 110px 1fr; }
+.set dt { color: var(--ink); }
+.set dd { color: var(--ink-mid); }
+.set .two { display: flex; gap: 6px; }
+.set aside { position: sticky; top: 40px; align-self: start; }
+.set aside .caption { margin: 0 0 10px; }
+@media (max-width: 1000px) { .info.set { padding-inline: 28px; } .set section { grid-template-columns: 80px minmax(0, 1fr); } }
+@media (max-width: 760px) { .info.set { grid-template-columns: minmax(0, 1fr); } .set aside { display: none; } }

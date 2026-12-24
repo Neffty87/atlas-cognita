@@ -7,7 +7,7 @@
 
 import { SETTINGS, MODES, MODE_NAMES, modeRules, roundChoice, shownResults, lockedPlaces, newRound, click, skip, current, score, misses,
          elapsed, shuffled, askKey, outcome, endOutcome, undo, canUndo, pause, resume } from '../src/game.js';
-import { QUESTIONS, CAPITAL_QUESTIONS, FLAG_QUESTIONS } from '../src/questions.js';
+import { QUESTIONS, CAPITAL_QUESTIONS, FLAG_QUESTIONS, questionFor } from '../src/questions.js';
 import { createStore, parseLog, STORE_SETTINGS } from '../src/store.js';
 import { loadSet, placesInScope, pinSpots, flagOf, capitalsOf, SETS, chosenSet, rememberSet } from '../src/sets.js';
 import { drawnElsewhere, mainShapes, panelsOf } from '../src/layout.js';
@@ -23,6 +23,7 @@ import { QUIZ_TEXT, TEXT, textOf } from '../src/quiz-text.js';
 import { readLog, localParts, dayNumber, clickMs } from '../src/history.js';
 import { fakeLog } from '../src/fake-log.js';
 import { toCsv, toJsonLines, saveFile } from '../src/export.js';
+import { partway } from '../src/example.js';
 import { zoomAtSpot, zoomToFit, ZOOM_AREAS } from '../src/zoom.js';
 import { applyFilter, summary as statsSummary, byDay, byWeek, byPlace, troubleOrder, mixUps, byMode,
          correctMs, denseRank, stretch, rolling, rollingWindow, rollingMedian, byRegion } from '../src/stats.js';
@@ -764,105 +765,162 @@ group('settings', () => {
 });
 
 // The game page in a frame: the menu's settings change the page, and come back after a reload.
-group('settings on the game page', () => {
-  const saved = localStorage.getItem(SETTINGS_KEY);
-  let frame;
-  const doc = () => frame.contentDocument;
-  const $f = (sel) => doc().querySelector(sel);
-  const css = (sel, prop) => frame.contentWindow.getComputedStyle($f(sel)).getPropertyValue(prop);
-  const pressed = () => [...doc().querySelectorAll('[data-toggle]')].map((b) => b.getAttribute('aria-pressed'));
-  async function openGame() {
-    frame?.remove();
-    frame = document.createElement('iframe');
+group('settings: the page, and the game following it', () => {
+  const saved = localStorage.getItem(SETTINGS_KEY), savedPanels = localStorage.getItem('atlas-cognita.panels');
+  let game, page;   // the game and the settings page, each in its own frame
+  const G = (sel) => game.contentDocument.querySelector(sel);
+  const P = (sel) => page.contentDocument.querySelector(sel);
+  const root = () => game.contentDocument.documentElement;
+  const css = (sel, prop) => game.contentWindow.getComputedStyle(G(sel)).getPropertyValue(prop);
+  const switches = () => [...page.contentDocument.querySelectorAll('[data-toggle]')]
+    .map((row) => [row.dataset.toggle, row.querySelector('.tick').getAttribute('aria-checked')]);
+  async function open(src, ready) {
+    const frame = document.createElement('iframe');
     frame.style.cssText = 'position:absolute;left:-5000px;top:0;width:1024px;height:700px';
-    frame.src = '../index.html';
+    frame.src = src;
     document.body.appendChild(frame);
-    for (let i = 0; i < 100 && !(frame.contentWindow?.geo && $f('#ticks .lat text')); i++) await wait(50);
-    ok(frame.contentWindow.geo, 'the game did not start');
+    for (let i = 0; i < 200 && !ready(frame); i++) await wait(50);
+    ok(ready(frame), `${src} did not start`);
+    return frame;
   }
+  const openGame = async () => { game?.remove(); game = await open('../index.html?set=world', (f) => f.contentWindow?.geo && f.contentDocument.querySelector('#ticks .lat text')); };
+  const openPage = async () => { page?.remove(); page = await open('../settings.html', (f) => f.contentDocument?.querySelector('.tick[aria-checked]')); };
+  // The game hears of a change from the browser, a moment later.
+  async function until(fn, what) { for (let i = 0; i < 60 && !fn(); i++) await wait(25); ok(fn(), what); }
   function restore() {
-    frame?.remove();
-    if (saved === null) localStorage.removeItem(SETTINGS_KEY); else localStorage.setItem(SETTINGS_KEY, saved);
+    game?.remove(); page?.remove();
+    for (const [k, v] of [[SETTINGS_KEY, saved], ['atlas-cognita.panels', savedPanels]]) {
+      if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v);
+    }
   }
 
-  test('each toggle hides its element; the theme sets data-theme and the colours', async () => {
+  test('each switch is applied and saved, and an open game follows', async () => {
     localStorage.removeItem(SETTINGS_KEY);
-    // The plainest round: a remembered Hard one draws the preview without borders.
-    for (const k of ['difficulty', 'mode', 'question', 'layer', 'where', 'set']) localStorage.removeItem(`atlas-cognita.${k}`);
+    localStorage.removeItem('atlas-cognita.panels');
     await openGame();
-    eq(doc().documentElement.getAttribute('data-theme'), 'system');
-    ok(doc().querySelectorAll('#ticks .lat text').length > 0, 'no latitude labels to start with');
-    ok(doc().querySelectorAll('#ticks .lon text').length > 0, 'no longitude labels to start with');
+    await openPage();
+    eq(switches(), [['muted', 'false'], ['outlines', 'true'], ['graticule', 'true'], ['latLabels', 'true'], ['lonLabels', 'true'], ['panels', 'true'], ['trackingPaused', 'false']]);
+    eq(root().getAttribute('data-theme'), 'system');
     const sea = css('.sphere', 'fill');
     ok(css('.place.askable', 'stroke') !== sea, 'outlines should differ from the sea');
     ok(css('.graticule', 'stroke') !== 'rgba(0, 0, 0, 0)', 'lat/long lines should show');
 
-    $f('[data-toggle="outlines"]').click();
-    eq(css('.place.askable', 'stroke'), sea);        // gaps in the sea's colour, not borders
-    $f('[data-toggle="graticule"]').click();
-    eq(css('.graticule', 'stroke'), 'rgba(0, 0, 0, 0)');
-    $f('[data-toggle="latLabels"]').click();
-    eq([css('#ticks .lat', 'display'), css('#ticks .lon', 'display')], ['none', 'inline']);
-    $f('[data-toggle="lonLabels"]').click();
-    eq(css('#ticks .lon', 'display'), 'none');
-    eq(pressed(), ['false', 'false', 'false', 'false', 'false', 'false']);
-    const green = () => frame.contentWindow.getComputedStyle(doc().documentElement).getPropertyValue('--answer-1');
+    P('[data-toggle="outlines"]').click();   // the row takes the click...
+    await until(() => css('.place.askable', 'stroke') === sea, 'the outlines did not go');   // gaps in the sea's colour, not borders
+    P('[data-toggle="graticule"] .tick').click();   // ...and so does its [x], once
+    await until(() => css('.graticule', 'stroke') === 'rgba(0, 0, 0, 0)', 'the lat/long lines did not go');
+    P('[data-toggle="latLabels"]').click();
+    await until(() => css('#ticks .lat', 'display') === 'none', 'the latitudes did not go');
+    eq(css('#ticks .lon', 'display'), 'inline');
+    P('[data-toggle="lonLabels"]').click();
+    await until(() => css('#ticks .lon', 'display') === 'none', 'the longitudes did not go');
+    const green = () => game.contentWindow.getComputedStyle(root()).getPropertyValue('--answer-1');
     const vivid = green();
-    $f('[data-toggle="muted"]').click();
-    eq(doc().documentElement.getAttribute('data-colours'), 'muted');
-    ok(green() !== vivid, 'the green did not change');
+    P('[data-toggle="muted"]').click();
+    await until(() => root().getAttribute('data-colours') === 'muted' && green() !== vivid, 'the green did not change');
+    P('[data-toggle="panels"]').click();
+    eq([localStorage.getItem('atlas-cognita.panels'), switches().find(([id]) => id === 'panels')[1]], ['off', 'false']);
 
-    $f('[data-theme-pick="dark"]').click();
-    eq(doc().documentElement.getAttribute('data-theme'), 'dark');
-    eq(css('body', 'background-color'), 'rgb(51, 51, 51)');
-    $f('[data-theme-pick="warm"]').click();
-    eq(doc().documentElement.getAttribute('data-theme'), 'warm');
-    eq(css('body', 'background-color'), 'rgb(249, 239, 219)');   // the Old atlas paper
-    eq(css('#map .place.askable', 'fill'), 'rgb(242, 221, 185)');   // ochre land
-    eq($f('[data-theme-pick="warm"]').getAttribute('aria-pressed'), 'true');
-    $f('[data-theme-pick="light"]').click();
-    eq(css('body', 'background-color'), 'rgb(246, 246, 246)');
-    eq($f('[data-theme-pick="light"]').getAttribute('aria-pressed'), 'true');
+    for (const [theme, paper] of [['dark', 'rgb(51, 51, 51)'], ['warm', 'rgb(249, 239, 219)'], ['light', 'rgb(246, 246, 246)']]) {
+      P(`[data-theme-pick="${theme}"]`).click();
+      eq([page.contentDocument.documentElement.getAttribute('data-theme'), P(`[data-theme-pick="${theme}"]`).getAttribute('aria-pressed')], [theme, 'true']);
+      await until(() => css('body', 'background-color') === paper, `${theme}: the paper is ${css('body', 'background-color')}`);
+      if (theme === 'warm') eq(css('#map .place.askable', 'fill'), 'rgb(242, 221, 185)');   // ochre land
+    }
   });
   test('Pause tracking: the menu and the round say "not saved", and nothing is written until it is off', async () => {
-    const saved = [];
-    const store = frame.contentWindow.geo.store;
-    const real = store.save.bind(store);
-    store.save = (line) => { saved.push(line); return real(line); };
-    eq($f('#menu-unsaved').hidden, true);
-    $f('[data-toggle="trackingPaused"]').click();
-    eq([doc().documentElement.getAttribute('data-tracking'), $f('#menu-unsaved').hidden], ['paused', false]);
-    ok($f('#menu-unsaved').textContent.includes('paused'), $f('#menu-unsaved').textContent);
+    const lines = [];
+    const geo = game.contentWindow.geo;
+    const real = geo.store.save.bind(geo.store);
+    geo.store.save = (line) => { lines.push(line); return real(line); };
+    eq(G('#menu-unsaved').hidden, true);
+    P('[data-toggle="trackingPaused"]').click();
+    await until(() => !G('#menu-unsaved').hidden, 'the menu does not say it');
+    ok(G('#menu-unsaved').textContent.includes('paused'), G('#menu-unsaved').textContent);
     eq(JSON.parse(localStorage.getItem(SETTINGS_KEY)).trackingPaused, true);
-    const geo = frame.contentWindow.geo;
     geo.startRound('europe', null, 'easy', 'locate', 'location');
     await wait(60);
-    ok($f('#mode-tag').textContent.endsWith(' · not saved'), $f('#mode-tag').textContent);
-    $f('#idk').click();
-    eq(saved.length, 0);
+    ok(G('#mode-tag').textContent.endsWith(' · not saved'), G('#mode-tag').textContent);
+    G('#idk').click();
+    eq(lines.length, 0);
     geo.showMenu();
-    $f('[data-toggle="trackingPaused"]').click();
-    eq([doc().documentElement.hasAttribute('data-tracking'), $f('#menu-unsaved').hidden], [false, true]);
+    P('[data-toggle="trackingPaused"]').click();
+    await until(() => G('#menu-unsaved').hidden, 'the menu still says it');
     geo.startRound('europe', null, 'easy', 'locate', 'location');
     await wait(60);
-    ok(!$f('#mode-tag').textContent.includes('not saved'), $f('#mode-tag').textContent);
-    $f('#idk').click();
-    eq(saved.map((l) => [l.type, l.clicked]), [['answer', null]]);
+    ok(!G('#mode-tag').textContent.includes('not saved'), G('#mode-tag').textContent);
+    G('#idk').click();
+    eq(lines.map((l) => [l.type, l.clicked]), [['answer', null]]);
     geo.showMenu();
   });
-  test('the settings are remembered after a reload', async () => {
+  test('the settings are remembered after a reload; Reset puts the defaults back', async () => {
     try {
-      await openGame();
-      const root = doc().documentElement;
-      eq(root.getAttribute('data-theme'), 'light');
-      eq(TOGGLES.map((t) => root.getAttribute(t.attr)), ['off', 'off', 'off', 'off', 'muted', null]);
-      eq(pressed(), ['false', 'false', 'false', 'false', 'true', 'false']);
-      ok($f('[data-theme-pick="light"]').classList.contains('pressed'), 'the Light button is not shown as picked');
-      $f('[data-toggle="outlines"]').click();
-      eq(JSON.parse(localStorage.getItem(SETTINGS_KEY)).outlines, true);
+      await openPage();
+      eq(switches().map(([, on]) => on), ['true', 'false', 'false', 'false', 'false', 'false', 'false']);
+      ok(P('[data-theme-pick="light"]').classList.contains('pressed'), 'the Light button is not shown as picked');
+      P('#reset').click();
+      eq([cleanSettings(JSON.parse(localStorage.getItem(SETTINGS_KEY))), localStorage.getItem('atlas-cognita.panels')], [DEFAULT_SETTINGS, 'on']);
+      eq(switches().map(([, on]) => on), ['false', 'true', 'true', 'true', 'true', 'true', 'false']);
     } finally {
       restore();
     }
+  });
+});
+
+// The small picture of a round (src/example.js).
+group('the example', () => {
+  let world, us;
+  const wanted = { europe: 'FRA', africa: 'EGY', world: 'BRA' };
+  test('partway: about halfway in, on the place wanted, with every kind of answer behind it; the same each time', async () => {
+    world = await loadSet('world'); us = await loadSet('us');
+    const play = (set, scope, layer, qtype, mode) => {
+      const choice = { layer, qtype, mode };
+      const c = roundChoice(choice);
+      const r = newRound({ id: 'r', scope, targets: quizOf(layer).targets(set, scope), question: questionFor(c.layer, c.qtype), now: 5000, mode: c.mode });
+      const ask = partway(r, 5000);
+      return { r, ask };
+    };
+    for (const [scope, id] of Object.entries(wanted)) {
+      const { r, ask } = play(world, scope, 'location', 'locate', 'easy');
+      eq([ask.id, current(r).id, r.phase, r.attempt], [id, id, 'asking', 1]);
+      ok(r.index / r.queue.length > 0.4 && r.index / r.queue.length < 0.5, `${r.index} of ${r.queue.length}`);
+      const kinds = new Set(r.finished.map((t) => outcome(r, t)));
+      ok(['miss', 1, 2, 3].every((k) => [...kinds].some((x) => String(x) === String(k))), `${scope}: ${[...kinds]}`);
+      eq(outcome(r, r.finished.at(-1)), 1);
+      eq(play(world, scope, 'location', 'locate', 'easy').r.queue.map((t) => t.id), r.queue.map((t) => t.id));
+    }
+    // World typing zooms in: the answer still shown is a neighbour.
+    const typed = play(world, 'world', 'location', 'name', 'normal').r;
+    eq([String(typed.finished.at(-1)), current(typed).id], ['ARG', 'BRA']);
+    // Every quiz, region and mode gets to a question being asked.
+    for (const set of [world, us]) for (const layer of LAYERS.filter((l) => quizOf(l).has(set))) for (const sc of set.scopes) {
+      for (const qtype of ['locate', 'name']) for (const mode of MODE_NAMES) {
+        const { r, ask } = play(set, sc.id, layer, qtype, mode);
+        ok(current(r) === ask && r.phase === 'asking' && r.step === 'answer', `${set.id} ${layer} ${sc.id} ${qtype} ${mode}: ${r.phase}`);
+      }
+    }
+  });
+  test('?example: draws a round without a menu, focus, clock or a word to the log', async () => {
+    const frame = document.createElement('iframe');
+    frame.style.cssText = 'position:absolute;left:-5000px;top:0;width:1120px;height:640px';
+    frame.src = '../index.html?example&set=world';
+    document.body.appendChild(frame);
+    try {
+      for (let i = 0; i < 200 && !frame.contentWindow?.geo?.example; i++) await wait(50);
+      const W = frame.contentWindow, $f = (s) => frame.contentDocument.querySelector(s);
+      ok(W.geo?.example, 'the picture did not start');
+      const calls = [];
+      const real = W.fetch.bind(W);
+      W.fetch = (url, o) => { calls.push(String(url)); return real(url, o); };
+      W.geo.example({ scope: 'europe', layer: 'location', qtype: 'name', mode: 'normal' });
+      eq([$f('#side'), $f('#answer').value, $f('#ex-pointer').hidden, frame.contentDocument.activeElement === $f('#answer')], [null, '', true, false]);
+      ok($f('#map .place[data-id="FRA"]').classList.contains('asked'), 'France is not the one asked');
+      const clock = $f('#timer').textContent;
+      W.geo.example({ scope: 'europe', layer: 'location', qtype: 'locate', mode: 'normal' });
+      eq([$f('#cursor-target').textContent, $f('#ex-pointer').hidden, $f('#cursor-box').hidden], ['France', false, false]);
+      await wait(1100);
+      eq([$f('#timer').textContent, calls.filter((u) => u.includes('/api/'))], [clock, []]);
+    } finally { frame.remove(); }
   });
 });
 
@@ -892,7 +950,10 @@ group('the menu', () => {
     ok($f('#menu-what .dd-trigger'), 'no What dropdown');
     eq([...doc().querySelectorAll('#menu-where > .node button')].map((b) => b.dataset.where).slice(0, 3),
        ['world:world', 'world:africa', 'world:asia']);
-    ok($f('#th-q').textContent.length > 0, 'the preview has no question');
+    ok($f('#ex-key li') && $f('#ex-facts dd').textContent, 'nothing under the example');
+    for (let i = 0; i < 200 && !$f('#ex-shot iframe.on'); i++) await wait(50);
+    ok($f('#ex-shot iframe.on'), 'no example');
+    eq(doc().activeElement.id, 'menu-play');   // it took no focus
     eq(W().getComputedStyle($f('#map')).visibility, 'hidden');   // the round's map waits behind
   });
   test('North America opens to the United States; picking it is only a choice', async () => {
@@ -1070,7 +1131,7 @@ group('a round on the game page', () => {
 });
 
 group('look', () => {
-  for (const file of ['app.css', 'stats.css', 'menu.css', 'home.css']) {
+  for (const file of ['app.css', 'stats.css', 'menu.css', 'home.css', 'settings-page.css']) {
     test(`${file} uses named values only: no raw colours`, async () => {
       const text = (await (await fetch('../src/' + file)).text()).replace(/\/\*[\s\S]*?\*\//g, '');
       const raw = text.match(/#[0-9a-f]{3,8}\b(?=[^{}]*;)|\b(rgba?|hsla?|oklch|oklab|lab|lch|color)\(/gi) || [];
@@ -1584,7 +1645,7 @@ group('typing: a round on the game page', () => {
     $f('#menu-qtype [data-qtype="name"]').click();
     eq(frame.contentWindow.localStorage.getItem('atlas-cognita.question'), 'name');
     ok($f('#menu-qtype [data-qtype="name"]').classList.contains('pressed'), 'Type is not shown as picked');
-    eq($f('#th-q').textContent, 'Name this country');   // the preview follows
+    eq([...doc().querySelectorAll('#ex-key li')].map((l) => l.textContent)[0], 'Asked');   // the example follows
     $f('#menu-qtype [data-qtype="locate"]').click();
   });
   test('Normal: the country is blue, the box has the focus, keys say Ctrl, no mouse box', async () => {
@@ -2387,7 +2448,7 @@ group('US states: a round on the game page', () => {
       eq([$f('[data-where="us:all"]').getAttribute('aria-pressed'), $f('[data-where="us:all"]').closest('.kids') !== null],
          ['true', true]);
       ok($f('[data-where="world:north-america"]').getAttribute('aria-expanded') === 'true', 'North America is not open');
-      eq([$f('#menu-what .dd-name').textContent, $f('[data-toggle="outlines"]').textContent], ['States', 'State outlines']);
+      eq($f('#menu-what .dd-name').textContent, 'States');
       // Cities: greyed for the United States, but a click picks it in World's North America (2026-11-27).
       eq([$f('[data-what="city"]').classList.contains('unavail'), $f('[data-what="city"]').disabled], [true, false]);
       eq(doc().querySelectorAll('.island-panel').length, 0);   // the menu shows its preview instead
@@ -2778,9 +2839,9 @@ group('flags: a round on the game page', () => {
     eq([$f('#menu-q').hidden, $f('#menu-m').hidden, $f('#menu-unsaved').textContent],
        [false, true, "Flags rounds aren't saved yet."]);
     eq($f('[data-where="world:world"] .count').textContent, '197');
-    eq(doc().querySelectorAll('#th-flags .th-flag').length, 4);   // the preview: four flags in a square
+    eq([$f('#ex-key').children.length, $f('#ex-facts').textContent], [0, 'Tries2ColoursAnswers fade']);   // flags colour nothing in a round
     $f('[data-what="location"]').click();
-    eq([$f('#menu-m').hidden, $f('#th-flags').hidden], [false, true]);
+    eq([$f('#menu-m').hidden, $f('#ex-key').children.length > 0], [false, true]);
   });
   test('Click: no map; a grid of every flag in the region, shuffled apart from the questions', async () => {
     await start('europe', null, 'locate');
@@ -2897,14 +2958,13 @@ group('flags: US states on the game page', () => {
     for (let i = 0; i < 100 && !frame.contentWindow?.geo; i++) await wait(50);
     ok(geo(), 'the game did not start');
   }
-  test('the US menu offers Flags, worded for states', async () => {
+  test('the US menu offers Flags', async () => {
     await openGame();
     try {
       const b = $f('[data-what="flag"]');
       eq([Boolean(b), b?.disabled], [true, false]);
       b.click();
-      const words = $f('#menu-explain').textContent;
-      ok(words.startsWith('A state is named. Click its flag.') || words.startsWith('A flag is shown. Type its state.'), `words: ${words}`);
+      eq([$f('#menu-what .dd-name').textContent, $f('[data-where="us:all"] .count').textContent], ['Flags', '51']);
     } finally { frame.remove(); localStorage.removeItem('atlas-cognita.layer'); }
   });
   test('Click: a grid of all 51 flags; clicking the right one moves on', async () => {
@@ -3329,7 +3389,7 @@ group('quizzes: one object per quiz (src/quizzes.js, src/quiz-text.js)', () => {
     for (const id of LAYERS) {
       const q = QUIZZES[id], t = QUIZ_TEXT[id];
       for (const k of ['label', 'has', 'targets', 'target', 'mapId', 'points', 'reader', 'name', 'entry', 'image']) ok(typeof q[k] === 'function', `${id}.${k}`);
-      for (const k of ['task', 'thumb', 'tags', 'rightClick', 'wrongClick', 'rightTyped', 'wrongTyped', 'shown']) ok(typeof t[k] === 'function', `${id} text.${k}`);
+      for (const k of ['facts', 'rightClick', 'wrongClick', 'rightTyped', 'wrongTyped', 'shown']) ok(typeof t[k] === 'function', `${id} text.${k}`);
     }
     eq(quizOf('nope').id, 'location');
     eq(LAYERS.map((id) => quizOf(id).label(world.noun)), ['Countries', 'Capitals', 'Flags', 'Cities']);
@@ -3354,9 +3414,9 @@ group('quizzes: one object per quiz (src/quizzes.js, src/quiz-text.js)', () => {
     eq(textOf('location').shown({ set: world, target: fra, said: '' }), ['France is in Western Europe.', 'reveal']);
     eq(textOf('flag').wrongClick({ clicked: fra }), "That's the flag of France.");
     eq([TEXT.tooFar(120.4, true), TEXT.tooFar(120.4, false), TEXT.goOn('', 'Peru')], ['Too far: 120 km away.', 'Too far.', 'Type Peru to go on.']);
-    eq(textOf('location').task(world.noun, 'name', 'hard'), "A pin is shown on plain land. Type the country it's in.");
-    eq(textOf('city').tags(modeRules('locate', 'hard', 'city'), false), ['2 tries', 'No borders', 'No dots', 'Within 75 km', 'Last answer fades']);
-    eq(textOf('flag').tags(modeRules('name', 'normal', 'flag'), true), ['2 tries', 'Exact spelling']);
+    eq(textOf('city').facts(modeRules('locate', 'hard', 'city'), false),
+       [['Tries', '2'], ['Map', 'No borders'], ['Cities', 'Hidden'], ['Clicking', 'Within 75 km'], ['Colours', 'Last answer fades']]);
+    eq(textOf('flag').facts(modeRules('name', 'normal', 'flag'), true), [['Tries', '2'], ['Spelling', 'Exact']]);
   });
 });
 
@@ -3364,7 +3424,6 @@ const results = document.getElementById('results');
 // ----- the home page and Info (home.html, info.html; 2026-11-26) -----
 
 group('home page', () => {
-  const savedSettings = localStorage.getItem(SETTINGS_KEY);
   let frame;
   const doc = () => frame.contentDocument;
   const $f = (sel) => doc().querySelector(sel);
@@ -3385,7 +3444,7 @@ group('home page', () => {
     await open('../home.html', homeReady);
     const entries = [...doc().querySelectorAll('.plate-nav > .entry')];
     eq(entries.map((e) => [e.dataset.key, e.querySelector('.name').textContent, e.getAttribute('href')]),
-      [['1', 'Play', 'index.html'], ['2', 'Stats', 'stats.html'], ['3', 'Settings', null], ['4', 'Info', 'info.html']]);
+      [['1', 'Play', 'index.html'], ['2', 'Stats', 'stats.html'], ['3', 'Settings', 'settings.html'], ['4', 'Info', 'info.html']]);
     const n = W().home.N;
     eq($f('.plate-num').textContent, String(n.today).padStart(3, '0'));
     ok($f('.plate-facts').textContent.includes(`${n.total.toLocaleString()} total asks`), $f('.plate-facts').textContent);
@@ -3402,35 +3461,7 @@ group('home page', () => {
     canvas.dispatchEvent(new (W().MouseEvent)('mousemove', { clientX: r.left + x, clientY: r.top + y, bubbles: true }));
     eq($f('.readout').textContent, '5°N 20°E');
   });
-  test('3 opens Settings with the focus on the theme, Tab goes through it to Info, Esc closes it', async () => {
-    const panel = $f('#home-settings');
-    eq(panel.hidden, true);
-    key('3');
-    eq([panel.hidden, $f('[data-key="3"]').getAttribute('aria-expanded')], [false, 'true']);
-    ok(panel.contains(doc().activeElement) && doc().activeElement.dataset.themePick, 'the focus is not on the theme');
-    // In the page's Tab order: right after Settings, before Info.
-    const order = [...doc().querySelectorAll('a[href], button')].filter((b) => b.offsetParent !== null && b.tabIndex >= 0);
-    eq(order.indexOf($f('[data-key="3"]')) + 1, order.indexOf(panel.querySelector('button')));
-    eq(order.indexOf(panel.querySelector('[data-toggle="trackingPaused"]')) + 1, order.indexOf($f('[data-key="4"]')));
-    key('Escape');
-    eq([panel.hidden, doc().activeElement], [true, $f('[data-key="3"]')]);
-  });
-  test("its settings are the game's: a change is saved and applied", async () => {
-    try {
-      localStorage.removeItem(SETTINGS_KEY);
-      await open('../home.html', homeReady);
-      $f('[data-key="3"]').click();
-      $f('[data-theme-pick="dark"]').click();
-      $f('[data-toggle="graticule"]').click();
-      eq([doc().documentElement.dataset.theme, doc().documentElement.getAttribute('data-graticule')], ['dark', 'off']);
-      const s = JSON.parse(localStorage.getItem(SETTINGS_KEY));
-      eq([s.theme, s.graticule], ['dark', false]);
-      eq($f('[data-toggle="graticule"]').textContent, 'Lat/long lines');
-    } finally {
-      if (savedSettings === null) localStorage.removeItem(SETTINGS_KEY); else localStorage.setItem(SETTINGS_KEY, savedSettings);
-    }
-  });
-  test('4 opens Info: the numbers come from the data, and Home goes back', async () => {
+  test('4 opens Info: the numbers come from the data, and the side menu is there', async () => {
     await open('../home.html', homeReady);
     key('4');
     const infoReady = () => { try { return W().location.pathname.endsWith('/info.html') && $f('[data-n="countries"]')?.textContent; } catch { return false; } };
@@ -3439,15 +3470,36 @@ group('home page', () => {
     const n = Object.fromEntries([...doc().querySelectorAll('[data-n]')].map((e) => [e.dataset.n, e.textContent]));
     eq([n.countries, n.cities, n.states, n.usFlags], ['197', '75', '50', '51']);
     ok($f('#projection path.tissot'), 'no projection figure');
-    eq($f('.info-back').getAttribute('href'), 'home.html');
+    eq([...doc().querySelectorAll('#side a')].map((a) => [a.textContent, a.getAttribute('aria-current')]),
+      [['Home', null], ['Play', null], ['Stats', null], ['Settings', null], ['Info', 'page']]);
     frame.remove();
   });
-  test('the menu has Home, before Stats and Settings, and it opens the home page', async () => {
-    await open('../index.html', () => { try { return Boolean(W()?.geo && $f('#menu-home')); } catch { return false; } });
-    eq([...doc().querySelectorAll('#menu-foot > button')].map((b) => b.textContent), ['Home', 'Stats', 'Settings']);
-    $f('#menu-home').click();
+  test('the side menu: on the menu and the end screen, not in a round; Play leaves the end screen; Home opens the home page', async () => {
+    await open('../index.html?set=world', () => { try { return Boolean(W()?.geo && $f('#side')); } catch { return false; } });
+    const shown = () => W().getComputedStyle($f('#side')).display !== 'none';
+    const left = () => $f('#play').getBoundingClientRect().left;
+    const side = (id) => $f(`#side [data-section="${id}"]`);
+    eq([shown(), left(), side('play').getAttribute('aria-current')], [true, 56, 'page']);
+    // Tab goes on from Play to the strip, and round to the column again.
+    const tab = () => doc().dispatchEvent(new (W().KeyboardEvent)('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+    $f('#menu-play').focus();
+    tab();
+    eq(doc().activeElement, side('home'));
+    for (let i = 0; i < 5; i++) tab();
+    ok($f('#menu').contains(doc().activeElement), 'Tab did not come round to the menu');
+    const geo = W().geo;
+    geo.startRound('europe', geo.set.places.filter((p) => p.id === 'FRA'), 'easy', 'name', 'location');
+    eq([shown(), left()], [false, 0]);
+    geo.store.save = () => {};
+    $f('#answer').value = 'France';
+    $f('#answer').dispatchEvent(new (W().KeyboardEvent)('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    eq([doc().body.dataset.screen, shown(), left()], ['end', true, 56]);
+    side('play').click();
+    eq(doc().body.dataset.screen, 'menu');
+    side('home').click();
     for (let i = 0; i < 160 && !homeReady(); i++) await wait(50);
     ok(homeReady(), 'the home page did not open');
+    eq($f('#side'), null);   // the start page has its own list
     frame.remove();
   });
 });

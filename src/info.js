@@ -4,9 +4,11 @@
 import './storage.js';  // moves the old storage keys first
 import { loadSet, placesInScope } from './sets.js';
 import { loadSettings, applySettings } from './settings.js';
+import { mountSide } from './side.js';
 
 const d3 = window.d3;
 applySettings(loadSettings());
+mountSide('info');
 
 // In the desktop app, web links open in the system browser, not in the app.
 const invoke = window.__TAURI__?.core?.invoke;

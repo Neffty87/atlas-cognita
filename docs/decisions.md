@@ -8,11 +8,11 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   to: the zoom of each area (`sketch/zoom.html`), how the other names look
   and read ("or Ivory Coast"), where the home map sits, Export's place and
   wording. See "Changes after a month of play".
-- **Choosing a game, side menu, settings page (2026-12-23):**
-  `sketch/screens-3.html`, all in one. To pick: menu opens on hover or
-  symbols only; line or pixel symbols; the text under the example (A, B,
-  C). To react to: the example places (`ASKED` in `sketch/example.js`), the
-  settings page's contents and words. Mock-ups only. See "Round 2 verdict".
+- **Choosing a game, side menu, settings page (2026-12-23):** built (see
+  "Round 3 verdict, built"). Placeholders: which places the examples ask
+  (`ASKED` in `src/example.js`), the names of the facts under the example
+  (Tries, Map, Shown, ...), "Asked" in the colour key, the settings page's
+  words and order.
 - **End screen (2026-12-23):** built (option A). Placeholders: "Right, but
   mixed up", what was answered instead beside each miss.
 
@@ -3525,3 +3525,35 @@ Round 3, `sketch/screens-3.html` (with `sketch/settings.html`):
 - Settings page: the pop-up's settings, plus island close-ups, Export, the
   keys, and Reset, beside a live example. If built, the pop-ups on the menu
   and the home page go.
+
+### Round 3 verdict, built (Tyler, 2026-12-23)
+
+- **Side menu: line symbols, opens on hover.** Built as `src/side.js` (looks
+  in app.css, `#side`) on the menu, the end screen, Stats, Settings, and Info;
+  hidden during a round, and not on the start page. It replaces the menu's
+  Home / Stats / Settings links, the stats page's Menu button, and Info's Home
+  button. On the game page it waits for the clicks to be saved.
+- **Under the example:** version C's colour key and version A's facts in
+  columns. The sentence ("A city is named. Click its dot.") "seems more like
+  clutter than anything. It either needs to be useful or go away": gone, and
+  with it the blue (i), which said the same sentence and rules.
+- **Typing examples:** the box is empty, only its cursor. The label is just
+  "Example:".
+- **Settings: a page** (`settings.html`, `src/settings-page.js`); the pop-ups
+  on the menu and the start page are gone. The start page's 3 opens it. Open
+  pages of the game follow a change at once (the browser's `storage` event;
+  `readSettings` in main.js).
+
+Claude's calls, for Tyler to react to: "Asked" (blue) joins the colour key in
+typing rounds; Flags has no key, as a flags round colours nothing until the
+end; the facts were reworded to fit their headings ("Capitals: Hidden" for "No
+capitals", "Spelling: Exact").
+
+**How the example works:** `index.html?example` is the game page as a picture:
+no menu, focus, clock, or log. `src/example.js` plays a real round ahead with
+game.js's rules (`partway`) and shows the page in a frame. So it can't drift
+from the game, but the menu loads the page a second time.
+
+The mock-ups `sketch/screens-2.*`, `screens-3.*`, `settings.*`, and
+`example.js` rearranged the live pages, so they no longer work as they did
+(see commit ec26cdc).

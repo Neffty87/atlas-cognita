@@ -36,7 +36,7 @@ import threading
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 MAX_BODY = 1_000_000
 # The top-level files and folders the pages load; everything else is a 404.
-PUBLIC = {"", "home.html", "index.html", "stats.html", "info.html", "src", "data", "vendor", "tests", "sketch", "style"}
+PUBLIC = {"", "home.html", "index.html", "stats.html", "settings.html", "info.html", "src", "data", "vendor", "tests", "sketch", "style"}
 _log_lock = threading.Lock()
 
 

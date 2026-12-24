@@ -100,7 +100,7 @@ class ServeTest(unittest.TestCase):
     # ----- files -----
 
     def test_game_files_are_served(self):
-        for path in ["/", "/home.html", "/index.html", "/stats.html", "/info.html", "/src/main.js", "/tests/", "/vendor/d3.min.js?x=1"]:
+        for path in ["/", "/home.html", "/index.html", "/stats.html", "/settings.html", "/info.html", "/src/main.js", "/tests/", "/vendor/d3.min.js?x=1"]:
             self.assertEqual(self.request("GET", path)[0], 200, path)
 
     def test_the_root_is_the_home_page(self):
