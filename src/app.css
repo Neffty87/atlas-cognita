@@ -358,10 +358,21 @@ button.check:hover:not(:disabled)::before { color: inherit; }
   #end { position: fixed; inset: 0 0 42px 0; width: auto; border-width: 0; z-index: 5; }
 }
 #end .caption { margin-bottom: 14px; }
-#end-score { margin: 6px 0 16px; }
-.buttons { display: flex; gap: 6px; flex-wrap: wrap; }
-#misses { list-style: none; padding: 0; margin: 0; }
-#misses li { padding: 3px 0; border-bottom: 1px solid var(--rule); }
+/* The score is the biggest thing (Tyler, 2026-12-23). The % is in the text
+   font: the pixel font's looks like an X. */
+#end-pct { font: 76px/0.9 var(--font-big); margin: 14px 0 10px; }
+#end-pct small { font: 34px/1 var(--font-text); margin-left: 6px; }
+#end-score { margin: 0 0 18px; }
+.buttons { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 6px; }
+.buttons button { text-align: center; white-space: nowrap; padding-inline: 4px; }
+.buttons .primary { grid-column: 1 / -1; padding-block: 9px; }
+#end-stats[hidden] + #to-menu { grid-column: span 2; }
+#misses h3 { display: flex; justify-content: space-between; margin: 24px 0 4px; font-size: 13px; }
+#misses h3 .muted { font-weight: normal; }
+#misses ul { list-style: none; padding: 0; margin: 0; }
+#misses li { display: flex; align-items: baseline; padding: 5px 0; border-top: 1px solid var(--rule); }
+#misses .tint-swatch { flex: none; }
+#misses .note { margin-left: auto; padding-left: 12px; text-align: right; }
 .tint-swatch {
   display: inline-block; width: 10px; height: 10px;
   margin-right: 8px; vertical-align: 0;

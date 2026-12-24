@@ -465,7 +465,8 @@ function startRound(scopeId, targets = null, roundMode = mode, roundQtype = qtyp
   // one is coloured or shown.
   map.setPointHitRadius(q.dots ? CITY_HIT_PX : null);
   setPoints(round.settings.points ? q.points(set, q.targets(set, scopeId)) : null);
-  $('#caption').textContent = $('#end-caption').textContent = `Atlas Cognita · ${scope.name}`;
+  $('#caption').textContent = `Atlas Cognita · ${scope.name}`;
+  $('#end-caption').textContent = `Round done · ${scope.name}`;
   show('game');  // first, so the map is fitted to the space left above the bar
   map.setView(viewFor(scope));
   // Typing rounds can zoom in a region too (Tyler, 2026-11-22); zoomToQuestion
@@ -1121,26 +1122,35 @@ function endRound() {
 function renderEnd() {
   const s = score(round);
   const missed = misses(round);
-  $('#end-score').textContent =
-    `${s.firstTry} of ${s.total} on the first try (${Math.round(s.accuracy * 100)}%) in ${fmtTime(elapsed(round, 0))}`;
-  const list = $('#misses');
-  list.innerHTML = '';
-  for (const p of missed) {
-    const o = endOutcome(round, p.id);
-    const swatch = o === 'mixed' ? 2 : typeof o === 'number' ? o : 'miss';
-    const note = o === 'mixed'
-      ? (round.question.typed ? 'typed for ' : 'clicked for ') + round.wrongFor[p.id].map((id) => answerOf(placeOf(id))).join(', ')
-      : o === 'miss' ? 'missed' : `${o} tries`;
-    const li = document.createElement('li');
-    const e = quiz().entry(set, p, { capital: quiz().several ? capitalShown(p) : null });
-    const img = quiz().image(set, p);
-    const what = (img ? `<img class="mini-flag" src="${esc(img)}" alt="">` : '') + esc(e.name)
-      + (round.question.typed ? alsoHtml(p) : '')
-      + (e.aside ? ` <span class="muted">(${esc(e.aside)})</span>` : '');
-    li.innerHTML = `<span class="tint-swatch tint-${swatch}"></span>${what} <span class="muted">${esc(note)}</span>`;
-    list.appendChild(li);
-  }
-  $('#misses-title').hidden = !missed.length;
+  $('#end-pct').innerHTML = `${Math.round(s.accuracy * 100)}<small>%</small>`;
+  $('#end-score').textContent = `${s.firstTry} of ${s.total} on the first try, in ${fmtTime(elapsed(round, 0))}`;
+  // The misses, worst first, under a heading each (Tyler, 2026-12-23: option
+  // A of sketch/screens.html).
+  const verb = round.question.typed ? 'typed' : 'clicked';
+  const names = (ids) => ids.map((id) => answerOf(placeOf(id))).join(', ');
+  const groups = [['miss', TEXT.endMissed], [3, TEXT.endTry(3)], [2, TEXT.endTry(2)], ['mixed', TEXT.endMixed]];
+  $('#misses').replaceChildren(...groups.flatMap(([kind, title]) => {
+    const here = missed.filter((p) => endOutcome(round, p.id) === kind);
+    if (!here.length) return [];
+    const head = document.createElement('h3');
+    head.innerHTML = `${esc(title)} <span class="muted">${here.length}</span>`;
+    const list = document.createElement('ul');
+    for (const p of here) {
+      // What was answered instead; for a mix-up, what it was answered for.
+      const instead = Object.keys(round.wrongFor).filter((id) => id !== p.id && round.wrongFor[id].includes(p.id));
+      const note = kind === 'mixed' ? `${verb} for ${names(round.wrongFor[p.id])}` : instead.length ? `${verb} ${names(instead)}` : '';
+      const e = quiz().entry(set, p, { capital: quiz().several ? capitalShown(p) : null });
+      const img = quiz().image(set, p);
+      const li = document.createElement('li');
+      li.innerHTML = `<span class="tint-swatch tint-${kind === 'mixed' ? 2 : kind}"></span><span class="what">`
+        + (img ? `<img class="mini-flag" src="${esc(img)}" alt="">` : '') + esc(e.name)
+        + (round.question.typed ? alsoHtml(p) : '')
+        + (e.aside ? ` <span class="muted">(${esc(e.aside)})</span>` : '')
+        + `</span> <span class="note muted">${esc(note)}</span>`;
+      list.append(li);
+    }
+    return [head, list];
+  }));
   $('#replay').hidden = !missed.length;
   setLabel($('#replay'), `Replay misses (${missed.length})`);
   $('#replay').onclick = () => startRound(round.scope, misses(round), round.mode, round.question.id, roundLayer());

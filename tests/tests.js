@@ -787,6 +787,8 @@ group('settings on the game page', () => {
 
   test('each toggle hides its element; the theme sets data-theme and the colours', async () => {
     localStorage.removeItem(SETTINGS_KEY);
+    // The plainest round: a remembered Hard one draws the preview without borders.
+    for (const k of ['difficulty', 'mode', 'question', 'layer', 'where', 'set']) localStorage.removeItem(`atlas-cognita.${k}`);
     await openGame();
     eq(doc().documentElement.getAttribute('data-theme'), 'system');
     ok(doc().querySelectorAll('#ticks .lat text').length > 0, 'no latitude labels to start with');
@@ -1735,6 +1737,18 @@ group('typing: a round on the game page', () => {
     ok(target()?.id !== 'CIV', 'Ivory Coast was not taken');
     while (geo().round.phase !== 'done') type(target().name);
     ok($f('#misses').textContent.includes('or Ivory Coast'), $f('#misses').textContent);
+  });
+  test('the end screen: the score big, then the misses worst first, each with what was typed instead', async () => {
+    await start('africa', ['CIV', 'TCD', 'MLI', 'NER'], 'normal');
+    while (geo().round.phase !== 'done') {
+      const t = target();
+      if (t.id === 'TCD') type('Mali');                                 // 2nd try
+      if (t.id === 'CIV') key({ key: 's', ctrlKey: true });             // missed
+      type(t.name);
+    }
+    eq([$f('#end-pct').textContent, $f('#end-caption').textContent], ['25%', 'Round done · Africa']);
+    eq([...$f('#misses').querySelectorAll('h3')].map((h) => h.textContent), ['Missed 1', '2nd try 1', 'Right, but mixed up 1']);
+    eq([...$f('#misses').querySelectorAll('.note')].map((n) => n.textContent), ['', 'typed Mali', 'typed for Chad']);
   });
   test('a region typing round can zoom, and goes back to the whole region for the next question', async () => {
     await start('europe', ['DEU', 'FRA'], 'normal');

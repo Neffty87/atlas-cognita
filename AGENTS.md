@@ -811,7 +811,10 @@ with a script.
   itself at the wrong size until it's shown; use `javascript_tool` instead.
 - `preview_start` reloads the tab. To test a server restart without a reload,
   stop the preview server and run `serve.py` from Bash instead.
-- **Tyler plays for real now, so never test against his log.** The preview
+- **`playtest.bat` (5205) is Tyler's too** (2026-12-23): the working tree in
+  his browser, with `.cache/playtest-log.jsonl`, first copied from the
+  app's log. He plays there while changes are made, so leave its log alone
+  and keep the working tree playable. **Tyler plays for real now, so never test against his log.** The preview
   config already uses a scratch log on 5181; from Bash use another port,
   e.g. `python tools/serve.py 5182 --log .cache/test-log.jsonl`.
 - **Test clicks through real hit-testing.** `el.dispatchEvent(click)` goes

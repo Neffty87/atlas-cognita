@@ -8,9 +8,11 @@ Placeholders, chosen only so the game runs. Each is easy to change.
   to: the zoom of each area (`sketch/zoom.html`), how the other names look
   and read ("or Ivory Coast"), where the home map sits, Export's place and
   wording. See "Changes after a month of play".
-- **Three screens to pick from (2026-12-23):** `sketch/screens.html`: the
-  end screen, choosing a game (a friend took the preview for the game), and
-  the start page as a hub; A, B, and C each, made-up numbers. Mock-ups only.
+- **Choosing a game, and a section menu (2026-12-23):**
+  `sketch/screens-2.html`, A, B, and C each, over the real pages. Mock-ups
+  only. See "Round 1 verdict" under "Changes after a month of play".
+- **End screen (2026-12-23):** built (option A). Placeholders: "Right, but
+  mixed up", what was answered instead beside each miss.
 
 - **App icon (2026-11-27):** a line globe in ink on paper
   (`tools/build_icon.py` → `src-tauri/app-icon.png`, then `cargo tauri icon
@@ -3472,3 +3474,29 @@ provisional, and the redesigns are mock-ups only.
 - **Export**, on the stats page: a spreadsheet (one row per question) or
   the full log. The app writes to Downloads and never overwrites.
 - **Warm** was missing from the home page's settings; added.
+
+### Round 1 verdict, round 2 (Tyler, 2026-12-23)
+
+`sketch/screens.html` (round 1, drawn by hand; its selection column was out
+of date):
+- **End screen: A.** Built: the score is the biggest thing, the buttons in a
+  block, the misses worst first under Missed, 3rd try, 2nd try, and "Right,
+  but mixed up", each with what was answered instead. Two other names at
+  most (the Congo has five).
+- **Choosing a game: none.** Asked for: a better A with a smaller example of
+  what the screen will look like; the options hovering in the middle; and
+  one where you select your settings and then just start, no Start button.
+- **Start page: stays as it is.** The hub problem is moving between
+  sections: "a well-designed menu that is there when you need it". Now it's
+  only little links at the bottom of the page.
+
+Round 2, `sketch/screens-2.html`: the real pages run in a frame and are
+rearranged, so the choices are always the game's own. Choosing: A the menu
+as it is with a half-size live game screen; B a panel in the middle over the
+map; C what, where, how, one after another, the last pick starting the
+round. Section menu: A a corner button and a short list; B the same button,
+bringing the start page's title and list back over the page; C a thin strip
+at the left edge.
+
+**`playtest.bat`:** the app is installed, so Tyler needed a browser version
+to try changes in: port 5205, a history of its own.

@@ -48,6 +48,13 @@ move (in typing rounds, in every region). **Ctrl+S** skips. **Esc** pauses,
 and then **Ctrl+X** leaves the round. The keys are the same in Click and
 Type rounds.
 
+## Trying out changes
+
+**`playtest.bat`** opens the version in this folder in your browser, at
+http://127.0.0.1:5205/. Refresh the page to get the latest. It keeps a
+history of its own (it starts as a copy of the app's), so rounds played
+there never count in the app.
+
 ## Stats
 
 **Export**, at the top of the stats page, saves everything you've answered:

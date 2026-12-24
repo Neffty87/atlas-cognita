@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Screens, round 2 · Atlas Cognita</title>
+  <link rel="stylesheet" href="../src/tokens.css">
+  <link rel="stylesheet" href="../src/app.css">
+  <link rel="stylesheet" href="screens-2.css">
+  <script src="../vendor/d3.min.js"></script>
+</head>
+<!-- Round 2 of the mock-ups (Tyler, 2026-12-23): choosing a game, and a menu
+     for moving between sections. The real pages run inside, rearranged, so
+     the choices are always the game's own and Play really plays (into the
+     scratch log). -->
+<body>
+  <header id="strip">
+    <nav id="screens" class="seg" aria-label="Screen"></nav>
+    <nav id="options" class="seg" aria-label="Option"></nav>
+    <p id="note"></p>
+    <nav id="themes" class="seg" aria-label="Theme"></nav>
+  </header>
+  <main id="stage"><iframe id="page" title="The game"></iframe><div id="over"></div></main>
+  <script type="module" src="screens-2.js"></script>
+</body>
+</html>

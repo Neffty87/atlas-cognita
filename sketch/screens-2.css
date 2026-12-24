@@ -1,0 +1,45 @@
+/* sketch/screens-2.html: the strip, and the section menus laid over the page. */
+body { flex-direction: column; }
+#strip { flex: none; display: flex; align-items: center; gap: 16px; height: 48px; padding: 0 16px; border-bottom: 2px dashed var(--look-here); font-size: 12px; }
+#strip button { padding: 4px 9px; }
+#note { flex: 1; margin: 0; line-height: 1.35; color: var(--ink-mid); }
+#stage { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+#page { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+#over { position: absolute; inset: 0; pointer-events: none; }
+#over > * { pointer-events: auto; }
+
+/* The button both A and B open with. */
+.nav-btn { position: absolute; top: 0; right: 0; height: 41px; padding: 0 16px; display: flex; align-items: center; gap: 10px; border-width: 0 0 1px 1px; background: var(--paper); font-size: 13px; z-index: 3; }
+.nav-btn .bars { width: 14px; height: 9px; border-block: 1.5px solid currentColor; position: relative; }
+.nav-btn .bars::after { content: ""; position: absolute; inset: 2.25px 0 auto; border-top: 1.5px solid currentColor; }
+
+.nav-item { display: flex; align-items: baseline; gap: 14px; width: 100%; border: 0; background: none; color: var(--ink); }
+.nav-item .no { width: 20px; font: 13px/1 var(--font-big); color: var(--ink-mid); }
+.nav-item:hover:not(:disabled) { background: none; color: var(--look-here); }
+.nav-item:hover .no, .nav-item.here .no { color: var(--look-here); }
+.nav-item.here .name { text-decoration: underline; text-decoration-color: var(--look-here); text-decoration-thickness: 3px; text-underline-offset: 6px; }
+
+/* A: drops from the corner. */
+.drop { position: absolute; top: 40px; right: 0; width: 300px; padding: 12px 18px 16px; background: var(--paper); border: 1px solid var(--rule); border-right: 0; }
+.drop .nav-item { padding: 8px 0; font-size: 20px; }
+.drop p, .cover p { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--rule); font-size: 12px; color: var(--ink-mid); }
+
+/* B: the start page's title and list, in the same spot, over a dimmed page. */
+.cover { position: absolute; inset: 0; background: color-mix(in oklab, var(--paper) 95%, transparent); }
+.cover .bl { position: absolute; left: 28px; bottom: calc(42px + max(32px, 5vh)); }
+.cover h1 { font: 76px/0.95 var(--font-big); margin: 0 0 28px; font-weight: normal; letter-spacing: -0.01em; }
+.cover .nav-item { padding: 4px 12px 4px 0; font-size: 26px; line-height: 1.15; }
+
+/* C: a thin strip at the left edge that widens under the mouse. */
+#stage.edge #page { left: 48px; width: calc(100% - 48px); }
+.edge-nav { position: absolute; inset: 0 auto 0 0; width: 48px; overflow: hidden; background: var(--paper); border-right: 1px solid var(--rule); padding: 18px 0; transition: width 140ms ease-out; display: flex; flex-direction: column; gap: 4px; }
+.edge-nav:hover, .edge-nav:focus-within { width: 210px; }
+.edge-nav .nav-item { padding: 10px 0 10px 14px; font-size: 17px; white-space: nowrap; box-shadow: none; }
+.edge-nav .nav-item.here { box-shadow: inset 3px 0 0 var(--look-here); }
+.edge-nav .nav-item.here .name { text-decoration: none; }
+.edge-nav .name { opacity: 0; transition: opacity 140ms; }
+.edge-nav:hover .name, .edge-nav:focus-within .name { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .edge-nav, .edge-nav .name { transition: none; } }
+
+.themes { position: absolute; right: 28px; bottom: 74px; padding: 14px 16px; background: var(--paper); border: 1px solid var(--ink); }
+.themes p { margin: 0 0 8px; border: 0; padding: 0; font-size: 12px; color: var(--ink-mid); }
